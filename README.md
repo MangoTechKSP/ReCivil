@@ -1,8 +1,8 @@
-# ReCivil 1.3.2
+# ReCivil 1.3.3
 
 Real-world cities, airfields and wildlife for **Kerbal Space Program 1.12.5 on full-scale Sol Earth**. ReCivil continues [ReCity 1.2.3](https://github.com/MangoTechKSP/ReCity/tree/129a5f44475ca62fb675e8dec918310ab6ded50a).
 
-[Download](https://github.com/MangoTechKSP/ReCivil/releases/latest) · [City packs](docs/city-packs.md) · [Landmark inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.3.2/Checks/landmarks.csv) · [Report an issue](https://github.com/MangoTechKSP/ReCivil/issues)
+[Download](https://github.com/MangoTechKSP/ReCivil/releases/latest) · [City packs](docs/city-packs.md) · [Landmark inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.3.3/Checks/landmarks.csv) · [Report an issue](https://github.com/MangoTechKSP/ReCivil/issues)
 
 ![Four landmark details and four airport roof designs](https://raw.githubusercontent.com/MangoTechKSP/ReCivil/v1.3.0/Checks/ReCivil-Geometry.png)
 
@@ -12,8 +12,17 @@ The full atlas covers 734 map tiles with 190 individually modeled landmarks, nin
 
 1. Use Windows x64, Direct3D 11, a working full-scale [Sol Real](https://github.com/RSS-Reborn/Sol-Configs/wiki) installation, Kopernicus, Harmony 2 and [ReAtmo](https://github.com/MangoTechKSP/ReAtmo/releases). Follow ReAtmo’s compatibility instructions. Do not combine its renderer with EVE or Scatterer. Stock Kerbin, plain RSS and rescaled worlds are unsupported.
 2. Close KSP. Back up any custom placements, then remove the old ReCity installation before installing ReCivil. Avoid overlapping static scenery or duplicate road providers. The two plugins should never be loaded together.
-3. Extract **ReCivil-Sol-1.3.2.zip** into the game root, merging GameData. For a smaller installation, use **ReCivil-Core** and matching [regional packs](docs/city-packs.md) instead. GitHub source archives do not contain the compiled plugin.
+3. Extract **ReCivil-Sol-1.3.3.zip** into the game root, merging GameData. For a smaller installation, use **ReCivil-Core** and matching [regional packs](docs/city-packs.md) instead. GitHub source archives do not contain the compiled plugin.
 4. In flight, open the skyline icon or press **Alt+Y**. English is the initial language. Use the language button for automatic KSP selection or one of ten languages. ReCam and BDArmory integrations are optional. Parallax Continued is optional for the local vegetation renderer. Other components of a Sol installation may still require it.
+
+## Changes in 1.3.3
+
+- Six new architectural studies bring the named [airport collection](docs/airports.md) to 15. Conflicting terminal sites now try the other side of the runway. Favorites can remember an individual SPH runway and direction.
+- Starbase offers an experimental ground launch point 65 m east of the mount. The tower reports a two-second drift estimate and tracks a user-defined vertical offset to the catch pins. See [tower controls](docs/starbase.md).
+- Bison, moose and gemsbok join the herd system. Group members can alert nearby companions. Five [regional tree forms](docs/forest-notes.md) add willows, eucalyptus, Japanese maples, western red cedars and mangroves.
+- Wind affects falling debris, with stronger drift for glass. Ordinary wall panels and slabs settle against terrain as rigid pieces. Five more skyscrapers have a delayed internal core collapse. See [damage checks](docs/damage.md).
+
+![Animal rigs, terminal roofs and a four-stage building collapse](https://raw.githubusercontent.com/MangoTechKSP/ReCivil/v1.3.3/Checks/ReCivil-Fieldwork.png)
 
 ## Changes in 1.3.2
 
@@ -35,7 +44,7 @@ The full atlas covers 734 map tiles with 190 individually modeled landmarks, nin
 
 Open **Position → Airport departures** and search for an airport by identifier, IATA code, name or municipality. Try KJFK, PEK, LHR or Tokyo. Use the star to save an airport. The arrow buttons page through results in groups of eight. Clear the search to see favorites. Choose either runway end to fill in coordinates, heading and controlled descent. Review the destination, then confirm the move. Moving resets surface velocity. Check terrain and surrounding traffic first.
 
-To offer favorites in the Space Plane Hangar, enable the experimental SPH switch and return to the Space Center. This requests one site per airport on its longest included runway. Unstar an airport or disable the switch and return to the Space Center to remove it. Game settings and other launch-site mods can affect availability. Rough terrain can prevent registration. The optional runway collider is off by default. Back up saves before testing experimental launches.
+To offer favorites in the Space Plane Hangar, enable the experimental SPH switch and return to the Space Center. Use the **SPH departure end** buttons to choose the runway and direction independently of the transfer buttons. The default is the first end of the longest included runway. A stale selection missing from the current catalog is skipped until you choose a new end. Unstar an airport or disable the switch and return to the Space Center to remove it. Game settings and other launch-site mods can affect availability. Rough terrain can prevent registration. The optional runway collider is off by default. Back up saves before testing experimental launches.
 
 The [airport catalog](docs/airports.md) uses reported threshold positions and widths. Terminal placement, aprons, taxiways and towers are procedural interpretations. A level deck sampled from local terrain can float above slopes or intersect hills. The source includes domestic airports and does not identify all international services.
 
@@ -44,7 +53,7 @@ The [airport catalog](docs/airports.md) uses reported threshold positions and wi
 - **Nature** controls airfields, vegetation, waterfalls and reflections. Near Starbase the tower can track the active vessel, park its arms or use manual height and opening controls. The carriage moves from 24 to 132 m and the arms open to 32°. The model provides visual guidance only. It cannot capture or hold a booster.
 - **City** sets the building range from 500 m to 25 km. Try the default 3 × 3 neighborhood or performance mode before increasing it. The latter reduces the airport budget from 12 to five strips and the animal budget from 24 to eight. Only one runway mesh is built or upgraded per frame.
 - High detail adds storefronts, glazed entry canopies, rooftop ventilation and New York water tanks. Collapsing debris responds to drag, surface slope and friction. Impact damage lasts for the current flight. Use the repair control to reset it.
-- [Wildlife and woodland](docs/ecology.md) use local land cover, regional tree forms and short herd routes and airborne migration corridors. Standalone vegetation works within loaded districts. It cannot replace global terrain shaders or global scatter coverage.
+- [Wildlife and woodland](docs/ecology.md) use local land cover, regional tree forms with short herd routes and airborne migration corridors. Standalone vegetation works within loaded districts. It cannot replace global terrain shaders or global scatter coverage.
 - Streaming starts enabled. Map and imagery providers receive approximate in-game coordinates. Disable streaming for offline play. The default cache is 8,192 MiB. Zero means unlimited. Only explicit online place searches send text to [Photon](https://photon.komoot.io/). Local photo recognition requires the optional helper, omitted from this distribution.
 
 ## Build and verification
@@ -57,7 +66,7 @@ dotnet run --project tools/PlaceTests -c Release
 ./tools/distant-check.ps1
 ./tools/unity.ps1 -Headless -Editor 'E:\unity\editor\2019.4.18f1\Editor\Unity.exe'
 ./tools/build.ps1 -Headless -UseCheckedBundle -KspRoot 'E:\SteamLibrary\steamapps\common\Kerbal Space Program'
-python tools/city_packs.py .work/ReCivil-Sol-1.3.2.zip
+python tools/city_packs.py .work/ReCivil-Sol-1.3.3.zip
 ```
 
 Headless checks cover geometry, local physics, data and bundle construction. The graphical path omits the Headless switch and needs a D3D11 GPU. Flight placement, SPH registration, runway contacts, GPU effects and frame rates require in-game validation. See the [flight checklist](docs/flight-checks.md).

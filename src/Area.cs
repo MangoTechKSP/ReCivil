@@ -232,7 +232,7 @@ namespace ReCivil
     internal sealed class Grove:IDisposable
     {
         readonly Material mat;
-        const int ModelCount=25;
+        const int ModelCount=Foliage.RegionalFirst+2*Foliage.RegionalCount;
         readonly Mesh[] models=new Mesh[ModelCount];
         readonly Matrix4x4[][] draws=new Matrix4x4[ModelCount][];
         readonly int[] counts=new int[ModelCount];
@@ -261,7 +261,8 @@ namespace ReCivil
             if(counts[i]==0)return;
             DrawCalls++;Faces+=counts[i]*triangles[i];
             Graphics.DrawMeshInstanced(models[i],0,mat,draws[i],counts[i],null,
-                (i<3 || i>=8 && i<14 || i>=15 && i<18)?ShadowCastingMode.On:ShadowCastingMode.Off,true,15,null,LightProbeUsage.Off,null);
+                (i<3 || i>=8 && i<14 || i>=15 && i<18 ||
+                 i>=Foliage.RegionalFirst && i<Foliage.RegionalFirst+Foliage.RegionalCount)?ShadowCastingMode.On:ShadowCastingMode.Off,true,15,null,LightProbeUsage.Off,null);
             counts[i]=0;
         }
         void Put(int i,Vector3 p,float yaw,float scale,Matrix4x4 world) {
@@ -337,7 +338,7 @@ namespace ReCivil
                         if(id<3)Near++;
                         Trees++;
                         var model=world*tree.Local;
-                        if(tree.Variety>0){Queue((id<3?14:17)+tree.Variety,model);continue;}
+                        if(tree.Variety>0){Queue(Foliage.TreeModel(tree.Variety,id<3),model);continue;}
                         if(id<2 && (tree.Centre-cam).sqrMagnitude<55*55){
                             float d=(world.MultiplyPoint3x4(tree.Centre)-view.Origin).sqrMagnitude;
                             if(d<specimen*specimen){Nearest(id,model,d,lite?1:CloseLimit);continue;}

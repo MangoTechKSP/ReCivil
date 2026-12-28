@@ -357,6 +357,7 @@ namespace ReCivil
                 ModelDirectory=far?null:Path.Combine(Folder,"Models")};
             grid.Sites=SitesFor(grid);
             if(airVisible)fields?.Protect(grid);
+            Starbase.Reserve(grid,starbaseVab);
             return grid;
         }
         // Fetch imagery independently so a slow orthophoto never delays the first city mesh.

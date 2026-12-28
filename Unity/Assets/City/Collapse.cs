@@ -7,7 +7,9 @@ namespace ReCivil {
     // Keeps KSP floating origin and time warp out of the integrator.
     public sealed partial class Collapse:Form {
         struct Frag {
-            public Vector3 C,Velocity,Axis,Move,Pivot;
+            public Vector3 C,Velocity,Axis,Move,Pivot,FaceNormal,Surface;
+            public float Touch,Reach;
+            public bool Glazing;
             public int First,End;
             public float Wait,Angle,Spin,Bottom,Ground;
             public bool Asleep,Frozen,Chip,Released,Landed,Heavy;
@@ -21,6 +23,13 @@ namespace ReCivil {
         readonly float force;
         readonly bool full;
         readonly int quality;
+        Vector3 wind;
+        public int Shards{get;private set;}
+        public int Landings{get;private set;}
+        public void SetWind(Vector3 flow){
+            flow.y=0;
+            wind=flow.sqrMagnitude<1e6f?Vector3.ClampMagnitude(flow,45):Vector3.zero;
+        }
         public bool Progressive=>full && lot.Top-lot.Base>=55;
         public float ReleaseDelay(float elevation){
             float height=lot.Top-lot.Base;
@@ -57,8 +66,18 @@ namespace ReCivil {
             for(int k=0;k<flakes;k++){
                 Vector3 p=contact+V(Rand()-.5f,Rand()-.5f,Rand()-.5f)*2;
                 int first=m.V.Count;float r=.06f+Rand()*.42f;
-                Box(1.7f*r,r,p.y,p.y+r*.67f,k%3==0?0x6b8b98:k%3==1?0x766e65:0xb2a99a,0,p.x,p.z,6*Rand());
-                Break(first,true);
+                bool glass=!lite && k%3==0;
+                if(glass){
+                    // A tapered splinter with a thin polished edge. Keep all faces together.
+                    float yaw=Rand()*6.283185f;
+                    var tip=p+Rotate(V(.16f*r,1.53f*r,0),yaw);
+                    var a=p+Rotate(V(-.75f*r,0,0),yaw);var b=p+Rotate(V(.47f*r,.12f*r,0),yaw);
+                    var back=p+Rotate(V(0,.25f*r,.074f*r),yaw);
+                    m.Tri(a,b,tip,0x92b6c2);m.Tri(tip,b,back,0xc6dfdf);
+                    m.Tri(a,tip,back,0x658891);m.Tri(a,back,b,0x485d6a);
+                    Shards++;
+                }else Box(1.7f*r,r,p.y,p.y+r*.67f,k%3==0?0x6b8b98:k%3==1?0x766e65:0xb2a99a,0,p.x,p.z,6*Rand());
+                Break(first,true,0,glass);
             }
             vertices.AddRange(m.V);normals.AddRange(m.Normals);Moving=pieces.Count;
         }
@@ -253,7 +272,7 @@ namespace ReCivil {
             }
             InternalVertices=m.V.Count-mark;
         }
-        void Break(int first,bool chip,int structure=0){
+        void Break(int first,bool chip,int structure=0,bool glazing=false){
             // A breach scatters the outer skin but leaves the spine standing.
             if(structure==4 && !full)return;
             Vector3 centre=Vector3.zero;
@@ -298,7 +317,13 @@ namespace ReCivil {
                 v.y=Mathf.Min(v.y,-.65f);
             }
             var centreFloor=grid.H(Flat(centre));
-            pieces.Add(new Frag{C=centre,First=first,End=m.V.Count,Velocity=v,Axis=a,
+            // Regular wall and deck cuts have a known broad face. Landmark sectors can
+            // span several facades and must not be aligned using their first triangle.
+            bool panel=quality>0 && (glazing || (!chip && lot.Shell==null && (structure==0 || structure==1 || structure==3)));
+            float reach=0;
+            if(panel)for(int i=first;i<m.V.Count;i++)reach=Mathf.Max(reach,(m.V[i]-centre).sqrMagnitude);
+            pieces.Add(new Frag{C=centre,Reach=Mathf.Sqrt(reach),First=first,End=m.V.Count,Velocity=v,Axis=a,
+                Glazing=glazing,FaceNormal=panel?m.Normals[first]:Vector3.zero,Surface=Vector3.up,
                 Chip=chip,Heavy=heavy,Spin=(Rand()-.5f)*(chip?950:structure==4?22:structure==2?128:heavy?57:230),Wait=time,Ground=centreFloor,
                 Bottom=chip?.04f:heavy?.18f+Rand()*.38f+Mathf.Clamp((centre.y-lot.Base)*.093f,0,4):.13f+Rand()*Mathf.Min(3,.26f*(lot.Top-lot.Base)),Pivot=centre});
         }
@@ -318,34 +343,35 @@ namespace ReCivil {
                     float elapsed=Mathf.Min(step,Age-b.Wait);
                     b.Velocity.y-=9.81f*elapsed;
                     float drag=b.Chip?.011f:b.Heavy?.00095f:.0035f;
-                    b.Velocity/=1+elapsed*drag*b.Velocity.magnitude;
+                    // Relative airflow couples light splinters to the same local wind as the dust.
+                    if(b.Glazing)drag=.052f;
+                    var air=b.Velocity-wind;
+                    b.Velocity=wind+air/(1+elapsed*drag*air.magnitude);
                     b.Move+=b.Velocity*elapsed;b.Angle+=b.Spin*elapsed;b.Pivot=b.C+b.Move;
                     b.Ground=grid.H(Flat(b.Pivot));
                     if(b.Pivot.y<=b.Ground+b.Bottom && b.Velocity.y<0){
                         if(!b.Landed){
-                            b.Landed=true;
+                            b.Landed=true;b.Touch=Age;Landings++;
+                            b.Surface=GroundNormal(b.Pivot);
                             if(!b.Chip && b.Velocity.y< -3.5f)
                                 Cloud(V(b.Pivot.x,b.Ground+.8f,b.Pivot.z),true,-b.Velocity.y);
                         }
                         b.Move.y=b.Ground+b.Bottom-b.C.y;
                         // Resolve the contact in the terrain frame. The tangential
                         // impulse is limited by friction instead of a fixed slide ratio.
-                        var normal=Vector3.up;
-                        if(quality>0 && b.Velocity.sqrMagnitude>2){
-                            var at=Flat(b.Pivot);
-                            normal=V(grid.H(at-Vector2.right)-grid.H(at+Vector2.right),2,
-                                grid.H(at-Vector2.up)-grid.H(at+Vector2.up)).normalized;
-                        }
+                        var normal=b.Surface;
                         float incoming=Vector3.Dot(b.Velocity,normal);
                         if(incoming<0){
                             var slide=b.Velocity-normal*incoming;
-                            float bounce=b.Heavy?.068f:b.Chip?.31f:.16f;
+                            float bounce=b.Heavy?.068f:b.Glazing?.19f:b.Chip?.31f:.16f;
                             float friction=b.Heavy?.69f:b.Chip?.39f:.53f;
                             slide=Vector3.MoveTowards(slide,Vector3.zero,-incoming*(1+bounce)*friction);
                             b.Velocity=slide-normal*(incoming*bounce);
                         }
                         b.Spin*=b.Heavy?.22f:b.Chip?.62f:.39f;
-                        if(b.Velocity.sqrMagnitude<.7f){b.Asleep=true;Moving--;}
+                        if(b.Velocity.sqrMagnitude<.7f && (b.FaceNormal==Vector3.zero || Age-b.Touch>=.33f)){
+                            b.Asleep=true;Moving--;
+                        }
                     }
                     if(!b.Asleep && Age-b.Wait>30){
                         b.Move.y=b.Ground+b.Bottom-b.C.y;
@@ -357,6 +383,12 @@ namespace ReCivil {
             }
             Pose();
         }
+        Vector3 GroundNormal(Vector3 point){
+            if(quality==0)return Vector3.up;
+            var at=Flat(point);
+            return V(grid.H(at-Vector2.right)-grid.H(at+Vector2.right),2,
+                grid.H(at-Vector2.up)-grid.H(at+Vector2.up)).normalized;
+        }
         public void Settle(){
             for(int i=0;i<pieces.Count;i++){
                 var b=pieces[i];if(b.Asleep)continue;
@@ -364,7 +396,8 @@ namespace ReCivil {
                 b.Move=b.Velocity*Mathf.Min(4,fall);
                 b.Ground=grid.H(Flat(b.C+b.Move));
                 b.Move.y=b.Ground+b.Bottom-b.C.y;
-                b.Angle=b.Spin*fall;b.Asleep=true;pieces[i]=b;
+                b.Angle=b.Spin*fall;b.Asleep=true;b.Landed=true;
+                b.Surface=GroundNormal(b.C+b.Move);pieces[i]=b;
             }
             Age=23;Moving=0;Pose();
         }
@@ -374,16 +407,33 @@ namespace ReCivil {
                 if(b.Frozen || b.Wait>Age)continue;
                 if(b.Asleep){b.Frozen=true;pieces[i]=b;}
                 var q=Quaternion.AngleAxis(b.Angle,b.Axis);
+                bool panel=b.FaceNormal!=Vector3.zero;
+                if(panel && b.Landed){
+                    var face=q*b.FaceNormal;
+                    var target=Vector3.Dot(face,b.Surface)<0?-b.Surface:b.Surface;
+                    // Lay the panel down across the contact plane over several frames.
+                    float t=b.Asleep?1:Mathf.SmoothStep(0,1,(Age-b.Touch)*3.1f);
+                    q=Quaternion.Slerp(q,Quaternion.FromToRotation(face,target)*q,t);
+                }
                 float lift=0;
-                if(b.Chip && b.C.y+b.Move.y-b.Ground<1.2f){
+                bool rigid=b.Chip || panel;
+                if(rigid && (b.Asleep || b.C.y+b.Move.y-b.Ground<b.Reach+1.2f)){
+                    // Translate the entire face instead of shearing its lower vertices.
+                    // Resample terrain under each corner only once at rest.
+                    var localUp=Quaternion.Inverse(q)*b.Surface;
                     for(int j=b.First;j<b.End;j++){
-                        var offset=q*(vertices[j]-b.C);
-                        lift=Mathf.Max(lift,b.Ground+.025f-(b.C.y+b.Move.y+offset.y));
+                        var delta=vertices[j]-b.C;
+                        float clearance;
+                        if(b.Asleep && quality>0){
+                            var corner=b.C+b.Move+q*delta;
+                            clearance=corner.y-grid.H(Flat(corner));
+                        }else clearance=b.C.y+b.Move.y-b.Ground+Vector3.Dot(delta,localUp)/b.Surface.y;
+                        lift=Mathf.Max(lift,.025f-clearance);
                     }
                 }
                 for(int j=b.First;j<b.End;j++){
                     var p=b.C+b.Move+q*(vertices[j]-b.C);
-                    p.y=b.Chip?p.y+lift:Mathf.Max(p.y,b.Ground+.055f);
+                    p.y=rigid?p.y+lift:Mathf.Max(p.y,b.Ground+.055f);
                     m.V[j]=p;m.Normals[j]=q*normals[j];
                 }
             }

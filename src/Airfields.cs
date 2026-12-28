@@ -11,14 +11,14 @@ namespace ReCivil {
             internal double Alt;
             internal GameObject Root;
             internal Mesh Mesh;
-            internal bool Detail;
+            internal bool Detail,Reversed;
             internal BoxCollider Deck;
             internal void Rebase(CelestialBody body){
                 Vector3 up=body.GetSurfaceNVector(Row.Lat,Row.Lon);
                 Vector3 east=body.GetSurfaceNVector(0,Row.Lon+90);
                 Vector3 north=Vector3.Cross(east,up).normalized;
                 Root.transform.SetPositionAndRotation(body.GetWorldSurfacePosition(Row.Lat,Row.Lon,Alt),
-                    Quaternion.LookRotation(north,up)*Quaternion.Euler(0,(float)Row.Heading,0));
+                    Quaternion.LookRotation(north,up)*Quaternion.Euler(0,(float)Row.Heading+(Reversed?180:0),0));
             }
             internal void Release(){
                 if(Root){Root.SetActive(false);Object.Destroy(Root);}
@@ -30,7 +30,7 @@ namespace ReCivil {
         internal readonly List<Runway> Rows;
         readonly RunwayIndex index;
         readonly List<Runway> scratch=new List<Runway>();
-        readonly HashSet<Runway> terminals=new HashSet<Runway>();
+        readonly Dictionary<Runway,int> terminals=new Dictionary<Runway,int>();
         float scan;
         double lastLat,lastLon;
         public Airfields(string folder){
@@ -38,7 +38,8 @@ namespace ReCivil {
             index=new RunwayIndex(Rows);
             foreach(var r in Rows)if(r.Primary){
                 index.Query(r.Lat,r.Lon,5000,scratch);
-                if(Clear(r))terminals.Add(r);
+                int side=Clear(r,1)?1:Clear(r,-1)?-1:0;
+                if(side!=0)terminals.Add(r,side);
             }
         }
         public void Protect(Grid g){
@@ -48,8 +49,8 @@ namespace ReCivil {
                 var a=g.Local(r.A,r.B);var b=g.Local(r.C,r.D);
                 var axis=(b-a).normalized;
                 Add(g,new Grid.Clearance(a-axis*45,b+axis*45,r.Width+34),corner);
-                if(!terminals.Contains(r))continue;
-                var right=new Vector2(axis.y,-axis.x);
+                if(!terminals.TryGetValue(r,out int side))continue;
+                var right=new Vector2(axis.y,-axis.x)*side;
                 var centre=(a+b)*.5f+right*216;
                 Add(g,new Grid.Clearance(centre-axis*225,centre+axis*225,242),corner);
                 Add(g,new Grid.Clearance(a+right*105,b+right*105,36),corner);
@@ -61,12 +62,12 @@ namespace ReCivil {
             g.Clearances.Add(zone);
         }
         // Guard the approximate concourse envelope against other surveyed centre lines.
-        bool Clear(Runway row){
+        bool Clear(Runway row,int side){
             double h=row.Heading*Math.PI/180;
             foreach(var other in scratch){
                 if(row==other)continue;
-                double x=Runway.Delta(other.Lon-row.Lon)*111195*Math.Cos(row.Lat*Math.PI/180)-260*Math.Cos(h);
-                double z=(other.Lat-row.Lat)*111195+260*Math.Sin(h);
+                double x=Runway.Delta(other.Lon-row.Lon)*111195*Math.Cos(row.Lat*Math.PI/180)-side*260*Math.Cos(h);
+                double z=(other.Lat-row.Lat)*111195+side*260*Math.Sin(h);
                 double a=other.Heading*Math.PI/180,s=Math.Sin(a),c=Math.Cos(a);
                 if(Math.Abs(x*c-z*s)<255+other.Width/2 && Math.Abs(x*s+z*c)<other.Length/2+240)return false;
             }
@@ -86,7 +87,12 @@ namespace ReCivil {
         void Model(Strip item,Material material,bool detail){
             var r=item.Row;
             var art=new Batch();
-            AirfieldArt.Build(art,(float)r.Length,r.Width,r.Low,r.High,r.Lit,terminals.Contains(r),detail,r.Code);
+            // Turning the whole model moves the concourse without reflecting text or triangle winding.
+            // Swap end labels so both survey thresholds retain their original designators.
+            bool terminal=terminals.TryGetValue(r,out int side);
+            item.Reversed=side<0;
+            AirfieldArt.Build(art,(float)r.Length,r.Width,item.Reversed?r.High:r.Low,
+                item.Reversed?r.Low:r.High,r.Lit,terminal,detail,r.Code);
             Mesh next=art.Upload("ReCivil "+r.Code+" "+r.Low);
             if(item.Mesh)Object.Destroy(item.Mesh);
             item.Mesh=next;
@@ -139,7 +145,8 @@ namespace ReCivil {
     public sealed partial class Flight {
         Airfields fields;
         readonly Starbase starbase=new Starbase();
-        bool airVisible,airDeck,airMenu,stockDepartures;
+        bool airVisible,airDeck,airMenu,stockDepartures,starbaseVab;
+        readonly Dictionary<string,string> ends=new Dictionary<string,string>();
         string airQuery="";
         int airPage;
         readonly List<Runway> matches=new List<Runway>();
@@ -147,9 +154,12 @@ namespace ReCivil {
         void StartFields(){
             airVisible=Read("airfields",1)!=0;
             stockDepartures=Read("sph",0)!=0;
+            starbaseVab=Read("starbaseVab",0)!=0;
             airDeck=Read("runwayContact",0)!=0;
             foreach(string key in PlayerPrefs.GetString(Preference+"departures","").Split(','))
-                if(key.Length>0)launch.Add(key);
+                if(key.Length>0){
+                    launch.Add(key);ends[key]=PlayerPrefs.GetString(Preference+"end."+key,"");
+                }
             try{fields=new Airfields(Folder);FindFields();}
             catch(Exception e){Debug.LogWarning("[ReCivil] Airport data unavailable: "+e.Message);}
         }
@@ -168,10 +178,9 @@ namespace ReCivil {
             }
         }
         void Departure(Runway r,bool reverse){
-            double f=Math.Min(.25,105/r.Length);
-            r.At(reverse?1-f:f,out double lat,out double lon);
+            r.Spawn(reverse,out double lat,out double lon);
             SetCoords(lat,lon);
-            headingText=((r.Heading+(reverse?180:0))%360).ToString("0.##",Inv);
+            headingText=r.Bearing(reverse).ToString("0.##",Inv);
             double height=18;
             if(airVisible && airDeck){
                 height+=Math.Max(0,Airfields.Datum(earth,r)-Math.Max(0,earth.TerrainAltitude(lat,lon,true)));
@@ -188,6 +197,10 @@ namespace ReCivil {
                 stockDepartures=stock;
                 PlayerPrefs.SetInt(Preference+"sph",stock?1:0);
                 PlayerPrefs.Save();
+            }
+            bool vab=GUILayout.Toggle(starbaseVab,Texts.T("star.vab"));
+            if(vab!=starbaseVab){
+                starbaseVab=vab;PlayerPrefs.SetInt(Preference+"starbaseVab",vab?1:0);PlayerPrefs.Save();
             }
             GUILayout.Label(Texts.T("air.find"),dim);
             GUI.SetNextControlName("recivil-place-airport");
@@ -212,9 +225,25 @@ namespace ReCivil {
                 if(GUILayout.Button(r.High,GUILayout.Width(55)))Departure(r,true);
                 GUILayout.EndHorizontal();
                 if(flip){
-                    if(selected)launch.Remove(r.Code);else launch.Add(r.Code);
+                    if(selected){
+                        launch.Remove(r.Code);ends.Remove(r.Code);PlayerPrefs.DeleteKey(Preference+"end."+r.Code);
+                    }else{launch.Add(r.Code);ends[r.Code]="";}
                     PlayerPrefs.SetString(Preference+"departures",string.Join(",",launch));
                     PlayerPrefs.Save();FindFields();break;
+                }
+                if(selected && stockDepartures){
+                    string choice=ends[r.Code];
+                    bool match=r.IsChoice(choice,out bool reversed) || (choice.Length==0 && r.Primary);
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(Texts.T("air.end"),dim,GUILayout.ExpandWidth(true));
+                    for(int j=0;j<2;j++){
+                        bool reverse=j==1;
+                        if(GUILayout.Button((match && reversed==reverse?"● ":"○ ")+(reverse?r.High:r.Low),GUILayout.Width(71))){
+                            ends[r.Code]=r.Choice(reverse);
+                            PlayerPrefs.SetString(Preference+"end."+r.Code,ends[r.Code]);PlayerPrefs.Save();
+                        }
+                    }
+                    GUILayout.EndHorizontal();
                 }
             }
             if(GUILayout.Button("Starbase  ·  "+Texts.T("star.title"))){

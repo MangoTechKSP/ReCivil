@@ -22,4 +22,19 @@ The reference output has SHA-256 `1d920dcece5400bcec7c4cadb1878bc68583b97930f139
 
 These silhouettes are artist interpretations adapted to a common gate footprint. Denver (KDEN) has membrane peaks. Beijing Daxing (ZBAD) has a radial copper roof. London Heathrow (EGLL) has a vaulted hall. Dubai (OMDB) has a lenticular roof and skylight. New York JFK (KJFK) uses a gull-wing form, Singapore Changi (WSSS) a ring, Tokyo Haneda (RJTT) an undulating canopy, Paris Charles de Gaulle (LFPG) an elliptical vault and Sydney (YSSY) sawtooth skylights. They are not surveyed terminal layouts.
 
-Each airport uses the longest accepted runway as a placement reference. Other active strips provide a clearance check for the representative terminal. The mesh is suppressed when this envelope would obstruct another runway. Generated parcel and planting exclusions follow the simulated runway axis. Mapped roads and other plugins can still intersect a field. In performance mode only the closest five strips are active. In normal mode the limit is twelve. Enabling runway contacts keeps the active craft as the streaming focus when a remote camera moves away.
+Each airport uses the longest accepted runway as a placement reference. Other active strips provide a clearance check for the representative terminal. If the first side conflicts with another runway, the renderer tries the opposite side and swaps threshold labels. It omits the terminal if neither side clears the runway envelope. Generated parcel and planting exclusions follow the simulated runway axis. Mapped roads and other plugins can still intersect a field. In performance mode only the closest five strips are active. In normal mode the limit is twelve. Enabling runway contacts keeps the active craft as the streaming focus when a remote camera moves away.
+
+## Additional airport silhouettes
+
+These six original studies adapt recognizable architectural motifs to the common gate footprint. The abbreviated structures are artistic approximations. They do not recreate the complete terminal plans or specify surveyed building positions.
+
+| Airport | Silhouette |
+| --- | --- |
+| VHHH, Hong Kong | Repeating silver vaults, transverse roof lights and forked supports |
+| ZBAA, Beijing Capital | Tapered gold roof with red eaves and diagonal strips of glazing |
+| KLAX, Los Angeles | Crossed arches and a saucer recalling the Theme Building, flanked by wave roofs |
+| EDDF, Frankfurt | Long rounded railway complex with horizontal glazing bands and rooftop lights |
+| RKSI, Incheon | Swept wings around a glazed transport hall |
+| LTFM, Istanbul | Pairs of shallow domical bays with blue roof lanterns |
+
+Only the primary strip requests the concourse. Distant models omit fine ribs and trim and retain the major roof profile. These additions use the shared geometry batch without texture downloads or per-frame animation.

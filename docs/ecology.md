@@ -24,3 +24,11 @@ The normal budget is two flocks of thirteen birds, with articulated wings within
 ## Ground cover
 
 Look for fan-shaped ferns under tree cover, violet and yellow blooms in open meadows and low rock clusters at higher elevations. Placement follows the existing near-ground mask and deterministic spatial patches. Burn marks replace the burnable plants with scorched tufts. Performance mode retains grass and stones and skips the extra understory batches.
+
+## Land animals in 1.3.3
+
+Look for bison in open Yellowstone and northern Great Plains meadows, moose in boreal clearings in North America and Scandinavia, and gemsbok (southern oryx) on Kalahari grassland. These regional ranges are illustrative. Habitat still requires a loaded tile with mapped grass, suitable slope and clear ground. Locations without offline coverage need streaming.
+
+The new animals have distinct meshes and gaits. Bison have a shoulder hump, thick limbs, broad muzzle and beard. Moose have long legs, a hanging throat bell, palm-shaped antlers and a high step. Oryx have facial stripes, long tapered horns and a quicker diagonal trot.
+
+Approach on EVA. A startled animal warns calm companions from its own group within 36 m once. Indirect alerts last 2.6 seconds and cannot chain. Compare the bison’s longer pause and glance toward the source with the oryx’s rapid escape. Move away and check that normal grazing resumes. The original 24-animal draw limit (eight in performance mode) remains in effect.

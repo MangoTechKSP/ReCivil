@@ -46,6 +46,16 @@ namespace ReCivil {
             }
             return rows;
         }
+        public string Choice(bool reverse)=>Low+"/"+High+"/"+(reverse?High:Low);
+        public bool IsChoice(string choice,out bool reverse){
+            reverse=choice==Choice(true);
+            return reverse || choice==Choice(false);
+        }
+        public double Bearing(bool reverse)=>(Heading+(reverse?180:0))%360;
+        public void Spawn(bool reverse,out double lat,out double lon){
+            double inset=Math.Min(.25,105/Length);
+            At(reverse?1-inset:inset,out lat,out lon);
+        }
         public void At(double fraction,out double lat,out double lon){
             lat=A+(C-A)*fraction;lon=Delta(B+Delta(D-B)*fraction);
         }

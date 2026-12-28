@@ -129,7 +129,35 @@ class GeometrySheet {
             using(var small=new Bitmap(img,727,1514))small.Save("cities-proof.png",ImageFormat.Png);
         }
     }
+    static void Collection(){
+        using(var img=new Bitmap(1920,2108))
+        using(var g=Graphics.FromImage(img)){
+            g.Clear(ColorTranslator.FromHtml("#F8F8F4"));
+            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+            Label(g,"ReCivil   /   Wildlife, airfields and structural damage",32,17,40,"132934",true);
+            Label(g,"CPU RENDERING    /    VERTEX COLORS    /    INDEPENDENT SCALES",36,77,16,"186964",true);
+            Label(g,"MESH REVIEW    /    1.3.3",1654,76,16,"186964",true);
+            string[] ids={"Bison","Moose","Oryx","Zebra","KLAX","ZBAA","VHHH","RKSI","LTFM","EDDF","KJFK","WSSS",
+                          "Ruin0","Ruin20","Ruin40","Ruin160"};
+            string[] names={"American bison","Moose","Gemsbok","Zebra","Los Angeles   /   KLAX","Beijing Capital   /   ZBAA",
+                "Hong Kong   /   VHHH","Incheon   /   RKSI","Istanbul   /   LTFM","Frankfurt   /   EDDF","New York   /   KJFK",
+                "Singapore   /   WSSS","Structure   /   0 s","Panel release   /   1 s","Slab failure   /   2 s","Debris   /   8 s"};
+            double[] size={2.36,2.95,2.94,2.26,316,365,346,360,348,354,364,342,52,52,52,52};
+            double[] az={59,49,55,66,-51,-54,-57,-50,-45,-49,-69,-48,-152,-152,-152,-152};
+            for(int i=0;i<16;i++){
+                int x=36+i%4*466,y=118+i/4*482;
+                bool airport=i>=4 && i<12;
+                Draw(g,x,y,ids[i],az[i],airport?28:i<4?8:27,i<4?(i==1 || i==2?1.12:.9):airport?18:10,size[i],airport);
+                Label(g,names[i],x-2,y+425,22,"132934",true);
+            }
+            Label(g,"The bottom row shows one synthetic building test. Terrain, shader effects, airborne dust and smoke are omitted.",35,2054,18,"456069",false);
+            img.Save("ReCivil-Fieldwork.png",ImageFormat.Png);
+            using(var small=new Bitmap(img,960,1054))small.Save("field-proof.png",ImageFormat.Png);
+        }
+    }
     static void Main(){
+        Collection();
         Cities();
         using(var img=new Bitmap(1920,1190))
         using(var g=Graphics.FromImage(img)){
