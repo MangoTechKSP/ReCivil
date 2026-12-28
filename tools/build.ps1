@@ -43,7 +43,7 @@ if($LASTEXITCODE){throw 'Probe failed to compile'}
 if($LASTEXITCODE){throw 'Local assembly check failed'}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $version=([xml](Get-Content -LiteralPath "$root\ReCivil.csproj" -Raw)).Project.PropertyGroup.Version | Where-Object { $_ }
-if($version -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid project version'}
+if($version -notmatch '^\d+\.\d+\.\d+(?:-beta\.[1-9]\d*)?$'){throw 'Invalid project version'}
 $archive=Join-Path $work "ReCivil-Sol-$version.zip"
 if(Test-Path -LiteralPath $archive){Remove-Item -LiteralPath $archive -Force}
 $files=Get-ChildItem -LiteralPath $mod -Recurse -File | Where-Object { ($_.DirectoryName -ne "$mod\docs" -or (Test-Path -LiteralPath (Join-Path "$root\docs" $_.Name))) -and $_.FullName -notlike "$mod\PluginData\Cache\*" -and $_.Extension -ne '.tmp' }

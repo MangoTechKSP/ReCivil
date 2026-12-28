@@ -69,6 +69,8 @@ namespace ReCivil {
 
     internal sealed class LaunchDirectory {
         readonly List<LaunchEntry> entries=new List<LaunchEntry>();
+        internal int Count=>entries.Count;
+        internal IEnumerable<LaunchEntry> Entries=>entries;
         internal LaunchDirectory(IEnumerable<RocketPad> pads){
             foreach(var pad in pads)entries.Add(new LaunchEntry(pad));
         }

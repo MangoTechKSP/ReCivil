@@ -56,7 +56,7 @@ namespace ReCivil {
         }
 
         // Pixel-aligned windows and a stepped crown stay legible at stock size.
-        static Texture2D MakeCityIcon(){
+        internal static Texture2D MakeCityIcon(){
             const int size=38;
             var icon=new Texture2D(size,size,TextureFormat.RGBA32,false){
                 name="ReCivil skyline",hideFlags=HideFlags.HideAndDontSave,

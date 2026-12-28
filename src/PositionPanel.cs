@@ -282,7 +282,15 @@ namespace ReCivil
                 string context=row.City==null?row.Region:row.City.Display(Texts.Language);
                 string description=name+"    ·    "+context;
                 Rect slot=GUILayoutUtility.GetRect(1,36,GUILayout.ExpandWidth(true));
-                if(row.Landmarks>0)
+                if(row.LaunchCode!=null){
+                    var choose=new Rect(slot.xMax-72,slot.y,72,slot.height);
+                    slot.width-=76;
+                    if(GUI.Button(choose,row.Rocket?"VAB >":"SPH >")){
+                        pendingSite=row.LaunchCode;pendingPad=row.Rocket;page=7;
+                        scroll=Vector2.zero;GUI.FocusControl(null);
+                    }
+                }
+                else if(row.Landmarks>0)
                 {
                     var browse=new Rect(slot.xMax-61,slot.y,61,slot.height);
                     slot.width-=65;

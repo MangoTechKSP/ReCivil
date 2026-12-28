@@ -13,6 +13,8 @@ namespace ReCivil
         public readonly double Lat,Lon;
         public readonly string Name,Region,CoordinatesText;
         public readonly Place City;
+        internal string LaunchCode;
+        internal bool Rocket;
         public int Landmarks {get;internal set;}
         readonly string keys;
         readonly Dictionary<string,string> names;

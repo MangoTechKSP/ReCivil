@@ -33,9 +33,13 @@ def inventory(path):
     return entries
 
 
+def validate_version(version):
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+(?:-beta\.[1-9][0-9]*)?", version):
+        raise ValueError("Expected a release number with an optional numbered beta suffix")
+
+
 def stage(version):
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise ValueError("Use an unprefixed release number")
+    validate_version(version)
     work = ROOT / ".work"
     out = ROOT / "Releases" / version
     out.parent.mkdir(exist_ok=True)
@@ -56,7 +60,7 @@ def stage(version):
         merged = inventory(target)
         with ZipFile(folder / full) as archive:
             for name in archive.namelist():
-                if name.endswith((".md", "/docs/CDLA-Permissive-2.0.txt", "/docs/aprons.tsv")):
+                if name.endswith((".md", "/docs/CDLA-Permissive-2.0.txt", "/docs/Canopy-sources.txt", "/docs/aprons.tsv")):
                     target = folder / Path(name).relative_to("GameData/ReCivil")
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(archive.read(name))

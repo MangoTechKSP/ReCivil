@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from stage_release import ROOT, digest
+from stage_release import ROOT, digest, validate_version
 
 
 def publish(folder):
@@ -60,6 +60,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version")
     version = parser.parse_args().version
-    if not version.replace(".", "").isdigit() or version.count(".") != 2:
-        raise ValueError("Invalid version")
+    validate_version(version)
     publish(ROOT / "Releases" / version)

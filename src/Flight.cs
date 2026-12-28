@@ -623,7 +623,7 @@ namespace ReCivil
         void OnGUI() {
             if(hidden || !enabled || !material || MapView.MapIsEnabled)return;
             if(panel) {
-                rect=GUILayout.Window(GetInstanceID(),rect,Window,"ReCivil   /   Sol Earth   ·   Alt + Y",GUILayout.Width(Mathf.Min(618,Screen.width)),GUILayout.Height(Mathf.Min((page==6 || page==7) && !languages?772:542,Screen.height)));
+                rect=GUILayout.Window(GetInstanceID(),rect,Window,"ReCivil   /   Sol Earth   ·   Alt + Y",GUILayout.Width(Mathf.Min(page==7 && !languages?894:618,Screen.width)),GUILayout.Height(Mathf.Min((page==6 || page==7) && !languages?772:542,Screen.height)));
                 rect.x=Mathf.Clamp(rect.x,0,Mathf.Max(0,Screen.width-rect.width));
                 rect.y=Mathf.Clamp(rect.y,0,Mathf.Max(0,Screen.height-rect.height));
             }
