@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 
-namespace ReCity
+namespace ReCivil
 {
-    // Read-only height hint from the installed ReCity manifest. Never position a craft on a model roof
+    // Read-only height hint from the installed ReCivil manifest. Never position a craft on a model roof
     // or treat an approximate point of interest as a terrain collider.
     internal sealed class ModelHeights
     {
@@ -17,7 +17,7 @@ namespace ReCity
             loaded=true;
             try
             {
-                string file=Path.Combine(KSPUtil.ApplicationRootPath,"GameData","ReCity","PluginData","landmarks.csv");
+                string file=Path.Combine(KSPUtil.ApplicationRootPath,"GameData","ReCivil","PluginData","landmarks.csv");
                 if(!File.Exists(file))return;
                 foreach(string line in File.ReadLines(file))
                 {

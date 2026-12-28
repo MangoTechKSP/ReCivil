@@ -1,4 +1,4 @@
-Shader "ReCity/Foliage"
+Shader "ReCivil/Foliage"
 {
     Properties {
         [HideInInspector] _RCWeather ("Snow sources",Vector)=(0,0,0,0)
@@ -9,7 +9,7 @@ Shader "ReCity/Foliage"
         _Night ("Night",Range(0,1))=0
     }
     SubShader {
-        Tags { "ReCityShader"="Canopy" "Queue"="AlphaTest" "RenderType"="TransparentCutout" }
+        Tags { "ReCivilShader"="Canopy" "Queue"="AlphaTest" "RenderType"="TransparentCutout" }
         Cull Off
         ZWrite On
         CGPROGRAM

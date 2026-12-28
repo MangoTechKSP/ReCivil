@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // Independent local rigid fragments and a single dynamic mesh. All lengths are metres.
     // Keeps KSP floating origin and time warp out of the integrator.
     public sealed partial class Collapse:Form {
@@ -10,7 +10,7 @@ namespace ReCity {
             public Vector3 C,Velocity,Axis,Move,Pivot;
             public int First,End;
             public float Wait,Angle,Spin,Bottom,Ground;
-            public bool Asleep,Frozen,Chip,Released,Landed;
+            public bool Asleep,Frozen,Chip,Released,Landed,Heavy;
         }
         readonly List<Frag> pieces=new List<Frag>();
         readonly List<Vector3> vertices=new List<Vector3>(),normals=new List<Vector3>();
@@ -299,7 +299,7 @@ namespace ReCity {
             }
             var centreFloor=grid.H(Flat(centre));
             pieces.Add(new Frag{C=centre,First=first,End=m.V.Count,Velocity=v,Axis=a,
-                Chip=chip,Spin=(Rand()-.5f)*(chip?950:structure==4?22:structure==2?128:heavy?57:230),Wait=time,Ground=centreFloor,
+                Chip=chip,Heavy=heavy,Spin=(Rand()-.5f)*(chip?950:structure==4?22:structure==2?128:heavy?57:230),Wait=time,Ground=centreFloor,
                 Bottom=chip?.04f:heavy?.18f+Rand()*.38f+Mathf.Clamp((centre.y-lot.Base)*.093f,0,4):.13f+Rand()*Mathf.Min(3,.26f*(lot.Top-lot.Base)),Pivot=centre});
         }
         public void Advance(float dt){
@@ -313,8 +313,13 @@ namespace ReCity {
                         b.Released=true;
                         if(!b.Chip && b.C.y-b.Ground>1.5f)Cloud(b.C,false,0);
                     }
-                    b.Velocity.y-=9.81f*step;b.Velocity*=1-.095f*step;
-                    b.Move+=b.Velocity*step;b.Angle+=b.Spin*step;b.Pivot=b.C+b.Move;
+                    // Integrate only the released fraction of this substep. Small chips
+                    // shed momentum faster than a concrete floor or a structural member.
+                    float elapsed=Mathf.Min(step,Age-b.Wait);
+                    b.Velocity.y-=9.81f*elapsed;
+                    float drag=b.Chip?.011f:b.Heavy?.00095f:.0035f;
+                    b.Velocity/=1+elapsed*drag*b.Velocity.magnitude;
+                    b.Move+=b.Velocity*elapsed;b.Angle+=b.Spin*elapsed;b.Pivot=b.C+b.Move;
                     b.Ground=grid.H(Flat(b.Pivot));
                     if(b.Pivot.y<=b.Ground+b.Bottom && b.Velocity.y<0){
                         if(!b.Landed){
@@ -323,8 +328,23 @@ namespace ReCity {
                                 Cloud(V(b.Pivot.x,b.Ground+.8f,b.Pivot.z),true,-b.Velocity.y);
                         }
                         b.Move.y=b.Ground+b.Bottom-b.C.y;
-                        b.Velocity=V(.59f*b.Velocity.x,-.19f*b.Velocity.y,.59f*b.Velocity.z);
-                        b.Spin*=.44f;
+                        // Resolve the contact in the terrain frame. The tangential
+                        // impulse is limited by friction instead of a fixed slide ratio.
+                        var normal=Vector3.up;
+                        if(quality>0 && b.Velocity.sqrMagnitude>2){
+                            var at=Flat(b.Pivot);
+                            normal=V(grid.H(at-Vector2.right)-grid.H(at+Vector2.right),2,
+                                grid.H(at-Vector2.up)-grid.H(at+Vector2.up)).normalized;
+                        }
+                        float incoming=Vector3.Dot(b.Velocity,normal);
+                        if(incoming<0){
+                            var slide=b.Velocity-normal*incoming;
+                            float bounce=b.Heavy?.068f:b.Chip?.31f:.16f;
+                            float friction=b.Heavy?.69f:b.Chip?.39f:.53f;
+                            slide=Vector3.MoveTowards(slide,Vector3.zero,-incoming*(1+bounce)*friction);
+                            b.Velocity=slide-normal*(incoming*bounce);
+                        }
+                        b.Spin*=b.Heavy?.22f:b.Chip?.62f:.39f;
                         if(b.Velocity.sqrMagnitude<.7f){b.Asleep=true;Moving--;}
                     }
                     if(!b.Asleep && Age-b.Wait>30){
@@ -354,9 +374,16 @@ namespace ReCity {
                 if(b.Frozen || b.Wait>Age)continue;
                 if(b.Asleep){b.Frozen=true;pieces[i]=b;}
                 var q=Quaternion.AngleAxis(b.Angle,b.Axis);
+                float lift=0;
+                if(b.Chip && b.C.y+b.Move.y-b.Ground<1.2f){
+                    for(int j=b.First;j<b.End;j++){
+                        var offset=q*(vertices[j]-b.C);
+                        lift=Mathf.Max(lift,b.Ground+.025f-(b.C.y+b.Move.y+offset.y));
+                    }
+                }
                 for(int j=b.First;j<b.End;j++){
                     var p=b.C+b.Move+q*(vertices[j]-b.C);
-                    p.y=Mathf.Max(p.y,b.Ground+.055f);
+                    p.y=b.Chip?p.y+lift:Mathf.Max(p.y,b.Ground+.055f);
                     m.V[j]=p;m.Normals[j]=q*normals[j];
                 }
             }

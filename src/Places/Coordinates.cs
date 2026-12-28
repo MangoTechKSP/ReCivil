@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
 
-namespace ReCity
+namespace ReCivil
 {
     internal static class Coordinates
     {

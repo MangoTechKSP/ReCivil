@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using ReCity;
+using ReCivil;
 using UnityEngine;
-using Grid=ReCity.Grid;
+using Grid=ReCivil.Grid;
 
 public static class WalkerCheck {
     static void Check(bool ok,string label){
@@ -56,6 +56,6 @@ public static class WalkerCheck {
         street.Bridge="bridge";
         flow=new Walkers(district,data);flow.Step(.1f,focus);
         Check(flow.People.Count==0,"bridge exclusion");
-        Debug.Log("[ReCity] Walker checks passed");
+        Debug.Log("[ReCivil] Walker checks passed");
     }
 }

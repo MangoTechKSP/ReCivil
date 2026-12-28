@@ -1,4 +1,4 @@
-Shader "ReCity/Glass" {
+Shader "ReCivil/Glass" {
     Properties {
         _UseSky ("Observed sky enabled",Float)=0
         _SkySeen ("Observed sky",2D)="black"{}

@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
-namespace ReCity {
+namespace ReCivil {
     // Damage lives for one flight. Never adds colliders or forces to player vessels.
     internal sealed class Destruction:IDisposable {
         sealed class Hit {

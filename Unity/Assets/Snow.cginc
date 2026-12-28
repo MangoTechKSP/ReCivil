@@ -1,5 +1,5 @@
-#ifndef RECITY_SNOW_CGINC
-#define RECITY_SNOW_CGINC
+#ifndef RECIVIL_SNOW_CGINC
+#define RECIVIL_SNOW_CGINC
 // ReAtmo supplies the chart in camera-relative kilometres and the snow sheet
 // in tilted body space. Sample per vertex so leaf pixels do not re-read either.
 sampler2D _RCChart, _RCSheet;

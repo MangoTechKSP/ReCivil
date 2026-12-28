@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     // The dust renderer draws all particle families in one transparent batch.
     // Billboard centres stay in the local frame of the streamed district.

@@ -1,20 +1,20 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] EuropeSet={
-            new Mark("ArcTriomphe","巴黎凯旋门",48.873778,2.295028,27,49.54f,67),
-            new Mark("Sagrada","圣家堂",41.40369,2.17433,54,172.5f,-45),
-            new Mark("Pisa","比萨斜塔",43.72296,10.39660,14,56.67f),
-            new Mark("Brandenburg","勃兰登堡门",52.51627,13.37770,34,26,-95),
-            new Mark("Parthenon","帕特农神庙",37.97150,23.72663,38,13.72f,12),
-            new Mark("Hagia","圣索菲亚大教堂",41.00856,28.97991,60,64,-35),
-            new Mark("Florence","佛罗伦萨圣母百花大教堂",43.77314,11.25605,68,114.5f,-7),
-            new Mark("Cologne","科隆大教堂",50.94132,6.95828,69,157.38f,-4),
-            new Mark("Belem","贝伦塔",38.69159,-9.21599,28,30,-12),
-            new Mark("StPauls","伦敦圣保罗大教堂",51.51384,-0.09836,74,111,7),
-            new Mark("Glories","格洛列斯塔",41.40353,2.18948,27,144.44f,-45),
-            new Mark("Campanile","圣马可钟楼",45.43404,12.33900,11,98.6f,-9)
+            new Mark("ArcTriomphe","Arc de Triomphe",48.873778,2.295028,27,49.54f,67),
+            new Mark("Sagrada","Sagrada Família",41.40369,2.17433,54,172.5f,-45),
+            new Mark("Pisa","Leaning Tower of Pisa",43.72296,10.39660,14,56.67f),
+            new Mark("Brandenburg","Brandenburg Gate",52.51627,13.37770,34,26,-95),
+            new Mark("Parthenon","Parthenon",37.97150,23.72663,38,13.72f,12),
+            new Mark("Hagia","Hagia Sophia",41.00856,28.97991,60,64,-35),
+            new Mark("Florence","Florence Cathedral",43.77314,11.25605,68,114.5f,-7),
+            new Mark("Cologne","Cologne Cathedral",50.94132,6.95828,69,157.38f,-4),
+            new Mark("Belem","Belém Tower",38.69159,-9.21599,28,30,-12),
+            new Mark("StPauls","St Paul's Cathedral",51.51384,-0.09836,74,111,7),
+            new Mark("Glories","Torre Glòries",41.40353,2.18948,27,144.44f,-45),
+            new Mark("Campanile","St Mark’s Campanile",45.43404,12.33900,11,98.6f,-9)
         };
         bool BuildEurope(){
             switch(l.Id){

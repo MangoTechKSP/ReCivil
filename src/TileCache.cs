@@ -6,7 +6,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace ReCity
+namespace ReCivil
 {
     // Only canonical z14 filenames in PluginData/Cache are managed. LastWriteTimeUtc
     // persists LRU order across flights. All file I/O runs on workers, never in GUI getters.

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // Store just the faces required by swept collision and fracture, in tile coordinates.
     // Groups of consecutive faces share a broad-phase box, including thin glazing.
     public sealed class LandmarkShell {

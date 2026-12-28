@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // Compact broad phase in the east/north tile frame. No collider per streamed house.
     public sealed class Lot {
         public LandmarkShell Shell;

@@ -1,10 +1,10 @@
 """Snapshot the project and original inputs outside the working tree, verifying every entry."""
 import datetime, hashlib, pathlib, sys, zipfile
 root = pathlib.Path(__file__).resolve().parents[1]
-dest = pathlib.Path(sys.argv[1] if len(sys.argv)>1 else r'D:\ReCity-Backups').resolve()
+dest = pathlib.Path(sys.argv[1] if len(sys.argv)>1 else r'D:\ReCivil-Backups').resolve()
 assert dest != root and root not in dest.parents
 dest.mkdir(parents=True,exist_ok=True)
-path = dest / ('ReCity-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'.zip')
+path = dest / ('ReCivil-'+datetime.datetime.now().strftime('%Y%m%d-%H%M%S')+'.zip')
 files = {}
 for directory, dirs, names in __import__('os').walk(root):
     here = pathlib.Path(directory)
@@ -26,11 +26,11 @@ if last.exists() and last.read_text().splitlines()[0:1]==[stamp] and (dest/last.
     print('No project changes')
     sys.exit()
 with zipfile.ZipFile(path, 'x', zipfile.ZIP_DEFLATED, compresslevel=4) as z:
-    for key, f in sorted(files.items()): z.write(f, 'ReCity/'+key)
+    for key, f in sorted(files.items()): z.write(f, 'ReCivil/'+key)
 with zipfile.ZipFile(path) as z:
     assert len(z.infolist())==len(files) and z.testzip() is None
     for key, f in files.items():
-        if z.read('ReCity/'+key) != f.read_bytes(): raise RuntimeError('Verification failed '+key)
+        if z.read('ReCivil/'+key) != f.read_bytes(): raise RuntimeError('Verification failed '+key)
 digest=hashlib.sha256(path.read_bytes()).hexdigest()
 path.with_suffix('.zip.sha256').write_text(digest+'  '+path.name+'\n',encoding='ascii')
 last.write_text(stamp+'\n'+path.name,encoding='ascii')

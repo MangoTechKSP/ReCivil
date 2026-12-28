@@ -1,7 +1,7 @@
 using System;
 using System.Globalization;
 
-namespace ReCity {
+namespace ReCivil {
     // Horizontal distance to the nearest point of a z14 tile. A complete
     // district shares its meshes with roads, shadows and scatter exclusion.
     internal struct BuildingRange {

@@ -1,4 +1,4 @@
-"""ReCity offline photo search, CPU only. The selected file never leaves this process."""
+"""ReCivil offline photo search, CPU only. The selected file never leaves this process."""
 import argparse
 import math
 import os
@@ -117,7 +117,7 @@ class Matcher:
 def write_results(dest,rows):
     dest=Path(dest)
     dest.parent.mkdir(parents=True,exist_ok=True)
-    fd,path=tempfile.mkstemp(dir=dest.parent,prefix='.ReCityPhoto-',suffix='.tmp')
+    fd,path=tempfile.mkstemp(dir=dest.parent,prefix='.ReCivilPhoto-',suffix='.tmp')
     try:
         with os.fdopen(fd,'w',encoding='utf-8',newline='\n') as fp:
             for key,value,name in rows:
@@ -150,7 +150,7 @@ def pick(language):
     name=c.create_unicode_buffer(32768)
     dialog=Dialog(size=c.sizeof(Dialog),filters=prompt+'\0*.png;*.jpg;*.jpeg;*.webp;*.bmp;*.tif;*.tiff\0\0',index=1,
                   file=c.cast(name,LPWSTR),maxFile=len(name),
-                  title='ReCity · '+prompt,flags=0x80000|0x1000|0x800|8|4)
+                  title='ReCivil · '+prompt,flags=0x80000|0x1000|0x800|8|4)
     if c.windll.comdlg32.GetOpenFileNameW(c.byref(dialog)):
         return Path(name.value)
     if c.windll.comdlg32.CommDlgExtendedError():
@@ -160,21 +160,21 @@ def pick(language):
 def alert(text,error=False):
     if sys.platform=='win32':
         import ctypes
-        ctypes.windll.user32.MessageBoxW(0,text,'ReCity · 本机照片识别',0x40000|(0x10 if error else 0x40))
+        ctypes.windll.user32.MessageBoxW(0,text,'ReCivil · 本机照片识别',0x40000|(0x10 if error else 0x40))
     elif sys.stderr:
         print(text,file=sys.stderr)
 
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument('path',type=Path,nargs='?')
-    parser.add_argument('--language',default='zh-cn')
+    parser.add_argument('--language',default='en-us')
     parser.add_argument('--output',type=Path)
     parser.add_argument('--quiet',action='store_true')
     args=parser.parse_args()
     try:
         path=args.path or pick(args.language)
         if path is None:return 0
-        dest=args.output or HERE.parent/'GameData'/'ReCity'/'PluginData'/'PhotoResult.txt'
+        dest=args.output or HERE.parent/'GameData'/'ReCivil'/'PluginData'/'PhotoResult.txt'
         if path.resolve()==dest.resolve():raise ValueError('请选择照片文件。')
         if not path.is_file():raise ValueError('未找到图片。')
         rows=Matcher().predict(path)
@@ -184,7 +184,7 @@ def main():
         if not args.quiet and args.output is None and args.path is None:
             hint=('结果不确定，请核对候选。\n' if rows[0][2].startswith('weak ') else '')
             summary='\n'.join(f'{i+1}. {name.removeprefix("weak ")}' for i,(_,_,name) in enumerate(rows[:3]))
-            alert(hint+summary+'\n\n请回到 ReCity 面板选择地点。')
+            alert(hint+summary+'\n\n请回到 ReCivil 面板选择地点。')
         return 0
     except Exception as exc:
         if args.quiet:

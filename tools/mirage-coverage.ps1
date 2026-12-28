@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Build a local Windows Mirage shader bundle with ReCity night-light coverage.
+    Build a local Windows Mirage shader bundle with ReCivil night-light coverage.
 .DESCRIPTION
     Supply a Mirage source tree containing Unity/Assets, Unity/Packages and
     Unity/ProjectSettings. Tested against Mirage-eox-tls, Unity 2019.4.18f1.
@@ -16,7 +16,7 @@
 .PARAMETER UpstreamRoot
     Local Mirage source directory containing the Unity subdirectory.
 .PARAMETER WorkDir
-    New project path, defaulting to a unique folder below ReCity/.work.
+    New project path, defaulting to a unique folder below ReCivil/.work.
 .PARAMETER Unity
     Unity 2019.4.18f1 Windows editor executable. Defaults to UNITY_PATH or
     the standard Unity Hub installation path.
@@ -27,8 +27,8 @@
 .NOTES
     Body-local axes are +Y north, +X at 0 degrees and +Z at 90 degrees east.
     Supply a linear R8 texture with south at v=0. R=1 removes night emission.
-    _ReCityCentre.xyz holds the unit direction and w=0 disables the mask.
-    _ReCityEast.xyz and _ReCityNorth.xyz are tangent unit vectors multiplied
+    _ReCivilCentre.xyz holds the unit direction and w=0 disables the mask.
+    _ReCivilEast.xyz and _ReCivilNorth.xyz are tangent unit vectors multiplied
     by body radius / texture width in metres. Neither vector has a translation.
     PQS forward, deferred MRT, Parallax and scaled rendering all use the same
     attenuation after emissive shaping. Daytime and always-on layers bypass it.
@@ -63,22 +63,22 @@ $fragment="$base/Assets/Shaders/Terrain/MiragePQSPass.cginc"
 $scaled="$base/Assets/Shaders/Scaled/MirageScaledVT.cginc"
 $ed="$base/Assets/Editor/MirageBuildBundles.cs"
 $shader=@'
-// ReCity local coverage. Shared sampler keeps the existing DX11 sampler count.
+// ReCivil local coverage. Shared sampler keeps the existing DX11 sampler count.
 // Masking after emissive detail shaping prevents its nonlinear cap from restoring city light.
-Texture2D _ReCityCoverage;
-float4 _ReCityCentre;
-float4 _ReCityEast;
-float4 _ReCityNorth;
-float ReCityNightTransmission(float3 dir)
+Texture2D _ReCivilCoverage;
+float4 _ReCivilCentre;
+float4 _ReCivilEast;
+float4 _ReCivilNorth;
+float ReCivilNightTransmission(float3 dir)
 {
     [branch]
-    if (_ReCityCentre.w > 0.5 && _EmissiveLightMode < -0.5 && dot(dir, _ReCityCentre.xyz) > 0.99)
+    if (_ReCivilCentre.w > 0.5 && _EmissiveLightMode < -0.5 && dot(dir, _ReCivilCentre.xyz) > 0.99)
     {
-        float3 diff = dir - _ReCityCentre.xyz;
-        float2 uv = 0.5 + float2(dot(diff, _ReCityEast.xyz), dot(diff, _ReCityNorth.xyz));
+        float3 diff = dir - _ReCivilCentre.xyz;
+        float2 uv = 0.5 + float2(dot(diff, _ReCivilEast.xyz), dot(diff, _ReCivilNorth.xyz));
         [branch]
         if (all(uv >= 0.0) && all(uv <= 1.0))
-            return 1.0 - saturate(_ReCityCoverage.SampleLevel(sampler_linear_clamp, uv, 0).r);
+            return 1.0 - saturate(_ReCivilCoverage.SampleLevel(sampler_linear_clamp, uv, 0).r);
     }
     return 1.0;
 }
@@ -96,14 +96,14 @@ Edit-MirageCopy $vt 'MirageEmissiveShaped(faceUV,' 'MirageEmissiveShaped(bodyDir
 $s=[IO.File]::ReadAllText($vt)
 $idx=$s.IndexOf('return emissive;',$s.IndexOf('float3 MirageEmissiveShaped('))
 if($idx -lt 0 -or $idx -gt $s.IndexOf("float3 MirageEmissiveVT(")){throw "Missing emissive return"}
-[IO.File]::WriteAllText($vt,$s.Insert($idx+'return emissive'.Length,' * ReCityNightTransmission(bodyDir)'))
+[IO.File]::WriteAllText($vt,$s.Insert($idx+'return emissive'.Length,' * ReCivilNightTransmission(bodyDir)'))
 Edit-MirageCopy $fragment 'MirageEmissiveVT(faceUV,' 'MirageEmissiveVT(bodyDir, faceUV,'
 Edit-MirageCopy $scaled 'MirageEmissiveShaped(cuv,' 'MirageEmissiveShaped(dir, cuv,'
 
 Write-Output "Prepared patched project: $base"
 if($PatchOnly){return}
 
-$log="$base/mirage-recity.log"
+$log="$base/mirage-recivil.log"
 $arguments=@('-batchmode','-quit','-nographics','-projectPath',"`"$base`"",'-buildTarget','Win','-executeMethod','Mirage.Editor.MirageBuildBundles.BuildWindows','-logFile',"`"$log`"")
 $p=Start-Process -FilePath $unity -ArgumentList $arguments -WindowStyle Hidden -PassThru
 Write-Output "Building PID $($p.Id) at $(Get-Date -Format T)"

@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
-namespace ReCity
+namespace ReCivil
 {
     // One transient camera command every 0.85 s. Frames stay in memory and never
     // leave this object. Only geographic hints are shared with the tile scheduler.
@@ -51,16 +51,16 @@ namespace ReCity
             if(++errors<3){next=Time.unscaledTime+3;return;}
             disabled=true;
             if(!reading)Release();
-            Debug.LogWarning("[ReCity] Camera detail analysis suspended: "+ex.Message);
+            Debug.LogWarning("[ReCivil] Camera detail analysis suspended: "+ex.Message);
         }
         void Arm(Camera cam){
             if(!small){
                 small=new RenderTexture(W,H,0,RenderTextureFormat.ARGB32,RenderTextureReadWrite.sRGB){
-                    name="ReCity detail input",hideFlags=HideFlags.HideAndDontSave,
+                    name="ReCivil detail input",hideFlags=HideFlags.HideAndDontSave,
                     useMipMap=false,autoGenerateMips=false,antiAliasing=1
                 };
                 if(!small.Create()){Release();throw new InvalidOperationException("Thumbnail target unavailable");}
-                capture=new CommandBuffer{name="ReCity detail sample"};
+                capture=new CommandBuffer{name="ReCivil detail sample"};
                 capture.Blit(BuiltinRenderTextureType.CameraTarget,new RenderTargetIdentifier(small));
                 capture.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
             }

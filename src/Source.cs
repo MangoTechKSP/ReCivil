@@ -8,7 +8,7 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class Source:IDisposable
     {
@@ -88,7 +88,7 @@ namespace ReCity
         static byte[] Download(string url,CancellationToken cancel) {
             cancel.ThrowIfCancellationRequested();
             var req=(HttpWebRequest)WebRequest.Create(url);
-            req.UserAgent="ReCity-KSP/1.2.3";req.Timeout=12000;req.ReadWriteTimeout=12000;
+            req.UserAgent="ReCivil-KSP/1.2.3";req.Timeout=12000;req.ReadWriteTimeout=12000;
             req.AllowAutoRedirect=false;req.AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate;
             using(cancel.Register(()=>ThreadPool.QueueUserWorkItem(_=>req.Abort())))
             using(var response=(HttpWebResponse)req.GetResponse())

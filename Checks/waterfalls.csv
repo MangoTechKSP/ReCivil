@@ -1,10 +1,10 @@
-﻿id,name,lat,lon,drop,width,near,far
-Niagara,尼亚加拉 · 马蹄瀑布,43.077305,-79.07562,57,670,25034,1970
-Victoria,维多利亚瀑布,-17.92444,25.85667,108,1708,51432,4694
-Iguazu,伊瓜苏 · 魔鬼咽喉,-25.69559,-54.43634,82,150,37512,2922
-Angel,安赫尔瀑布 · 主落差,5.9675,-62.53556,807,150,6728,702
-Kaieteur,凯厄图尔瀑布,5.175,-59.4805,226,113,7568,978
-Huangguoshu,黄果树瀑布,25.992,105.666,77.8,101,5960,956
-Skogafoss,斯科加瀑布,63.532111,-19.511139,60,25,5672,1138
-Dettifoss,黛提瀑布,65.814667,-16.384472,45,100,5648,728
-Rhine,莱茵瀑布,47.67722,8.61583,23,150,8708,834
+id,name,lat,lon,drop,width,near,far
+Niagara,Niagara Falls · Horseshoe Falls,43.077305,-79.07562,57,670,25034,1970
+Victoria,Victoria Falls,-17.92444,25.85667,108,1708,51432,4694
+Iguazu,Iguazu Falls · Devil’s Throat,-25.69559,-54.43634,82,150,37512,2922
+Angel,Angel Falls · Main drop,5.9675,-62.53556,807,150,6728,702
+Kaieteur,Kaieteur Falls,5.175,-59.4805,226,113,7568,978
+Huangguoshu,Huangguoshu Waterfall,25.992,105.666,77.8,101,5960,956
+Skogafoss,Skógafoss,63.532111,-19.511139,60,25,5672,1138
+Dettifoss,Dettifoss,65.814667,-16.384472,45,100,5648,728
+Rhine,Rhine Falls,47.67722,8.61583,23,150,8708,834

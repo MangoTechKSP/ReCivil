@@ -1,13 +1,13 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         // Local Z follows the Meridian Gate / Shenwu Gate axis. Each section
         // owns a separate collision shell and can independently step down in LOD.
         static readonly Mark[] BeijingPalaceSet={
-            new Mark("MeridianGate","故宫午门",39.912507,116.390996,425,37.95f,2.2f),
-            new Mark("ForbiddenCity","故宫 · 三大殿",39.915833,116.390830,425,35.05f,2.2f),
-            new Mark("InnerCourt","故宫 · 内廷",39.919159,116.390664,435,31,2.2f)
+            new Mark("MeridianGate","Meridian Gate of the Forbidden City",39.912507,116.390996,425,37.95f,2.2f),
+            new Mark("ForbiddenCity","Forbidden City · Three Great Halls",39.915833,116.390830,425,35.05f,2.2f),
+            new Mark("InnerCourt","Forbidden City · Inner Court",39.919159,116.390664,435,31,2.2f)
         };
         bool BuildBeijingPalace(){
             switch(l.Id){

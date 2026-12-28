@@ -1,14 +1,14 @@
 using System;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public struct Plant
     {
         public bool Placed;
         public Vector3 Position;
         public float Size,Yaw;
-        public int Kind;
+        public int Kind,Variety;
     }
     public sealed class Foliage:Form
     {
@@ -36,7 +36,10 @@ namespace ReCity
                 for(int x=Math.Max(0,u-1);x<=Math.Min(255,u+1);x++)
                     for(int y=Math.Max(0,v-1);y<=Math.Min(255,v+1);y++)occupied[x+y*256]=true;
             }
-            int slots=Mathf.CeilToInt(g.Size/12);
+            // Reduce spacing only for high-detail tiles. Thin meadow
+            // samples to retain open grazing areas and cap dense interiors.
+            float spacing=g.Complexity==2?9.5f:12;
+            int slots=Mathf.CeilToInt(g.Size/spacing);
             float step=g.Size/slots;
             for(int i=0;i<slots;i++)for(int j=0;j<slots;j++) {
                 var p=new Vector2((i+.12f+.76f*(float)rand.NextDouble())*step-g.Size/2,
@@ -53,10 +56,17 @@ namespace ReCity
                 if(h<-.4f || slope>4 || h>3600)continue;
                 bool forest=(z&District.Forest)!=0;
                 float cluster=.5f+.25f*Mathf.Sin(p.y*.083f)+.25f*Mathf.Sin((p.x+p.y*.4f)*.065f);
+                if(!forest && rand.NextDouble()>spacing*spacing/144)continue;
                 if(rand.NextDouble()>(forest?.46f+.47f*cluster:.065f+.26f*cluster*cluster))continue;
                 int kind=lat<28 && h<400 && rand.NextDouble()<.24?2:h>1400 || rand.NextDouble()<(lat>53?.44:.11)?1:0;
                 if((z&96)!=0)kind=((z&96)>>5)-1;
-                d.Plants.Add(new Plant{Position=Batch.P(p,h-.45f),Kind=kind,Size=.64f+(float)rand.NextDouble()*.64f,Yaw=(float)rand.NextDouble()*360});
+                int variety=0;
+                if((z&96)==0 && kind==0 && rand.NextDouble()<.46){
+                    if(lat>44) variety=1;
+                    else if(lat>30 && lat<44 && g.Lon>=-10 && g.Lon<40) variety=2;
+                    else if(lat<26 && g.Lon>14 && g.Lon<44) variety=3;
+                }
+                d.Plants.Add(new Plant{Position=Batch.P(p,h-.45f),Kind=kind,Variety=variety,Size=.64f+(float)rand.NextDouble()*.64f,Yaw=(float)rand.NextDouble()*360});
             }
         }
         void Card(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int color,int style,float v0=0,float height=1) {
@@ -291,7 +301,35 @@ namespace ReCity
             }
             Flock(V(0,13.14f,0),Vector3.up,1.53f,.67f,0x649159,close?20:26);
         }
+        // Silver birch, columnar cypress and flat-topped acacia.
+        void Woodland(int variety,bool close){
+            bool birch=variety==1,cypress=variety==2;
+            int bark=birch?0xd7d2bb:0x62503e;
+            var fork=V(birch?.27f:0,cypress?11:birch?8:4,0);
+            Stem(V(0,-.35f,0),fork,birch?.22f:.34f,.086f,close?7:3,bark);
+            if(birch && close)for(int i=1;i<13;i++){
+                var p=fork*(i/14f);
+                Stem(p,p+Vector3.up*(i%2==0?.093f:.042f),.235f-i*.009f,.231f-i*.009f,5,0x554d46);
+            }
+            for(int i=0;i<10;i++){
+                float a=i*2.39996f,t=i/9f;
+                var root=fork*(cypress?.1f+.86f*t:.62f+.38f*t);
+                float spread=cypress?.43f:birch?2.1f-t:4.8f-3.6f*t;
+                var tip=root+Polar(spread,cypress?1.2f:birch?2+t:3+.66f*Mathf.Cos(a),a);
+                int color=cypress?0x385932:birch?(i%2==0?0x99ad53:0x76a051):0x859548;
+                if(close)Stem(root,tip,.098f,.022f,4,bark);
+                float length=cypress?2:birch?2.35f:1.23f;
+                float width=cypress?1-.46f*t:birch?1.71f:2.76f;
+                if(!close){Flock(tip,Vector3.up,length,width,color,cypress?26:25);continue;}
+                for(int j=0;j<7;j++){
+                    var end=tip+Polar(width*.57f,length*(j-3)*.19f,a+j*2.4f);
+                    Stem(tip,end,.028f,.009f,3,bark);
+                    Flock(end,(end-tip).normalized+Vector3.up*.41f,width*.74f+.39f,length*.55f,color,cypress?20:14);
+                }
+            }
+        }
         public void Model(int id) {
+            if(id>=15 && id<=20){Woodland(1+(id-15)%3,id<18);return;}
             hero=id==8 || id==9;
             if(hero)id-=8;
             bool near=id<3;

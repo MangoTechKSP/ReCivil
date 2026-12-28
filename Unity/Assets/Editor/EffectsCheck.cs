@@ -2,11 +2,11 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Collections.Generic;
-using ReCity;
+using ReCivil;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
-using Grid=ReCity.Grid;
+using Grid=ReCivil.Grid;
 public static class EffectsCheck {
     static GameObject Add(Mesh mesh,Material mat,Transform parent){
         var go=new GameObject("Shot",typeof(MeshFilter),typeof(MeshRenderer));
@@ -55,9 +55,9 @@ public static class EffectsCheck {
     }
     public static void Run(AssetBundle ab,Material city,Material sky,string folder){
         var shaders=ab.LoadAllAssets<Shader>();
-        var water=shaders.First(s=>s.name=="ReCity/Cascade");
+        var water=shaders.First(s=>s.name=="ReCivil/Cascade");
         var spray=Cascades.MaterialFor(water,true);var main=Cascades.MaterialFor(water,false);
-        var dust=new Material(shaders.First(s=>s.name=="ReCity/Dust"));
+        var dust=new Material(shaders.First(s=>s.name=="ReCivil/Dust"));
         Assert(water.isSupported && dust.shader.isSupported);
         var cam=new GameObject("Preview",typeof(Camera)).GetComponent<Camera>();
         cam.fieldOfView=48;cam.nearClipPlane=.4f;cam.farClipPlane=4500;
@@ -121,7 +121,7 @@ public static class EffectsCheck {
                         int dr=on[k].r-off[k].r,dg=on[k].g-off[k].g,db=on[k].b-off[k].b;
                         if(Math.Abs(dr-dg)+Math.Abs(dg-db)>12)different++;
                     }
-                    Debug.Log("ReCity rainbow pixels: "+different);
+                    Debug.Log("ReCivil rainbow pixels: "+different);
                     Assert(different>80);
                 }
             }
@@ -148,7 +148,7 @@ public static class EffectsCheck {
         Vector3 strike=Vector3.Lerp(from,to,t);
         var breach=new Collapse(g,lot,strike,new Vector3(-2,1,45),355,false);
         var reduced=new Collapse(g,lot,strike,new Vector3(-6,-3,66),14000,true);
-        Debug.Log("ReCity damage internal mesh "+sim.Decks+" slab bays "+sim.Frames+" supports "+sim.Partitions+
+        Debug.Log("ReCivil damage internal mesh "+sim.Decks+" slab bays "+sim.Frames+" supports "+sim.Partitions+
             " partitions, "+sim.MeshData.Triangles+" triangles vs lite "+reduced.MeshData.Triangles+
             ", partial "+breach.ReleasedFrames+"/"+breach.Frames+" released");
         Assert(sim.InternalVertices>300 && sim.Frames>8 && sim.Decks>8 && sim.Partitions>0 && sim.ReleasedFrames==sim.Frames);
@@ -217,6 +217,6 @@ public static class EffectsCheck {
         RenderSettings.ambientLight=new Color(.51f,.57f,.63f);
         cam.targetTexture=null;RenderTexture.ReleaseTemporary(rt);
         Object.DestroyImmediate(test);Object.DestroyImmediate(cam.gameObject);Object.DestroyImmediate(sun.gameObject);Object.DestroyImmediate(pic);
-        Debug.Log("ReCity effects passed, falls "+(rows.Count-1)+", one house removed of three, fragments "+sim.Pieces);
+        Debug.Log("ReCivil effects passed, falls "+(rows.Count-1)+", one house removed of three, fragments "+sim.Pieces);
     }
 }

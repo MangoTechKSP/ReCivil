@@ -6,7 +6,7 @@ using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace ReCity
+namespace ReCivil
 {
     internal sealed class Place
     {
@@ -71,7 +71,7 @@ namespace ReCity
         {
             var book=new PlaceBook();
             var cities=new Dictionary<string,Place>(StringComparer.Ordinal);
-            using(var resource=typeof(PlaceBook).Assembly.GetManifestResourceStream("ReCity.Places.gz"))
+            using(var resource=typeof(PlaceBook).Assembly.GetManifestResourceStream("ReCivil.Places.gz"))
             using(var zip=new GZipStream(resource,CompressionMode.Decompress))
             using(var reader=new StreamReader(zip,Encoding.UTF8))
             {

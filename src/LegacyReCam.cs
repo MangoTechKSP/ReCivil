@@ -3,13 +3,13 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     // Only the public 1.0.5 Windows build lacks the native position shortcut.
     // Its original hit testing, item visibility, animation and click deferral stay intact.
     internal static class LegacyReCam
     {
-        const string Owner="mangotech.recity.recam105.position";
+        const string Owner="mangotech.recivil.recam105.position";
         const int Pin=3;
         const BindingFlags Members=BindingFlags.Instance|BindingFlags.Static|BindingFlags.Public|BindingFlags.NonPublic;
         static readonly Guid Module=new Guid("252c03ef-34b9-4985-846c-bed33e32c281");
@@ -55,10 +55,10 @@ namespace ReCity
                     patches.Patch(paint,prefix:new HarmonyMethod(typeof(LegacyReCam),nameof(Highlight)));
                     patches.Patch(draw,prefix:new HarmonyMethod(typeof(LegacyReCam),nameof(BeforeDraw)),
                         finalizer:new HarmonyMethod(typeof(LegacyReCam),nameof(AfterDraw)));
-                    Debug.Log("[ReCity] ReCam 1.0.5 position shortcut active.");
+                    Debug.Log("[ReCivil] ReCam 1.0.5 position shortcut active.");
                 }catch(Exception e){
                     Uninstall();
-                    Debug.LogWarning("[ReCity] ReCam shortcut skipped. "+e.Message);
+                    Debug.LogWarning("[ReCivil] ReCam shortcut skipped. "+e.Message);
                 }
                 return;
             }
@@ -95,7 +95,7 @@ namespace ReCity
                             bool blocked=Busy();
                             if(!blocked)showing=PositionApi.Open();
                             if(!showing)ScreenMessages.PostScreenMessage(
-                                Texts.T(blocked?"请先恢复正常飞行":"请在地球的外部飞行视角使用"),4,ScreenMessageStyle.UPPER_CENTER);
+                                Texts.T(blocked?"Resume normal flight first":"Use the external flight view on Earth"),4,ScreenMessageStyle.UPPER_CENTER);
                         }
                     }
                 }
@@ -132,7 +132,7 @@ namespace ReCity
                     slots[Pin]=pin;
                 }
                 __state=___Tabs[Pin];
-                ___Tabs[Pin]=Texts.T("快速设定位置");
+                ___Tabs[Pin]=Texts.T("Quick positioning");
             }catch(Exception e){Disable(e);}
         }
 
@@ -157,7 +157,7 @@ namespace ReCity
                 pixels[y*size+x]=new Color32(255,255,255,(byte)(255*Mathf.Clamp01(3.42f-3*d)));
             }
             var image=new Texture2D(size,size,TextureFormat.RGBA32,true){
-                name="ReCity position",hideFlags=HideFlags.HideAndDontSave,
+                name="ReCivil position",hideFlags=HideFlags.HideAndDontSave,
                 wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Trilinear
             };
             image.SetPixels32(pixels);image.Apply(true,true);
@@ -168,7 +168,7 @@ namespace ReCity
         {
             failed=true;
             RestoreIcon();
-            Debug.LogWarning("[ReCity] ReCam shortcut disabled. "+e.Message);
+            Debug.LogWarning("[ReCivil] ReCam shortcut disabled. "+e.Message);
         }
 
         static void RestoreIcon()
@@ -187,7 +187,7 @@ namespace ReCity
             if(h==null)return;
             foreach(var method in new[]{draw,paint,tick,update}){
                 try{h.Unpatch(method,HarmonyPatchType.All,Owner);}
-                catch(Exception e){Debug.LogWarning("[ReCity] ReCam hook cleanup: "+e.Message);}
+                catch(Exception e){Debug.LogWarning("[ReCivil] ReCam hook cleanup: "+e.Message);}
             }
         }
     }

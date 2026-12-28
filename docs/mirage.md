@@ -1,42 +1,42 @@
-# Mirage 城市夜光兼容
+# Mirage night lighting
 
-ReCity 在飞行场景里按实际楼体生成一张灰度遮罩。Mirage 的兼容着色器用它削弱已建成街区下方的地表夜光，ReCity 的路灯、窗灯、地标照明和玻璃反射仍由各自的材质绘制。
+A grayscale mask suppresses ground glow while keeping windows, reflections and street lights.
 
-## 生效条件
+## Requirements
 
-- 需要 Sol Real 地球、启用了夜间发光层的 Mirage 和匹配当前 Mirage 版本的着色器。ReCity 的其他功能可以独立于 Mirage 运行。
-- 此源码树中提供本地构建脚本，ReCity ZIP 不会改写 Mirage。直接使用原版 Mirage 资源包时，地表夜光仍会与模型灯光重叠。
-- 本机测试目标为 Windows Direct3D 11 和 Unity 2019.4.18f1。此处使用的 Mirage 工程仅构建 D3D11，原安装包还包含 Vulkan。如果要改用 Vulkan，请先恢复原资源包。
-- 兼容层只处理夜间模式。它不改动基础影像、高度、法线、云层和地形阴影。恒亮的熔岩与白天发光层按原设置绘制。
+Optional on Sol Real with Mirage night emissions and matching shaders.
+Build locally. Stock bundles leave overlapping lights.
+Unity 2019.4.18f1 targets Windows D3D11. Restore stock for Vulkan.
+Terrain, weather, lava and day emissions stay unchanged.
 
-## 覆盖与更新
+## Coverage
 
-普通建筑按外墙和内院轮廓投影，地标按远景网格的三角面投影。距离从最近的建筑轮廓向外量，桥面、环形建筑和小型亭子都使用同一规则。
+Wall and courtyard outlines and distant landmark triangles determine coverage.
 
-| 距离 | Mirage 地表夜光 |
+| Distance | Ground glow |
 | --- | --- |
-| 建筑下方及周围 500 米以内 | 完全关闭 |
-| 500 至 530 米 | 平滑恢复，515 米处约为原亮度的一半 |
-| 超过 530 米 | 保留原亮度 |
+| Through 500 m | Off |
+| 500–530 m | Smooth fade, half at 515 m |
+| Beyond 530 m | Full |
 
-相邻建筑的遮罩取最近距离，街道、内院、公园和水面也会受附近楼体影响。宽阔空地在所有楼体覆盖范围外的部分仍保留原夜光。距离计算使用遮罩上的欧氏距离，实际过渡位置受纹理分辨率影响。视野跨度越大，每个像素代表的地面距离越长。
+Nearest Euclidean distances affect adjacent streets and water. Resolution limits precision.
 
-相机目标附近的地块共用一张 512 至 4096 像素宽的单通道纹理。使用 25 公里建筑范围时，计算区域还覆盖边缘地块伸出的部分。ReCam 远摄以取景目标为中心，避免把相隔很远的两个城市挤进同一张图。新增、替换或移除地块，隐藏普通楼房，或完全摧毁及修复建筑后，后台工作线程会更新覆盖。局部受损仍保留楼体对应的遮罩。关闭城市、进入地图、切换天体或离开飞行场景时立即解除遮罩。
+One 512–4096 pixel channel follows ReCam targets including 25 km tile edges. Background updates track tiles, visibility, destruction and repairs. Partial damage retains coverage. Map, body change, exit or disabling cities clears it.
 
-## 从本地源码构建与回退
+## Build and rollback
 
-从 [ReCity 发布页](https://github.com/MangoTechKSP/ReCity/releases) 选择与所装版本匹配的源码，并准备与所装 Mirage 版本相同的 Unity 源工程。解压后在 ReCity 源码根目录运行下方命令。将源工程和 Unity 路径替换为本机对应的位置。脚本只操作新建的临时工程。
+Match both source versions. Adjust paths and run from root in a temporary project. [github.com](https://github.com/MangoTechKSP/ReCivil/releases)
 
 ```powershell
 .\tools\mirage-coverage.ps1 -UpstreamRoot ..\Mirage-eox-tls -Unity 'E:\MangoTech\unity\2019.4.18f1\Editor\Unity.exe'
 ```
 
-输出目录中的 `AssetBundles/StandaloneWindows/MirageTerrain-windows.unity3d` 是本地兼容包。可将构建时生成的临时工程目录作为 `-PatchedProject` 传给 `tools/mirage-check.ps1`，在独立编辑器工程中验证小建筑、日期变更线、高纬度、远摄、25 公里视野边缘、昼夜切换和退出还原。纽约与上海的灰度图中，黑色表示遮住 Mirage，白色表示保留。
+Test AssetBundles/StandaloneWindows/MirageTerrain-windows.unity3d with tools/mirage-check.ps1 -PatchedProject pointing to the temporary project. Check dateline, poles, zoom, small buildings, day transitions and restoration. Black suppresses glow.
 
-退出 KSP 后先将原 `GameData/Mirage/Shaders/MirageTerrain-windows.unity3d` 备份到 GameData 之外，再用构建产物替换同名文件。不要把两个 Windows 版本同时留在着色器目录。回退时退出 KSP 并恢复备份文件即可。升级 Mirage 后应使用匹配新版本的源码重新构建。
+Close KSP. Back up GameData/Mirage/Shaders/MirageTerrain-windows.unity3d outside GameData before replacing it. Keep one bundle. Restore while closed. Rebuild after upgrades.
 
-## 游戏内检查
+## Verification
 
-1. 在夜间飞到陆家嘴或曼哈顿中城。观察地块加载前后的地面和临近河道，确认楼下的大块泛光逐渐消失，窗格和路灯继续显示。
-2. 关闭普通建筑，检查地标下方仍有遮罩。关闭城市后，原有地表夜光应恢复。
-3. 打开地图再返回飞行场景，检查地图没有残留的暗块。地形与其它发光层应与原设置一致。
+Check Midtown or Lujiazui at night for fading ground glow and lit windows.
+Hide ordinary buildings to isolate landmarks. Disable cities to restore glow.
+Check the map for residual dark patches.

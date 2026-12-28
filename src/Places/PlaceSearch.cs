@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace ReCity
+namespace ReCivil
 {
     // A deliberate button press is the only network entry point. No live geocoding.
     internal sealed class PlaceSearch : IDisposable
@@ -30,7 +30,7 @@ namespace ReCity
             term=query;within=city;
             Results.Clear();
             var ready=PlaceBook.Offline.Value;
-            if(ready.IsFaulted){Debug.LogError("[ReCity] Place data: "+ready.Exception);Failed=true;}
+            if(ready.IsFaulted){Debug.LogError("[ReCivil] Place data: "+ready.Exception);Failed=true;}
             else if(ready.IsCompleted)
             {
                 if(city==null)ready.Result.Search(query,Results);
@@ -53,7 +53,7 @@ namespace ReCity
                 string locale=lang=="en"||lang=="de"||lang=="fr"||lang=="it"?"&lang="+lang:"";
                 request=UnityWebRequest.Get("https://photon.komoot.io/api/?limit=12"+locale+"&q="+Uri.EscapeDataString(text));
                 request.timeout=10;request.redirectLimit=0;
-                request.SetRequestHeader("User-Agent","MangoTech-ReCity/1.2.3 (+https://github.com/MangoTechKSP/ReCity)");
+                request.SetRequestHeader("User-Agent","MangoTech-ReCivil/1.2.3 (+https://github.com/MangoTechKSP/ReCivil)");
                 request.SendWebRequest();
             }
             catch(Exception){Failed=true;Dispose();}

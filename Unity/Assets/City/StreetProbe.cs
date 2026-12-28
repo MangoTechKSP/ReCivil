@@ -3,13 +3,13 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
-namespace ReCity {
+namespace ReCivil {
     // The cube uses the same east/up/north frame as a district. Submit only
     // opaque urban geometry, without a second Unity camera, scene or shadows.
     public sealed class StreetProbe:IDisposable {
         readonly Material probe,city,glass;
         readonly MaterialPropertyBlock props=new MaterialPropertyBlock();
-        readonly CommandBuffer cmd=new CommandBuffer{name="ReCity street reflection"};
+        readonly CommandBuffer cmd=new CommandBuffer{name="ReCivil street reflection"};
         RenderTexture visible,work;
         int face;
         float night,intensity,lastIntensity=-1;

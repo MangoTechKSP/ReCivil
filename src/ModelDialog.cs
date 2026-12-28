@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace ReCity {
+namespace ReCivil {
     internal static class ModelDialog {
         [StructLayout(LayoutKind.Sequential,CharSet=CharSet.Unicode)]
         struct OpenFile {

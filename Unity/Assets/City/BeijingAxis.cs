@@ -1,17 +1,17 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         // Local east/up/north. Align to the individual OpenMapTiles building footprints.
         static readonly Mark[] BeijingAxisSet={
-            new Mark("Gate","天安门",39.907338,116.391266,149,34.7f,2),
-            new Mark("PeoplesHeroes","人民英雄纪念碑",39.903192,116.391428,49,37.94f,1.8f),
-            new Mark("GreatHall","人民大会堂",39.903502,116.387327,206,46.5f,2.1f),
-            new Mark("ChinaMuseum","中国国家博物馆",39.903716,116.395392,201,42.5f,1.91f),
-            new Mark("MaoHall","毛主席纪念堂",39.901108,116.391543,90,33.6f,1.85f),
-            new Mark("Zhengyang","正阳门城楼",39.899185,116.391617,61,43.65f,1.44f),
-            new Mark("Qianmen","正阳门箭楼",39.897967,116.391659,41,35.37f,1.47f),
-            new Mark("NCPA","国家大剧院",39.903343,116.383549,115,46.68f,1.59f)
+            new Mark("Gate","Tiananmen Gate",39.907338,116.391266,149,34.7f,2),
+            new Mark("PeoplesHeroes","Monument to the People’s Heroes",39.903192,116.391428,49,37.94f,1.8f),
+            new Mark("GreatHall","Great Hall of the People",39.903502,116.387327,206,46.5f,2.1f),
+            new Mark("ChinaMuseum","National Museum of China",39.903716,116.395392,201,42.5f,1.91f),
+            new Mark("MaoHall","Mausoleum of Mao Zedong",39.901108,116.391543,90,33.6f,1.85f),
+            new Mark("Zhengyang","Zhengyangmen Gate Tower",39.899185,116.391617,61,43.65f,1.44f),
+            new Mark("Qianmen","Zhengyangmen Archery Tower",39.897967,116.391659,41,35.37f,1.47f),
+            new Mark("NCPA","National Centre for the Performing Arts",39.903343,116.383549,115,46.68f,1.59f)
         };
         bool BuildBeijingAxis(){
             switch(l.Id){
@@ -145,7 +145,7 @@ namespace ReCity {
                 }
             }
             if(!far){
-                // 中华人民共和国万岁
+                // West inscription
                 AxisPanel(-31,new[]{
                     "12161282828616864049",
                     "30042225505581535585858407874549",
@@ -157,7 +157,7 @@ namespace ReCity {
                     "118131363609347474797959",
                     "101313838380404334062484844848092637"
                 });
-                // 世界人民大团结万岁
+                // East inscription
                 AxisPanel(31,new[]{
                     "039311191989404670764676",
                     "1115118181851585414513833507559736396669",

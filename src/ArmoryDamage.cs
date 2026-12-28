@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Flight {
         ArmoryBridge armory;
         readonly List<Lot> blastLots=new List<Lot>(32);

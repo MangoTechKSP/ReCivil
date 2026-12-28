@@ -5,11 +5,11 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // Optional, read-only BDArmory Plus adapter. Never changes a BDA result,
     // spawns a Part, consumes a projectile or sends damage back into BDA.
     internal sealed class ArmoryBridge:IDisposable {
-        const string Owner="mangotech.recity.structurehp";
+        const string Owner="mangotech.recivil.structurehp";
         const BindingFlags Members=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static;
         static ArmoryBridge live;
         readonly List<MethodInfo> installed=new List<MethodInfo>();
@@ -54,7 +54,7 @@ namespace ReCity {
             foreach(var assembly in AppDomain.CurrentDomain.GetAssemblies()){
                 if(assembly.IsDynamic || assembly.GetName().Name!="BDArmory")continue;
                 try{Connect(assembly);}
-                catch(Exception e){Dispose();Debug.LogWarning("[ReCity] BDArmory integration unavailable: "+e.Message);}
+                catch(Exception e){Dispose();Debug.LogWarning("[ReCivil] BDArmory integration unavailable: "+e.Message);}
                 break;
             }
         }
@@ -68,14 +68,14 @@ namespace ReCity {
         void Remove(int start){
             for(int i=installed.Count-1;i>=start;i--){
                 try{harmony.Unpatch(installed[i],HarmonyPatchType.All,Owner);}
-                catch(Exception e){Debug.LogWarning("[ReCity] BDArmory detach: "+e.Message);}
+                catch(Exception e){Debug.LogWarning("[ReCivil] BDArmory detach: "+e.Message);}
                 installed.RemoveAt(i);
             }
         }
         void Channel(string name,Action bind){
             int start=installed.Count;
-            try{bind();Debug.Log("[ReCity] BDArmory connected: "+name);}
-            catch(Exception e){Remove(start);Debug.LogWarning("[ReCity] BDArmory skipped "+name+": "+e.Message);}
+            try{bind();Debug.Log("[ReCivil] BDArmory connected: "+name);}
+            catch(Exception e){Remove(start);Debug.LogWarning("[ReCivil] BDArmory skipped "+name+": "+e.Message);}
         }
         void Connect(Assembly a){
             if(live!=null)live.Dispose();
@@ -136,7 +136,7 @@ namespace ReCity {
         }
         void Fail(Exception e){
             if(fault)return;
-            fault=true;Debug.LogWarning("[ReCity] BDArmory observation paused: "+e);
+            fault=true;Debug.LogWarning("[ReCivil] BDArmory observation paused: "+e);
         }
         static void AfterBlast(object __instance){
             var b=live;if(b==null)return;

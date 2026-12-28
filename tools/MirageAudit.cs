@@ -4,8 +4,8 @@ using System.Linq;
 using System.IO;
 using UnityEngine;
 using UnityEditor;
-using Grid=ReCity.Grid;
-namespace ReCity {
+using Grid=ReCivil.Grid;
+namespace ReCivil {
     internal class Area {
         public Grid G;
         public Housing Housing;
@@ -37,7 +37,7 @@ namespace ReCity {
         static void Activate(MirageLights mask,List<Area> areas,double lat,double lon){
             for(int i=0;i<1000;i++){
                 mask.Tick(areas,true,true,lat,lon);
-                if(Shader.GetGlobalVector("_ReCityCentre").w>.5f)return;
+                if(Shader.GetGlobalVector("_ReCivilCentre").w>.5f)return;
                 System.Threading.Thread.Sleep(8);
             }
             throw new Exception("coverage activation");
@@ -86,7 +86,7 @@ namespace ReCity {
                 var t=System.Diagnostics.Stopwatch.StartNew();
                 Activate(mask,areas,origin.Lat,origin.Lon);
                 Debug.Log("NightAudit 25 km view, both edges at 28.1 km, "+
-                    Shader.GetGlobalTexture("_ReCityCoverage").width+" px, "+t.ElapsedMilliseconds+" ms");
+                    Shader.GetGlobalTexture("_ReCivilCoverage").width+" px, "+t.ElapsedMilliseconds+" ms");
                 foreach(var area in areas){
                     var g=area.G;
                     double lon=g.Lon+Math.Sign(g.X-origin.X)*(.5-2/g.Size)*360/Grid.N;
@@ -100,7 +100,7 @@ namespace ReCity {
             }
         }
         static void Test(string key) {
-            string data=root+"/GameData/ReCity/PluginData/";
+            string data=root+"/GameData/ReCivil/PluginData/";
             var l=Landmark.All.First(m=>m.Id==key);
             double lat=l.Lat,lon=l.Lon;
             int x=(int)Grid.TileX(lon),y=(int)Grid.TileY(lat);

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace ReCity
+namespace ReCivil
 {
     // All buffers use metres in a tile's east, up, north frame. Unity objects are created only by Upload.
     public sealed class Batch

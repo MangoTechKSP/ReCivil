@@ -4,14 +4,14 @@ using System.Threading.Tasks;
 using UnityEngine;
 using Object=UnityEngine.Object;
 
-namespace ReCity {
+namespace ReCivil {
     // Optional companion to the Mirage night-emission shader patch. Never
     // replace a terrain material or change its texture/lighting settings.
     internal sealed class MirageLights:IDisposable {
-        static readonly int Centre=Shader.PropertyToID("_ReCityCentre");
-        static readonly int East=Shader.PropertyToID("_ReCityEast");
-        static readonly int North=Shader.PropertyToID("_ReCityNorth");
-        static readonly int Mask=Shader.PropertyToID("_ReCityCoverage");
+        static readonly int Centre=Shader.PropertyToID("_ReCivilCentre");
+        static readonly int East=Shader.PropertyToID("_ReCivilEast");
+        static readonly int North=Shader.PropertyToID("_ReCivilNorth");
+        static readonly int Mask=Shader.PropertyToID("_ReCivilCoverage");
 
         struct DistrictData {
             public Grid Grid;
@@ -104,7 +104,7 @@ namespace ReCity {
                 if(!tex || tex.width!=size) {
                     Release(tex);
                     tex=new Texture2D(size,size,TextureFormat.R8,false,true){
-                        name="ReCity built-up streets",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,
+                        name="ReCivil built-up streets",wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear,
                         hideFlags=HideFlags.HideAndDontSave
                     };
                 }
@@ -159,7 +159,7 @@ namespace ReCity {
                 worker=Task.Run(()=>work.Raster(storage));
             } catch(Exception e){
                 failed=true;Dispose();
-                Debug.LogWarning("[ReCity] Mirage coverage disabled: "+e);
+                Debug.LogWarning("[ReCivil] Mirage coverage disabled: "+e);
             }
         }
         public void Clear(){

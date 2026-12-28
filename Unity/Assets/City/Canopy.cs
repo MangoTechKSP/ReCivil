@@ -1,14 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // Static local transforms and cluster bounds are built once on the tile worker.
     public sealed class Canopy {
         public struct Tree {
             public bool Placed;
             public Matrix4x4 Local;
             public Vector3 Centre;
-            public int Type;
+            public int Type,Variety;
             public float Range;
         }
         public sealed class Group {
@@ -33,7 +33,7 @@ namespace ReCity {
                 g.Bounds.Encapsulate(p.Position);
                 g.Items.Add(new Tree{
                     Placed=p.Placed, Local=Matrix4x4.TRS(p.Position,Quaternion.AngleAxis(p.Yaw,Vector3.up),Vector3.one*p.Size),
-                    Centre=p.Position+Vector3.up*(6*p.Size),Type=p.Kind,Range=1150f+1.33f*p.Yaw
+                    Centre=p.Position+Vector3.up*(6*p.Size),Type=p.Kind,Variety=p.Variety,Range=1150f+1.33f*p.Yaw
                 });
             }
             foreach(var g in Groups){g.Centre=g.Bounds.center;g.Radius=g.Bounds.extents.magnitude+21;}

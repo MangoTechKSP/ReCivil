@@ -1,11 +1,11 @@
 using System;
-using ReCity;
+using ReCivil;
 using UnityEngine;
 using Object=UnityEngine.Object;
 
 public static class SkyCheck {
     public static void Test(){
-        Run(Shader.Find("ReCity/SkyHistory"),new Material(Shader.Find("ReCity/City")),new Material(Shader.Find("ReCity/Glass")),new Material(Shader.Find("ReCity/PreviewSky")));
+        Run(Shader.Find("ReCivil/SkyHistory"),new Material(Shader.Find("ReCivil/City")),new Material(Shader.Find("ReCivil/Glass")),new Material(Shader.Find("ReCivil/PreviewSky")));
     }
     public static void Run(Shader shader,Material city,Material glass,Material sky){
         var cam=new GameObject("Sky test",typeof(Camera)).GetComponent<Camera>();
@@ -31,7 +31,7 @@ public static class SkyCheck {
                 var sample=temp.GetPixels32();
                 int changed=0;
                 foreach(var c in sample)if(c.a>125)changed++;
-                Debug.Log("ReCity sky projection "+changed+" / "+sample.Length+" center "+sample[166*512+256].a);
+                Debug.Log("ReCivil sky projection "+changed+" / "+sample.Length+" center "+sample[166*512+256].a);
                 if(changed<1400 || changed>28000 || sample[166*512+256].a>1 || sample[166*512+2].a>1 || sample[190*512+255].a<200)
                     throw new Exception("Sky occlusion or orientation");
                 RenderTexture.active=old;

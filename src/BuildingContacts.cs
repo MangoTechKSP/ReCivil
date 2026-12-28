@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Object=UnityEngine.Object;
 
-namespace ReCity {
+namespace ReCivil {
     // Native KSP collisions are opt-in. Never build a physics scene for a remote camera.
     internal sealed class BuildingContacts {
         const float Range=145;
@@ -73,12 +73,12 @@ namespace ReCity {
                 if(live.ContainsKey(c.Lot))continue;
                 var shape=District.SolidSurface(c.Lot);
                 if(shape.Triangles==0)continue;
-                var go=new GameObject("ReCity building contact"){layer=15};
+                var go=new GameObject("ReCivil building contact"){layer=15};
                 go.transform.SetParent(c.Area.Root.transform,false);
                 var face=go.AddComponent<BuildingSurface>();
                 face.Owner=c.Area;face.Lot=c.Lot;
                 live.Add(c.Lot,face);
-                face.Mesh=shape.Upload("ReCity collision",true);
+                face.Mesh=shape.Upload("ReCivil collision",true);
                 go.AddComponent<MeshCollider>().sharedMesh=face.Mesh;
                 budget-=shape.Triangles>1500?4:1;
             }

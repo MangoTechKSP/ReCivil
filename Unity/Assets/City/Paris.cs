@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class Landmark
     {

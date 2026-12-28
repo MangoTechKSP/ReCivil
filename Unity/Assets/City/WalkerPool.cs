@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
-namespace ReCity
+namespace ReCivil
 {
     // The entire visible crowd shares eight meshes. Use vertex colour (cloth)
     // rather than the car-paint shader variant to avoid reflections on clothing.
@@ -21,7 +21,7 @@ namespace ReCity
             this.fleet=fleet;
             for(int i=0;i<Models;i++){
                 var batch=Build(i);faces[i]=batch.Triangles;
-                meshes[i]=batch.Upload("ReCity pedestrian "+i);
+                meshes[i]=batch.Upload("ReCivil pedestrian "+i);
                 instances[i]=new Matrix4x4[Max*2];
             }
         }

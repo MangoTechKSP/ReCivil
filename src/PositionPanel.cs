@@ -2,13 +2,13 @@ using System;
 using System.Globalization;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class Flight
     {
         readonly EarthTransfer transfer=new EarthTransfer();
         readonly PlaceSearch places=new PlaceSearch();
-        static readonly string[] CoordinateFormats={"十进制度","度分秒"};
+        static readonly string[] CoordinateFormats={"Decimal degrees","Degrees, minutes, seconds"};
         const int PageSize=6;
         string latText="",lonText="",heightText="100",headingText="0",pitchText="0",placeQuery="";
         int placePage;
@@ -26,7 +26,7 @@ namespace ReCity
         GUIStyle dim,caption,title;
         string[] positionFormats;
         bool positionLock,wasPosition;
-        const string PositionLock="ReCity.PlaceInput";
+        const string PositionLock="ReCivil.PlaceInput";
 
         internal bool OpenPosition(){
             if(!isActiveAndEnabled || hidden || !EarthScene || PositionApi.CameraBusy())return false;
@@ -83,7 +83,7 @@ namespace ReCity
         {
             GUILayout.BeginVertical(GUILayout.ExpandWidth(true));
             GUILayout.Label(Texts.T(label),dim);
-            GUI.SetNextControlName("recity-place-"+id);
+            GUI.SetNextControlName("recivil-place-"+id);
             string result=GUILayout.TextField(text,48,GUILayout.MinWidth(54),GUILayout.ExpandWidth(true),GUILayout.Height(30));
             GUILayout.EndVertical();
             if(result!=text){confirmation=null;transfer.ClearMessage();formatError=false;}
@@ -97,12 +97,12 @@ namespace ReCity
         string ValidatePosition(Vessel v,out EarthTransfer.Target dest)
         {
             dest=null;
-            if(!EarthScene)return Texts.T("请在地球的外部飞行视角使用");
-            if(!MoveAllowed || !EarthTransfer.Ready(v))return Texts.T("请先恢复正常飞行");
-            if(!ReadCoordinates(out double lat,out double lon))return Texts.T("坐标无效");
-            if(!Coordinates.Number(heightText,out double height) || height<0 || height>1000000)return Texts.T("高度范围 0–1000000 米");
-            if(!Coordinates.Number(headingText,out double heading) || heading<0 || heading>360)return Texts.T("方位角需在 0–360° 之间");
-            if(!Coordinates.Number(pitchText,out double pitch) || pitch< -90 || pitch>90)return Texts.T("仰角需在 −90–90° 之间");
+            if(!EarthScene)return Texts.T("Use the external flight view on Earth");
+            if(!MoveAllowed || !EarthTransfer.Ready(v))return Texts.T("Resume normal flight first");
+            if(!ReadCoordinates(out double lat,out double lon))return Texts.T("Invalid coordinates");
+            if(!Coordinates.Number(heightText,out double height) || height<0 || height>1000000)return Texts.T("Height must be 0–1,000,000 m");
+            if(!Coordinates.Number(headingText,out double heading) || heading<0 || heading>360)return Texts.T("Heading must be between 0° and 360°");
+            if(!Coordinates.Number(pitchText,out double pitch) || pitch< -90 || pitch>90)return Texts.T("Pitch must be between −90° and 90°");
             dest=new EarthTransfer.Target{Craft=v,Lat=lat,Lon=lon,Height=height,Heading=heading,Pitch=pitch,Descend=easeDown};
             return null;
         }
@@ -129,10 +129,10 @@ namespace ReCity
                 placeDetail=new GUIStyle(dim){alignment=TextAnchor.MiddleRight,wordWrap=false,richText=false,clipping=TextClipping.Clip};
             }
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Texts.T("快速设定位置"),title);
+            GUILayout.Label(Texts.T("Quick positioning"),title);
             GUILayout.FlexibleSpace();
             GUI.enabled=prev && EarthScene && !transfer.Busy;
-            if(GUILayout.Button(Texts.T("当前位置")))UseVessel(v);
+            if(GUILayout.Button(Texts.T("Current position")))UseVessel(v);
             GUI.enabled=prev;
             GUILayout.EndHorizontal();
             int mode=GUILayout.Toolbar(useDms?1:0,positionFormats);
@@ -148,26 +148,26 @@ namespace ReCity
             }
             string oldLat=latText,oldLon=lonText;
             GUILayout.BeginHorizontal();
-            latText=PositionField("纬度",latText,"lat");
-            lonText=PositionField("经度",lonText,"lon");
+            latText=PositionField("Latitude",latText,"lat");
+            lonText=PositionField("Longitude",lonText,"lon");
             GUILayout.EndHorizontal();
             if(oldLat!=latText || oldLon!=lonText)selection=null;
             if(useDms)GUILayout.Label("31° 14′ 08.34″ N      ·      121° 30′ 04.514″ E",dim);
             GUILayout.BeginHorizontal();
-            heightText=PositionField("离地高度 (m)",heightText,"alt");
+            heightText=PositionField("Height above ground (m)",heightText,"alt");
             GUILayout.BeginVertical(GUILayout.ExpandWidth(true));
             GUILayout.Space(16);
-            bool ease=GUILayout.Toggle(easeDown,Texts.T("缓降至地面"));
+            bool ease=GUILayout.Toggle(easeDown,Texts.T("Descend gently to the ground"));
             if(ease!=easeDown){easeDown=ease;confirmation=null;}
             GUILayout.EndVertical();
             GUILayout.EndHorizontal();
-            if(GUILayout.Button((orientation?"−   ":"+   ")+Texts.T("调整朝向")+"     "+headingText+"°   /   "+pitchText+"°",placeRow,GUILayout.Height(28)))
+            if(GUILayout.Button((orientation?"−   ":"+   ")+Texts.T("Adjust orientation")+"     "+headingText+"°   /   "+pitchText+"°",placeRow,GUILayout.Height(28)))
                 orientation=!orientation;
             if(orientation)
             {
                 GUILayout.BeginHorizontal();
-                headingText=PositionField("方位角 (°)",headingText,"heading");
-                pitchText=PositionField("仰角 (°)",pitchText,"pitch");
+                headingText=PositionField("Heading (°)",headingText,"heading");
+                pitchText=PositionField("Pitch (°)",pitchText,"pitch");
                 GUILayout.EndHorizontal();
             }
 
@@ -176,19 +176,19 @@ namespace ReCity
             if(selection!=null)GUILayout.Label(selection.Display(Texts.Language)+"    ·    "+selection.Region,caption);
             if(transfer.Busy)
             {
-                GUILayout.Label(Texts.T("正在移动…"),caption);
-                if(GUILayout.Button(Texts.T(transfer.Landing?"停止缓降":"取消")))transfer.Stop();
+                GUILayout.Label(Texts.T("Moving…"),caption);
+                if(GUILayout.Button(Texts.T(transfer.Landing?"Stop descent":"Cancel")))transfer.Stop();
             }
             else if(confirmation!=null)
             {
                 var t=confirmation;
-                GUILayout.Label(Texts.T("目标坐标")+"    "+Coordinates.Format(t.Lat,true,false)+"    "+Coordinates.Format(t.Lon,false,false),caption);
-                GUILayout.Label(Texts.T("地标中心可能有建筑，请留足高度"),dim);
+                GUILayout.Label(Texts.T("Destination coordinates")+"    "+Coordinates.Format(t.Lat,true,false)+"    "+Coordinates.Format(t.Lon,false,false),caption);
+                GUILayout.Label(Texts.T("A building may occupy the landmark’s center. Allow enough height."),dim);
                 double roof=modelHeights.Near(t.Lat,t.Lon);
                 if(roof>0 && t.Height<roof+30)
                 {
                     double suggested=Math.Ceiling((roof+30)/10)*10;
-                    if(GUILayout.Button("ReCity   ·   "+Texts.T("建筑高度")+"  "+roof.ToString("0.#")+" m      ↑ "+suggested+" m"))
+                    if(GUILayout.Button("ReCivil   ·   "+Texts.T("Building height")+"  "+roof.ToString("0.#")+" m      ↑ "+suggested+" m"))
                     {
                         t.Height=suggested;
                         heightText=suggested.ToString("0",CultureInfo.InvariantCulture);
@@ -197,8 +197,8 @@ namespace ReCity
                     }
                 }
                 GUILayout.BeginHorizontal();
-                if(GUILayout.Button(Texts.T("取消")))confirmation=null;
-                if(GUILayout.Button(Texts.T("确认移动")))
+                if(GUILayout.Button(Texts.T("Cancel")))confirmation=null;
+                if(GUILayout.Button(Texts.T("Confirm move")))
                 {
                     transfer.Queue(t);confirmation=null;GUI.FocusControl(null);
                 }
@@ -206,10 +206,10 @@ namespace ReCity
             }
             else
             {
-                if(formatError || error!=null)GUILayout.Label(formatError?Texts.T("坐标无效"):error,dim);
+                if(formatError || error!=null)GUILayout.Label(formatError?Texts.T("Invalid coordinates"):error,dim);
                 else if(!string.IsNullOrEmpty(transfer.Message))GUILayout.Label(Texts.T(transfer.Message),caption);
                 GUI.enabled=prev && error==null;
-                if(GUILayout.Button(Texts.T("移动到这里"),GUILayout.Height(34)))
+                if(GUILayout.Button(Texts.T("Move here"),GUILayout.Height(34)))
                 {
                     confirmation=target;
                     double min=EarthTransfer.Clearance(target,EarthTransfer.Attitude(v,target));
@@ -224,29 +224,30 @@ namespace ReCity
                 }
                 GUI.enabled=prev;
             }
-            if(confirmation!=null && minimumNotice)GUILayout.Label(Texts.T("最低安全高度")+"   "+heightText+" m",caption);
+            if(confirmation!=null && minimumNotice)GUILayout.Label(Texts.T("Minimum safe height")+"   "+heightText+" m",caption);
             GUILayout.Space(9);
-            PlaceList();
+            if(!transfer.Busy && confirmation==null)Departures();
+            if(!airMenu)PlaceList();
             if(Event.current.type==EventType.Repaint)
-                placeTyping=(GUI.GetNameOfFocusedControl()??"").StartsWith("recity-place-",StringComparison.Ordinal);
+                placeTyping=(GUI.GetNameOfFocusedControl()??"").StartsWith("recivil-place-",StringComparison.Ordinal);
         }
         bool minimumNotice;
         readonly ModelHeights modelHeights=new ModelHeights();
         void PlaceList()
         {
             bool prev=GUI.enabled;
-            GUILayout.Label(Texts.T("搜索城市或地标"),title);
+            GUILayout.Label(Texts.T("Search cities or landmarks"),title);
             GUILayout.BeginHorizontal();
             if(cityFilter!=null && GUILayout.Button("‹",GUILayout.Width(32),GUILayout.Height(30)))
             {
                 placeQuery=previousQuery;cityFilter=null;placePage=0;GUI.FocusControl(null);
             }
-            GUI.SetNextControlName("recity-place-query");
+            GUI.SetNextControlName("recivil-place-query");
             string typed=GUILayout.TextField(placeQuery,96,GUILayout.MinWidth(68),GUILayout.ExpandWidth(true),GUILayout.Height(30));
             if(GUILayout.Button("×",GUILayout.Width(30),GUILayout.Height(30))){typed="";GUI.FocusControl(null);}
             if(typed!=placeQuery){cityFilter=null;placeQuery=typed;placePage=0;places.Offline(typed);}
             GUI.enabled=prev && (places.Online || places.CanSend(placeQuery));
-            if(GUILayout.Button(Texts.T(places.Online?"离线地点":"在线搜索"),GUILayout.Height(30)))
+            if(GUILayout.Button(Texts.T(places.Online?"Offline places":"Search online"),GUILayout.Height(30)))
             {
                 placePage=0;
                 if(places.Online)places.Offline(placeQuery,cityFilter);else places.Begin(placeQuery);
@@ -259,7 +260,7 @@ namespace ReCity
             int pages=Math.Max(1,(count+PageSize-1)/PageSize);
             placePage=Mathf.Clamp(placePage,0,pages-1);
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Texts.T(places.Online?"在线结果":"离线地点")+"  ·  "+count,dim);
+            GUILayout.Label(Texts.T(places.Online?"Online results":"Offline places")+"  ·  "+count,dim);
             GUILayout.FlexibleSpace();
             GUI.enabled=prev && placePage>0;
             if(GUILayout.Button("‹",GUILayout.Width(33)))placePage--;
@@ -269,10 +270,10 @@ namespace ReCity
             GUI.enabled=prev;
             GUILayout.EndHorizontal();
             if(places.Online)GUILayout.Label("Photon   ·   © OpenStreetMap contributors (ODbL)",dim);
-            else GUILayout.Label(Texts.T("选择地点只会填入坐标")+"   ·   "+Texts.T("搜索词将发送至 Photon")+" ("+Texts.T("在线搜索")+")",dim);
-            if(places.Busy || (!places.Online && !PlaceBook.Offline.Value.IsCompleted))GUILayout.Label(Texts.T("正在搜索…"),dim);
-            else if(places.Failed && places.Online)GUILayout.Label(Texts.T("在线搜索失败"),caption);
-            else if(count==0)GUILayout.Label(Texts.T("未找到地点"),dim);
+            else GUILayout.Label(Texts.T("Selecting a place only fills in the coordinates.")+"   ·   "+Texts.T("Your search terms will be sent to Photon.")+" ("+Texts.T("Search online")+")",dim);
+            if(places.Busy || (!places.Online && !PlaceBook.Offline.Value.IsCompleted))GUILayout.Label(Texts.T("Searching…"),dim);
+            else if(places.Failed && places.Online)GUILayout.Label(Texts.T("Online search failed"),caption);
+            else if(count==0)GUILayout.Label(Texts.T("No places found"),dim);
             int end=Math.Min(count,(placePage+1)*PageSize);
             for(int i=placePage*PageSize;i<end;i++)
             {
@@ -285,7 +286,7 @@ namespace ReCity
                 {
                     var browse=new Rect(slot.xMax-61,slot.y,61,slot.height);
                     slot.width-=65;
-                    if(GUI.Button(browse,new GUIContent(row.Landmarks+"  ›",Texts.T("地标"))))
+                    if(GUI.Button(browse,new GUIContent(row.Landmarks+"  ›",Texts.T("Sites"))))
                     {
                         cityFilter=row;previousQuery=placeQuery;placeQuery=name;placePage=0;GUI.FocusControl(null);
                         // Replace the list on the next layout pass, never while iterating it.

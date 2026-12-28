@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
-using ReCity;
+using ReCivil;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
@@ -11,8 +11,8 @@ public static class FleetTest {
     // weather boundary. Tilt the entire test, as on a different Earth longitude.
     static void TestSnow(string root,AssetBundle bundle,Camera cam,Light sun,RenderTexture rt,Texture2D image){
         var shaders=bundle.LoadAllAssets<Shader>();
-        var city=new Material(shaders.First(s=>s.name=="ReCity/City")){enableInstancing=true};
-        var leaves=new Material(shaders.First(s=>s.name=="ReCity/Foliage")){enableInstancing=true};
+        var city=new Material(shaders.First(s=>s.name=="ReCivil/City")){enableInstancing=true};
+        var leaves=new Material(shaders.First(s=>s.name=="ReCivil/Foliage")){enableInstancing=true};
         foreach(var texture in bundle.LoadAllAssets<Texture2D>()){
             if(leaves.HasProperty("_"+texture.name))leaves.SetTexture("_"+texture.name,texture);
             if(city.HasProperty("_"+texture.name))city.SetTexture("_"+texture.name,texture);
@@ -57,7 +57,7 @@ public static class FleetTest {
             if(local>94 && local<329 && y>432 && delta>20)roof++;
             if(local>94 && local<329 && y>250 && y<380 && Math.Abs(delta)>6)wall++;
         }
-        Debug.Log("ReCity snow boundary tree "+branches+" roof "+roof+" wall "+wall);
+        Debug.Log("ReCivil snow boundary tree "+branches+" roof "+roof+" wall "+wall);
         if(branches<20000 || roof<19000 || wall>120)throw new Exception("Per-instance snow projection or exposed face mismatch");
         Object.DestroyImmediate(tree);Object.DestroyImmediate(home);Object.DestroyImmediate(weather);
         Object.DestroyImmediate(city);Object.DestroyImmediate(leaves);
@@ -65,9 +65,9 @@ public static class FleetTest {
     public static void Run(){
         var args=Environment.GetCommandLineArgs();
         string root=Path.GetFullPath(Path.Combine(Application.dataPath,"../.."));
-        string ksp=args[Array.IndexOf(args,"-recityKsp")+1];
-        var bundle=AssetBundle.LoadFromFile(Path.Combine(ksp,"GameData/ReCity/PluginData/recity.bundle"));
-        var mat=new Material(bundle.LoadAllAssets<Shader>().First(x=>x.name=="ReCity/Transport")){enableInstancing=true};
+        string ksp=args[Array.IndexOf(args,"-recivilKsp")+1];
+        var bundle=AssetBundle.LoadFromFile(Path.Combine(ksp,"GameData/ReCivil/PluginData/recivil.bundle"));
+        var mat=new Material(bundle.LoadAllAssets<Shader>().First(x=>x.name=="ReCivil/Transport")){enableInstancing=true};
         mat.SetTexture("_Skyline",bundle.LoadAllAssets<Texture2D>().First(x=>x.name=="Skyline"));
         var cam=new GameObject("Test camera",typeof(Camera)).GetComponent<Camera>();
         cam.transform.position=new Vector3(0,15,21);cam.transform.LookAt(new Vector3(0,.65f,0));
@@ -102,11 +102,11 @@ public static class FleetTest {
         for(int i=0;i<2;i++){
             var p=cam.WorldToScreenPoint(slots[i]+Vector3.up*1.47f+Quaternion.Euler(0,21,0)*Vector3.back*.4f);
             var c=img.GetPixel(Mathf.RoundToInt(p.x),Mathf.RoundToInt(p.y));
-            Debug.Log("ReCity instance color "+i+" "+c+" at "+p);
+            Debug.Log("ReCivil instance color "+i+" "+c+" at "+p);
             if(i==0 ? c.r-c.b<.08f : c.b-c.r<.08f)throw new Exception("Per-instance paint mismatch");
         }
-        Debug.Log("ReCity INSTANCES PASSED: "+pool.Cars+" cars in "+pool.Calls+" submissions, "+pool.Triangles+" triangles");
-        // Only render layer 15, which carries ReCity geometry in flight.
+        Debug.Log("ReCivil INSTANCES PASSED: "+pool.Cars+" cars in "+pool.Calls+" submissions, "+pool.Triangles+" triangles");
+        // Only render layer 15, which carries ReCivil geometry in flight.
         cam.cullingMask=1<<15;sun.cullingMask=1<<15;
         TestSnow(root,bundle,cam,sun,rt,img);
         RenderTexture.active=null;cam.targetTexture=null;RenderTexture.ReleaseTemporary(rt);

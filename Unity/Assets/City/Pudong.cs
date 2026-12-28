@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class Landmark
     {
@@ -448,6 +448,23 @@ namespace ReCity
             Drum(n,13,13,232,237,0xd4cec6,0);
             Drum(n,4.5f,4.5f,271,352,0xe6dfd4);
             PearlGlobe(269,22.5f,far?8:20,true);
+            if(!far){
+                // Radio galleries above the upper sphere. Thin horizontal loops
+                // are polygonal tubes so they read from below as well as above.
+                for(int level=0;level<3;level++){
+                    float h=298+level*17,r=7.3f-.54f*level;
+                    Drum(24,r-.4f,r,h-.62f,h,PdSilver);
+                    for(int i=0;i<24;i++){
+                        float a=i*Mathf.PI/12,b=(i+1)*Mathf.PI/12;
+                        Beam(Polar(r-.15f,h,a),Polar(r-.15f,h+1.36f,a),.072f,Steel,0,4);
+                        Beam(Polar(r-.15f,h+1.36f,a),Polar(r-.15f,h+1.36f,b),.08f,Pale,0,4);
+                        if(i%3==0){
+                            Beam(Polar(4.34f,h-3,a),Polar(r-.32f,h-.42f,a),.17f,Steel);
+                            Beam(Polar(r-.68f,h,a),Polar(r-.68f,h+3.7f,a),.15f,White);
+                        }
+                    }
+                }
+            }
             PearlGlobe(350,7,far?6:12,false);
             Drum(n,7.2f,7.2f,349,351,Glass,3);
             int stripes=far?5:13;

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     /// <summary>Conservative rectangular rooftop proposals from north-up RGB24 imagery.</summary>
     public static class RoofDetector {
         public static List<Feature> Detect(Grid g,byte[] rgb,int size) {

@@ -25,6 +25,6 @@ public static class KscVegetationTest {
                 if(num[0]!=2+pass)throw new Exception("KSC canopy clearance or switching");
             }
         }
-        Debug.Log("ReCity KSC rotated site, canopy boundary and relocation passed");
+        Debug.Log("ReCivil KSC rotated site, canopy boundary and relocation passed");
     }
 }

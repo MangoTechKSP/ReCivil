@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     // One static patch per fire. Grass instances use the same field as the decal.
     public sealed class Scorch

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class District
     {

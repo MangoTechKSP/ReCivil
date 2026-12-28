@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         // Bennelong Point. The z14 land and roof outlines are in metres east
         // and north of the mapped landmark, including the angle of each hall.

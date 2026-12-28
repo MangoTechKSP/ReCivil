@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using ReCity;
+using ReCivil;
 
 public static class StructureCheck {
     static void Check(bool ok,string label){if(!ok)throw new Exception("StructureCheck "+label);}

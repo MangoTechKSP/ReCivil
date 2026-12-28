@@ -1,4 +1,4 @@
-# Verify the shader hook and ReCity's actual worker on two offline regions.
+# Verify the shader hook and ReCivil's actual worker on two offline regions.
 # This project needs no KSP flight scene, credentials, or online map requests.
 param(
     [Parameter(Mandatory=$true)][string]$PatchedProject,
@@ -9,7 +9,7 @@ $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=(Resolve-Path -LiteralPath $PatchedProject).Path
 $source=Get-Content -Raw -LiteralPath "$project/Assets/Shaders/Utils/MirageVT.cginc"
-$begin=$source.IndexOf('Texture2D _ReCityCoverage;')
+$begin=$source.IndexOf('Texture2D _ReCivilCoverage;')
 $end=$source.IndexOf('float3 MirageEmissiveShaped(')
 if($begin -lt 0 -or $end -le $begin){throw 'Pass the patched Unity project, including its MirageVT.cginc source.'}
 $scratch=Join-Path $root ('.work/coverage-'+[guid]::NewGuid().ToString('N'))
@@ -25,7 +25,7 @@ if(!$SourceOnly){
     Copy-Item -LiteralPath "$project/AssetBundles/StandaloneWindows/MirageTerrain-windows.unity3d" -Destination "$scratch/candidate.unity3d"
 }
 $log=Join-Path $scratch 'audit.log'
-$arguments=@('-batchmode','-quit','-force-d3d11','-projectPath',('"{0}"' -f $scratch),'-executeMethod','ReCity.Audit.Run','-logFile',('"{0}"' -f $log))
+$arguments=@('-batchmode','-quit','-force-d3d11','-projectPath',('"{0}"' -f $scratch),'-executeMethod','ReCivil.Audit.Run','-logFile',('"{0}"' -f $log))
 $p=Start-Process -FilePath $Unity -ArgumentList $arguments -WindowStyle Hidden -PassThru
 $p.WaitForExit()
 Get-Content -LiteralPath $log |Select-String 'NightAudit |Bryant park centre|error CS|Shader error|Exception:'

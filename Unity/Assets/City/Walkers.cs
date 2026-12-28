@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed class Walker {
         // Centre of the hips in tile coordinates. No colliders or rigidbodies touch the vessel.

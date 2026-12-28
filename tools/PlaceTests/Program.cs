@@ -2,7 +2,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Globalization;
-using ReCity;
+using ReCivil;
 
 static class Program
 {
@@ -115,7 +115,7 @@ static class Program
         Beijing(39.916441,116.454297,"财富金融中心","Fortune Financial Center");
         book.Search("",hits);
         Check(hits.Count==854+1171,"offline catalog size");
-        using(var data=typeof(PlaceBook).Assembly.GetManifestResourceStream("ReCity.Places.gz"))
+        using(var data=typeof(PlaceBook).Assembly.GetManifestResourceStream("ReCivil.Places.gz"))
             Console.WriteLine("PASS {0} checks, {1} places, {2} bytes",checks,hits.Count,data.Length);
     }
 }

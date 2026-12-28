@@ -1,11 +1,11 @@
-Shader "ReCity/Transport" {
+Shader "ReCivil/Transport" {
     Properties {
         _Auto ("Body paint",Vector)=(0.42,0.52,0.68,1)
         _Night ("Night",Range(0,1))=0
         _Skyline ("Reflection",2D)="gray"{}
     }
     SubShader {
-        Tags {"ReCityShader"="Fleet" "RenderType"="Opaque" "Queue"="Geometry+5"}
+        Tags {"ReCivilShader"="Fleet" "RenderType"="Opaque" "Queue"="Geometry+5"}
         Cull Off
         Pass {
             Tags {"LightMode"="ForwardBase"}

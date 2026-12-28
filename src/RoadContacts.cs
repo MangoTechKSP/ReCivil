@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // A vehicle's own part bounds are sampled in the district frame. Road users
     // stay in the instanced draw stream; no rigidbodies or impulses on vessels.
     internal sealed class RoadContacts {
@@ -65,7 +65,7 @@ namespace ReCity {
                         if(!any)Trace(area,walk,at,speed,delta,.35f);
                     }
                 }
-            }catch(Exception ex){failed=true;Debug.LogWarning("[ReCity] Traffic contacts paused: "+ex);}
+            }catch(Exception ex){failed=true;Debug.LogWarning("[ReCivil] Traffic contacts paused: "+ex);}
         }
     }
 }

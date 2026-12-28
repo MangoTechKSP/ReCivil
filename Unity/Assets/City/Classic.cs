@@ -1,12 +1,12 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // A switchable historical skyline. The two centres and grid bearing follow
     // the memorial pool polygons in the WGS84 water layer, not the new tower.
     public sealed class Classic:Form {
         public static readonly Mark[] Towers={
-            new Mark("OldNorth","旧世贸中心 · 北塔",40.712140,-74.013176,47,526.7f,-29.3f),
-            new Mark("OldSouth","旧世贸中心 · 南塔",40.711030,-74.013082,47,415.1f,-29.3f)
+            new Mark("OldNorth","Original WTC · North Tower",40.712140,-74.013176,47,526.7f,-29.3f),
+            new Mark("OldSouth","Original WTC · South Tower",40.711030,-74.013082,47,415.1f,-29.3f)
         };
         public static bool InPlaza(Grid grid,Vector2 p){
             if(System.Math.Abs(grid.Lat-40.712)>.025 || System.Math.Abs(grid.Lon+74.013)>.03)return false;

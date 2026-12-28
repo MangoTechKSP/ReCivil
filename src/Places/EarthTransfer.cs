@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     // Commands are owned by one flight scene and one vessel. No debug toolbar,
     // persistent cheats, scene reload, or change of celestial body.
@@ -33,7 +33,7 @@ namespace ReCity
             ReleaseFocus();
             Pending=null;arriving=null;landing=false;Message=null;
         }
-        public void Queue(Target target){Pending=target;Message="正在移动…";}
+        public void Queue(Target target){Pending=target;Message="Moving…";}
         internal static bool OnEarth(Vessel v) => v && v.mainBody && v.mainBody.pqsController &&
             v.mainBody==FlightGlobals.GetBodyByName("Earth");
         internal static bool Ready(Vessel v) => FlightGlobals.ready && v && FlightGlobals.ActiveVessel==v &&
@@ -102,15 +102,15 @@ namespace ReCity
         void Move(Target t)
         {
             var v=t.Craft;
-            if(!Ready(v) || !OnEarth(v)){Message="请先恢复正常飞行";return;}
+            if(!Ready(v) || !OnEarth(v)){Message="Resume normal flight first";return;}
             var body=v.mainBody;
             double ground=body.TerrainAltitude(t.Lat,t.Lon,false);
-            if(!(ground>=-12000 && ground<20000)){Message="地形高度不可用";return;}
+            if(!(ground>=-12000 && ground<20000)){Message="Terrain elevation unavailable";return;}
             Quaternion rot=Attitude(v,t);
             double height=Math.Max(t.Height,Clearance(t,rot));
             double asl=Math.Max(0,ground)+height;
-            if(!(asl>=0 && asl<1020000)){Message="地形高度不可用";return;}
-            if(Occupied(t,asl)){Message="目标位置附近有其他载具，请更换位置";return;}
+            if(!(asl>=0 && asl<1020000)){Message="Terrain elevation unavailable";return;}
+            if(Occupied(t,asl)){Message="Another vessel is nearby. Choose a different destination.";return;}
 
             var radial=body.GetSurfaceNVector(t.Lat,t.Lon)*(body.Radius+asl);
             Vector3d velocity=Vector3d.Cross(body.angularVelocity,radial);
@@ -120,11 +120,11 @@ namespace ReCity
             var test=new Orbit();
             test.UpdateFromStateVectors(radial.xzy,velocity.xzy,body,ut);
             test.UpdateFromUT(ut);
-            if(!((test.pos-radial.xzy).sqrMagnitude<1 && (test.vel-velocity.xzy).sqrMagnitude<1)){Message="移动失败，请查看 KSP.log";return;}
+            if(!((test.pos-radial.xzy).sqrMagnitude<1 && (test.vel-velocity.xzy).sqrMagnitude<1)){Message="Move failed. Check KSP.log.";return;}
 
             // Only move the original active vessel, never a same-name neighbour.
-            if(v.FindPartModuleImplementing<LaunchClamp>()!=null){Message="请先恢复正常飞行";return;}
-            foreach(var part in v.parts)if(part && part.PermanentGroundContact){Message="请先恢复正常飞行";return;}
+            if(v.FindPartModuleImplementing<LaunchClamp>()!=null){Message="Resume normal flight first";return;}
+            foreach(var part in v.parts)if(part && part.PermanentGroundContact){Message="Resume normal flight first";return;}
             // KSP cleans up airborne vessels packed in dense atmosphere. Refuse a
             // jump that would take another such vessel outside its physics range.
             Vector3d targetPoint=body.position+radial;
@@ -133,9 +133,9 @@ namespace ReCity
                 if(!other || other==v || other.mainBody!=body || other.state==Vessel.State.DEAD ||
                     other.LandedOrSplashed || body.GetPressure(other.altitude)<=1)continue;
                 float pack=other.vesselRanges.GetSituationRanges(other.BestSituation).pack;
-                if((targetPoint-other.transform.position).sqrMagnitude>=pack*pack){Message="附近有飞行中的载具，暂不能远移";return;}
+                if((targetPoint-other.transform.position).sqrMagnitude>=pack*pack){Message="Another vessel is airborne nearby. Long jumps are unavailable.";return;}
             }
-            if(!TransferFocus.Begin(v)){Message="请等待物理范围扩展完成";return;}
+            if(!TransferFocus.Begin(v)){Message="Wait for Physics Range Extender to finish";return;}
             focusGuard=true;
             // Landed neighbours must be packed before a long floating-origin shift.
             for(int i=FlightGlobals.VesselsLoaded.Count-1;i>=0;i--)
@@ -152,7 +152,7 @@ namespace ReCity
             landing=t.Descend;
             Place(t,rot);
             Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "[ReCity] Earth transfer requested id={0} {1:F6}, {2:F6}, {3:F1} m AGL ({4:F1} m ASL)",
+                "[ReCivil] Earth transfer requested id={0} {1:F6}, {2:F6}, {3:F1} m AGL ({4:F1} m ASL)",
                 v.persistentId,t.Lat,t.Lon,height,asl));
         }
 
@@ -215,7 +215,7 @@ namespace ReCity
             double error=(v.CoMD-expected).magnitude;
             if(!(error<=2.0))
             {
-                Debug.LogWarning("[ReCity] Earth transfer position mismatch id="+v.persistentId+
+                Debug.LogWarning("[ReCivil] Earth transfer position mismatch id="+v.persistentId+
                     " error="+error+" m, actual ASL="+v.mainBody.GetAltitude(v.CoMD)+" m");
                 if(!(error>2.0) || double.IsInfinity(error) || corrections>=2 || Occupied(t,targetAsl))
                     throw new InvalidOperationException("Destination could not be verified");
@@ -227,7 +227,7 @@ namespace ReCity
             settle-=Time.fixedDeltaTime;
             if(++samples<3 || settle>0)return true;
             Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "[ReCity] Earth transfer verified id={0} {1:F6}, {2:F6}, actual ASL={3:F2} m, error={4:F2} m, corrections={5}",
+                "[ReCivil] Earth transfer verified id={0} {1:F6}, {2:F6}, actual ASL={3:F2} m, error={4:F2} m, corrections={5}",
                 v.persistentId,v.latitude,v.longitude,v.mainBody.GetAltitude(v.CoMD),error,corrections));
             ReleaseFocus();
             return false;
@@ -238,7 +238,7 @@ namespace ReCity
             if(!Busy)return;
             try
             {
-                if(!allowed){Stop();Message="请先恢复正常飞行";return;}
+                if(!allowed){Stop();Message="Resume normal flight first";return;}
                 if(Pending!=null)
                 {
                     var target=Pending;Pending=null;
@@ -247,8 +247,8 @@ namespace ReCity
                 }
                 var v=arriving.Craft;
                 if(!Ready(v) || !OnEarth(v)){
-                    Debug.LogWarning("[ReCity] Earth transfer interrupted, original vessel unavailable");
-                    Stop();Message="移动失败，请查看 KSP.log";return;
+                    Debug.LogWarning("[ReCivil] Earth transfer interrupted, original vessel unavailable");
+                    Stop();Message="Move failed. Check KSP.log.";return;
                 }
                 if(Settling(v))return;
                 if(landing && !v.LandedOrSplashed)
@@ -266,12 +266,12 @@ namespace ReCity
                         }
                     }
                 }
-                Stop();Message="已到达";
+                Stop();Message="Arrived";
             }
             catch(Exception e)
             {
-                Stop();Message="移动失败，请查看 KSP.log";
-                Debug.LogError("[ReCity] Earth transfer failed: "+e);
+                Stop();Message="Move failed. Check KSP.log.";
+                Debug.LogError("[ReCivil] Earth transfer failed: "+e);
             }
         }
     }

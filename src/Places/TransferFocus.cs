@@ -4,14 +4,14 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     // PRE 1.21 records newly loaded landed craft in world coordinates, then
     // temporarily switches to each one. That position can be in the old
     // floating-origin frame during a long jump. Leave its range updates alone.
     internal static class TransferFocus
     {
-        const string Id="mangotech.recity.transfer.focus";
+        const string Id="mangotech.recivil.transfer.focus";
         const BindingFlags Private=BindingFlags.Instance|BindingFlags.NonPublic;
         static Vessel owner;
         static Harmony patch;
@@ -50,7 +50,7 @@ namespace ReCity
             catch(Exception e)
             {
                 End();
-                Debug.LogWarning("[ReCity] Cannot protect transfer from PRE focus changes: "+e.Message);
+                Debug.LogWarning("[ReCivil] Cannot protect transfer from PRE focus changes: "+e.Message);
                 return false;
             }
         }
@@ -64,7 +64,7 @@ namespace ReCity
             patch=null;
             if(h==null)return;
             try{h.Unpatch(enqueue,HarmonyPatchType.Prefix,Id);}
-            catch(Exception e){Debug.LogWarning("[ReCity] PRE focus cleanup: "+e.Message);}
+            catch(Exception e){Debug.LogWarning("[ReCivil] PRE focus cleanup: "+e.Message);}
             finally{enqueue=null;}
         }
     }

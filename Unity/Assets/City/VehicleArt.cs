@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     // Local space: +z forward, +y up, x through the axles. The tyre meshes are independent
     // instances centred on their axes. The rider's moving legs and cranks belong to the animator.

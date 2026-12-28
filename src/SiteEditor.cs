@@ -4,12 +4,12 @@ using System.IO;
 using System.Linq;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Flight {
         [Serializable] sealed class SiteFile {
             public List<PlacedSite> Sites=new List<PlacedSite>();
         }
-        static string SitePath=>Path.Combine(KSPUtil.ApplicationRootPath,"ReCityUser","sites.json");
+        static string SitePath=>Path.Combine(KSPUtil.ApplicationRootPath,"ReCivilUser","sites.json");
         readonly List<PlacedSite> savedSites=new List<PlacedSite>();
         List<PlacedSite> undoSites;
         PlacedSite previewSite;
@@ -18,7 +18,7 @@ namespace ReCity {
         bool groundPick,siteLevel,libraryOpen,siteReadError,siteStarted;
         int libraryPage;
         static readonly string[] GeneralAssets={"","oak","pine","palm"};
-        static readonly string[] AssetKeys={"仅清场","阔叶树","松树","棕榈树"};
+        static readonly string[] AssetKeys={"Clear only","Broadleaf tree","Pine","Palm"};
 
         void LoadSites(){
             try{
@@ -73,7 +73,7 @@ namespace ReCity {
             deleteId=null;
             previewSite=null;
             if(undo || !savedSites.Any(s=>s.Id==editId))editId=null;
-            siteNote=Texts.T(undo?"已撤销":"已保存");
+            siteNote=Texts.T(undo?"Undone":"Saved");
             Reload();
         }
         void LocateSite(double latitude,double longitude){
@@ -92,16 +92,16 @@ namespace ReCity {
         }
         void PickSitePoint(){
             if(!groundPick)return;
-            if(Input.GetKeyDown(KeyCode.Escape)){groundPick=false;siteNote=Texts.T("已取消");return;}
+            if(Input.GetKeyDown(KeyCode.Escape)){groundPick=false;siteNote=Texts.T("Cancelled");return;}
             Vector3 mouse=Input.mousePosition;
             if(Input.GetMouseButtonDown(0) && !rect.Contains(new Vector2(mouse.x,Screen.height-mouse.y))){
-                if(!AimSite(mouse))siteNote=Texts.T("请先选择地面");
+                if(!AimSite(mouse))siteNote=Texts.T("Pick a point on the ground first");
             }
         }
         void BeginSite(PlacedSite site=null){
             if(previewSite!=null){previewSite=null;Reload();}
             editId=site?.Id;
-            siteName=site?.Label??(Texts.T("场地")+" "+(savedSites.Count+1));
+            siteName=site?.Label??(Texts.T("Site")+" "+(savedSites.Count+1));
             siteAsset=site?.Asset??"";
             siteRadius=site?.Radius??55;
             siteLevel=site?.Level??false;
@@ -132,32 +132,32 @@ namespace ReCity {
                     low=Math.Min(low,height);high=Math.Max(high,height);
                 }
             }
-            if(high-low>Math.Max(12,radius*.55f))throw new InvalidDataException(Texts.T("地面过陡，请缩小半径"));
+            if(high-low>Math.Max(12,radius*.55f))throw new InvalidDataException(Texts.T("Terrain too steep. Reduce the radius."));
             return (float)Math.Max(0,high)+1.5f;
         }
         void ApplySite(bool preview){
             try{
                 if(!double.TryParse(siteLat,System.Globalization.NumberStyles.Float,Inv,out double lat) ||
                    !double.TryParse(siteLon,System.Globalization.NumberStyles.Float,Inv,out double lon))
-                    throw new ArgumentException(Texts.T("坐标或参数无效"));
-                if(string.IsNullOrWhiteSpace(siteName))throw new ArgumentException(Texts.T("请输入名称"));
+                    throw new ArgumentException(Texts.T("Invalid coordinates or settings"));
+                if(string.IsNullOrWhiteSpace(siteName))throw new ArgumentException(Texts.T("Enter a name"));
                 var record=new PlacedSite{Id=editId??Guid.NewGuid().ToString("N"),Label=siteName.Trim(),Asset=siteAsset,
                     Path=siteAsset=="obj"?modelPath.Trim().Trim('"'):"",Lat=lat,Lon=lon,
                     Radius=siteRadius,Level=siteLevel,Angle=siteAngle,Scale=siteScale};
                 if(!ValidSite(record) || ((siteLevel || siteAsset=="") && siteRadius<1))
-                    throw new ArgumentException(Texts.T("坐标或参数无效"));
+                    throw new ArgumentException(Texts.T("Invalid coordinates or settings"));
                 if(record.Asset=="obj"){
                     if(!File.Exists(record.Path) || !string.Equals(Path.GetExtension(record.Path),".obj",StringComparison.OrdinalIgnoreCase))
-                        throw new FileNotFoundException(Texts.T("请先选择模型"));
+                        throw new FileNotFoundException(Texts.T("Select a model first"));
                     record.Path=Path.GetFullPath(record.Path);
                     ModelImport.Load(record.Path,new Batch(),new Batch(),siteScale,Vector3.zero,0);
                 }
                 if(record.Level)record.Elevation=SamplePad(lat,lon,siteRadius);
-                if(!ValidSite(record))throw new ArgumentException(Texts.T("坐标或参数无效"));
+                if(!ValidSite(record))throw new ArgumentException(Texts.T("Invalid coordinates or settings"));
                 editId=record.Id;
                 if(preview){
                     previewSite=record;
-                    siteNote=Texts.T("预览仅在场地附近可见");
+                    siteNote=Texts.T("Preview visible near the site only");
                     Reload();
                 }else{
                     var next=savedSites.Where(s=>s.Id!=record.Id).ToList();
@@ -178,7 +178,7 @@ namespace ReCity {
             GUILayout.BeginHorizontal();
             string search=GUILayout.TextField(assetFilter,48);
             if(search!=assetFilter){assetFilter=search;libraryPage=0;}
-            if(GUILayout.Button(Texts.T("清除"),GUILayout.Width(86))){assetFilter="";libraryPage=0;}
+            if(GUILayout.Button(Texts.T("Clear"),GUILayout.Width(86))){assetFilter="";libraryPage=0;}
             GUILayout.EndHorizontal();
             var choices=Landmark.All.Concat(Classic.Towers).Where(m=>
                 LocalName(m).IndexOf(assetFilter,StringComparison.OrdinalIgnoreCase)>=0 ||
@@ -213,34 +213,34 @@ namespace ReCity {
             if(!siteStarted)BeginSite();
             GUILayout.BeginVertical(GUI.skin.box);
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Texts.T("场地名称"),GUILayout.Width(120));
+            GUILayout.Label(Texts.T("Site name"),GUILayout.Width(120));
             siteName=GUILayout.TextField(siteName,60);
-            if(GUILayout.Button(Texts.T("新建场地")))BeginSite();
+            if(GUILayout.Button(Texts.T("New site")))BeginSite();
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             var vessel=FlightGlobals.ActiveVessel;
-            if(GUILayout.Button(Texts.T("载具位置")) && vessel)LocateSite(vessel.latitude,vessel.longitude);
-            if(GUILayout.Button(Texts.T("镜头目标"))){
+            if(GUILayout.Button(Texts.T("Vessel position")) && vessel)LocateSite(vessel.latitude,vessel.longitude);
+            if(GUILayout.Button(Texts.T("Camera target"))){
                 if(aimed)LocateSite(lens.Lat,lens.Lon);
-                else if(!AimSite(new Vector3(Screen.width*.5f,Screen.height*.5f,0)))siteNote=Texts.T("请先选择地面");
+                else if(!AimSite(new Vector3(Screen.width*.5f,Screen.height*.5f,0)))siteNote=Texts.T("Pick a point on the ground first");
             }
-            if(GUILayout.Button(Texts.T("地标位置")))LocateSite(picked.Lat,picked.Lon);
-            if(GUILayout.Button(Texts.T("点选地面")))groundPick=!groundPick;
+            if(GUILayout.Button(Texts.T("Landmark position")))LocateSite(picked.Lat,picked.Lon);
+            if(GUILayout.Button(Texts.T("Pick on terrain")))groundPick=!groundPick;
             GUILayout.EndHorizontal();
-            if(groundPick)GUILayout.Label(Texts.T("单击地面选址，Esc 取消"));
+            if(groundPick)GUILayout.Label(Texts.T("Click the ground to place the site. Press Esc to cancel."));
             GUILayout.BeginHorizontal();
-            GUILayout.Label(Texts.T("纬度"));siteLat=GUILayout.TextField(siteLat,20,GUILayout.MinWidth(104));
-            GUILayout.Label(Texts.T("经度"));siteLon=GUILayout.TextField(siteLon,20,GUILayout.MinWidth(104));
+            GUILayout.Label(Texts.T("Latitude"));siteLat=GUILayout.TextField(siteLat,20,GUILayout.MinWidth(104));
+            GUILayout.Label(Texts.T("Longitude"));siteLon=GUILayout.TextField(siteLon,20,GUILayout.MinWidth(104));
             GUILayout.EndHorizontal();
-            siteRadius=SiteSlider("清场半径",siteRadius,0,800,1," m");
-            siteLevel=GUILayout.Toggle(siteLevel,Texts.T("整平地面"));
+            siteRadius=SiteSlider("Clearing radius",siteRadius,0,800,1," m");
+            siteLevel=GUILayout.Toggle(siteLevel,Texts.T("Level terrain"));
             GUILayout.EndVertical();
 
             GUILayout.BeginVertical(GUI.skin.box);
-            GUILayout.Label(Texts.T("当前资源")+"    "+AssetName(siteAsset));
+            GUILayout.Label(Texts.T("Current asset")+"    "+AssetName(siteAsset));
             GUILayout.BeginHorizontal();
-            if(GUILayout.Button(Texts.T("内置资源")))libraryOpen=!libraryOpen;
-            if(GUILayout.Button(Texts.T("导入模型")+" · OBJ")){siteAsset="obj";libraryOpen=false;}
+            if(GUILayout.Button(Texts.T("Built-in assets")))libraryOpen=!libraryOpen;
+            if(GUILayout.Button(Texts.T("Import model")+" · OBJ")){siteAsset="obj";libraryOpen=false;}
             GUILayout.EndHorizontal();
             int general=GUILayout.Toolbar(Array.IndexOf(GeneralAssets,siteAsset),AssetKeys.Select(key=>Texts.T(key)).ToArray());
             if(general>=0 && general<GeneralAssets.Length)siteAsset=GeneralAssets[general];
@@ -248,37 +248,37 @@ namespace ReCity {
             if(siteAsset=="obj"){
                 modelPath=GUILayout.TextField(modelPath,2048);
                 GUILayout.BeginHorizontal();
-                if(GUILayout.Button(Texts.T("选择文件"))){
+                if(GUILayout.Button(Texts.T("Choose file"))){
                     try{
-                        string selected=ModelDialog.Open(Texts.T("选择文件"));
+                        string selected=ModelDialog.Open(Texts.T("Choose file"));
                         if(selected!=null)modelPath=selected;
                     }catch(Exception ex){siteNote=ex.Message;}
                 }
-                if(GUILayout.Button(Texts.T("从剪贴板粘贴")))modelPath=GUIUtility.systemCopyBuffer;
+                if(GUILayout.Button(Texts.T("Paste from clipboard")))modelPath=GUIUtility.systemCopyBuffer;
                 GUILayout.EndHorizontal();
-                GUILayout.Label(Texts.T("支持同目录的 MTL 材质。"));
+                GUILayout.Label(Texts.T("MTL materials in the same folder are supported."));
             }
             if(siteAsset!=""){
-                siteScale=SiteSlider("缩放",siteScale,.05f,10,.05f,"×");
-                siteAngle=SiteSlider("旋转",siteAngle,-180,180,1,"°");
+                siteScale=SiteSlider("Scale",siteScale,.05f,10,.05f,"×");
+                siteAngle=SiteSlider("Rotation",siteAngle,-180,180,1,"°");
             }
             GUILayout.EndVertical();
-            if(previewSite!=null)GUILayout.Label(Texts.T("当前预览")+"   "+previewSite.Label);
+            if(previewSite!=null)GUILayout.Label(Texts.T("Current preview")+"   "+previewSite.Label);
             if(!string.IsNullOrEmpty(siteNote))GUILayout.Label(siteNote);
             GUILayout.BeginHorizontal();
-            if(GUILayout.Button(Texts.T("预览")))ApplySite(true);
-            if(previewSite!=null && GUILayout.Button(Texts.T("取消预览"))){previewSite=null;siteNote="";Reload();}
-            if(GUILayout.Button(Texts.T("保存场地")))ApplySite(false);
-            if(undoSites!=null && GUILayout.Button(Texts.T("撤销")))StoreSites(undoSites,true);
+            if(GUILayout.Button(Texts.T("Preview")))ApplySite(true);
+            if(previewSite!=null && GUILayout.Button(Texts.T("Close preview"))){previewSite=null;siteNote="";Reload();}
+            if(GUILayout.Button(Texts.T("Save site")))ApplySite(false);
+            if(undoSites!=null && GUILayout.Button(Texts.T("Undo")))StoreSites(undoSites,true);
             GUILayout.EndHorizontal();
             GUILayout.Space(5);
-            GUILayout.Label(Texts.T("已保存场地")+"   "+savedSites.Count);
+            GUILayout.Label(Texts.T("Saved sites")+"   "+savedSites.Count);
             for(int i=0;i<savedSites.Count;i++){
                 var site=savedSites[i];
                 GUILayout.BeginHorizontal();
                 if(GUILayout.Button(site.Label+"  ·  "+AssetName(site.Asset)))BeginSite(site);
                 bool confirm=deleteId==site.Id;
-                if(GUILayout.Button(Texts.T(confirm?"确认删除":"删除场地"),GUILayout.Width(134))){
+                if(GUILayout.Button(Texts.T(confirm?"Confirm deletion":"Delete site"),GUILayout.Width(134))){
                     if(confirm)StoreSites(savedSites.Where(item=>item.Id!=site.Id).ToList());
                     else deleteId=site.Id;
                 }

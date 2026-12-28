@@ -1,20 +1,20 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] AsiaSet={
-            new Mark("ChinaZun","北京中信大厦 · 中国尊",39.91150,116.460236,58,528,.3f),
-            new Mark("CCTV","中央电视台总部大楼",39.91381,116.457965,117,234),
-            new Mark("MacauTower","澳门旅游塔",22.17972,113.53667,35,338),
-            new Mark("ICC","香港环球贸易广场",22.30338,114.16018,57,484,-17),
-            new Mark("IndiaGate","印度门",28.612864,77.229306,20,42,77),
-            new Mark("LotusTemple","莲花寺",28.55333,77.25861,52,34.27f,-12),
-            new Mark("Cocoon","东京模式学园茧大厦",35.69167,139.69694,36,204,-27),
-            new Mark("KLTower","吉隆坡塔",3.15286,101.70376,43,421),
-            new Mark("Monas","雅加达国家纪念塔",-6.175389,106.827139,62,132,-7),
-            new Mark("Bitexco","胡志明市金融塔",10.77167,106.70444,39,262.5f,-19),
-            new Mark("Qutb","顾特卜塔",28.524355,77.185248,13,72.5f),
-            new Mark("Heaven","天坛祈年殿",39.88225,116.40660,48,38)
+            new Mark("ChinaZun","CITIC Tower · China Zun",39.91150,116.460236,58,528,.3f),
+            new Mark("CCTV","CCTV Headquarters",39.91381,116.457965,117,234),
+            new Mark("MacauTower","Macau Tower",22.17972,113.53667,35,338),
+            new Mark("ICC","International Commerce Centre",22.30338,114.16018,57,484,-17),
+            new Mark("IndiaGate","India Gate",28.612864,77.229306,20,42,77),
+            new Mark("LotusTemple","Lotus Temple",28.55333,77.25861,52,34.27f,-12),
+            new Mark("Cocoon","Mode Gakuen Cocoon Tower",35.69167,139.69694,36,204,-27),
+            new Mark("KLTower","Kuala Lumpur Tower",3.15286,101.70376,43,421),
+            new Mark("Monas","National Monument · Monas",-6.175389,106.827139,62,132,-7),
+            new Mark("Bitexco","Bitexco Financial Tower",10.77167,106.70444,39,262.5f,-19),
+            new Mark("Qutb","Qutb Minar",28.524355,77.185248,13,72.5f),
+            new Mark("Heaven","Hall of Prayer for Good Harvests",39.88225,116.40660,48,38)
         };
         bool BuildAsia(){
             switch(l.Id){

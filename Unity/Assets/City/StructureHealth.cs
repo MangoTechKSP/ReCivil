@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // Structural HP and the fracture solver share the same threshold. Tiny hits
     // accumulate even while the mesh is busy animating a previous breach.
     public struct StructureHealth {

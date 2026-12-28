@@ -1,22 +1,22 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         // Centres are the individual towers, not the postal addresses. In local space
         // positive X runs east down a numbered street, positive Z uptown.
         public static readonly Mark[] Midtown={
-            new Mark("Vanderbilt","范德比尔特一号",40.752974,-73.978543,37,427,-28.9f),
-            new Mark("Park432","公园大道432号",40.761616,-73.971843,24,425.5f,-28.9f),
-            new Mark("CentralPark","中央公园大厦",40.766393,-73.980782,31,472.4f,-28.9f),
-            new Mark("Steinway","西57街111号 · 施坦威大厦",40.764854,-73.977532,14,435.3f,-28.9f),
-            new Mark("Rockefeller","洛克菲勒中心30号",40.758995,-73.979270,40,260,-28.9f),
-            new Mark("MetLife","大都会人寿大厦",40.753416,-73.976718,44,246.3f,-28.9f),
-            new Mark("GrandCentral","纽约中央车站",40.752730,-73.977235,45,46,-28.9f),
-            new Mark("UNHQ","联合国秘书处大楼",40.748928,-73.968101,23,154,-28.9f),
-            new Mark("Flatiron","熨斗大厦",40.741016,-73.989652,16,87,-28.9f),
-            new Mark("Citigroup","花旗集团中心",40.758421,-73.970230,32,279,-28.9f),
-            new Mark("Bryant","布莱恩特公园一号 · 美国银行大厦",40.755414,-73.984409,38,365.8f,-28.9f),
-            new Mark("Hearst","赫斯特大厦",40.766573,-73.983642,24,182,-28.9f)
+            new Mark("Vanderbilt","One Vanderbilt",40.752974,-73.978543,37,427,-28.9f),
+            new Mark("Park432","432 Park Avenue",40.761616,-73.971843,24,425.5f,-28.9f),
+            new Mark("CentralPark","Central Park Tower",40.766393,-73.980782,31,472.4f,-28.9f),
+            new Mark("Steinway","Steinway Tower, 111 West 57th Street",40.764854,-73.977532,14,435.3f,-28.9f),
+            new Mark("Rockefeller","30 Rockefeller Plaza",40.758995,-73.979270,40,260,-28.9f),
+            new Mark("MetLife","MetLife Building",40.753416,-73.976718,44,246.3f,-28.9f),
+            new Mark("GrandCentral","Grand Central Terminal",40.752730,-73.977235,45,46,-28.9f),
+            new Mark("UNHQ","UN Secretariat Building",40.748928,-73.968101,23,154,-28.9f),
+            new Mark("Flatiron","Flatiron Building",40.741016,-73.989652,16,87,-28.9f),
+            new Mark("Citigroup","Citigroup Center",40.758421,-73.970230,32,279,-28.9f),
+            new Mark("Bryant","Bank of America Tower, One Bryant Park",40.755414,-73.984409,38,365.8f,-28.9f),
+            new Mark("Hearst","Hearst Tower",40.766573,-73.983642,24,182,-28.9f)
         };
         public static bool MidtownModel(Batch b,Vector3 p,Mark item,bool far){
             Landmark Site(){

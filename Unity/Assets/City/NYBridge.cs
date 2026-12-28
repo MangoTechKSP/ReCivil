@@ -1,12 +1,12 @@
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class Landmark
     {
         // Midpoint of the two carriageways in Atlas 4824/6160. Local +X points
         // towards Brooklyn, +Z upriver. All ordinates are above sea level.
-        public static readonly Mark Brooklyn=new Mark("BrooklynBridge","布鲁克林大桥",
+        public static readonly Mark Brooklyn=new Mark("BrooklynBridge","Brooklyn Bridge",
             40.7056991,-73.9963476,530,96.1f,-46.261f);
         const float BBPier=1595.5f*.3048f*.5f, BBEnd=BBPier+930*.3048f;
         const int BBStone=0xb4a58d, BBTrim=0xd1c3aa, BBShadow=0x837761;

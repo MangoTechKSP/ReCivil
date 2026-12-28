@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     // A driver's public coordinates are in the containing tile's east/up/north frame.
     public sealed class Driver
