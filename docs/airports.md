@@ -2,13 +2,12 @@
 
 ## Launch sites
 
-Open the ReCivil panel in flight and select **Launch sites**. The Airports and Rocket pads lists have separate filters. Search by airport or city name, ICAO, IATA or pad alias. Search includes other languages regardless of the interface setting. Try Beijing, ZBAA, PEK, Heathrow, KSC or Wenchang. The localized airport names work in the same field. Each airport appears once. Select its name to see the available runway ends, headings and pavement dimensions.
+Use the skyline button in flight, the Space Center, the Tracking Station or the SPH/VAB editor. In flight, open **Launch sites**. The ReCam position shortcut also reaches this page via **Position**. The two columns have independent filters. The left column manages airports and the right column manages individual rocket pads.
 
-- Check **SPH** beside each airport you want in the Spaceplane Hangar. Select one runway end for each airport. Unchecking an airport preserves that choice.
-- Check **VAB** beside individual rocket pads. These start on nearby terrain, separately from the decorative launch structure. Unsafe terrain or an existing launch site with the same name can prevent registration.
-- Return to the Space Center to apply editor selections. The checkboxes record requests. If registration fails, the detail panel reports the failure on the next flight.
-- **Enabled only** lists the selected entries. Stars bookmark airports independently of editor registration. Old starred airports remain bookmarked. The previous global SPH setting determines which are initially enabled.
-- **Preview in Position** fills the in-flight positioning form. Review and confirm the transfer there. Opening a site or enabling a checkbox never moves the craft.
+- Every airport and pad starts off on the first upgrade to Beta 2. Previous favorites remain bookmarks. Old single-end choices never opt you into the new whole-airport setting.
+- Search in any supported language by site, city, airport codes or pad alias. Selecting a name inspects it. Use the on/off button to register or remove that airport or pad. Each airport requests both ends of every runway in SPH. Terrain validation can reject individual starts. The rocket pad list controls VAB separately.
+- In flight, the **Position** search also accepts these codes and keywords. Choose the SPH or VAB button alongside a result to open the matching column without enabling it or moving the craft.
+- To inspect runway headings in flight, select an airport name. Choose an end and use **Preview in Position**. This choice only sets the preview. Reopen the stock launch selector if it was already open while the active sites changed.
 
 ## Apron departures
 
@@ -16,7 +15,7 @@ The terminal placement check accepts 2,660 airfields, including 131 that use the
 
 1. In **Nature**, enable airport scenery, **Runway collisions** and **Taxiway and apron collisions**. Both collision options are experimental and default to off.
 2. Open **Launch sites → Airports** and select an airport. Choose **Apron** and use **Preview in Position** to fill the in-flight transfer form. Review it before confirming. The starting heading points away from the terminal, toward the parallel taxiway.
-3. To use the hangar, check SPH next to the airport and select **Apron** instead of one of the runway buttons. Return to the Space Center. A saved apron choice stays unavailable when either collision option is off. Select a runway to resume runway departures.
+3. Enable the airport and select **Add apron start** in flight to request an additional SPH entry. All runway directions remain selected. The extra apron start requires both collision options. Select a runway to resume runway departures.
 4. Use a small test craft in a disposable save. Keep the collision switches on while taxiing. Moving out of range or disabling the scenery can remove the deck. Parked aircraft, bridges and buildings have no dedicated airport contact meshes.
 
 A terminal strip has separate surfaces for the 24 m wide taxiway, two 26 m wide exits and the usable part of the apron. These share the runway plane. The contact area stops before the terminal wall. Local mesh orientation includes the terminal side reversal. A starting point lies 137 m from the runway centerline, 32 m from the taxiway centerline. Wide wings or long aircraft can intersect scenery. Registration checks terrain both at this point and on a 12 m ring and skips terrain that protrudes above the plane or lies more than 3 m below it.

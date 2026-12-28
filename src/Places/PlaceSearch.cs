@@ -33,7 +33,15 @@ namespace ReCivil
             if(ready.IsFaulted){Debug.LogError("[ReCivil] Place data: "+ready.Exception);Failed=true;}
             else if(ready.IsCompleted)
             {
-                if(city==null)ready.Result.Search(query,Results);
+                if(city==null){
+                    ready.Result.Search(query,Results);
+                    if(!string.IsNullOrWhiteSpace(query)){
+                        var locations=DestinationIndex.Read();
+                        if(locations.Status==System.Threading.Tasks.TaskStatus.RanToCompletion)locations.Result.Append(query,Results);
+                        else if(!locations.IsFaulted)term=null;
+                        else Failed=true;
+                    }
+                }
                 else foreach(var p in ready.Result.All)if(p.City==city)Results.Add(p);
             }
             else term=null;

@@ -45,11 +45,30 @@ namespace ReCivil {
             Check(hits[0].Id=="ZSPD" && hits[0].Label("zh-cn").Contains("浦东"),"Localized airport");
             directory.Find("上海",new HashSet<string>{"ZSSS"},hits);
             Check(hits.Count==1 && hits[0].Id=="ZSSS","Selection filter");
+            var allCodes=new HashSet<string>(strips.Select(s=>s.Code));
+            var empty=new HashSet<string>();
+            var allStarts=DepartureStart.Selected(strips,allCodes,empty,false);
+            Check(allStarts.Count==7558 && allStarts.Select(s=>s.Key).Distinct().Count()==7558,"Unique ends");
+            Check(DepartureStart.Selected(strips,empty,empty,true).Count==0,"Default disabled");
             var rawPads=new LaunchDirectory(RocketPad.All);
             rawPads.Find("KSC39A",null,hits);
             Check(hits[0].Label("ja")=="Kennedy LC-39A","Pad fallback without localization");
             Texts.Load(root,"en-us");
             var pads=new LaunchDirectory(RocketPad.All);
+            var ui=new LaunchDesk(directory,pads,new HashSet<string>(),new HashSet<string>(),
+                new HashSet<string>{"ZSPD"},new HashSet<string>());
+            ui.Select(false,"PVG");
+            var selected=ui.Detail;
+            Check(selected.Id=="ZSPD" && ui.Airports.Enabled.Count==0,"No implicit registration");
+            ui.Toggle(ui.Airports,selected);
+            var subset=DepartureStart.Selected(strips,ui.Airports.Enabled,empty,false);
+            Check(subset.Count==2*selected.Strips.Count && subset.All(d=>d.Strip.Code=="ZSPD"),"All runways");
+            ui.Select(true,"KSC39A");
+            ui.Toggle(ui.Pads,ui.Detail);
+            Check(ui.Airports.Query=="PVG" && ui.Pads.Query=="KSC39A" && ui.Pads.Enabled.Count==1,"Independent columns");
+            ui.Toggle(ui.Airports,selected);
+            Check(ui.Airports.Enabled.Count==0 && ui.Pads.Enabled.Count==1 && ui.Favorites.Contains("ZSPD"),"Independent removal");
+            Console.WriteLine("PASS defaults, favorites, independent toggles and 7558 unique runway ends");
             var options=File.ReadLines(Path.Combine(root,"Names.tsv")).Select(line=>line.Split('\t'))
                 .Where(row=>RocketPad.All.Any(p=>p.Id==row[0])).ToDictionary(row=>row[0]);
             Check(options.Count==18 && options.Count==RocketPad.All.Length,"Pad locales");

@@ -6,60 +6,81 @@ using System.Linq;
 using UnityEngine;
 
 namespace ReCivil {
-    // Codes are stable across language changes and runway reordering. Migrate the
-    // former global preferences to independent airport and pad selections.
+    // Never convert favorites or previous single-runway settings into consent
+    // to register an entire airport. The new selection starts empty.
     internal static class LaunchSettings {
         internal const string Prefix="ReCivil-0.1-",Starbase="StarbaseEast";
-        static HashSet<string> Read(string key,string fallback){
-            return new HashSet<string>(PlayerPrefs.GetString(Prefix+key,fallback)
+        internal static HashSet<string> Read(string key){
+            return new HashSet<string>(PlayerPrefs.GetString(Prefix+key,"")
                 .Split(new[]{','},StringSplitOptions.RemoveEmptyEntries),StringComparer.Ordinal);
         }
-        internal static HashSet<string> Airports(){
-            bool legacy=!PlayerPrefs.HasKey(Prefix+"sphCodes") && PlayerPrefs.GetInt(Prefix+"sph",0)!=0;
-            var codes=Read("sphCodes",legacy?PlayerPrefs.GetString(Prefix+"departures",""):"");
-            if(legacy)Save(codes,false); // Freeze the old selection before favorites can change.
-            return codes;
-        }
-        internal static HashSet<string> Pads()=>Read("vabCodes",
-            PlayerPrefs.GetInt(Prefix+"starbaseVab",0)!=0?Starbase:"");
-        internal static string End(string airport)=>PlayerPrefs.GetString(Prefix+"end."+airport,"");
-        internal static void Save(HashSet<string> codes,bool pads){
-            PlayerPrefs.SetString(Prefix+(pads?"vabCodes":"sphCodes"),string.Join(",",codes.OrderBy(x=>x,StringComparer.Ordinal)));
-            if(pads)PlayerPrefs.SetInt(Prefix+"starbaseVab",codes.Contains(Starbase)?1:0);
+        internal static HashSet<string> Airports()=>Read("allRunways.v2");
+        internal static HashSet<string> Pads()=>Read("padStarts.v2");
+        internal static HashSet<string> Aprons()=>Read("apronStarts.v2");
+        internal static int Revision{get;private set;}
+        internal static void Save(HashSet<string> values,string key){
+            PlayerPrefs.SetString(Prefix+key,string.Join(",",values.OrderBy(x=>x,StringComparer.Ordinal)));
             PlayerPrefs.Save();
+            if(key!="departures")Revision++;
         }
     }
 
-    // Reconcile only our own sites between flights. Never substitute a stock site's city or spawn.
-    [KSPAddon(KSPAddon.Startup.SpaceCentre,false)]
-    public sealed class AirportSites : MonoBehaviour {
+    [KSPAddon(KSPAddon.Startup.EveryScene,false)]
+    public sealed partial class AirportSites : MonoBehaviour {
         const string Pref=LaunchSettings.Prefix;
         static string PadKey(RocketPad pad)=>pad.Id==LaunchSettings.Starbase?"ReCivil Starbase East":"ReCivil VAB "+pad.Id;
-        static readonly Dictionary<string,string> rejected=new Dictionary<string,string>();
-        internal static bool Unavailable(string code)=>rejected.TryGetValue("ReCivil "+code,out var choice)
-            && choice==Signature(LaunchSettings.End(code));
-        internal static bool Unavailable(RocketPad pad)=>rejected.ContainsKey(PadKey(pad));
+        static readonly HashSet<string> rejected=new HashSet<string>(StringComparer.Ordinal);
+        internal static bool Unavailable(string id)=>rejected.Contains(id);
         static readonly Dictionary<string,string> registered=new Dictionary<string,string>();
         static readonly Dictionary<string,LaunchSite> owned=new Dictionary<string,LaunchSite>();
         static bool DeckEnabled=>PlayerPrefs.GetInt(Pref+"runwayContact",0)!=0 &&
             PlayerPrefs.GetInt(Pref+"airfields",1)!=0 && PlayerPrefs.GetInt(Pref+"enabled",1)!=0;
         static bool TaxiEnabled=>DeckEnabled && PlayerPrefs.GetInt(Pref+"taxiContact",0)!=0;
         static string Signature(string choice)=>choice+(DeckEnabled?"|deck":"|terrain");
+        internal static string DataFolder=>Path.Combine(KSPUtil.ApplicationRootPath,"GameData","ReCivil","PluginData");
+        static bool Supported=>HighLogic.LoadedSceneIsEditor || HighLogic.LoadedScene==GameScenes.SPACECENTER ||
+            HighLogic.LoadedScene==GameScenes.TRACKSTATION || HighLogic.LoadedSceneIsFlight;
         IEnumerator Start(){
-            for(int i=0;i<120 && (PSystemSetup.Instance==null || !FlightGlobals.ready);i++)yield return null;
-            var setup=PSystemSetup.Instance;
-            var earth=FlightGlobals.GetBodyByName("Earth");
-            if(setup==null || !earth || !earth.pqsController || Math.Abs(earth.Radius-Grid.R)>2000 ||
-                !GameDatabase.Instance.GetConfigNodes("Sol_Configuration").Any(n=>n.HasValue("SystemScale")))yield break;
+            if(!Supported)yield break;
+            if(!HighLogic.LoadedSceneIsFlight)InstallDesk();
+            int seen=-1;
+            while(Supported){
+                if(seen!=LaunchSettings.Revision && PSystemSetup.Instance!=null && FlightGlobals.Bodies!=null){
+                    var earth=FlightGlobals.GetBodyByName("Earth");
+                    if(earth && earth.pqsController){
+                        if(Math.Abs(earth.Radius-Grid.R)>2000 ||
+                           !GameDatabase.Instance.GetConfigNodes("Sol_Configuration").Any(n=>n.HasValue("SystemScale")))yield break;
+                        seen=LaunchSettings.Revision;
+                        yield return Reconcile(PSystemSetup.Instance,earth,seen);
+                    }
+                }
+                yield return null;
+            }
+        }
+        IEnumerator Reconcile(PSystemSetup setup,CelestialBody earth,int revision){
             rejected.Clear();
             var wanted=new Dictionary<string,string>(StringComparer.Ordinal);
             var selectedPads=LaunchSettings.Pads();
             foreach(var pad in RocketPad.All)
                 if(selectedPads.Contains(pad.Id))wanted[PadKey(pad)]="";
-            foreach(var code in LaunchSettings.Airports()){
-                string choice=LaunchSettings.End(code);
-                if(Runway.Eligible(choice,TaxiEnabled))wanted["ReCivil "+code]=Signature(choice);
+            var enabled=LaunchSettings.Airports();
+            var aprons=LaunchSettings.Aprons();
+            List<DepartureStart> starts;
+            Airfields layout=null;
+            try{
+                IEnumerable<Runway> catalog=Array.Empty<Runway>();
+                if(enabled.Count!=0){
+                    if(TaxiEnabled && aprons.Overlaps(enabled)){layout=new Airfields(DataFolder);catalog=layout.Rows;}
+                    else catalog=Runway.Read(Path.Combine(DataFolder,"airports.tsv"));
+                }
+                starts=DepartureStart.Selected(catalog,enabled,aprons,TaxiEnabled);
+                foreach(var item in starts)wanted.Add(item.Key,Signature(item.Key));
+            }catch(Exception e){
+                layout?.Dispose();layout=null;starts=new List<DepartureStart>();
+                foreach(var code in enabled)rejected.Add(code);
+                Debug.LogWarning("[ReCivil] Cannot read departure data: "+e.Message);
             }
+            using(layout){
             foreach(string key in owned.Keys.ToArray()){
                 var site=owned[key];
                 if(setup.GetLaunchSite(key)==site){
@@ -80,35 +101,21 @@ namespace ReCivil {
                     try{RegisterPad(setup,earth,key,pad);}
                     catch(Exception e){Debug.LogWarning("[ReCivil] Unable to register "+key+": "+e.Message);}
                 }
-                if(!owned.ContainsKey(key))rejected[key]="";
+                if(!owned.ContainsKey(key))rejected.Add(pad.Id);
             }
-            if(wanted.Count==0)yield break;
-            Airfields layout=null;
-            List<Runway> catalog;
-            try{
-                string folder=Path.Combine(KSPUtil.ApplicationRootPath,"GameData","ReCivil","PluginData");
-                if(TaxiEnabled && wanted.ContainsValue(Signature(Runway.ApronChoice))){
-                    layout=new Airfields(folder);catalog=layout.Rows;
-                }else catalog=Runway.Read(Path.Combine(folder,"airports.tsv"));
-            }
-            catch(Exception e){Debug.LogWarning("[ReCivil] No launch catalog: "+e.Message);yield break;}
             int batch=0;
-            foreach(var r in catalog){
-                string key="ReCivil "+r.Code;
-                if(!wanted.ContainsKey(key) || setup.GetLaunchSite(key)!=null)continue;
-                string choice=LaunchSettings.End(r.Code);
-                bool reverse=false;
-                int apronSide=0;
-                if(choice==Runway.ApronChoice){
-                    if(layout==null || !layout.Terminal(r,out apronSide))continue;
-                }else if(choice.Length==0?!r.Primary:!r.IsChoice(choice,out reverse))continue;
-                try{Register(setup,earth,r,key,reverse,Signature(choice),apronSide);}
-                catch(Exception e){Debug.LogWarning("[ReCivil] Unable to register "+key+": "+e.Message);}
-                if(owned.ContainsKey(key))wanted.Remove(key);
+            foreach(var item in starts){
+                if(revision!=LaunchSettings.Revision)yield break;
+                if(!wanted.TryGetValue(item.Key,out string signature))continue;
+                int side=0;
+                try{
+                    if(setup.GetLaunchSite(item.Key)==null && (!item.Apron || layout!=null && layout.Terminal(item.Strip,out side)))
+                        Register(setup,earth,item.Strip,item.Key,item.Reverse,signature,side);
+                }catch(Exception e){Debug.LogWarning("[ReCivil] Unable to register "+item.Key+": "+e.Message);}
+                if(!owned.ContainsKey(item.Key))rejected.Add(item.Strip.Code);
                 if(++batch%12==0)yield return null;
             }
-            foreach(var pair in wanted)rejected[pair.Key]=pair.Value;
-            layout?.Dispose();
+            }
         }
         static void RegisterPad(PSystemSetup setup,CelestialBody earth,string key,RocketPad pad){
             // These are independent terrain starts. No flight-scene mesh is

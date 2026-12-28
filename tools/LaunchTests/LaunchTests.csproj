@@ -6,6 +6,6 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../src/Places/Coordinates.cs;../../src/Places/PlaceBook.cs;../../src/Texts.cs;../../src/Runway.cs;../../src/LaunchDirectory.cs;../../src/RocketPad.cs;../../Unity/Assets/City/PadFamily.cs"/>
+    <Compile Include="../../src/Places/Coordinates.cs;../../src/Places/PlaceBook.cs;../../src/Texts.cs;../../src/Runway.cs;../../src/LaunchDirectory.cs;../../src/LaunchDesk.cs;../../src/DepartureStart.cs;../../src/RocketPad.cs;../../Unity/Assets/City/PadFamily.cs"/>
   </ItemGroup>
 </Project>

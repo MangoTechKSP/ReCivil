@@ -18,13 +18,18 @@ project=ET.parse(root/'ReCivil.csproj')
 version=project.findtext('.//Version')
 tag_version=project.findtext('.//InformationalVersion') or version
 assert tag_version==version or tag_version.startswith(version+'-')
-pkg=root/f'ReCivil-Sol-{version}.zip'
+pkg=root/'.work'/f'ReCivil-Sol-{version}.zip'
 meta=yaml.safe_load((root/'Distribution/ReCivil.netkan').read_text(encoding='utf-8'))
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('schema',type=Path)
 args=parser.parse_args()
 pattern=meta.pop('$kref').split('/asset_match/')[1]
-assert re.fullmatch(pattern,pkg.name), 'NetKAN release filename filter'
+# Numbered previews must stay out of the stable CKAN stream.
+if "-beta." in version:
+    assert not re.fullmatch(pattern,pkg.name), 'Beta must not match the stable asset filter'
+    assert re.fullmatch(pattern,pkg.name.replace(version,version.split("-")[0]))
+else:
+    assert re.fullmatch(pattern,pkg.name), 'NetKAN release filename filter'
 with ZipFile(pkg) as z:
     names=z.namelist()
     assert len(names)==len({n.casefold() for n in names})

@@ -32,6 +32,7 @@ namespace ReCivil {
             try{return busy!=null && busy();}
             catch(Exception){return true;}
         }
+        public static bool OpenLaunchSites()=>instance && instance.OpenLaunchSites();
         public static bool Open()=>instance && instance.OpenPosition();
         // Hiding the window never cancels a confirmed transfer or its descent.
         public static bool Close()=>instance && instance.HidePosition();

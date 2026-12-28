@@ -5,14 +5,13 @@ import re
 import hashlib
 import math
 from zipfile import ZipFile
-from stage_release import ROOT, digest, inventory
+from stage_release import ROOT, digest, inventory, validate_version
 
 WORK = ROOT / ".work"
 
 
 def verify(version):
-    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
-        raise ValueError("Expected a three-part release number")
+    validate_version(version)
     full = WORK / f"ReCivil-Sol-{version}.zip"
     packages = [full]
     inventory(full)
