@@ -259,6 +259,7 @@ namespace ReCivil
             foreach(var p in r){min=Vector2.Min(min,p);max=Vector2.Max(max,p);float h=G.H(p);low=Math.Min(low,h);high=Math.Max(high,h);}
             var ctr=(min+max)/2;
             if(PlacedSite.Cleared(G,min,max))return;
+            if(G.Clearances!=null)foreach(var zone in G.Clearances)if(zone.Overlaps(min,max))return;
             if(f.FromImage && (Zone(ctr)&(Water|Block))!=0)return;
             if(f.StreamedRoof){
                 if(r.Count!=4)return;
@@ -556,6 +557,8 @@ namespace ReCivil
                 else if(f.Class=="residential" || f.Class=="commercial" || f.Class=="industrial" || f.Class=="retail")Fill(f.Paths,Urban);
                 else if(f.Class=="runway" || f.Class=="aerodrome" || f.Class=="pitch" || f.Class=="parking")Fill(f.Paths,Block);
             }
+            if(G.Clearances!=null)foreach(var zone in G.Clearances)
+                Fill(new List<List<Vector2>>{zone.Ring()},Block);
             BeijingSquare();
             var prepared=PrepareSites();
             BuildParcels(data);

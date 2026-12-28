@@ -328,7 +328,56 @@ namespace ReCivil
                 }
             }
         }
+        // Folded leaflets and flower heads stay in one instanced batch per habitat.
+        void Understory(int id){
+            const int stem=0x61723c;
+            if(id==21){
+                for(int i=0;i<6;i++){
+                    float angle=2.39996f*i;
+                    var outwards=Polar(1,0,angle);
+                    var side=Polar(1,0,angle+1.570796f);
+                    var last=Vector3.zero;
+                    for(int k=1;k<=6;k++){
+                        float t=k/6f;
+                        var spine=outwards*(.65f*t)+Vector3.up*(.08f+1.2f*t-.94f*t*t);
+                        var tip=spine+outwards*.1f;
+                        m.Tri(World(last-side*.012f),World(last+side*.012f),World(tip),stem,12);
+                        float half=.15f*(1-.7f*t);
+                        for(int sign=-1;sign<=1;sign+=2){
+                            var point=spine+sign*half*side+outwards*.065f;
+                            m.Tri(World(last),World(point),World(spine),k<3?0x425d29:0x69843b,12);
+                        }
+                        last=spine;
+                    }
+                }
+            }else if(id==22 || id==23){
+                for(int i=0;i<7;i++){
+                    var foot=Polar(.13f+i*.11f,0,2.4f*i);
+                    var top=foot+Polar(.09f,.39f+.055f*(i%4),2.4f*i);
+                    var s=V(.013f,0,.008f);
+                    Quad(foot-s,foot+s,top+s,top-s,stem,12);
+                    for(int j=0;j<5;j++){
+                        var a=Polar(.072f,.02f,j*1.256637f);
+                        var b=Polar(.072f,.02f,j*1.256637f+.92f);
+                        m.Tri(World(top),World(top+a),World(top+b),id==22?0xefd469:0xb395cc,12);
+                    }
+                    m.Tri(World(top+V(-.027f,.012f,-.02f)),World(top+V(0,.012f,.032f)),World(top+V(.027f,.012f,-.02f)),0xba741b,12);
+                }
+            }else{
+                for(int i=0;i<6;i++){
+                    float a=i*2.39996f,r=.24f-.018f*i;
+                    var c=Polar(i*.14f,0,a);
+                    for(int j=0;j<5;j++){
+                        var a0=c+Polar(r,-.025f,a+j*1.256637f);
+                        var a1=c+Polar(r,-.025f,a+(j+1)*1.256637f);
+                        var top=c+Polar(r*.39f,r*(.5f+i*.07f),a);
+                        m.Tri(World(a0),World(top),World(a1),j%3==0?0x8b8b70:0x68685e);
+                    }
+                }
+            }
+        }
         public void Model(int id) {
+            if(id>=21 && id<=24){Understory(id);return;}
             if(id>=15 && id<=20){Woodland(1+(id-15)%3,id<18);return;}
             hero=id==8 || id==9;
             if(hero)id-=8;

@@ -409,16 +409,20 @@ public static class CityBuild
     public static void RecheckCanopy(){Build(true);}
     public static void ReleaseChecks(){Build(false,true);}
     static void CivilChecks(){
+        Flyway.Check();
+        var strip=new Grid.Clearance(new Vector2(-700,-700),new Vector2(700,700),60);
+        Require(strip.Overlaps(new Vector2(100,120),new Vector2(150,140)),"Runway crossing");
+        Require(!strip.Overlaps(new Vector2(-400,400),new Vector2(-380,420)),"Off-runway building");
         int peak=0;
-        foreach(string code in new[]{"KJFK","KDEN","ZBAD","ZBAA","EGLL","OMDB","RJTT","YSSY","FAOR"}){
+        foreach(string code in new[]{"KJFK","KDEN","ZBAD","ZBAA","WSSS","RJTT","LFPG","YSSY","EGLL","OMDB","FAOR"}){
             var near=new Batch();var far=new Batch();
-            AirfieldArt.Build(near,3800,60,"09L","27R",true,true,true,code);
-            AirfieldArt.Build(far,3800,60,"09L","27R",true,true,false,code);
+            AirfieldArt.Build(near,4500,60,"09L","27R",true,true,true,code);
+            AirfieldArt.Build(far,4500,60,"09L","27R",true,true,false,code);
             Require(near.Triangles>far.Triangles && far.Triangles>10 && near.Triangles<16000,"Runway LOD "+code);
             Require(near.V.All(v=>v.sqrMagnitude<5000*5000),"Invalid airfield vertex");
             peak=Math.Max(peak,near.Triangles);
         }
-        for(int i=15;i<=20;i++){
+        for(int i=15;i<=24;i++){
             var b=new Batch();new Foliage(b).Model(i);
             Require(b.Triangles>0 && b.V.All(v=>v.sqrMagnitude<500*500),"Forest mesh "+i);
         }
@@ -430,6 +434,10 @@ public static class CityBuild
         d.Build(new List<Feature>{parcel});
         Debug.Log("ReCivil near parcel detail triangles "+d.Details.Triangles+" runway peak "+peak);
         Require(d.Details.Triangles>200,"Detailed facade and roof");
+        var protectedGrid=new Grid(8200,8200){Complexity=2,Clearances=new List<Grid.Clearance>{strip}};
+        var cleared=new District(protectedGrid);
+        cleared.Build(new List<Feature>{parcel});
+        Require(cleared.Count==0 && (cleared.Zone(Vector2.zero)&District.Block)!=0,"Runway surface clearance");
     }
     public static void Headless(){ Build(false,false,true); }
     static void Build(bool canopyOnly,bool checksOnly=false,bool headless=false) {

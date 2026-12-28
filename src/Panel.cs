@@ -311,7 +311,8 @@ namespace ReCivil {
             if(osm)GUILayout.Label(Texts.T("OSMRoads detected. Alt+O hides its buildings and roads if duplicated."));
         }
         void NaturePanel(){
-            airVisible=GUILayout.Toggle(airVisible,Texts.T("air.scenery"));
+            bool airports=GUILayout.Toggle(airVisible,Texts.T("air.scenery"));
+            if(airVisible!=airports){airVisible=airports;Reload();}
             if(airVisible)airDeck=GUILayout.Toggle(airDeck,Texts.T("air.contact"));
             starbase.Panel();
             GUILayout.Space(8);

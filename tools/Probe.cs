@@ -190,6 +190,24 @@ class Probe {
         }
         if(rows.Count!=3779 || hubs!=2763)throw new Exception("Airport coverage");
         Console.WriteLine("Airport geometry passed: "+hubs+" airports, "+rows.Count+" runways");
+        var tower=plugin.GetType("ReCivil.Starbase",true).GetMethod("Guidance",flags);
+        Action<bool,bool,double,double,double,string> testTower=(armed,old,offset,rate,speed,expected)=>{
+            object value=tower.Invoke(null,new object[]{armed,old,offset,86d,rate,speed,83.2d});
+            if((string)value!="star."+expected)throw new Exception("Tower state "+expected);
+        };
+        testTower(true,false,1,-1,1,"hold");testTower(true,false,5,-1,1,"align");
+        testTower(true,true,2,-1,1,"hold");testTower(true,false,40,-3,3,"approach");
+        testTower(false,false,1,5,5,"launch");testTower(false,false,1,-1,1,"park");
+        var idxType=plugin.GetType("ReCivil.RunwayIndex",true);
+        var idx=Activator.CreateInstance(idxType,new object[]{rows});
+        var nearby=(IList)Activator.CreateInstance(rows.GetType());
+        foreach(object strip in rows){
+            double lat=(double)runway.GetField("Lat").GetValue(strip);
+            double lon=(double)runway.GetField("Lon").GetValue(strip);
+            idxType.GetMethod("Query").Invoke(idx,new object[]{lat,lon-720,5000d,nearby});
+            if(!nearby.Contains(strip))throw new Exception("Airport index wrap");
+        }
+        Console.WriteLine("Tower guidance and geographic airport index passed");
         var source=Activator.CreateInstance(plugin.GetType("ReCivil.Source"),new object[]{args[2]});
         if((long)source.GetType().GetProperty("CapacityMiB").GetValue(source,null)!=8192)throw new Exception("Default offline cache quota");
         var grid=Activator.CreateInstance(plugin.GetType("ReCivil.Grid"),new object[]{4824,6157});

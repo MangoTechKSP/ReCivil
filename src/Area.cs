@@ -232,10 +232,11 @@ namespace ReCivil
     internal sealed class Grove:IDisposable
     {
         readonly Material mat;
-        readonly Mesh[] models=new Mesh[21];
-        readonly Matrix4x4[][] draws=new Matrix4x4[21][];
-        readonly int[] counts=new int[21];
-        readonly int[] triangles=new int[21];
+        const int ModelCount=25;
+        readonly Mesh[] models=new Mesh[ModelCount];
+        readonly Matrix4x4[][] draws=new Matrix4x4[ModelCount][];
+        readonly int[] counts=new int[ModelCount];
+        readonly int[] triangles=new int[ModelCount];
         const int CloseLimit=3;
         readonly Matrix4x4[] crowns=new Matrix4x4[CloseLimit];
         readonly int[] types=new int[CloseLimit];
@@ -361,7 +362,13 @@ namespace ReCivil
                     float d=(cam-point).sqrMagnitude;if(d>tuft*tuft || !view.Contains(world.MultiplyPoint3x4(point),2))continue;
                     float fade=Mathf.Clamp01((tuft-Mathf.Sqrt(d))/14);
                     int id=n%41==0?4:3;
-                    if(id==3 && a.Burns!=null){
+                    if(!lite && id==3){
+                        uint patch=Mix(unchecked((uint)((x>>2)*53197+(z>>2)*7907+g.Y)));
+                        if(h>1850 && n%7==0)id=24;
+                        else if((f&District.Forest)!=0 && n%5==0)id=21;
+                        else if((f&District.Meadow)!=0 && patch%5==1 && n%3==0)id=22+(int)(patch%2);
+                    }
+                    if((id==3 || id>=21 && id<=23) && a.Burns!=null){
                         float burn=a.CharAt(p,now);
                         if(burn>.25f+.26f*((n>>16)&255)/255f)id=14;
                     }

@@ -180,7 +180,187 @@ namespace ReCivil
                     }
                     Loft(shell,Ring(count,8,33,0,radius/34,264),0x507689,3);
                     return true;
+                case "KJFK": FlightCenter(span);return true;
+                case "WSSS": Jewel(span);return true;
+                case "RJTT": WaveHall(span,bays);return true;
+                case "LFPG": BoardingPier(span,bays);return true;
+                case "YSSY": NorthLights(span,bays);return true;
                 default:return false;
+            }
+        }
+
+        // A four-part shell with pointed wing tips and narrow glazed seams.
+        static Vector3 Wing(float u,float v,float span)
+        {
+            float tip=Mathf.Abs(v);
+            float crown=14*(1-u*u)*(1-v*v);
+            return V(264+u*(36-24*tip*tip),18+crown+17*tip*tip*(1-.55f*u*u),
+                     v*span*.36f);
+        }
+
+        void FlightCenter(float span)
+        {
+            int steps=near?16:8;
+            for(int i=0;i<steps;i++)for(int j=0;j<steps;j++){
+                float u=2f*i/steps-1,v=2f*j/steps-1,d=2f/steps;
+                Vector3 a=Wing(u,v,span),b=Wing(u,v+d,span);
+                Vector3 c=Wing(u+d,v+d,span),e=Wing(u+d,v,span);
+                Quad(a,b,c,e,0xf0eee5);
+                if(near){
+                    if(i==steps/2)Beam(a,b,.68f,0x437183,0,5);
+                    if(j==steps/2)Beam(a,e,.68f,0x437183,0,5);
+                }
+                if(i==0)Skirt(a,b);
+                if(i==steps-1)Skirt(c,e);
+                if(j==0)Skirt(e,a);
+                if(j==steps-1)Skirt(b,c);
+            }
+            for(int sign=-1;sign<=1;sign+=2){
+                float z=sign*span*.427f;
+                Loft(Rect(17,span*.11f,17.04f,264,z),Rect(12,span*.1f,21,264,z),0xb5362b);
+            }
+        }
+
+        void Skirt(Vector3 a,Vector3 b)
+        {
+            Quad(V(b.x,16.85f,b.z),b,a,V(a.x,16.85f,a.z),0x446271,3);
+        }
+
+        // Offset oculus and triangulated gridshell over a dark cylindrical well.
+        void Jewel(float span)
+        {
+            int sectors=near?32:12,steps=near?8:4;
+            float aspect=Mathf.Min(2.45f,span/96);
+            var outer=Ring(sectors,37,17.1f,0,aspect,264);
+            for(int j=1;j<=steps;j++){
+                float phase=j*Mathf.PI/steps;
+                float radius=21+16*Mathf.Cos(phase);
+                var inner=Ring(sectors,radius,17.1f+24*Mathf.Sin(phase),0,aspect,264,5*j/(float)steps);
+                Loft(outer,inner,j==steps?0x275266:0x70a2ae,3,false);
+                if(near)for(int i=0;i<sectors;i++){
+                    int k=(i+1)%sectors;
+                    Beam(outer[i],inner[k],.12f,White,0,3);
+                    if((i&1)==0)Beam(outer[i],inner[i],.16f,Steel,0,3);
+                }
+                outer=inner;
+            }
+            Patch(264,5,10,10*aspect,0x244451,17.05f);
+        }
+
+        void WaveHall(float span,int bays)
+        {
+            // A long ribbon of paired crests above the Haneda gate line.
+            int steps=bays*(near?8:3);
+            for(int i=0;i<steps;i++){
+                float z=span*((float)i/steps-.5f),next=z+span/steps;
+                float a=26+5*Mathf.Sin(i*4*Mathf.PI/steps);
+                float b=26+5*Mathf.Sin((i+1)*4*Mathf.PI/steps);
+                var p=V(229,a,z);var q=V(229,b,next);
+                var r=V(262,25,next);var s=V(262,25,z);
+                Quad(p,q,r,s,White);
+                Quad(s,r,V(268,24,next),V(268,24,z),Glass);
+                Quad(V(268,24,z),V(268,24,next),V(296,17.1f,next),V(296,17.1f,z),Steel);
+                Skirt(p,q);
+                if(i==0){Skirt(s,p);Skirt(V(268,24,z),s);Skirt(V(296,17.1f,z),V(268,24,z));}
+                if(i==steps-1){Skirt(q,r);Skirt(r,V(268,24,next));Skirt(V(268,24,next),V(296,17.1f,next));}
+                if(near && (i&1)==0){
+                    Beam(p,s,.26f,White);
+                    Beam(p,V(236,7,z),.33f,Steel);
+                }
+            }
+        }
+
+        void BoardingPier(float span,int bays)
+        {
+            // Paris 2E: ribbed half-ellipse, warm soffit and slotted roof lights.
+            int segments=near?16:8;
+            float end=span*.5f;
+            for(int i=0;i<segments;i++){
+                float u=Mathf.PI*i/segments,v=Mathf.PI*(i+1)/segments;
+                var a=V(264-32*Mathf.Cos(u),17.2f+22*Mathf.Sin(u),-end);
+                var b=V(264-32*Mathf.Cos(v),17.2f+22*Mathf.Sin(v),-end);
+                var d=V(0,0,span);
+                Quad(a,a+d,b+d,b,i%4==1?0x628698:0xc4b298);
+                Skirt(b,a);Skirt(a+d,b+d);
+                if(near)for(int j=0;j<=bays;j++){
+                    var offset=V(0,.12f,j*44-end*.03f*(2f*j/bays-1));
+                    Beam(a+offset,b+offset,.43f,White,0,4);
+                }
+            }
+        }
+
+        void NorthLights(float span,int bays)
+        {
+            for(int i=0;i<2*bays;i++){
+                float z=22*i-span/2;
+                var a=V(232,17.1f,z);var b=V(232,25,z+16);var c=V(232,17.1f,z+22);
+                var d=V(64,0,0);
+                Quad(a,b,b+d,a+d,White);
+                Quad(b,c,c+d,b+d,0x508197,3);
+                m.Tri(c,b,a,Steel);
+                m.Tri(a+d,b+d,c+d,Steel);
+                if(near){
+                    Beam(b,b+d,.23f,White,0,4);
+                    for(int j=0;j<=8;j++)Beam(b+d*(j/8f),c+d*(j/8f),.11f,Steel,0,3);
+                }
+            }
+        }
+
+        void Axle(float x,float z,float radius,float track)
+        {
+            // A single dark axle drum with closed outer wheel faces.
+            int sides=6;
+            var left=new Vector3[sides];var right=new Vector3[sides];
+            for(int i=0;i<sides;i++){
+                float a=i*2*Mathf.PI/sides;
+                var offset=V(radius*Mathf.Cos(a),radius*(1+Mathf.Sin(a))-.02f,0);
+                left[i]=V(x,0,z-track/2)+offset;
+                right[i]=V(x,0,z+track/2)+offset;
+            }
+            Loft(left,right,0x252829);
+            var center=V(x,radius-.02f,z-track/2);
+            for(int i=0;i<sides;i++)m.Tri(center,left[(i+1)%sides],left[i],0x252829);
+        }
+
+        void RampEquipment(int gate,float z)
+        {
+            // Tow tractor and coupled baggage trailer in a marked service bay.
+            float lane=z-14;
+            Patch(213,lane,20,5,0x686f70,.009f);
+            for(int j=-1;j<=1;j+=2)Patch(213,lane+j*2.4f,20,.15f,White,.028f);
+            Patch(223,lane,.16f,4.6f,White,.028f);
+            for(int j=0;j<4;j++)Patch(203.3f+j*.67f,lane,.21f,4.45f,Yellow,.025f);
+            Axle(207,lane,.36f,2);Axle(209.4f,lane,.36f,2);
+            Box(3.9f,1.77f,.39f,1.04f,Yellow,0,208.2f,lane);
+            Loft(Rect(1.8f,1.73f,1.04f,208.5f,lane),Rect(1.47f,1.7f,1.95f,208.6f,lane),0x344a57);
+            Box(1.7f,1.96f,1.95f,2.06f,White,0,208.6f,lane);
+            Box(.28f,.28f,2.06f,2.28f,0xff8a20,5,208.6f,lane);
+            Box(1.9f,.16f,.49f,.62f,Dark,0,211,lane);
+            Axle(212.4f,lane,.28f,2.1f);Axle(214.6f,lane,.28f,2.1f);
+            Box(3.4f,1.98f,.35f,.61f,Steel,0,213.5f,lane);
+            for(int k=0;k<2;k++){
+                float x=212.7f+1.6f*k;
+                Loft(Rect(1.46f,1.5f,.61f,x,lane),Rect(1.46f,1.9f,1.12f,x,lane),Steel,0,false);
+                Box(1.46f,1.9f,1.12f,2.24f,(k+gate)%2==0?0xc6cac8:0x526e84,0,x,lane);
+                Box(1.5f,1.94f,2.24f,2.3f,White,0,x,lane);
+            }
+            // Stand number faces the incoming aircraft along +X.
+            Patch(188,z+4.2f,6,4,0x303639,.023f);
+            for(int k=0;k<7;k++){
+                if((Digits[gate] & (1<<k))==0)continue;
+                bool cross=k==0 || k==3 || k==6;
+                float x=k==0?2:k==3?-2:k==6?0:k==1 || k==5?1:-1;
+                float offset=cross?0:k<=2?-1:1;
+                Patch(188+x,z+4.2f+offset,cross?.36f:1.64f,cross?2.36f:.36f,Yellow,.046f);
+            }
+            if((gate&1)!=0)return;
+            float p=z+18;
+            Drum(6,.38f,.16f,0,21,Steel,0,225,p);
+            Box(1.1f,5,20.3f,21.4f,Dark,0,225,p);
+            for(int j=-1;j<=1;j++){
+                float q=p+1.55f*j;
+                Quad(V(224.38f,20.35f,q-.61f),V(224.38f,20.35f,q+.61f),
+                     V(224.14f,21.3f,q+.61f),V(224.14f,21.3f,q-.61f),0xffefc8,5);
             }
         }
 
@@ -223,6 +403,15 @@ namespace ReCivil
                     Beam(V(233,0,p),V(233,16,p),.42f,White,0,5);
                     Beam(V(233,11,p),V(233,16,p+4),.23f,Steel,0,4);
                 }
+                // Continuous sunshades with braced mullions and landside louvers.
+                Box(3.6f,43.88f,10.18f,10.48f,White,0,234.45f,z);
+                Box(2.2f,43.88f,14,14.28f,Steel,0,235.05f,z);
+                for(int k=0;k<8;k++){
+                    float p=z-19.25f+k*5.5f;
+                    Beam(V(235.82f,5,p),V(235.82f,16,p),.145f,Steel,0,4);
+                    Quad(V(292.08f,9.4f,p),V(292.08f,15.9f,p),V(293,15.9f,p+.72f),V(293,9.4f,p+.72f),Pale);
+                }
+                RampEquipment(i+1,z);
                 // A telescoping bridge, support bogie and docking hood at each stand.
                 Box(16,4,4,7.7f,Steel,0,228,z+9);
                 Box(12,3.5f,4.2f,7.4f,Glass,3,215,z+9);

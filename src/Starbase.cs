@@ -10,26 +10,62 @@ namespace ReCivil {
     internal sealed class Starbase : IDisposable {
         public const double Lat=25.997,Lon=-97.156;
         const float Park=86, Open=32;
-        readonly List<Mesh> meshes=new List<Mesh>(5);
+        readonly List<Mesh> meshes=new List<Mesh>(8);
         GameObject root,detail;
-        Transform lift,left,right;
+        Transform lift,left,right,cables,pulleys,disconnect;
+        Vessel observed;
+        const float Rail=2.8f;
+        bool armed,service,serviceReady,telemetry;
+        float swivel=90,alignedTime;
+        double radius,vertical;
+        string state="star.park";
         double altitude;
         bool tracking=true;
         float height=Park,angle=Open,targetHeight=Park,targetAngle=Open;
 
+        // Pure decision boundary, also callable from the standalone assembly probe.
+        // All inputs use metres and seconds in the tangent frame of the mount.
+        public static string Guidance(bool armed,bool previouslyAligned,double radius,double y,
+                                      double verticalSpeed,double surfaceSpeed,double liftHeight){
+            if(!(radius>=0 && radius<90 && y>0 && y<165 && surfaceSpeed>=0 &&
+                surfaceSpeed<double.PositiveInfinity && Math.Abs(verticalSpeed)<=surfaceSpeed+.1 &&
+                liftHeight>=24 && liftHeight<=132))return "star.park";
+            if(radius<15 && verticalSpeed>1.5)return "star.launch";
+            if(!armed)return "star.park";
+            if(radius>=12 || y<24+Rail || y>132+Rail)return "star.approach";
+            // Separate enter and exit limits avoid oscillation from small reference-point shifts.
+            bool centered=radius<=(previouslyAligned?2.4:1.4);
+            bool slow=surfaceSpeed<=(previouslyAligned?3.5:2) && Math.Abs(verticalSpeed)<=(previouslyAligned?2:1.2);
+            bool level=Math.Abs(y-liftHeight-Rail)<=(previouslyAligned?2.5:1);
+            return centered && slow && level?"star.hold":"star.align";
+        }
+        void ResetGuidance(){
+            service=armed=serviceReady=telemetry=false;
+            alignedTime=0;state="star.park";observed=null;
+        }
+
         public void Panel(){
             GUILayout.Label(Texts.T("star.title"));
             if(!root || !root.activeSelf){GUILayout.Label(Texts.T("star.offline"));return;}
-            tracking=GUILayout.Toggle(tracking,Texts.T("star.auto"));
-            GUILayout.Label(Texts.T("star.height")+"   "+height.ToString("F1")+" m");
             var enabled=GUI.enabled;
-            GUI.enabled=enabled && !tracking;
+            GUILayout.Label(Texts.T(state));
+            if(telemetry)GUILayout.Label(Texts.T("star.offset")+"   "+radius.ToString("F1")+" m      "+
+                Texts.T("star.rate")+"   "+vertical.ToString("+0.0;-0.0;0.0")+" m/s");
+            tracking=GUILayout.Toggle(tracking,Texts.T("star.auto"));
+            if(!tracking)armed=false;
+            GUI.enabled=enabled && tracking && telemetry && !service && state!="star.launch";
+            armed=GUILayout.Toggle(armed,Texts.T("star.arm"));
+            GUI.enabled=enabled && serviceReady && !armed;
+            service=GUILayout.Toggle(service,Texts.T("star.service"));
+            GUI.enabled=enabled;
+            GUILayout.Label(Texts.T("star.height")+"   "+height.ToString("F1")+" m");
+            GUI.enabled=enabled && !tracking && !service && state!="star.launch";
             targetHeight=GUILayout.HorizontalSlider(targetHeight,24,132);
             GUILayout.Label(Texts.T("star.gap")+"   "+angle.ToString("F1")+"°");
             targetAngle=GUILayout.HorizontalSlider(targetAngle,0,Open);
             GUI.enabled=enabled;
             if(GUILayout.Button(Texts.T("star.stow"))){
-                tracking=false;targetHeight=Park;targetAngle=Open;
+                tracking=armed=service=false;targetHeight=Park;targetAngle=Open;
             }
             GUILayout.Label(Texts.T("star.safety"));
         }
@@ -38,6 +74,7 @@ namespace ReCivil {
             double x=(lon-Lon)*100120,z=(lat-Lat)*111195;
             double d2=x*x+z*z;
             if(!active || !earth || !material || !(d2<25000000)){
+                ResetGuidance();
                 if(root){
                     if(d2>36000000)Dispose();
                     else if(root.activeSelf)root.SetActive(false);
@@ -53,6 +90,11 @@ namespace ReCivil {
                     var model=new Steelwork();
                     Part("Launch mount and mast",root.transform,model.Tower(),material);
                     lift=Part("Hoist",root.transform,new Steelwork().Carriage(),material);
+                    cables=Part("Hoist ropes",root.transform,new Steelwork().Ropes(),material);
+                    pulleys=Part("Crown sheaves",root.transform,new Steelwork().Wheels(),material);
+                    pulleys.localPosition=new Vector3(0,145,-22);
+                    disconnect=Part("Quick disconnect",root.transform,new Steelwork().Umbilical(),material);
+                    disconnect.localPosition=new Vector3(11,102,-25);
                     var truss=new Steelwork().Arm();
                     left=Part("West arm",lift,truss,material);
                     right=Part("East arm",lift,truss,material);
@@ -68,27 +110,47 @@ namespace ReCivil {
             if(close && !detail)detail=Part("Tower services",root.transform,new Steelwork().Equipment(),material).gameObject;
             if(detail && detail.activeSelf!=close)detail.SetActive(close);
             var v=FlightGlobals.ActiveVessel;
-            if(tracking){
-                targetHeight=Park;targetAngle=Open;
-                if(v && v.mainBody==earth && !v.packed){
-                    Vector3 p=root.transform.InverseTransformPoint(v.transform.position);
-                    float radius=Mathf.Sqrt(p.x*p.x+p.z*p.z);
-                    if(radius<90 && p.y>0 && p.y<165){
-                        targetHeight=Mathf.Clamp(p.y,24,132);
-                        // A fast fly-by or a badly aligned approach leaves the arms spread.
-                        if(radius<12 && v.srfSpeed<12 && Mathf.Abs(height-p.y)<6){
-                            targetAngle=Open*Mathf.SmoothStep(0,1,Mathf.InverseLerp(1,12,radius));
-                        }
-                    }
-                }
+            bool ready=v && v.mainBody==earth && !v.packed && TimeWarp.CurrentRate<=4;
+            if(!ready || observed!=v)ResetGuidance();
+            if(ready && !FlightDriver.Pause){
+                observed=v;
+                Vector3 p=root.transform.InverseTransformPoint(v.transform.position);
+                radius=Math.Sqrt((double)p.x*p.x+(double)p.z*p.z);
+                vertical=Vector3.Dot((Vector3)v.srf_velocity,(Vector3)up);
+                double speed=v.srfSpeed;
+                telemetry=radius<90 && p.y>0 && p.y<165 && speed>=0 && speed<100000 &&
+                    Math.Abs(vertical)<=speed+.1;
+                serviceReady=telemetry && radius<4 && speed<.5 && p.y>14 && p.y<135;
+                if(!serviceReady)service=false;
+                if(!telemetry)armed=false;
+                state=Guidance(armed,state=="star.hold",radius,p.y,vertical,speed,height);
+                if(state=="star.launch"){armed=service=false;tracking=true;}
+                if(tracking){
+                    targetHeight=armed?Mathf.Clamp(p.y-Rail,24,132):Park;
+                    targetAngle=Open;
+                    if(state=="star.hold"){
+                        alignedTime+=Mathf.Min(Time.deltaTime,.1f);
+                        if(alignedTime>=.65f)targetAngle=0;
+                    }else alignedTime=0;
+                }else alignedTime=0;
             }
             if(!FlightDriver.Pause && TimeWarp.CurrentRate<=4){
                 float dt=Mathf.Min(Time.deltaTime,.1f);
-                // Open before large vertical moves, close only after the carriage catches up.
-                bool moving=Mathf.Abs(targetHeight-height)>3;
-                angle=Mathf.MoveTowards(angle,moving?Open:targetAngle,dt*8);
-                if(!moving || angle>25)height=Mathf.MoveTowards(height,targetHeight,dt*3.8f);
+                if(!telemetry && tracking){targetHeight=Park;targetAngle=Open;}
+                // A service request parks the catch carriage first. Keep it there until
+                // the hose boom clears the guide rails, including on a launch abort.
+                bool clear=Mathf.Abs(height-Park)<.4f && angle>31;
+                swivel=Mathf.MoveTowards(swivel,service && clear?-14:90,dt*(service?12:38));
+                bool interlock=service || swivel<89.9f;
+                float destination=interlock?Park:targetHeight;
+                bool moving=Mathf.Abs(destination-height)>3;
+                angle=Mathf.MoveTowards(angle,moving || interlock?Open:targetAngle,dt*8);
+                if(!moving || angle>25)height=Mathf.MoveTowards(height,destination,dt*3.8f);
             }
+            disconnect.localRotation=Quaternion.Euler(0,swivel,0);
+            cables.localPosition=new Vector3(0,height+4,-21);
+            cables.localScale=new Vector3(1,145-height-4,1);
+            pulleys.localRotation=Quaternion.Euler((height-Park)*Mathf.Rad2Deg,0,0);
             lift.localPosition=new Vector3(0,height,-21);
             left.localRotation=Quaternion.Euler(0,-angle,0);
             right.localRotation=Quaternion.Euler(0,angle,0);
@@ -107,7 +169,8 @@ namespace ReCivil {
         }
         public void Dispose(){
             if(root){root.SetActive(false);Object.Destroy(root);}
-            root=detail=null;lift=left=right=null;
+            root=detail=null;lift=left=right=cables=pulleys=disconnect=null;
+            ResetGuidance();height=targetHeight=Park;angle=targetAngle=Open;swivel=90;
             foreach(var mesh in meshes)if(mesh)Object.Destroy(mesh);
             meshes.Clear();
         }
@@ -121,9 +184,6 @@ namespace ReCivil {
                 for(int i=0;i<4;i++){
                     var p=V(i<2?-8:8,0,i==0 || i==3?-39:-23);
                     var q=V(i==0 || i==3?-8:8,0,i<2?-23:-39);
-                    // Advance clockwise round the four legs.
-
-
                     Box(1.9f,1.9f,2,144,Iron,0,p.x,p.z);
                     for(int bay=0;bay<9;bay++){
                         var lo=Vector3.up*(3+bay*15.5f);var hi=lo+Vector3.up*15.5f;
@@ -134,6 +194,13 @@ namespace ReCivil {
                 }
                 Box(18.5f,18.5f,142,144,Frame,0,0,-31);
                 Box(9,11,144,146,Iron,0,0,-31);
+                Box(7,8,98.16f,98.5f,Frame,0,9,-25);
+                for(int s=-1;s<=1;s+=2){
+                    Beam(V(8,92,-25+s*2),V(12,98.3f,-25+s*2),.37f,Steel);
+                    Beam(V(8,98.54f,-25+s*3.7f),V(12,98.54f,-25+s*3.7f),.11f,Ochre);
+                    Box(3.8f,2.1f,143.7f,144.2f,Iron,0,7*s,-22);
+                    for(int k=-1;k<=1;k+=2)Box(.23f,1.41f,144,145.52f,Steel,0,7*s+1.41f*k,-22);
+                }
                 Beam(V(7,144,-38),V(7,151,-38),.15f,Steel);
                 // Six splayed support legs. Individual annular segments leave the exhaust bore open.
                 for(int i=0;i<6;i++){
@@ -166,6 +233,48 @@ namespace ReCivil {
                     Box(.56f,.72f,2,141,Steel,0,side*8,-21.9f);
                 return m;
             }
+            public Batch Ropes(){
+                // A single scaled mesh spans the varying free length of all four ropes.
+                for(int s=-1;s<=1;s+=2)for(int k=-1;k<=1;k+=2){
+                    float x=s*7+k*.48f;
+                    Beam(V(x,0,0),V(x,1,0),.091f,Iron,0,6);
+                }
+                return m;
+            }
+            public Batch Wheels(){
+                for(int s=-1;s<=1;s+=2){
+                    Beam(V(s*7-1.6f,0,0),V(s*7+1.6f,0,0),.23f,Steel,0,8);
+                    for(int k=-1;k<=1;k+=2){
+                        float x=s*7+k*.48f;
+                        for(int i=0;i<16;i++){
+                            float a=i*Mathf.PI/8,b=(i+1)*Mathf.PI/8;
+                            Vector3 rim=V(x,Mathf.Sin(a),Mathf.Cos(a));
+                            Beam(rim,V(x,Mathf.Sin(b),Mathf.Cos(b)),.17f,Frame,0,5);
+                            if(i%2==0)Beam(V(x,0,0),rim,.104f,Ochre,0,4);
+                        }
+                    }
+                }
+                return m;
+            }
+            public Batch Umbilical(){
+                Drum(16,1.39f,1.39f,-3.5f,4,Frame);
+                Box(2.8f,24,-.38f,0,Frame,0,0,12);
+                for(int sign=-1;sign<=1;sign+=2){
+                    float x=sign*1.23f;
+                    Box(.19f,24,2.22f,2.41f,Steel,0,x,12);
+                    Box(.09f,24,1.05f,1.14f,Ochre,0,x,12);
+                    for(int j=0;j<8;j++){
+                        Beam(V(x,0,j*3),V(x,2.3f,j*3),.09f,Frame,0,4);
+                        Beam(V(x,0,j*3),V(x,2.3f,j*3+3),.12f,Steel,0,4);
+                    }
+                    Beam(V(sign*.53f,2.75f,0),V(sign*.53f,2.75f,22),.31f,White,0,8);
+                    Beam(V(sign*.53f,2.75f,22),V(sign*.53f,1,23.5f),.31f,Steel,0,8);
+                }
+                Box(3.4f,1.1f,-.72f,2.5f,Iron,0,0,23.5f);
+                for(int i=-1;i<=1;i++)
+                    Beam(V(i,1,24),V(i,1,24.8f),.38f,Ochre,0,10);
+                return m;
+            }
             public Batch Carriage(){
                 Box(18,2.1f,-4,4,Frame);
                 for(int s=-1;s<=1;s+=2){
@@ -186,7 +295,13 @@ namespace ReCivil {
                     }
                 }
                 Box(2.2f,32,2.2f,2.48f,Iron,0,0,18);
-                Box(1.75f,16,2.48f,2.78f,Ochre,0,0,21);
+                for(int i=0;i<8;i++){
+                    float z=14+i*2;
+                    Box(1.84f,1.89f,2.48f,2.69f,Ochre,0,0,z);
+                    Box(1.55f,1.84f,2.69f,Rail,Dark,0,0,z);
+                    for(int side=-1;side<=1;side+=2)
+                        Beam(V(0,.6f,z),V(side*.91f,2.27f,z),.146f,Steel,0,5);
+                }
                 Box(2.3f,.39f,-2,2.38f,White,0,0,35);
                 return m;
             }

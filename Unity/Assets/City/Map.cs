@@ -15,6 +15,30 @@ namespace ReCivil
             public byte Flag;
         }
         public PlantRule[] Rules;
+        // Oriented footprints in the same local metre frame as mapped parcels.
+        public struct Clearance {
+            public readonly Vector2 Centre,Along,Right;
+            public readonly float HalfLength,HalfWidth;
+            public Clearance(Vector2 a,Vector2 b,float width){
+                Centre=(a+b)*.5f;Along=(b-a).normalized;
+                Right=new Vector2(Along.y,-Along.x);
+                HalfLength=(b-a).magnitude*.5f;HalfWidth=width*.5f;
+            }
+            public bool Overlaps(Vector2 min,Vector2 max){
+                var half=(max-min)*.5f;
+                var delta=(max+min)*.5f-Centre;
+                float u=Mathf.Abs(Along.x),v=Mathf.Abs(Along.y);
+                return Mathf.Abs(delta.x)<=half.x+HalfLength*u+HalfWidth*v &&
+                    Mathf.Abs(delta.y)<=half.y+HalfLength*v+HalfWidth*u &&
+                    Mathf.Abs(Vector2.Dot(delta,Along))<=HalfLength+half.x*u+half.y*v &&
+                    Mathf.Abs(Vector2.Dot(delta,Right))<=HalfWidth+half.x*v+half.y*u;
+            }
+            public List<Vector2> Ring(){
+                var along=HalfLength*Along;var across=HalfWidth*Right;
+                return new List<Vector2>{Centre-along-across,Centre+along-across,Centre+along+across,Centre-along+across};
+            }
+        }
+        public List<Clearance> Clearances;
         public PlacedSite[] Sites;
         public bool SatelliteChecked;
         public const int N=16384, Steps=48;
