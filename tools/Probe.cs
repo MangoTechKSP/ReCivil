@@ -227,7 +227,7 @@ class Probe {
             runway.GetMethod("At").Invoke(row,midpoint);
             if((double)runway.GetMethod("Range2").Invoke(row,new[]{midpoint[1],midpoint[2]})>.001)throw new Exception("Runway midpoint");
         }
-        if(rows.Count!=3779 || hubs!=2763 || iataCount!=2748 || cityCount!=2717)throw new Exception("Airport coverage");
+        if(rows.Count!=3782 || hubs!=2766 || iataCount!=2749 || cityCount!=2720)throw new Exception("Airport coverage");
         Console.WriteLine("Airport geometry passed: "+hubs+" airports, "+rows.Count+" runways");
         var fieldType=plugin.GetType("ReCivil.Airfields",true);
         using(var fields=(IDisposable)Activator.CreateInstance(fieldType,new object[]{args[2]})){
@@ -239,7 +239,7 @@ class Probe {
                 !(bool)eligible.Invoke(null,new object[]{"apron",true}) ||
                 !(bool)eligible.Invoke(null,new object[]{"09/27/09",false}))
                 throw new Exception("Apron registration interlock");
-            var named=new HashSet<string>("LEMD OTHH VTBS KIAD VHHH ZBAA KLAX EDDF RKSI LTFM KJFK WSSS YSSY KDEN RJTT OMDB ZBAD LFPG EGLL".Split(' '));
+            var named=new HashSet<string>("LEMD OTHH VTBS KIAD ZSPD VHHH ZBAA KLAX EDDF RKSI LTFM KJFK WSSS YSSY KDEN RJTT OMDB ZBAD LFPG EGLL".Split(' '));
             foreach(DictionaryEntry pair in terminals){
                 int side=(int)pair.Value;
                 if(side<0)reversed++;
@@ -258,6 +258,11 @@ class Probe {
                 double yaw=heading*Math.PI/180;
                 double across=side*(east*Math.Cos(yaw)-north*Math.Sin(yaw));
                 double along=east*Math.Sin(yaw)+north*Math.Cos(yaw);
+                if((string)runway.GetField("Code").GetValue(strip)=="KTTS"){
+                    if(side!=1 || Math.Abs(across+358)>.01 || Math.Abs(along-2166)>.01 ||
+                       Math.Abs(Math.Sin(bearing*Math.PI/180-yaw)-1)>.0001)throw new Exception("SLF apron position");
+                    continue;
+                }
                 if(!(Math.Abs(across-137)<.01 && Math.Abs(along)<.01 &&
                     bearing>=0 && bearing<360 && Math.Abs(Math.Sin(bearing*Math.PI/180-yaw)+side)<.0001))
                     throw new Exception("Invalid apron orientation");
@@ -275,12 +280,12 @@ class Probe {
                 }
                 named.Remove((string)runway.GetField("Code").GetValue(pair.Key));
             }
-            if(named.Count!=0 || reversed!=131 || terminals.Count!=2660)throw new Exception("Airport fallback placement");
+            if(named.Count!=0 || reversed!=131 || terminals.Count!=2661)throw new Exception("Airport fallback placement");
             if(args.Length>3){
                 apronRows.Sort(StringComparer.Ordinal);
                 File.WriteAllText(args[3],string.Join("\n",apronRows)+"\n",System.Text.Encoding.ASCII);
             }
-            Console.WriteLine("Verified "+terminals.Count+" apron positions, "+(4*terminals.Count)+" contact rectangles and opt-out");
+            Console.WriteLine("Verified "+terminals.Count+" apron positions, "+(4*(terminals.Count-1)+38)+" contact rectangles and opt-out");
             Console.WriteLine("Terminal clearances passed, "+terminals.Count+" terminals, "+reversed+" on alternate side");
         }
         var tower=plugin.GetType("ReCivil.Starbase",true).GetMethod("Guidance",flags);
@@ -395,7 +400,7 @@ class Probe {
                 if(!(bearing>=0 && bearing<360))throw new Exception("Launch bearing");
             }
         }
-        if(concrete!=680 || displaced!=1243)throw new Exception("Missing runway details");
+        if(concrete!=682 || displaced!=1245)throw new Exception("Missing runway details");
         Console.WriteLine("Verified "+displaced+" displaced thresholds and "+concrete+" concrete strips");
         Console.WriteLine("Tower guidance and geographic airport index passed");
         var source=Activator.CreateInstance(plugin.GetType("ReCivil.Source"),new object[]{args[2]});

@@ -20,10 +20,38 @@ namespace ReCivil
         public struct Clearance {
             public readonly Vector2 Centre,Along,Right;
             public readonly float HalfLength,HalfWidth;
-            public Clearance(Vector2 a,Vector2 b,float width){
+            // An architectural envelope may extend beyond the pavement.
+            // Only pre-surveyed garden beds can use that extra space.
+            public readonly bool AllowsBeds;
+            public Clearance(Vector2 a,Vector2 b,float width,bool allowsBeds=false){
+                AllowsBeds=allowsBeds;
                 Centre=(a+b)*.5f;Along=(b-a).normalized;
                 Right=new Vector2(Along.y,-Along.x);
                 HalfLength=(b-a).magnitude*.5f;HalfWidth=width*.5f;
+            }
+            public Clearance Offset(Vector2 delta,float margin){
+                Vector2 axis=Along*(HalfLength+margin),p=Centre+delta;
+                return new Clearance(p-axis,p+axis,2*(HalfWidth+margin),AllowsBeds);
+            }
+            public bool Contains(Vector2 point,float margin){
+                var d=point-Centre;
+                return Mathf.Abs(Vector2.Dot(d,Along))<=HalfLength+margin &&
+                    Mathf.Abs(Vector2.Dot(d,Right))<=HalfWidth+margin;
+            }
+            // Intersect a segment in the measured local frame. A path may
+            // completely cross a strip with neither endpoint on the pavement.
+            public bool Cut(Vector2 a,Vector2 b,float extra,out float enter,out float exit){
+                enter=0;exit=1;
+                var d=b-a;
+                Vector2 p=a-Centre;
+                return Axis(Vector2.Dot(p,Along),Vector2.Dot(d,Along),HalfLength+extra,ref enter,ref exit) &&
+                       Axis(Vector2.Dot(p,Right),Vector2.Dot(d,Right),HalfWidth+extra,ref enter,ref exit);
+            }
+            static bool Axis(float p,float d,float half,ref float lo,ref float hi){
+                if(Mathf.Abs(d)<1e-6f)return Mathf.Abs(p)<=half;
+                float a=(-half-p)/d,b=(half-p)/d;
+                lo=Mathf.Max(lo,Mathf.Min(a,b));hi=Mathf.Min(hi,Mathf.Max(a,b));
+                return lo<hi;
             }
             public bool Overlaps(Vector2 min,Vector2 max){
                 var half=(max-min)*.5f;
@@ -40,6 +68,36 @@ namespace ReCivil
             }
         }
         public List<Clearance> Clearances;
+        // Stock flight surfaces and dedicated apron and pad geometry clip traffic.
+        public List<Clearance> RouteExclusions;
+        // Read survey polygons only on the tile worker, after the transport
+        // layer is known. Buildings and traffic use different exclusions.
+        public List<Action<List<RoadFloor>>> FloorSources;
+        public List<Func<RoadFloor>> BridgeSources;
+        // A deck can extend outside the tile containing its reference point.
+        // Keep the survey coordinates until the main thread has sampled them.
+        public sealed class DeckDatum {
+            public readonly Vector2 Origin;
+            public readonly double Lat,Lon;
+            public float Height=float.NaN;
+            public DeckDatum(Vector2 origin,double lat,double lon){Origin=origin;Lat=lat;Lon=lon;}
+            public void SetHeight(double altitude,double radius){
+                if(altitude>=-12000 && altitude<20000 && radius>1000)
+                    Height=(float)(Math.Max(0,altitude)-Origin.sqrMagnitude/(2*radius));
+            }
+        }
+        public List<DeckDatum> DeckDatums;
+        internal bool DeckHeight(Vector2 origin,out float h){
+            if(DeckDatums!=null)foreach(var sample in DeckDatums){
+                if(!sample.Origin.Equals(origin) || float.IsNaN(sample.Height))continue;
+                h=sample.Height;
+                return true;
+            }
+            h=H(origin);
+            return Mathf.Abs(origin.x)<=Size*.5f && Mathf.Abs(origin.y)<=Size*.5f;
+        }
+        public List<Func<Vector2,bool>> TerminalPlots;
+        public List<Gardens.Bed> Beds;
         public PlacedSite[] Sites;
         public bool SatelliteChecked;
         public const int N=16384, Steps=48;
@@ -55,6 +113,8 @@ namespace ReCivil
         public bool Distant;
         public int Complexity=2;
         public byte Climate;
+        internal Lazy<TreeCoverMap> TreeCover;
+        internal TreeCoverMap.Window DensityWindow;
         public bool SparseHabitat;
         public bool Imagery=true;
         static byte[] Layer(string path,int limit,int multiple) {
@@ -75,7 +135,6 @@ namespace ReCivil
         }
         string deferredOrtho;
         internal byte[] DeferredRoads;
-        internal int DeferredPoints;
         internal void ReadRoofConstraints(bool required){
             if(required && deferredOrtho!=null)Ortho=Layer(deferredOrtho,1048576,1048576);
             deferredOrtho=null;
@@ -147,15 +206,33 @@ namespace ReCivil
         public int Type,Year,Level,Oneway;
         public bool Survey,Hide,FromImage,StreamedRoof;
         public List<List<Vector2>> Paths=new List<List<Vector2>>();
+        internal Dictionary<List<Vector2>,BridgeGrade[]> Grades;
+        internal Feature WithGrades(){
+            var copy=(Feature)MemberwiseClone();
+            copy.Grades=new Dictionary<List<Vector2>,BridgeGrade[]>();
+            return copy;
+        }
+        internal BridgeGrade Grade(List<Vector2> path,int j){
+            return Grades!=null && Grades.TryGetValue(path,out var values)?values[j]:null;
+        }
         public void Set(string key,object v) {
             switch(key) {
                 case "class": Class=v as string;break;
                 case "subclass": Sub=v as string;break;
                 case "brunnel": Bridge=v as string;break;
-                case "bridge": if(v as string=="yes" || v is bool && (bool)v)Bridge="bridge";break;
+                case "bridge":
+                    // Raw vector layers keep the structural subtype on some
+                    // viaducts instead of the generic transport feature flag.
+                    if(v as string=="yes" || v as string=="viaduct" || v as string=="movable" ||
+                       v is bool && (bool)v)Bridge="bridge";
+                    break;
                 case "building:part": if(v is string && Sub=="")Sub=(string)v;break;
                 case "oneway": Oneway=v is double ? Math.Sign((double)v) : v as string=="-1"?-1:v as string=="yes"?1:0;break;
-                case "layer": if(v is double)Level=(int)(double)v;break;
+                case "layer":
+                    if(v is double)Level=(int)(double)v;
+                    else if(v is string && int.TryParse((string)v,System.Globalization.NumberStyles.Integer,
+                        System.Globalization.CultureInfo.InvariantCulture,out int parsed))Level=parsed;
+                    break;
                 case "render_height": if(v is double)H=(float)(double)v;break;
                 case "render_min_height": if(v is double)Min=(float)(double)v;break;
                 case "height": if(H==0 && v is double)H=(float)(double)v;break;
@@ -176,6 +253,7 @@ namespace ReCivil
             int pos,end;
             public Reader(byte[] raw) {bytes=raw;pos=0;end=raw.Length;}
             public bool More => pos<end;
+            public int Remaining => end-pos;
             void Check(int n) { if(n<0 || n>end-pos)throw new InvalidDataException("MVT length"); }
             public ulong Var() {
                 ulong v=0;
@@ -255,9 +333,7 @@ namespace ReCivil
                     data=stream.ToArray();
                 }
             }
-            // Both passes share the same per-tile geometry limit.
             var result=new List<Feature>();var tile=new Reader(data);
-            int points=pass==Layers.Exclusions?g.DeferredPoints:0;
             while(tile.More) {
                 int t=tile.Int(); if(t!=26){tile.Skip(t);continue;}
                 var r=tile.Block();string layer="";int extent=4096;
@@ -293,23 +369,34 @@ namespace ReCivil
                         else f.Skip(b);
                     }
                     if(obj.Hide || (layer=="transportation"?obj.Type!=2:obj.Type!=3))continue;
-                    int x=0,y=0;
+                    int x=0,y=0,minimum=obj.Type==2?2:3;
                     List<Vector2> path=null;
                     while(geom.More) {
                         int cmd=geom.Int();int op=cmd&7,count=cmd>>3;
-                        if(op==7)continue;
-                        if((op!=1 && op!=2) || count==0 || (points+=count)>650000)throw new InvalidDataException("Geometry");
+                        // Only lines and polygons reach this point. A MoveTo
+                        // starts one path and a ClosePath closes one ring.
+                        if(op==1 || op==7){
+                            if(count!=1)throw new InvalidDataException("Geometry command count");
+                            if(path!=null && path.Count>=minimum){obj.Paths.Add(path);path=null;}
+                            // Clipping can leave an isolated corner. Keep the
+                            // delta cursor and reuse its list for the next path.
+                            else if(path!=null)path.Clear();
+                            if(op==7)continue;
+                            if(path==null)path=new List<Vector2>();
+                        }else if(op!=2 || path==null || path.Count==0)
+                            throw new InvalidDataException("Geometry command");
+                        // Each point needs at least two varints in this geometry field.
+                        if(count==0 || count>geom.Remaining/2)throw new InvalidDataException("Geometry");
                         for(int j=0;j<count;j++) {
-                            if(op==1) {path=new List<Vector2>();obj.Paths.Add(path);}
                             x=checked(x+geom.Delta());y=checked(y+geom.Delta());
-                            if(Math.Abs((long)x)>4L*extent || Math.Abs((long)y)>4L*extent || path==null)throw new InvalidDataException("Vertex");
+                            if(Math.Abs((long)x)>4L*extent || Math.Abs((long)y)>4L*extent)throw new InvalidDataException("Vertex");
                             path.Add(new Vector2(((float)x/extent-.5f)*g.Size,(.5f-(float)y/extent)*g.Size));
                         }
                     }
+                    if(path!=null && path.Count>=minimum)obj.Paths.Add(path);
                     if(obj.Paths.Count>0)result.Add(obj);
                 }
             }
-            if(pass==Layers.Parcels)g.DeferredPoints=points;
             return result;
         }
     }

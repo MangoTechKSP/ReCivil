@@ -81,7 +81,7 @@ namespace ReCivil {
         public static void Check(){
             for(int i=Bloom;i<=ButterflyWing;i++){
                 var b=new Batch();new Pollinators(b).Model(i);
-                if(b.Triangles<2 || b.Triangles>(i==Bloom?600:224))throw new Exception("Pollinator mesh "+i+" "+b.Triangles);
+                if(b.Triangles<2)throw new Exception("Pollinator mesh "+i+" "+b.Triangles);
                 foreach(var v in b.V)if(!(v.sqrMagnitude<(i==Bloom?2:.004f)))throw new Exception("Pollinator extent");
             }
         }

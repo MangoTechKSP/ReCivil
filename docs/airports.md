@@ -11,26 +11,28 @@ Use the skyline button in flight, the Space Center, the Tracking Station or the 
 
 ## Apron departures
 
-The terminal placement check accepts 2,660 airfields, including 131 that use the opposite side of the primary runway. The other 103 airports retain their runway choices. The simulated layout does not indicate real taxiways, assigned stands or a traffic clearance.
+The apron placement check accepts 2,661 airfields, including 131 that use the opposite side of the primary runway. The other 105 airports retain their runway choices. The simulated layout does not indicate real taxiways, assigned stands or a traffic clearance.
 
 1. In **Nature**, enable airport scenery, **Runway collisions** and **Taxiway and apron collisions**. Both collision options are experimental and default to off.
 2. Open **Launch sites → Airports** and select an airport. Choose **Apron** and use **Preview in Position** to fill the in-flight transfer form. Review it before confirming. The starting heading points away from the terminal, toward the parallel taxiway.
 3. Enable the airport and select **Add apron start** in flight to request an additional SPH entry. All runway directions remain selected. The extra apron start requires both collision options. Select a runway to resume runway departures.
-4. Use a small test craft in a disposable save. Keep the collision switches on while taxiing. Moving out of range or disabling the scenery can remove the deck. Parked aircraft, bridges and buildings have no dedicated airport contact meshes.
+4. Use a small test craft in a disposable save. Keep the collision switches on while taxiing. Moving out of range or disabling the scenery can remove the deck. The damage system can respond to an impact with a hall or bridge. Decorative steps, aircraft and loading platforms have no dedicated wheel surfaces.
 
-A terminal strip has separate surfaces for the 24 m wide taxiway, two 26 m wide exits and the usable part of the apron. These share the runway plane. The contact area stops before the terminal wall. Local mesh orientation includes the terminal side reversal. A starting point lies 137 m from the runway centerline, 32 m from the taxiway centerline. Wide wings or long aircraft can intersect scenery. Registration checks terrain both at this point and on a 12 m ring and skips terrain that protrudes above the plane or lies more than 3 m below it.
+A standard terminal strip has separate surfaces for the 24 m wide taxiway, two 26 m wide exits and the usable part of the apron. These share the runway plane. The contact area stops before the terminal wall. Local mesh orientation includes the terminal side reversal. A standard apron start lies 137 m from the runway centerline, 32 m from the taxiway centerline. Wide wings or long aircraft can intersect scenery. Registration checks terrain both at this point and on a 12 m ring and skips terrain that protrudes above the plane or lies more than 3 m below it.
+
+At KTTS the start uses the [Shuttle Landing Facility](shuttle-landing.md) apron. In the runway frame it lies 358 m left and 2,166 m forward of the midpoint and faces 90° clockwise from the runway heading.
 
 The build generates the apron table in the installed docs folder from the same placement logic used in flight. The five tab-separated columns are airport code, terminal side, latitude, longitude and true heading. The offline atlas displays all simulated stands even when local KSP terrain would prevent a launch.
 
 ## Coverage
 
-The snapshot covers 2,763 scheduled airports and 3,779 open paved runways across 228 country and territory codes. It includes 1,059 of 1,151 large airports and 1,704 of 2,119 medium airports with scheduled service in this snapshot. The source does not label international routes. Domestic airports are included. Names are ASCII renderings of source names.
+The snapshot covers 2,763 scheduled airports and three spaceflight support airfields, with a total of 3,782 open paved runways across 228 country and territory codes. It includes 1,059 of 1,151 large airports and 1,704 of 2,119 medium airports with scheduled service in this snapshot. The source does not label international routes. Domestic airports are included. Names are ASCII renderings of source names.
 
 [OurAirports](https://ourairports.com/data/) releases its data into the public domain without a guarantee of accuracy. See the [field definitions](https://ourairports.com/help/data-dictionary.html). This scenery is for simulation only.
 
 ## Multilingual names
 
-The offline search table has one row per airport. It matches Wikidata airport records for 2,745 airports, including Chinese airport labels for 2,360, and includes labels for served cities at 2,548 airports. English catalog names are used when a translation is unavailable. Geographic coverage and languages depend on the source records. The table retains the stable OurAirports identifier even where it differs from the ICAO identifier.
+The offline search table has one row per airport. KTTS, KVBG and KXMR have custom labels in ten languages. TTS and XMR are local identifiers. It matches Wikidata airport records for 2,745 airports, including Chinese airport labels for 2,360, and includes labels for served cities at 2,548 airports. English catalog names are used when a translation is unavailable. Geographic coverage and languages depend on the source records. The table retains the stable OurAirports identifier even where it differs from the ICAO identifier.
 
 The sources are [OurAirports](https://ourairports.com/data/), the existing ReCivil city index and [Wikidata structured data under CC0](https://www.wikidata.org/wiki/Wikidata:Licensing), retrieved via [QLever](https://qlever.dev/wikidata) and [OpenLink](https://wikidata.demo.openlinksw.com/sparql). The importer checks airport coordinates within 12 km and rejects conflicting IATA codes. City records follow the [place served by transport hub](https://www.wikidata.org/wiki/Property:P931) property. Chinese script variants use OpenCC. The data file records Wikidata IDs with an A prefix for airports and C for cities.
 
@@ -48,64 +50,71 @@ The generator selects recognized paved surfaces, widths of 15–100 m and length
 
 Each line contains 19 tab-separated fields without a header. Airports sort by OurAirports identifier, then runways by decreasing endpoint distance. The fields are identifier, airport name, country code, reference latitude and longitude, elevation in metres, low-end designator and its latitude and longitude, high-end designator and its latitude and longitude, width in metres, lighting flag (0 or 1), IATA code, municipality, low and high displaced threshold distances in metres, and pavement group (CON for concrete or PAV for other accepted surfaces). A dash denotes a missing IATA code or municipality. Search checks both codes, the airport name and the municipality. Exact codes appear first with the longest runway first. Angles are decimal degrees, positive north and east.
 
-The reference output has SHA-256 `037c17d805c8ed47fa545e2e20ae50158263dee72173f35c0ef97ead854d2bc1` with LF line endings.
+The reference output has SHA-256 `a009c601eba35436724a4583a7ee01407fb6b727510d9fb540735fc790af547b` with LF line endings.
 
 ## Displaced thresholds and surfaces
 
-Of the 3,779 paved strips, 904 have at least one reported displaced threshold. There are 640 offsets at the low end and 603 at the high end. The importer converts source feet to metres. A missing displacement defaults to zero. Earlier 14-field and 16-field catalogs use zero offsets and the default paved surface.
+Of the 3,782 paved strips, 905 have at least one reported displaced threshold. There are 641 offsets at the low end and 604 at the high end. The importer converts source feet to metres. A missing displacement defaults to zero. Earlier 14-field and 16-field catalogs use zero offsets and the default paved surface.
 
-Threshold stripes, number panels, rubber deposits, aiming points and visual slope cues move with the landing threshold. The end lights, edge lights and optional wheel collider follow the full pavement. Near models add a transverse bar for offsets of at least 6 m and arrows at 19 m or more. Concrete strips use lighter slabs and narrow saw-cut seams in the near mesh. The 680 concrete strips include source descriptions starting with CON.
+Threshold stripes, number panels, rubber deposits, aiming points and visual slope cues move with the landing threshold. The end lights, edge lights and optional wheel collider follow the full pavement. Near models add a transverse bar for offsets of at least 6 m and arrows at 19 m or more. Concrete strips use lighter slabs and narrow saw-cut seams in the near mesh. The 682 concrete strips include source descriptions starting with CON.
 
 Both SPH selections and in-flight departures use a point 105 m beyond the selected landing threshold in this catalog. This conservative simulation choice leaves the displaced portion behind the starting point. The search result shows total paved length. No declared takeoff or landing distance is calculated.
 
 ## Terminal geometry
 
-These silhouettes are artist interpretations adapted to a common gate footprint. Denver (KDEN) has membrane peaks. Beijing Daxing (ZBAD) has a radial copper roof. London Heathrow (EGLL) has a vaulted hall. Dubai (OMDB) has a lenticular roof and skylight. New York JFK (KJFK) uses a gull-wing form, Singapore Changi (WSSS) a ring, Tokyo Haneda (RJTT) an undulating canopy, Paris Charles de Gaulle (LFPG) an elliptical vault and Sydney (YSSY) sawtooth skylights. They are not surveyed terminal layouts.
+The [offline terminal index](TERMINALS.md) covers 2,605 of the 2,766 fields. It contains 5,382 building outlines with 483 holes and 12,466 boarding-bridge paths. ReCivil loads each nearby survey independently and keeps the terminal fixed when the player changes runway direction. At airports without a matching outline, a representative gate building can appear beside the simulated apron when enough runway clearance is available.
 
-Each airport uses the longest accepted runway as a placement reference. Other active strips provide a clearance check for the representative terminal. If the first side conflicts with another runway, the renderer tries the opposite side and swaps threshold labels. It omits the terminal if neither side clears the runway envelope. Generated parcel and planting exclusions follow the simulated runway axis. Mapped roads and other plugins can still intersect a field. In performance mode only the closest five strips are active. In normal mode the limit is twelve. Enabling runway contacts keeps the active craft as the streaming focus when a remote camera moves away.
+A mapped outline establishes the horizontal plan. Heights may come from a reported height, a floor count or an estimate. A hand-built concourse takes the place of specific survey rows and their associated bridge paths. Neighboring halls, open courts, taxi lines and independent buildings remain in the scene. Apron availability and terminal coverage are separate checks. A passenger building does not automatically provide a start.
 
-## Additional airport silhouettes
+### Architectural studies
 
-These six original studies adapt recognizable architectural motifs to the common gate footprint. The abbreviated structures are artistic approximations. They do not recreate the complete terminal plans or specify surveyed building positions.
+The [48-airport review list](targets.md) tracks geographic coverage. The following pages describe the parts with individual roof profiles, structure and boarding arrangements. Each page records the evidence used and what is still approximate.
 
-| Airport | Silhouette |
-| --- | --- |
-| VHHH, Hong Kong | Repeating silver vaults, transverse roof lights and forked supports |
-| ZBAA, Beijing Capital | Tapered gold roof with red eaves and diagonal strips of glazing |
-| KLAX, Los Angeles | Crossed arches and a saucer recalling the Theme Building, flanked by wave roofs |
-| EDDF, Frankfurt | Long rounded railway complex with horizontal glazing bands and rooftop lights |
-| RKSI, Incheon | Swept wings around a glazed transport hall |
-| LTFM, Istanbul | Pairs of shallow domical bays with blue roof lanterns |
+| Region | Current studies |
+|---|---|
+| East Asia | [Shanghai Pudong T1](#shanghai-and-hong-kong-terminal-1) and [T2, S1 and S2](pudong.md), [Hong Kong](hongkong.md), [Beijing Capital](beijing-capital.md), [Beijing Daxing](daxing.md), [Haneda](haneda.md), [Narita](narita.md), [Incheon](incheon.md), [Taoyuan](taoyuan.md) |
+| South and Southeast Asia and the Gulf | [Mumbai](mumbai.md), [Delhi](delhi.md), [Changi](changi.md), [Suvarnabhumi](suvarnabhumi.md), [Dubai](dubai.md), [Doha](hamad.md) |
+| North America | [San Francisco](san-francisco.md), [Los Angeles](los-angeles.md), [Denver](denver.md), [Chicago](chicago.md), [JFK](kennedy-airport.md), [Atlanta](atlanta.md), [Dallas–Fort Worth](dallas.md), [Seattle](seattle.md), [Vancouver](vancouver.md), [Toronto Pearson](toronto.md), [Miami](miami.md), [Mexico City](mexico-city.md) |
+| Europe | [Heathrow](heathrow.md), [Schiphol](schiphol.md), [Paris Charles de Gaulle](roissy.md), [Frankfurt](frankfurt.md), [Madrid](madrid.md), [Munich](munich.md), [Zürich](zurich.md), [Istanbul](istanbul.md), [Rome Fiumicino](rome.md), [Milan Malpensa](malpensa.md), [Barcelona El Prat](barcelona.md), [Copenhagen](copenhagen.md) |
+| South America | [São Paulo Guarulhos](guarulhos.md), [Rio de Janeiro Galeão](galeao.md), [Buenos Aires Ezeiza](ezeiza.md), [Santiago](santiago.md) |
+| Africa | [Johannesburg O. R. Tambo](tambo.md), [Cairo](cairo.md), [Cape Town](cape-town.md) |
+| Oceania | [Sydney](sydney.md), [Melbourne](melbourne.md), [Auckland](auckland.md) |
 
-Only the primary strip requests the concourse. Distant models omit fine ribs and trim and retain the major roof profile. These additions use the shared geometry batch without texture downloads or per-frame animation.
+See the [Shuttle Landing Facility](shuttle-landing.md) and [Vandenberg](vandenberg.md) for the spaceflight facilities. They are outside the commercial airport review set.
 
-## Gate detail and visual approach cues
+### Approach and contact
 
-A near terminal can have one or two static twin-engine aircraft. A tapered fuselage, angled wings, nacelles, cockpit windows, undercarriage and a boarding bridge share the airport mesh. The aircraft are scenery with no traffic logic or contact physics. They are omitted from distant terminals.
+* Approaching a large custom terminal first brings in its distant mesh. Close geometry is prepared on a worker. Large meshes transfer in pages of up to 32,768 vertices or 393,216 indices. Each native buffer holds up to four vertex pages. The worker places cuts between complete faces and adjusts the indices in the next buffer. There is no limit on the number of buffers. ReCivil keeps the previous level of detail and its contact data until the entire replacement is ready. Each renderer shares the damage mask. Cancelling an arrival releases all staged meshes.
+* This spreads allocation over more updates at the cost of additional renderers. In a Unity 2019.4 headless CPU test, Pudong T2 and the satellites transferred 982,201 vertices and 465,529 triangles in eight parts. Two runs measured peak steps of 3.04 and 2.61 ms including allocation. Allocating a single buffer took 14.99 ms in the earlier test. After reducing repeated copies, a further run recorded 142.92 ms on the worker and 25.47 ms for 54 transfer steps, with a peak step of 3.16 ms. These are local CPU timings, with no GPU or in-flight frame rate measurement.
+* The damage pass assigns each triangle to a section before reserving storage. This avoids growing and copying triangle lists as the buildings load. In a local cold allocation check on the same models, the Doha pass fell from 65.7 to 22.4 MB and Miami's main terminal fell from 31.9 to 11.3 MB. These figures exclude the source mesh, Unity buffers and textures.
+* The ground sampler uses independent offsets for widely separated halls, groups connected bridges with their owners and accounts for planetary curvature. Some detached buildings, including the Vancouver South Terminal and Seattle tower, have their own terrain anchor. Elevated road connections use the same deck reference on both sides of a tile boundary. On steep terrain an 8 cm minimum road clearance can leave a step between the approach road and the terminal deck.
+* Terminal glass uses local ceiling strips behind the outer frame. At oblique angles or great distance the shader filters the pattern toward its average area. Power changes affect the interior lighting independently of the sky reflection.
+* The damage system groups structural faces by location and retains separate sections for a hall and a distant satellite. Swept impacts can break a section. Runway markings, the approach lights and low pavement are excluded from the structural mask. The opt-in runway and taxiway surfaces remain the intended places to roll an aircraft.
 
-At equipped runway ends, four lamps model a nominal three-degree visual glide path. Below all four thresholds the array is red. Climbing through 2.55, 2.85, 3.15 and 3.45 degrees changes successive lamps to white. Two white and two red lamps indicate the central band. The shader uses the camera position, so a detached camera can disagree with the craft. These illustrative lights do not reproduce surveyed equipment or guarantee terrain clearance.
+## Precision approach path indicators
 
-## Four more terminal studies
+Use a view near the cockpit. At a four-box PAPI, two red lights nearest the runway and two white lights farther out mark the central band. More red means a lower viewing angle. More white means a higher one. A two-box system has one of each in the central band. On a paired installation the two banks mirror one another. The shader measures the direction to the camera, so an external camera can show a different aspect from the pilot's eye.
 
-| Airport | Distinguishing details |
-| --- | --- |
-| LEMD, Madrid Barajas | Scalloped bays and colored fork supports inspired by Terminal 4 |
-| OTHH, Doha Hamad | Rolling silver shell and curved glazing |
-| VTBS, Bangkok Suvarnabhumi | Alternating membrane and glazed bays with exposed arches |
-| KIAD, Washington Dulles | Hanging canopy, asymmetric roof edges and leaning pylons |
+ReCivil uses an optical centre 0.72 m above its simulated flat deck. It places the first box 15.24 m beyond the pavement edge, then spaces the remaining boxes 9 m apart. Each row faces its own approach. The vertex shader reconstructs one viewing ray per aperture. Subpixel lights expand to a bounded screen footprint in the distance. Housings and hoods are near geometry. There is no per-lamp Unity light or CPU animation. The red and white transition angles follow the standard settings in [FAA AC 150/5340-30J, tables 7-2 and 7-3](https://www.faa.gov/documentLibrary/media/Advisory_Circular/150-5340-30J.pdf#page=108). From the nearest unit out, the offsets are +30, +10, −10 and −30 arcminutes for four boxes and +15 and −15 for two.
 
-These bring the number of airport-specific studies to 19. The concourse and stands retain the common simulated footprint. Engine clearances and real taxi routes require separate flight checks.
+### Coverage and estimated geometry
 
-## Roof and gate details
+- The [FAA visual glide slope indicator](https://www.faa.gov/air_traffic/flight_info/aeronav/Aero_Data/vgsi/) [26 November 2026 snapshot](https://aeronav.faa.gov/Upload_313-d/VGSI/vgsi_20261126.csv) supplies 1,448 matching PAPI runway ends. Matching uses identifiers and checks the position relative to the displaced threshold. The mod uses the published type, side, commissioned angle and station. For example, San Francisco 28L uses 2.85° and 19R uses 3.15°. A further 161 matches describe other light systems. Their PAPI fallback is suppressed. Those other systems have no dedicated optical simulation.
+- [Singapore AIP, WSSS AD 2.14](https://aim-sg.caas.gov.sg/aim-content/uploads/aip/2025-07-24/final/2023-02-23-Non-AIRAC/html/eAIP/AD-2.WSSS-en-GB.html) gives the side, angle and threshold distances for six Changi approaches. The model uses both sides except on 20C.
+- [Hong Kong AIP, VHHH AD 2.13–2.14](https://www.ais.gov.hk/eaip_20261126/2026-11-26-000000/html/eAIP/VH-AD-2-VHHH-en-US.html) gives displaced thresholds, angles, sides and minimum eye heights over the threshold. The model derives the six stations from those heights and the lower on-slope boundary. The 25R slope is 3.1°. Only 07C uses a single left bank.
+- Other lighted ends get an illustrative left-hand four-box array at 3°, set back by 21% of usable pavement up to 328 m. Unlighted ends receive no default array. A known installation can be independent of the runway edge lighting flag.
 
-Four terminals have additional architectural studies. These original models fit a shared concourse envelope and simplify the real buildings.
+The [import script](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.3/tools/approach_lights.py) pins the FAA input hash. The runtime file is offline. Lateral station spacing, mounting height, beam width, angular blending, eye position and ground profiles are approximations. This is game scenery. It is unsuitable for real navigation or validating obstacle clearance.
 
-- At [Denver](https://www.flydenver.com/about-DEN/), 34 masts support paired peaks, with saddle valleys and stays visible nearby.
-- [Beijing Daxing](https://www.arup.com/en-us/projects/beijing-daxing-international-airport/) has six lobes, curved supports and tapered skylights.
-- At [Beijing Capital](https://www.fosterandpartners.com/news/ground-breaking-in-beijing-the-largest-in-the-world-is-also-the-fastest/), angled glazed hoods catch light across the warm roof.
-- Singapore's [Jewel](https://www.safdiearchitects.com/news/article-a-jungle-in-the-greenhouse-jewel-at-changi-airport-in-singapore) has a gridded shell, planted terraces and a static rain column.
+## Shanghai and Hong Kong Terminal 1
 
-Occupied stands add articulated boarding bridges, buses and cones in the near mesh. All are decorative. The distant mesh retains the roof silhouette and omits ground equipment.
+At Shanghai Pudong (ZSPD), Terminal 1 uses the dimensions in [Wang Dasui and colleagues’ first-phase structural study](https://ptmc.tongji.edu.cn/yyljs/article/pdf/200403006). The 402 × 128 m main building and 1,374 × 37 m gallery are linked by two glazed bridges, each 54 m **wide**. The model spans the 44.5 m gap between the two podiums. Paired columns repeat every 18 m. The four roof spans measure 49.3, 82.6, 44.4 and 54.3 m between supports. The [architects’ account and photographs](https://www.archdaily.com/403804/shanghai-pudong-international-airport-paul-andreu) show the 28 contact positions and the projecting entrance canopy.
+
+The gallery centre lies at approximately 31.151272° N, 121.797389° E. From the midpoint of the packaged 17L/35R runway, face 17L and move 609.75 m forward and 686.6 m right. The model uses [the mapped T1 outline](https://www.openstreetmap.org/way/41128791) and [gate and stand coordinates](https://www.openstreetmap.org/#map=16/31.15127/121.79739) from 28 December 2026. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Gate positions are rounded to 0.1 m in this local frame. Map precision and terrain alignment vary.
+
+Roof curvature, link placement, window detail and bridge articulation are approximations. See the separate [T2 and satellite study](pudong.md) for the east terminal and the pair to the south. The 28 stands have no wheel contacts. The existing simulated apron departure and taxi deck remain next to the runway. At low detail the gallery, bridges, main roof spans and open court remain visible.
+
+At Hong Kong (VHHH) the model includes the terminal and concourse sections listed in the [Hong Kong survey](hongkong.md). The shared departure apron remains available independently of those structures. Open courts and covered kerbs provide visual landmarks. Use only the simulated taxi decks for wheel contact.
 
 ## Offline checks
 
@@ -118,4 +127,4 @@ dotnet build tools/AirfieldTests -c Release -p:Managed="D:\KSP\KSP_x64_Data\Mana
 & tools/AirfieldTests/bin/Release/net472/AirfieldTests.exe
 ```
 
-The directory tests exercise multilingual queries, runway directions, saved choices and rocket pad lookup. The mesh tests check 4.5 km reference strips and every runway in the installed catalog at both detail levels, including finite bounds, apron clearance and triangle budgets.
+The directory tests exercise multilingual queries, runway directions, saved choices and rocket pad lookup. The mesh tests check 4.5 km reference strips and every runway in the installed catalog at both detail levels, including finite bounds, apron clearance, reduced distant geometry and triangle counts.

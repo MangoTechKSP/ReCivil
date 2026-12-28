@@ -77,17 +77,17 @@ namespace ReCivil {
                 // scaled, map or preview camera's planet in multi-camera flight.
                 if(list.Count!=1)return default;
                 object view=list[0];
-                if(snow(view).x<=0 || season(view).y<=0)return default;
+                bool settled=snow(view).x>0 && season(view).y>0;
                 object field=storm(view),clouds=layer(view);
                 if(field==null || clouds==null || !covered(clouds))return default;
                 var radius=eye(view);
                 return new SnowMaps{
-                    Chart=Valid(chart(view)),Sheet=Valid(sheet(field)),
+                    Chart=Valid(chart(view)),Sheet=settled?Valid(sheet(field)):null,CloudsOnly=!settled,
                     East=east(view),North=north(view),RadiusKm=radius,Rotation=rotation(view),
                     // Recover the old chart origin in the *current* floating
                     // origin. The capture camera may be moving or zooming.
                     Eye=(Vector3)(body.position+(Vector3d)radius*1000.0),
-                    Fallback=Mathf.Clamp01(surface(view).z)
+                    Fallback=settled?Mathf.Clamp01(surface(view).z):0
                 };
             }
         }
@@ -116,12 +116,16 @@ namespace ReCivil {
             if(api!=null){
                 try {
                     if(visible)maps=api.Current(body);
-                    Status=maps.Chart?(maps.Sheet?"status.snowBoth":"status.snowLocal"):
+                    Status=maps.CloudsOnly?"status.snowIdle":maps.Chart?(maps.Sheet?"status.snowBoth":"status.snowLocal"):
                         maps.Sheet?"status.snowGlobal":maps.Active?"status.snowSurface":"status.snowIdle";
                 }catch(Exception e){Fail(e);}
             }
             if(!maps.Active && !applied)return;
-            maps.Apply(city);maps.Apply(trees);applied=maps.Active;
+            // Clouds can shade crowns in summer when snow rendering is disabled.
+            // Leave the city shader on its fast dry path in that case.
+            if(maps.CloudsOnly)default(SnowMaps).Apply(city);
+            else maps.Apply(city);
+            maps.Apply(trees);applied=maps.Active;
         }
     }
 }

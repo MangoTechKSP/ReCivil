@@ -110,9 +110,14 @@ def generate(found, airports, source):
     for line in (ROOT/'src/Places/Places.tsv').read_text(encoding='utf-8-sig').splitlines():
         fields = line.split('\t')
         places[fields[2], key(fields[3])].append(fields)
+    overrides = {line.split('\t', 1)[0]: line for line in
+                 (ROOT/'tools/spaceport-names.tsv').read_text(encoding='utf-8').splitlines()}
     output = []
     translated = chinese = city_count = 0
     for code, airport in sorted(airports.items()):
+        if code in overrides:
+            output.append(overrides[code])
+            continue
         entry = source[code]
         aliases = {entry['name'], entry['municipality'], *entry['keywords'].split(',')}
         for place in places[airport[2], key(airport[15])]:

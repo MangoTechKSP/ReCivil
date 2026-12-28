@@ -35,6 +35,7 @@ namespace ReCivil
             Structures.Add(part);
         }
         public readonly List<Plant> Plants=new List<Plant>();
+        public List<Gardens.Sprig> Understory;
         public readonly Housing Housing;
         public int Inferred;
         public Traffic Flow;
@@ -170,6 +171,7 @@ namespace ReCivil
             return true;
         }
         static void Roof(List<Edge> edges,Batch target,float roof,int colour){
+            if(edges.Count>64){ContinuousRoof(edges,target,roof,colour);return;}
             var active=new List<Edge>();
             int k=0;
             var levels=new List<float>();
@@ -187,6 +189,46 @@ namespace ReCivil
                         new Vector3(r.X(a),roof,a),new Vector3(l.X(a),roof,a),colour,6);
                 }
             }
+        }
+        // A setback at the far end of a parcel need not split every other
+        // open roof span. Merge bands only when both source edges are the
+        // same and the intervals touch. Retain the even-odd courtyard rule.
+        static void ContinuousRoof(List<Edge> edges,Batch target,float roof,int colour){
+            int n=edges.Count;
+            var levels=new List<float>(n*2);
+            foreach(var e in edges){levels.Add(e.lo);levels.Add(e.hi);}
+            levels.Sort();
+            var active=new List<int>();
+            var right=new int[n];
+            var bottom=new float[n];
+            var top=new float[n];
+            void Emit(int index){
+                if(right[index]==0)return;
+                var l=edges[index];var r=edges[right[index]-1];
+                float a=bottom[index],b=top[index];
+                target.Face(new Vector3(l.X(b),roof,b),new Vector3(r.X(b),roof,b),
+                    new Vector3(r.X(a),roof,a),new Vector3(l.X(a),roof,a),colour,6);
+            }
+            int k=0;
+            float mid=0;
+            Comparison<int> order=(l,r)=>edges[l].X(mid).CompareTo(edges[r].X(mid));
+            for(int i=1;i<levels.Count;i++){
+                float a=levels[i-1],b=levels[i];
+                if(b-a<.0001f)continue;
+                mid=(a+b)*.5f;
+                while(k<n && edges[k].lo<=mid)active.Add(k++);
+                for(int j=active.Count-1;j>=0;j--)if(edges[active[j]].hi<=mid)active.RemoveAt(j);
+                active.Sort(order);
+                for(int j=1;j<active.Count;j+=2){
+                    int l=active[j-1],r=active[j]+1;
+                    if(right[l]!=r || top[l]!=a){
+                        Emit(l);
+                        right[l]=r;bottom[l]=a;
+                    }
+                    top[l]=b;
+                }
+            }
+            for(int i=0;i<n;i++)Emit(i);
         }
         // Build only the selected parcel, sharing the renderer's even-odd roof triangulation.
         // Sorting each ring by winding preserves both street faces and courtyard walls.
@@ -257,12 +299,13 @@ namespace ReCivil
         static readonly int[] Windows={0x718e9e,0x6e838b,0x526676,0x6b898e,0x879aa6,0x94a5af};
         static readonly int[] Roofs={0x827e74,0x656565,0x777879,0x989789,0xa09d93,0xb0a89b};
         void Building(Feature f,List<List<Vector2>> paths) {
-            var r=paths[0];if(r.Count<3 || r.Count>1800)return;
+            var r=paths[0];if(r.Count<3)return;
             float area=Area(r);if(area<6)return;
             Vector2 min=r[0],max=r[0];float low=float.MaxValue,high=float.MinValue;
             foreach(var p in r){min=Vector2.Min(min,p);max=Vector2.Max(max,p);float h=G.H(p);low=Math.Min(low,h);high=Math.Max(high,h);}
             var ctr=(min+max)/2;
             if(PlacedSite.Cleared(G,min,max))return;
+            if(G.TerminalPlots!=null)foreach(var covers in G.TerminalPlots)if(covers(ctr))return;
             if(G.Clearances!=null)foreach(var zone in G.Clearances)if(zone.Overlaps(min,max))return;
             if(f.FromImage && (Zone(ctr)&(Water|Block))!=0)return;
             if(f.StreamedRoof && (r.Count!=4 || paths.Count!=1 ||
@@ -387,7 +430,7 @@ namespace ReCivil
             bool apartments=f.Class=="apartments" || f.Class=="residential" ||
                 f.Sub=="apartments" || f.Sub=="residential";
             int stamp=Housing.All[key-1].Stamp;
-            if(StreetTriangles+168<=StreetBudget && SolarArrays<32 && !f.FromImage &&
+            if(SolarArrays<32 && !f.FromImage &&
                 f.Min==0 && height<48 && area>=420 && (industrial || (stamp&7)==1) &&
                 Fits(r,ctr,8)){
                 int before=Details.Triangles;
@@ -408,13 +451,10 @@ namespace ReCivil
             // Restrict inferred residential details to unclassified low-rise parcels.
             // A stair landing needs a straight lower wall and no return wing in its way.
             if(industrial || (!apartments && (f.Class!="" && f.Class!="building" || f.Sub!="" ||
-                (stamp&3)!=0)) || top-ground<11.2f || height>39 || width<225 || width>4900 || StreetTriangles>=StreetBudget)return;
+                (stamp&3)!=0)) || top-ground<11.2f || height>39 || width<225 || width>4900)return;
             bool escape=G.Lat>40.69 && G.Lat<40.89 && G.Lon> -74.025 && G.Lon< -73.91 &&
                 height<=29 && (f.Year==0 || f.Year<1970);
             int levels=Mathf.Clamp((int)((top-ground-7.8f)/3.25f)+1,2,escape?6:5);
-            // Worst-case costs include both end platforms and a folded access ladder.
-            int reserve=escape?levels*192+88:levels*134+48;
-            if(StreetTriangles+reserve>StreetBudget)return;
             var tangent=frontAxis.normalized;
             for(int i=-2;i<=2;i++){
                 var p=centre+tangent*(i*1.8f);
@@ -448,7 +488,6 @@ namespace ReCivil
         }
         // Counts cover the additional street fittings only. Existing LOD, parent
         // visibility, damage seed and draw batches stay in control of rendering.
-        public const int StreetBudget=18000;
         public int StreetTriangles{get;private set;}
         public int FireEscapes{get;private set;}
         public int BalconyStacks{get;private set;}
@@ -618,6 +657,7 @@ namespace ReCivil
                 a=b;
             }return inside;
         }
+        internal static float RoadExtension(float width)=>Math.Min(width*.16f,.86f);
         internal static float Width(string c) {
             switch(c) {
                 case "motorway":return 12;case "trunk":return 11;case "primary":return 12;
@@ -640,6 +680,7 @@ namespace ReCivil
                     Vector2 a=path[j-1],b=path[j];if(!Segment(ref a,ref b))continue;
                     bool deck=G.NearBridge && Traffic.BrooklynLane(G,f,a,b);
                     float lift=deck?Traffic.BrooklynLift(G,f,a,b):rawLift;
+                    var grade=deck?null:f.Grade(path,j);
                     float len=(b-a).magnitude;int parts=Mathf.CeilToInt(len/10);
                     var dir=(b-a)/len;var side=new Vector2(-dir.y,dir.x)*(width*.5f);
                     int n=Mathf.CeilToInt(len/3);
@@ -651,18 +692,38 @@ namespace ReCivil
                     if(G.Distant)continue;
                     for(int i=0;i<parts;i++) {
                         Vector2 p=Vector2.Lerp(a,b,(float)i/parts),q=Vector2.Lerp(a,b,(i+1f)/parts);
-                        if(i==0)p-=dir*Math.Min(width*.16f,.86f);
-                        if(i==parts-1)q+=dir*Math.Min(width*.16f,.86f);
+                        if(i==0)p-=dir*RoadExtension(width);
+                        if(i==parts-1)q+=dir*RoadExtension(width);
                         if(deck){p=Traffic.BrooklynApproach(G,f,p);q=Traffic.BrooklynApproach(G,f,q);}
                         if(deck && G.BrooklynPoint((p+q)*.5f,out float bx,out float bz) && Math.Abs(bx)<525 && Math.Abs(bz)<18)continue;
-                        Roads.Face(P(p-side,Surface(p-side,lift,deck)),P(p+side,Surface(p+side,lift,deck)),
-                            P(q+side,Surface(q+side,lift,deck)),P(q-side,Surface(q-side,lift,deck)),
+                        float h0=grade==null?lift:grade.At(p),h1=grade==null?lift:grade.At(q);
+                        Roads.Face(P(p-side,Surface(p-side,h0,deck)),P(p+side,Surface(p+side,h0,deck)),
+                            P(q+side,Surface(q+side,h1,deck)),P(q-side,Surface(q-side,h1,deck)),
                             width<3?0xab9f8e:0x45474a,7,1,len/parts,distance);
                         distance+=len/parts;
                     }
                     Routes++;
                 }
             }
+        }
+        // Use the same local plans as the facades. Keep this list on the
+        // district build so a reused grid cannot accumulate extra masks.
+        internal List<Feature> ClearFrontages(List<Feature> source){
+            List<RoadFloor> frontages=null;
+            foreach(var mark in localMarks){
+                RoadFloor floor;
+                if(mark is SurveyMark s){
+                    floor=new RoadFloor(G.Local(s.Lat,s.Lon),s.Plan,s.Cap);
+                }else if(DubaiSite(mark)){
+                    var boundary=DubaiRing(mark);
+                    floor=new RoadFloor(G.Local(mark.Lat,mark.Lon),boundary.Plan,boundary.Cap);
+                }else if(NorthITCPlot(mark)){
+                    floor=Landmark.NorthFrontage(mark,G.Local(mark.Lat,mark.Lon));
+                }else continue;
+                if(frontages==null)frontages=new List<RoadFloor>();
+                frontages.Add(floor);
+            }
+            return PlacedSite.TrimRoads(G,source,frontages);
         }
         public void Build(List<Feature> data) {
             if(G.Climate!=0)Wilderness.Cover(G);
@@ -673,7 +734,7 @@ namespace ReCivil
                 }
                 Map.ResolveExclusions(G,data,imageParcels);
             }
-            if(G.Sites!=null && (!G.Distant || imageParcels))data=PlacedSite.ClearRoads(G,data);
+            if(!G.Distant || imageParcels)data=ClearFrontages(data);
             if(!G.Distant && G.Cover!=null)for(int i=0;i<G.Cover.Length;i++){
                 int type=G.Cover[i];
                 byte flag=type==10||type==95?Forest:type==30?Meadow:type==50?Urban:type==80?Water:(byte)0;
@@ -745,7 +806,7 @@ namespace ReCivil
                 }else if(l.HalfSize.x>0){
                     var axis=new Vector2(Mathf.Cos(l.Angle),Mathf.Sin(l.Angle))*l.HalfSize.x;
                     Fill(new List<List<Vector2>>{new Grid.Clearance(p-axis,p+axis,2*l.HalfSize.y).Ring()},Block);
-                }else if(!BeijingFootprint(l))Circle(p,l.Radius,Block);
+                }else if(!DubaiSite(l) && !ITCPlot(l) && !NorthITCPlot(l) && !BeijingFootprint(l))Circle(p,l.Radius,Block);
                 if((int)Grid.TileX(l.Lon)==G.X && (int)Grid.TileY(l.Lat)==G.Y) {
                     Vector3 anchor=P(p,SiteGround(l,p));
                     var part=prepared[index];
@@ -792,6 +853,7 @@ namespace ReCivil
             if(G.Sites!=null)PlacedSite.Build(this);
             if(!G.Distant){
                 Lamps=StreetLights.Build(this,data);
+                Gardens.Plant(this);
                 Foliage.Scatter(this);
                 foreach(var landmark in localMarks)
                     if(landmark.Id=="Pentagon")CourtTrees(landmark);

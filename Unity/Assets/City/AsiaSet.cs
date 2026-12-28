@@ -293,7 +293,7 @@ namespace ReCivil {
                 for(int layer=0;layer<3;layer++){
                     Vector3 petal(int j,int u){
                         float t=(float)j/n,s=2f*u/cols-1;
-                        float bow=Mathf.Sin(t*Mathf.PI);
+                        float bow=j==n?0:Mathf.Sin(t*Mathf.PI);
                         float radius=layer==0?24-19*t+4*bow:layer==1?26-4*t+5*bow:38-14*t;
                         float y=layer==0?34.27f*t:layer==1?24*t:14*t+2*bow;
                         float width=Mathf.Pow(1-t,.58f)*(.72f+.49f*bow);
@@ -301,8 +301,12 @@ namespace ReCivil {
                         return Polar(radial,y-Mathf.Abs(s)*bow*2.8f,a+s*.45f*width+(layer==1?.349066f:0));
                     }
                     for(int j=0;j<n;j++){
-                        for(int c=0;c<cols;c++)
-                            Quad(petal(j,c),petal(j+1,c),petal(j+1,c+1),petal(j,c+1),c<cols/2?0xf6f3e9:0xdbdfe1);
+                        for(int c=0;c<cols;c++){
+                            int tint=c<cols/2?0xf6f3e9:0xdbdfe1;
+                            // All columns share one tip, including the edge rib.
+                            if(j+1==n)m.Tri(World(petal(j,c)),World(petal(n,0)),World(petal(j,c+1)),tint);
+                            else Quad(petal(j,c),petal(j+1,c),petal(j+1,c+1),petal(j,c+1),tint);
+                        }
                         if(!far)Beam(petal(j,0),petal(j+1,0),.095f,0xffdba4,5,3);
                     }
                 }

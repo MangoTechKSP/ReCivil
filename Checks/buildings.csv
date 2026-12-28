@@ -108,12 +108,12 @@ Hong Kong,OSM41498759,Conrad Hong Kong,22.27681761,114.16527547,198.0,mapped,62,
 Hong Kong,OSM668219664,K11 Atelier,22.29489166,114.1757475,274.0,mapped,66,mapped,Curtain,20,0.005,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/668219664
 Hong Kong,OSM41499014,JW Marriott Hotel Hong Kong,22.27749981,114.16633541,164.0,mapped,51,mapped,Residential,28,-0.037,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/41499014
 Hong Kong,OSM41498860,One Pacific Place,22.27771679,114.16543212,161.0,mapped,41,mapped,Curtain,28,0.004,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/41498860
-Hong Kong,OSM27087018,Central Plaza,22.27996339,114.17364281,309.0,mapped,78,mapped,Curtain,12,-0.014,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/27087018
+Hong Kong,OSM27087018,Central Plaza,22.27996339,114.17364281,374.0,architectural,75,architectural,Curtain,12,-0.014,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/27087018
 Hong Kong,OSM539895767,Aigburth,22.27346746,114.15304747,196.0,mapped,48,mapped,Residential,12,0.042,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/539895767
 Hong Kong,OSM148554945,One International Finance Centre,22.28511111,114.1569527,210.0,mapped,38,mapped,Curtain,32,0.005,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/148554945
 Hong Kong,OSM25589595,Two International Finance Centre,22.28529709,114.15927752,415.8,mapped,90,mapped,Curtain,24,0.009,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/25589595
 Hong Kong,OSM1272960455,Cheung Kong Center II,22.28107685,114.16258383,205.0,mapped,41,mapped,Curtain,8,-0.005,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/1272960455
-Hong Kong,OSM42293714,Jardine House,22.28300027,114.1591537,178.54,mapped,53,mapped,Curtain,8,0.029,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/42293714
+Hong Kong,OSM42293714,Jardine House,22.28300027,114.1591537,178.54,architectural,52,architectural,Curtain,8,0.029,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/42293714
 Hong Kong,OSM107336258,United Centre,22.27856436,114.16523866,140.0,mapped,37,mapped,Curtain,12,0.013,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/107336258
 Hong Kong,OSM27087041,Wanchai Tower,22.28018212,114.17240269,137.0,mapped,33,mapped,Curtain,12,0.001,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/27087041
 Hong Kong,OSM107358582,High Block,22.27877044,114.16796868,205.0,mapped,47,mapped,Curtain,17,0.004,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/107358582
@@ -126,7 +126,6 @@ Singapore,OSM116905042,Marina Bay Financial Centre Tower 2,1.27958235,103.853829
 Singapore,OSM46595418,Singapore Land Tower,1.2847144,103.85201864,190.0,mapped,48,mapped,Curtain,4,0.003,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/46595418
 Singapore,OSM116905041,Marina Bay Financial Centre Tower 3,1.27896585,103.85446457,245.0,mapped,46,mapped,Curtain,8,0.001,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/116905041
 Singapore,OSM116905045,Marina Bay Residences,1.27965991,103.85518225,245.0,mapped,54,mapped,Residential,6,-0.008,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/116905045
-Singapore,OSM172307471,Marina Bay Sands Tower 3,1.28447423,103.86097471,193.0,mapped,55,mapped,Residential,6,-0.007,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/172307471
 Singapore,OSM46594821,One Raffles Link,1.29205079,103.85585093,40.0,mapped,7,mapped,Curtain,17,0.064,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/46594821
 Singapore,OSM44414539,National Library,1.29760739,103.8542536,90.0,mapped,16,mapped,Office,15,-0.001,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/44414539
 Singapore,OSM325793774,One Shenton Tower 1,1.27952231,103.85069844,214.0,mapped,50,mapped,Curtain,10,0.011,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/325793774
@@ -143,6 +142,7 @@ Singapore,OSM172775187,EF Singapore,1.28829414,103.84792806,16.0,mapped,5,mapped
 Singapore,OSM46522841,Li Ka Shing Library,1.29627571,103.85013006,30.0,mapped,5,mapped,Office,27,-0.058,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/46522841
 Singapore,OSM125836966,Chinatown Point,1.28520847,103.84493143,28.0,mapped,5,mapped,Office,36,-0.532,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/125836966
 Singapore,OSM699163978,Office Tower,1.28611043,103.84369936,178.0,mapped,35,mapped,Curtain,4,0.028,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/699163978
+Singapore,OSM171999293,One Raffles Place retail podium,1.2844659,103.85095257,26.0,mapped,6,mapped,Office,17,-0.041,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/171999293
 Dubai,OSM1527545122,Mercedes Benz Places by Binghatti,25.18840253,55.27999471,341.0,mapped,71,mapped,Residential,17,-0.034,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/1527545122
 Dubai,OSM238284905,JW Marriott Marquis Hotel,25.18569709,55.25810649,330.0,mapped,77,mapped,Residential,23,-0.059,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/238284905
 Dubai,OSM341046659,DAMAC Paramount Hotel & Residence Towers,25.18593789,55.29171683,270.0,mapped,68,mapped,Residential,19,0.0,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/341046659

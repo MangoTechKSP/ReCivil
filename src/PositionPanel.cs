@@ -30,21 +30,25 @@ namespace ReCivil
 
         internal bool OpenPosition(){
             if(!isActiveAndEnabled || hidden || !EarthScene || PositionApi.CameraBusy())return false;
-            page=6;scroll=Vector2.zero;groundPick=false;languages=false;
+            LeaveLaunchSites();pendingSite=null;
+            navigation.Open(6);scroll=Vector2.zero;groundPick=false;resetPanelFocus=true;
             RangeLock(false);SetPanel(true);return true;
         }
         internal bool HidePosition(){
             if(!ShowingPosition)return false;
+            LeaveLaunchSites();pendingSite=null;
             SetPanel(false);
             ResetPositionPanel();
             wasPosition=false;
             ReleasePositionLock();
             return true;
         }
-        internal bool ShowingPosition=>isActiveAndEnabled && panel && page==6 && !languages && !hidden && !MapView.MapIsEnabled;
+        // The ReCam pin owns both the Position form and its launch-site picker.
+        internal bool ShowingPosition=>isActiveAndEnabled && panel && (page==6 || page==7) &&
+            !languages && !hidden && !MapView.MapIsEnabled;
         void PositionTick(){
             if(places.Busy)places.Tick();
-            bool showing=ShowingPosition;
+            bool showing=ShowingPosition && page==6;
             if(wasPosition && !showing)ResetPositionPanel();
             wasPosition=showing;
             bool locked=showing && placeTyping && Application.isFocused;
@@ -107,18 +111,11 @@ namespace ReCivil
             return null;
         }
 
-        void PositionPanel()
-        {
-            var v=HighLogic.LoadedSceneIsFlight?FlightGlobals.ActiveVessel:null;
-            bool prev=GUI.enabled;
-            if(!positionInitialized && EarthScene && v)
+        GUISkin panelSkin;
+        void EnsurePanelStyles(){
+            if(panelSkin!=GUI.skin || placeLocale!=Texts.Language || placeRow==null)
             {
-                positionInitialized=true;
-                if(latText=="" && lonText=="")SetCoords(v.latitude,v.longitude);
-            }
-            if(placeLocale!=Texts.Language || placeRow==null)
-            {
-                placeLocale=Texts.Language;
+                panelSkin=GUI.skin;placeLocale=Texts.Language;
                 title=new GUIStyle(GUI.skin.label){fontStyle=FontStyle.Bold,fontSize=15,wordWrap=true};
                 dim=new GUIStyle(GUI.skin.label){fontSize=12,wordWrap=true};
                 caption=new GUIStyle(GUI.skin.label){fontSize=13,wordWrap=true};
@@ -127,6 +124,17 @@ namespace ReCivil
                     wordWrap=false,richText=false,padding=new RectOffset(12,10,0,0) };
                 placeName=new GUIStyle(caption){alignment=TextAnchor.MiddleLeft,wordWrap=false,richText=false,clipping=TextClipping.Clip};
                 placeDetail=new GUIStyle(dim){alignment=TextAnchor.MiddleRight,wordWrap=false,richText=false,clipping=TextClipping.Clip};
+            }
+        }
+
+        void PositionPanel()
+        {
+            var v=HighLogic.LoadedSceneIsFlight?FlightGlobals.ActiveVessel:null;
+            bool prev=GUI.enabled;
+            if(!positionInitialized && EarthScene && v)
+            {
+                positionInitialized=true;
+                if(latText=="" && lonText=="")SetCoords(v.latitude,v.longitude);
             }
             GUILayout.BeginHorizontal();
             GUILayout.Label(Texts.T("Quick positioning"),title);
@@ -173,7 +181,7 @@ namespace ReCivil
 
             string error=ValidatePosition(v,out var target);
             if(confirmation!=null && (error!=null || confirmation.Craft!=v))confirmation=null;
-            if(selection!=null)GUILayout.Label(selection.Display(Texts.Language)+"    ·    "+selection.Region,caption);
+            if(selection!=null)GUILayout.Label(selection.Description(Texts.Language),caption);
             if(transfer.Busy)
             {
                 GUILayout.Label(Texts.T("Moving…"),caption);
@@ -279,15 +287,13 @@ namespace ReCivil
             {
                 var row=rows[i];
                 string name=row.Display(Texts.Language);
-                string context=row.City==null?row.Region:row.City.Display(Texts.Language);
-                string description=name+"    ·    "+context;
+                string description=row.Description(Texts.Language);
                 Rect slot=GUILayoutUtility.GetRect(1,36,GUILayout.ExpandWidth(true));
                 if(row.LaunchCode!=null){
                     var choose=new Rect(slot.xMax-72,slot.y,72,slot.height);
                     slot.width-=76;
                     if(GUI.Button(choose,row.Rocket?"VAB >":"SPH >")){
-                        pendingSite=row.LaunchCode;pendingPad=row.Rocket;page=7;
-                        scroll=Vector2.zero;GUI.FocusControl(null);
+                        ShowLaunchSites(row.LaunchCode,row.Rocket);GUI.FocusControl(null);
                     }
                 }
                 else if(row.Landmarks>0)

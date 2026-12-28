@@ -95,8 +95,14 @@ Shader "ReCivil/Foliage"
                 float wave=sin(v.vertex.z*.21+_Time.y*1.82);
                 v.vertex.x+=wave*min(.094,max(0,v.vertex.y)*(id==12?.18:.007));
             }
-            if(id==10 || id==14 || id==20 || id==21 || id==25 || id==26 || id==29 || id==30 || id==31)
-                o.powder=half2(settledSnow(v.vertex.xyz),saturate(v.normal.y)*crown);
+            if(id==10 || id==14 || id==20 || id==21 || id==25 || id==26 || id==29 || id==30 || id==31){
+                half2 weather=surfaceWeather(v.vertex.xyz);
+                o.powder=half2(weather.x,saturate(v.normal.y)*crown);
+                // Preserve the species palette. Cloud-filtered daylight loses
+                // a little warmth, with less variation on sheltered branches.
+                half shade=weather.y*(1-saturate(_Night))*(.62+.38*o.powder.y);
+                o.tint*=1-shade*half3(.108,.073,.028);
+            }
         }
         float grain(float2 p){
             return frac(52.982*frac(dot(p,float2(.06711056,.00583715))));

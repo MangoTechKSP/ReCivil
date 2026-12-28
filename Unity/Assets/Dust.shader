@@ -56,8 +56,10 @@ Shader "ReCivil/Dust" {
          float scale=v.normal.y;
          float major=smoothstep(.58,.86,scale);
          float life=(landing?16.+7.8*rnd.z:10.+4.9*rnd.z)*lerp(.53,1.,major);
-         float progress=saturate(age/life);
          float2 outward=v.normal.xz;
+         float reach=clamp(length(outward),1.,2.55);
+         life+=(reach-1.)*4.;
+         float progress=saturate(age/life);
          float roll=rnd.y*6.283+age*(.32+.29*rnd.z);
          float2 curl=float2(cos(roll),sin(roll));
          float outflow=1-exp(-age*(landing?.49:1.34));
@@ -80,7 +82,7 @@ Shader "ReCivil/Dust" {
          o.uv=float3(u,71*rnd.z+23*rnd.x);
          float alpha=smoothstep(0,.13,age)*(1-smoothstep(.32,1.,progress));
          o.tint=float4(lerp(float3(.46,.444,.426),float3(.62,.606,.574),rnd.x),
-            alpha*(landing?.94:.86)*lerp(.6,1.,major));
+            alpha*(landing?.94:.86)*lerp(.6,1.,major)*lerp(1.,.26,_Night));
          o.fire=float3(ground,progress,age);
          if(alpha<=0)o.pos=float4(0,0,-1,1);
          UNITY_TRANSFER_FOG(o,o.pos);

@@ -7,17 +7,27 @@ using Object=UnityEngine.Object;
 namespace ReCivil {
     internal sealed class Airfields : IDisposable {
         sealed class Strip {
+            internal readonly FacilitySurface Contact=new FacilitySurface();
             internal Runway Row;
-            internal double Alt;
+            internal Runway.Profile Alt;
             internal GameObject Root;
             internal Mesh Mesh;
-            internal bool Detail,Reversed;
+            internal bool Detail,Reversed,Mapped,MapHidden;
             internal BoxCollider Deck;
             BoxCollider[] taxi;
             internal void Taxi(bool enabled){
                 if(enabled && taxi==null){
-                    taxi=new BoxCollider[4];
+                    taxi=new BoxCollider[Row.Code=="KTTS"?ShuttleLanding.TaxiCount:4];
                     for(int i=0;i<taxi.Length;i++){
+                        if(Row.Code=="KTTS"){
+                            ShuttleLanding.TaxiPart(i,(float)Row.Length,Row.Width,out var centre,out var size,out var yaw);
+                            var node=new GameObject("SLF pavement "+i){layer=Root.layer};
+                            node.transform.SetParent(Root.transform,false);
+                            node.transform.localPosition=centre;
+                            node.transform.localRotation=Quaternion.Euler(0,yaw,0);
+                            taxi[i]=node.AddComponent<BoxCollider>();taxi[i].size=size;
+                            continue;
+                        }
                         Row.TaxiRectangle(i,out double x,out double z,out double w,out double len);
                         var c=Root.AddComponent<BoxCollider>();
                         c.size=new Vector3((float)w,.45f,(float)len);
@@ -32,13 +42,27 @@ namespace ReCivil {
                 Vector3 up=body.GetSurfaceNVector(Row.Lat,Row.Lon);
                 Vector3 east=body.GetSurfaceNVector(0,Row.Lon+90);
                 Vector3 north=Vector3.Cross(east,up).normalized;
-                Root.transform.SetPositionAndRotation(body.GetWorldSurfacePosition(Row.Lat,Row.Lon,Alt),
-                    Quaternion.LookRotation(north,up)*Quaternion.Euler(0,(float)Row.Heading+(Reversed?180:0),0));
+                Root.transform.SetPositionAndRotation(body.GetWorldSurfacePosition(Row.Lat,Row.Lon,Alt.Height),
+                    Quaternion.LookRotation(north,up)*Quaternion.Euler(0,(float)Row.Heading+(Reversed?180:0),0)*
+                    Quaternion.Euler((float)(Math.Atan(Alt.Slope)*Mathf.Rad2Deg*(Reversed?1:-1)),0,0));
             }
             internal void Release(){
+                Contact.Dispose();
                 if(Root){Root.SetActive(false);Object.Destroy(Root);}
                 if(Mesh)Object.Destroy(Mesh);
             }
+        }
+        Destruction damage;
+        internal Destruction Damage{
+            set{damage=value;if(surveyed!=null)surveyed.Damage=value;}
+        }
+        TerminalScene surveyed;
+        ApproachLights lights;
+        public void LoadTerminalArt(string folder){
+            try { lights=new ApproachLights(folder); }
+            catch(Exception e){Debug.LogWarning("[ReCivil] Visual approach table unavailable. "+e.Message);}
+            try { surveyed=new TerminalScene(folder); }
+            catch(Exception e){Debug.LogWarning("[ReCivil] Airport survey unavailable. "+e.Message);}
         }
         readonly List<Strip> live=new List<Strip>();
         readonly List<Runway> nearby=new List<Runway>();
@@ -47,11 +71,27 @@ namespace ReCivil {
         readonly List<Runway> scratch=new List<Runway>();
         readonly Dictionary<Runway,int> terminals=new Dictionary<Runway,int>();
         float scan;
+        VegetationBridge.Site stock;
+        internal static bool Intersects(VegetationBridge.Site site,double lat,double lon,Vector2 start,Vector2 end,float half){
+            if(!site.Measured)return false;
+            var centre=new Vector2((float)(Runway.Delta(lon-site.Longitude)*111195*Math.Cos(site.Latitude*Grid.Rad)),
+                (float)((lat-site.Latitude)*111195));
+            start+=centre;end+=centre;
+            return site.Runway.Cut(start,end,half,out _,out _) || site.Pad.Cut(start,end,half,out _,out _);
+        }
+        static bool Conflicts(VegetationBridge.Site site,Runway row){
+            if(!site.Measured)return false;
+            double yaw=row.Heading*Grid.Rad;
+            var end=new Vector2((float)Math.Sin(yaw),(float)Math.Cos(yaw))*(float)(row.Length*.5);
+            return Intersects(site,row.Lat,row.Lon,-end,end,row.Width*.5f);
+        }
         double lastLat,lastLon;
         public Airfields(string folder){
             Rows=Runway.Read(Path.Combine(folder,"airports.tsv"));
             index=new RunwayIndex(Rows);
             foreach(var r in Rows)if(r.Primary){
+                if(r.Code=="KTTS"){terminals.Add(r,1);continue;}
+                if(r.Code=="KVBG" || r.Code=="KXMR")continue;
                 index.Query(r.Lat,r.Lon,5000,scratch);
                 int side=Clear(r,1)?1:Clear(r,-1)?-1:0;
                 if(side!=0)terminals.Add(r,side);
@@ -59,23 +99,91 @@ namespace ReCivil {
         }
         public bool Terminal(Runway r,out int side)=>terminals.TryGetValue(r,out side);
         public void Protect(Grid g){
+            surveyed?.Protect(g,index);
             index.Query(g.Lat,g.Lon,g.Size*.72+3800,scratch);
             var corner=Vector2.one*(g.Size*.5f);
             foreach(var r in scratch){
                 var a=g.Local(r.A,r.B);var b=g.Local(r.C,r.D);
                 var axis=(b-a).normalized;
                 Add(g,new Grid.Clearance(a-axis*45,b+axis*45,r.Width+34),corner);
+                // Protect the off-pavement lights from procedural scenery.
+                // Coordinates here are always in the canonical runway frame,
+                // independent of the side selected for taxi access.
+                for(int s=-1;s<=1;s+=2){
+                    var raw=lights?.Find(r.Code,s<0?r.Low:r.High)??default;
+                    var guide=raw.Resolve(r.Lit,(float)r.Length-r.LowOffset-r.HighOffset);
+                    if(guide.Count==0)continue;
+                    var origin=(s<0?a:b)-axis*s*((s<0?r.LowOffset:r.HighOffset)+guide.Station);
+                    var transverse=new Vector2(axis.y,-axis.x);
+                    for(int bank=-1;bank<=1;bank+=2){
+                        if(!guide.Bank(bank))continue;
+                        var outward=transverse*(bank*s);
+                        var inside=origin+outward*(guide.Lateral(r.Width,0)-6);
+                        var outside=origin+outward*(guide.Lateral(r.Width,guide.Count-1)+8);
+                        var bankZone=new Grid.Clearance(inside,outside,16);
+                        if(!bankZone.Overlaps(-corner,corner))continue;
+                        Add(g,bankZone,corner);
+                    }
+                }
+                if(r.Code=="KTTS"){
+                    var origin=(a+b)*.5f;
+                    var across=new Vector2(axis.y,-axis.x);
+                    void Strip(float x0,float x1,float z0,float z1,bool allowsBeds=false){
+                        var mid=origin+across*((x0+x1)*.5f);
+                        Add(g,new Grid.Clearance(mid+axis*z0,mid+axis*z1,x1-x0,allowsBeds),corner);
+                    }
+                    float end=(float)r.Length*.5f+930;
+                    Strip(-90,90,-end,end);
+                    Strip(-465,-290,15,180,true);
+                    Strip(-720,-90,2040,2770,true);
+                    for(int part=4;part<ShuttleLanding.TaxiCount;part++){
+                        ShuttleLanding.TaxiPart(part,(float)r.Length,r.Width,out var pt,out var size,out var yaw);
+                        var mid=origin+across*pt.x+axis*pt.z;
+                        var v=(axis*Mathf.Cos(yaw*Mathf.Deg2Rad)+across*Mathf.Sin(yaw*Mathf.Deg2Rad))*(size.z*.5f+5);
+                        Add(g,new Grid.Clearance(mid-v,mid+v,size.x+10),corner);
+                    }
+                    continue;
+                }
                 if(!terminals.TryGetValue(r,out int side))continue;
                 var right=new Vector2(axis.y,-axis.x)*side;
                 var centre=(a+b)*.5f+right*216;
                 Add(g,new Grid.Clearance(centre-axis*225,centre+axis*225,242),corner);
                 Add(g,new Grid.Clearance(a+right*105,b+right*105,36),corner);
+                if(r.Code=="ZSPD"){
+                    // The T1 survey follows 35R toward 17L independently of
+                    // the simulated departure side. Exclude the gallery and
+                    // stand strips separately from the shorter landside hall.
+                    var north=r.Low=="17L"?-axis:axis;
+                    var east=new Vector2(north.y,-north.x);
+                    var gallery=(a+b)*.5f+east*AirfieldArt.PudongX+north*AirfieldArt.PudongZ;
+                    void Mask(float low,float high,float min,float max){
+                        var mid=gallery+east*((low+high)*.5f);
+                        Add(g,new Grid.Clearance(mid+north*min,mid+north*max,high-low),corner);
+                    }
+                    Mask(-198,35,-712,712);
+                    Mask(35,255,-210,210);
+                    Mask(35,133,370,712);
+                    Mask(35,133,-712,-370);
+                }
             }
+        }
+        // At reduced precision a camera at a gate can be too far from the
+        // runway midpoint. Measure to the nearest point on the gallery too.
+        static double PudongRange2(Runway r,double lat,double lon){
+            double east=Runway.Delta(lon-r.Lon)*111195*Math.Cos(r.Lat*Math.PI/180);
+            double north=(lat-r.Lat)*111195;
+            double angle=r.Bearing(r.Low=="17L")*Math.PI/180;
+            double sin=Math.Sin(angle),cos=Math.Cos(angle);
+            double across=east*cos-north*sin-AirfieldArt.PudongX;
+            double along=Math.Max(0,Math.Abs(east*sin+north*cos-AirfieldArt.PudongZ)-AirfieldArt.PudongHalf);
+            return across*across+along*along;
         }
         static void Add(Grid g,Grid.Clearance zone,Vector2 corner){
             if(!zone.Overlaps(-corner,corner))return;
             if(g.Clearances==null)g.Clearances=new List<Grid.Clearance>();
             g.Clearances.Add(zone);
+            if(g.RouteExclusions==null)g.RouteExclusions=new List<Grid.Clearance>();
+            g.RouteExclusions.Add(zone);
         }
         // Guard the approximate concourse envelope against other surveyed centre lines.
         bool Clear(Runway row,int side){
@@ -89,16 +197,13 @@ namespace ReCivil {
             }
             return true;
         }
-        internal static double Datum(CelestialBody body,Runway r){
-            double height=0;
-            // One level physical surface shared by the paint, the wheel collider and the spawn point.
-            for(int i=0;i<=12;i++){
+        internal static Runway.Profile Datum(CelestialBody body,Runway r){
+            var samples=new double[13];
+            for(int i=0;i<samples.Length;i++){
                 r.At(i/12.0,out double lat,out double lon);
-                double y=body.TerrainAltitude(lat,lon,true);
-                if(!(y>=-12000 && y<20000))throw new InvalidDataException("Terrain unavailable at "+r.Code);
-                height=Math.Max(height,y);
+                samples[i]=body.TerrainAltitude(lat,lon,true);
             }
-            return height+.24;
+            return r.Fit(body.Radius,samples);
         }
         void Model(Strip item,Material material,bool detail){
             var r=item.Row;
@@ -107,30 +212,51 @@ namespace ReCivil {
             // Swap end labels so both survey thresholds retain their original designators.
             bool terminal=terminals.TryGetValue(r,out int side);
             item.Reversed=side<0;
-            AirfieldArt.Build(art,(float)r.Length,r.Width,item.Reversed?r.High:r.Low,
+            item.Mapped=terminal && surveyed!=null && surveyed.Mapped(r.Code);
+            AirfieldArt.BuildRunway(art,(float)r.Length,r.Width,item.Reversed?r.High:r.Low,
                 item.Reversed?r.Low:r.High,r.Lit,terminal,detail,r.Code,
-                item.Reversed?r.HighOffset:r.LowOffset,item.Reversed?r.LowOffset:r.HighOffset,r.Concrete);
+                item.Reversed?r.HighOffset:r.LowOffset,item.Reversed?r.LowOffset:r.HighOffset,r.Concrete,item.Mapped,
+                lights?.Find(r.Code,item.Reversed?r.High:r.Low)??default,
+                lights?.Find(r.Code,item.Reversed?r.Low:r.High)??default);
+            string key="apron/"+r.Code+"/"+r.Low;
+            var sections=art.BuildingStart<0?null:new FacilitySections(art,key,88,art.BuildingStart);
             Mesh next=art.Upload("ReCivil "+r.Code+" "+r.Low);
             if(item.Mesh)Object.Destroy(item.Mesh);
             item.Mesh=next;
             item.Root.GetComponent<MeshFilter>().sharedMesh=next;
             item.Root.GetComponent<MeshRenderer>().sharedMaterial=material;
+            item.Contact.Bind(damage,key,item.Root,sections);
             item.Detail=detail;
         }
-        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces,bool taxi,float precision=1){
+        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces,bool taxi,VegetationBridge.Site ksc,float precision=1,bool render=true){
             if(!active){Dispose();return;}
-            if(Time.unscaledTime>=scan || Math.Abs(lat-lastLat)>.025 || Math.Abs(Runway.Delta(lon-lastLon))>.025){
+            if(!stock.Same(ksc) || Time.unscaledTime>=scan || Math.Abs(lat-lastLat)>.025 || Math.Abs(Runway.Delta(lon-lastLon))>.025){
                 lastLat=lat;lastLon=lon;
                 scan=Time.unscaledTime+.65f;
+                stock=ksc;
+                surveyed?.Scan(index,lat,lon,lite,precision,ksc);
                 nearby.Clear();
                 int limit=lite?5:12;
                 double radius=lite?6500:12500;
                 index.Query(lat,lon,radius,nearby);
+                if(ksc.Measured)nearby.RemoveAll(r=>Conflicts(ksc,r));
                 nearby.Sort((a,b)=>a.Range2(lat,lon).CompareTo(b.Range2(lat,lon)));
                 if(nearby.Count>limit)nearby.RemoveRange(limit,nearby.Count-limit);
                 for(int i=live.Count-1;i>=0;i--)if(!nearby.Contains(live[i].Row)){
                     live[i].Release();live.RemoveAt(i);
                 }
+            }
+            // In map view, keep existing meshes but skip graphical work.
+            // Scanning above still retires airports after a vessel change.
+            if(!render && !surfaces){
+                foreach(var item in live){
+                    Area.ShowSurface(item.Root,false,ref item.MapHidden);
+                    item.Deck.enabled=false;
+                    item.Taxi(false);
+                    item.Rebase(earth);
+                }
+                surveyed?.Tick(earth,material,false,false);
+                return;
             }
             // Bound mesh construction and terrain reads to one strip per frame.
             bool built=false;
@@ -140,22 +266,32 @@ namespace ReCivil {
                 double d=r.Range2(lat,lon);
                 double cutoff=((lite?1900:4100)+(item!=null && item.Detail?550:0))*(.18+.82*precision);
                 bool detail=d<cutoff*cutoff;
+                if(!detail && r.Code=="ZSPD" && terminals.ContainsKey(r))
+                    detail=PudongRange2(r,lat,lon)<cutoff*cutoff;
                 if(item==null){
-                    if(built)continue;
+                    // A coarse warp-time point query must not become the
+                    // permanent runway collider datum after returning to 1x.
+                    if(built || (TimeWarp.CurrentRate>1f && TimeWarp.WarpMode==TimeWarp.Modes.HIGH))continue;
                     item=new Strip{Row=r,Alt=Datum(earth,r),Root=new GameObject("ReCivil "+r.Code+" "+r.Low,typeof(MeshFilter),typeof(MeshRenderer))};
                     live.Add(item);
+                    if(!render)built=true;
                     item.Root.layer=15;
                     item.Deck=item.Root.AddComponent<BoxCollider>();
                     item.Deck.size=new Vector3(r.Width,.45f,(float)r.Length);
                     item.Deck.center=new Vector3(0,-.225f,0);
                 }
-                if(!built && (!item.Mesh || item.Detail!=detail)){Model(item,material,detail);built=true;}
+                if(render && !built && !item.Contact.Busy && (!item.Mesh || item.Detail!=detail || item.Mapped && !surveyed.Mapped(r.Code))){
+                    Model(item,material,detail);built=true;
+                }
+                Area.ShowSurface(item.Root,render,ref item.MapHidden);
                 item.Deck.enabled=surfaces;
                 item.Taxi(surfaces && taxi && r.Primary && terminals.ContainsKey(r));
                 item.Rebase(earth);
             }
+            surveyed?.Tick(earth,material,built,render);
         }
         public void Dispose(){
+            surveyed?.Dispose();
             foreach(var item in live)item.Release();
             live.Clear();nearby.Clear();scan=0;
         }
@@ -172,7 +308,7 @@ namespace ReCivil {
             enabledPads=LaunchSettings.Pads();
             enabledAirports=LaunchSettings.Airports();
             starbaseVab=enabledPads.Contains(LaunchSettings.Starbase);
-            try{fields=new Airfields(Folder);}
+            try{fields=new Airfields(Folder);fields.LoadTerminalArt(Folder);}
             catch(Exception e){Debug.LogWarning("[ReCivil] Airport data unavailable: "+e.Message);}
         }
         void OpenDeparture(double lat,double lon,double heading,double height,bool descend){
@@ -181,7 +317,7 @@ namespace ReCivil {
             headingText=heading.ToString("0.##",Inv);
             heightText=Math.Ceiling(height).ToString(Inv);
             pitchText=descend?"0":"90";easeDown=descend;
-            RangeLock(false);scroll=Vector2.zero;page=6;
+            navigation.Select(6);
         }
         void Departure(Runway r,bool reverse,int apronSide=0){
             double lat,lon,bearing;
@@ -196,7 +332,7 @@ namespace ReCivil {
         }
         void Departures(){
             if(GUILayout.Button(Texts.T("launch.title")+"  ›")){
-                page=7;scroll=Vector2.zero;GUI.FocusControl(null);
+                ShowLaunchSites();GUI.FocusControl(null);
             }
         }
     }

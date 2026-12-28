@@ -13,7 +13,15 @@ namespace ReCivil {
         static readonly Vector2 northPalace=new Vector2(-.038388f,.999263f);
 
         float SiteGround(Mark l,Vector2 p){
-            if(l==Landmark.Brooklyn)return 0;
+            if(l==Landmark.Brooklyn || l==SingaporeBay.Dome || l==SingaporeBay.Crystal)return 0;
+            // Continuous podium and promenade share a datum across the three
+            // fan roofs, independent of the two waterborne pavilions.
+            if(l==SingaporeBay.Expo || l==SingaporeBay.Casino || l==SingaporeBay.Theatre || l==SingaporeBay.Galleria)
+                return G.H(G.Local(SingaporeBay.Galleria.Lat,SingaporeBay.Galleria.Lon));
+            if(l.Id=="Potala")return RedHillDatum(G,p);
+            if(l.Id=="Neuschwanstein")return SwanRidgeDatum(G,p);
+            if(EmiratesPlot(l))return EmiratesGrade();
+            if(ITCPlot(l))return ITCGrade();
             if(!PalaceGroup(l))return G.H(p);
             // All three anchors are in the same z14 tile. Sampling a shared
             // datum prevents a step between the two ends of each corridor.

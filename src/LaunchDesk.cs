@@ -47,7 +47,8 @@ namespace ReCivil {
         internal void Select(bool pad,string lookup){
             var col=pad?Pads:Airports;
             col.OnlyStars=col.OnlyEnabled=false;
-            col.Search(lookup,Favorites);Detail=col.Matches.Count>0?col.Matches[0]:null;
+            col.Search(lookup,Favorites);
+            Detail=string.IsNullOrWhiteSpace(lookup) || col.Matches.Count==0?null:col.Matches[0];
         }
         internal void Toggle(LaunchColumn col,LaunchEntry item){
             bool pads=col==Pads;
@@ -78,7 +79,7 @@ namespace ReCivil {
             if(!pads && c.Button(x+228,98,75,27,"★  "+Favorites.Count,side.OnlyStars?accent:Off,side.OnlyStars?Base:Text)){
                 side.OnlyStars=!side.OnlyStars;side.OnlyEnabled=false;side.Filter(Favorites);
             }
-            if(side.Matches.Count==0)c.Label(x+18,156,368,84,Texts.T("launch.empty"),Muted,14);
+            if(side.Matches.Count==0)c.Label(x+18,156,368,84,side.Directory.Error??Texts.T("launch.empty"),Muted,14);
             int end=Math.Min(side.Matches.Count,side.First+LaunchColumn.Size);
             LaunchEntry change=null;bool refilter=false;
             for(int i=side.First;i<end;i++){
@@ -105,6 +106,12 @@ namespace ReCivil {
             c.Label(x+14,373,235,35,(page+1)+" / "+pages+"      ·      "+side.Matches.Count,Muted,13);
             if(c.Button(x+276,375,55,30,"‹",Off,page==0?Muted:Text) && page>0)side.First-=LaunchColumn.Size;
             if(c.Button(x+339,375,55,30,"›",Off,page+1>=pages?Muted:Text) && page+1<pages)side.First+=LaunchColumn.Size;
+            // A filtered-out row must not leave an active preview or apron
+            // switch behind. Updating the opposite column keeps the selection.
+            if(Detail!=null && (Detail.Pad!=null)==pads){
+                int count=Math.Min(LaunchColumn.Size,side.Matches.Count-side.First);
+                if(side.Matches.IndexOf(Detail,side.First,count)<0)Detail=null;
+            }
         }
     }
 }

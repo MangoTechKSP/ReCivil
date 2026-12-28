@@ -8,6 +8,8 @@ namespace ReCivil {
         public LandmarkShell Shell;
         public int Id,Style,Wall,Roof,Stamp,Last;
         public float Base,Floor,Top,Area;
+        internal float LoadArea;
+        internal float? LocalFloor;
         public Vector2 Min,Max;
         public Vector2[][] Rings;
         public Vector2 Centre=>(Min+Max)*.5f;
@@ -17,6 +19,16 @@ namespace ReCivil {
             float y=p.y-Mathf.Clamp(p.y,Floor,Top);
             float z=p.z-Mathf.Clamp(p.z,Min.y,Max.y);
             return x*x+y*y+z*z;
+        }
+        public bool InRange(Vector3 p,float radius,out Vector3 point){
+            point=p;
+            if(!(radius>=0) || DistanceSquared(p)>radius*radius)return false;
+            if(Shell==null && Contains(new Vector2(p.x,p.z))){
+                point.y=Mathf.Clamp(p.y,Mathf.Max(Base,Floor),Top);
+                return (p-point).sqrMagnitude<=radius*radius;
+            }
+            return CollapseReach.Front(this,p,radius+.001f,out point) &&
+                   (p-point).sqrMagnitude<=radius*radius;
         }
         public bool Contains(Vector2 p) {
             bool inside=false;
@@ -65,6 +77,17 @@ namespace ReCivil {
         int serial;
         public readonly List<Lot> All=new List<Lot>();
         public float Reach {get;private set;}
+        public Lot ProximitySite {get;private set;}
+        public bool AircraftNearby(Vector3 centre,bool airbornePlane,out Vector3 contact){
+            const float radius=500;
+            contact=centre;
+            var lot=ProximitySite;
+            if(!airbornePlane || lot==null || lot.DistanceSquared(centre)>radius*radius)return false;
+            // Closest uses a strict cut-off. Check the inclusive boundary
+            // against the surface itself, including height and courtyard gaps.
+            return lot.Shell.Closest(centre,radius+.001f,out contact) &&
+                (contact-centre).sqrMagnitude<=radius*radius;
+        }
         public Housing(float size){factor=N/size;Reach=size*.5f;}
         public int AddLandmark(LandmarkShell shell,float ground){
             var low=shell.Extent.min;
@@ -76,10 +99,11 @@ namespace ReCivil {
             int id=Add(new List<List<Vector2>>{outline},min,max,low.y,high.y,
                 Mathf.Min(ground,high.y-.1f),area,0x97a1ab,0x787878,3);
             var lot=All[id-1];
-            lot.Shell=shell;
+            lot.Shell=shell;lot.LoadArea=shell.LoadArea(lot.Base,area);
             int stamp=131;
             foreach(char c in shell.Name)stamp=unchecked(31*stamp+c);
             lot.Stamp=stamp;
+            if(shell.Name=="Yasukuni")ProximitySite=lot;
             Reach=Mathf.Max(Reach,Mathf.Max(-min.x,Mathf.Max(-min.y,Mathf.Max(max.x,max.y))));
             return id;
         }

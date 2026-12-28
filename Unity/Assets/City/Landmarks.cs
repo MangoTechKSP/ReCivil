@@ -17,6 +17,12 @@ namespace ReCivil
         public Vector2 HalfSize {
             get {
                 switch(Id){
+                    case "BOC":return new Vector2(35.45f,30.72f);
+                    case "Potala":return new Vector2(192,109);
+                    case "Kukulkan":return new Vector2(34,34);
+                    case "Neuschwanstein":return new Vector2(75,28);
+                    case "Prambanan":return new Vector2(64,57);
+                    case "Yasukuni":return new Vector2(15.2f,33);
                     case "SHBankChina":return new Vector2(18,30);
                     case "SHPeace":return new Vector2(19,42);
                     case "SHHSBC":return new Vector2(39,38);
@@ -45,7 +51,6 @@ namespace ReCivil
                 if(Id=="ESB")return Math.Abs(a)<65 && Math.Abs(b)<29.5f;
                 return Id=="BrooklynBridge"?Math.Abs(a)<529 && Math.Abs(b)<18:a*a/3249+b*b/400<1;
             }
-            if(Id=="Sands")return Math.Abs(p.x*Mathf.Sin(Angle)-p.y*Mathf.Cos(Angle))<45 && p.magnitude<Radius;
             return p.sqrMagnitude<Radius*Radius;
         }
     }
@@ -53,8 +58,8 @@ namespace ReCivil
     public sealed partial class Landmark:Form
     {
         public static readonly Mark[] All;
-        public static bool UsesReducedMeshBudget(Mark mark) {
-            return mark is SurveyMark || mark.Id=="JinMao" || mark.Id=="Burj" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
+        public static bool HasDistanceVariant(Mark mark) {
+            return mark is SurveyMark || SingaporeBay.Owns(mark) || Array.IndexOf(IndependentSites,mark)>=0 || mark.Id=="JinMao" || mark.Id=="Burj" || mark.Id=="Sail" || mark.Id=="BOC" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
                 || Array.IndexOf(AmericasSet,mark)>=0 || Array.IndexOf(GulfSet,mark)>=0
                 || Array.IndexOf(AncientSet,mark)>=0 || Array.IndexOf(OrientSet,mark)>=0 || Array.IndexOf(PacificSet,mark)>=0
                 || Array.IndexOf(NYModernSet,mark)>=0 || Array.IndexOf(NYCultureSet,mark)>=0
@@ -85,6 +90,7 @@ namespace ReCivil
             sites.AddRange(BeijingAxisSet);sites.AddRange(BeijingPalaceSet);
             sites.AddRange(BeijingCBDSet);sites.AddRange(BeijingNorthSet);
             sites.AddRange(LondonParisSet);sites.AddRange(AsiaHarborsSet);sites.AddRange(CityCoresSet);sites.AddRange(ChinaCitiesSet);
+            sites.AddRange(IndependentSites);
             SurveyData.Register(sites);
             All=sites.ToArray();
             foreach(var mark in All){
@@ -122,11 +128,11 @@ namespace ReCivil
             new Mark("PingAn","Ping An Finance Center",22.53664,114.05035,49,599.1f),
             new Mark("CN","CN Tower",43.64259,-79.38709,48,553.3f),
             new Mark("Needle","Space Needle",47.62051,-122.34928,30,184),
-            new Mark("Sands","Marina Bay Sands",1.28340,103.86065,177,207,67),
+            SingaporeBay.Hotel,
             new Mark("Opera","Sydney Opera House",-33.85679,151.21530,101,65,0),
             new Mark("Colosseum","Colosseum",41.89021,12.49223,96,48,-23),
             new Mark("Taj","Taj Mahal",27.17514,78.04214,68,73),
-            new Mark("BOC","Bank of China Tower, Hong Kong",22.279138,114.161554,38,367.4f,22),
+            new Mark("BOC","Bank of China Tower, Hong Kong",22.27926815,114.16156814,47,367.4f,-16.0881f),
             new Mark("Basil","Saint Basil’s Cathedral",55.75252,37.62310,40,47.5f,32),
             // Angles follow the pitch long axis, east through north, from the WGS84 plan.
             new Mark("BeijingNest","Beijing National Stadium (Bird’s Nest)",39.991416,116.39044,170,69,-88.3f),
@@ -137,7 +143,7 @@ namespace ReCivil
             new Mark("FNB","FNB Stadium (Soccer City)",-26.234738,27.982639,163,40,-88.5f),
             new Mark("CapeStadium","Cape Town Stadium",-33.903443,18.411152,148,50,77.8f),
             new Mark("JapanStadium","Japan National Stadium, Tokyo",35.677825,139.714546,178,47,67.8f),
-            new Mark("Sail","Burj Al Arab",25.141434,55.18537,68,321,-60.2f),
+            new Mark("Sail","Burj Al Arab",25.141434,55.18537,82,321,-37.52f),
             new Mark("DubaiFrame","Dubai Frame",25.235473,55.300374,51,150.24f,-21.6f),
             new Mark("Skytree","Tokyo Skytree",35.710046,139.810711,45,634,8.7f),
             new Mark("Willis","Willis Tower",41.878884,-87.635901,52,527,1.1f),
@@ -153,6 +159,13 @@ namespace ReCivil
             new Mark("Louvre","Louvre Pyramid",48.861012,2.335853,26,21.6f,-20.6f),
             new Mark("Atomium","Atomium",50.894927,4.341521,53,102,-11),
             new Mark("BerlinTV","Berlin TV Tower",52.52082,13.409421,24,368.03f)
+        };
+        // Standalone sites are not filtered by metropolitan survey quotas.
+        static readonly Mark[] IndependentSites={
+            new Mark("Yasukuni","Yasukuni Shrine",35.694027,139.742923,37,17.04f,-75),
+            new Mark("Potala","Potala Palace",29.6578,91.117466,206,110),
+            new Mark("Neuschwanstein","Neuschwanstein Castle",47.5574925,10.7495006,82,65,23.4f),
+            new Mark("Prambanan","Prambanan Temple Compounds",-7.7520,110.4915,89,47),
         };
         readonly Mark l;
         readonly bool far;
@@ -174,6 +187,10 @@ namespace ReCivil
                || BuildBeijingCBD() || BuildBeijingNorth() || BuildLondonParis() || BuildAsiaHarbors() || BuildCityCores() || BuildChinaCities())return;
             if(l==Brooklyn){BrooklynBridge();return;}
             switch(l.Id) {
+                case "Yasukuni": Yasukuni();break;
+                case "Potala": PotalaPalace();break;
+                case "Neuschwanstein": BavarianCastle();break;
+                case "Prambanan": PrambananCompound();break;
                 case "Apple": Campus();break;
                 case "Shanghai": ShanghaiTower();break;
                 case "SWFC": SWFC();break;
@@ -188,9 +205,9 @@ namespace ReCivil
                 case "101": Bamboo();break;
                 case "PingAn": Tapered();break;
                 case "CN":case "Needle": Observation();break;
-                case "Sands": Marina();break;
+                case "Sands": SingaporeBay.Build(m,origin,l,far);break;
                 case "Gherkin": Gherkin();break;
-                case "BOC": Bank();break;
+                case "BOC": new HarbourBank(m,origin,yaw,!far).Build();break;
                 case "Maracana": RioMaracana();break;
                 case "BeijingNest": case "Wembley": case "Allianz": case "Bernabeu":
                 case "FNB": case "CapeStadium": case "JapanStadium": Stadium();break;
@@ -408,76 +425,6 @@ namespace ReCivil
                     Quad(a[j],a[k],b[k],b[j],j%4==0?Dark:Glass,3);Beam(a[j],b[k],.2f,Steel,0,3);
                 }a=b;
             }
-        }
-        void Bank() {
-            for(int i=0;i<4;i++) {
-                float a=i*1.570796f;float h=305-i*59;
-                var x=Rotate(V(-24,0,24),a);var y=Rotate(V(24,0,24),a);
-                var w=Vector3.up*h;
-                Loft(new[]{x,y,Vector3.zero},new[]{x+w,y+w-Vector3.up*48,w},0x496575,3);
-                for(int j=0;j<h-55;j+=55)Beam((j%2==0?x:y)+Vector3.up*j,(j%2==0?y:x)+Vector3.up*(j+55),1,White);
-                Beam(x,x+w,1.5f,Steel);
-            }
-            for(int i=0;i<2;i++)Beam(V(-24,300,i*3+21),V(-24,367.4f,i*3+21),.62f,Steel);
-        }
-        void SkyPark(){
-            for(int tower=-1;tower<=1;tower++){
-                float x=tower*92;
-                Box(58,24,-4,192,0x73909b,4,x);
-                Vector3[] Floor(float t,float outboard=0){
-                    float arc=1-t;
-                    return Rect(58+outboard*2,13+5*arc+outboard*2,196*t-4,x,16+23*arc*arc);
-                }
-                for(int j=0;j<24;j++){
-                    float a=j/24f,b=(j+1)/24f;
-                    Loft(Floor(a),Floor(b),0x89a2ac,3,false);
-                    Loft(Floor(b-.006f,.42f),Floor(b,.42f),White,0,true);
-                    float y=196*b-4;
-                    Box(58.4f,1.56f,y-.57f,y,Pale,0,x,-12.56f);
-                    for(int i=0;i<=8;i++){
-                        float u=x-28+7*i;
-                        Beam(V(u,196*a-4,22.6f+2.5f*(1-a)+23*(1-a)*(1-a)),
-                             V(u,y,22.6f+2.5f*(1-b)+23*(1-b)*(1-b)),.21f,White,0,4);
-                    }
-                }
-                for(int j=-4;j<=4;j++)Box(.42f,1.6f,-3,192,Steel,0,x+6.82f*j,-12.17f);
-                for(int j=0;j<3;j++)Box(42,22,15+21*j,17+21*j,Glass,18,x,18);
-            }
-            // Two semicircular end caps extend past the outer hotel cores.
-            Vector3[] Rim(float y,float radius,float run){
-                var ring=new Vector3[34];
-                for(int i=0;i<34;i++){
-                    float angle=(i%17)*Mathf.PI/16+(i<17?0:Mathf.PI);
-                    ring[i]=V(9+(i<17?run:-run)+radius*Mathf.Sin(angle),y,6+radius*Mathf.Cos(angle));
-                }
-                return ring;
-            }
-            Loft(Rim(192,19,133),Rim(201,24,143),Pale);
-            Loft(Rim(201,24,143),Rim(204,24,143),0x516c77,18);
-            Loft(Rim(204,24.35f,143),Rim(205,24.35f,143),White);
-            var rail=Rim(206.3f,23.7f,143);
-            for(int i=0;i<34;i++){
-                Beam(rail[i]-Vector3.up*1.32f,rail[i],.094f,Steel);
-                Beam(rail[i],rail[(i+1)%34],.11f,Steel);
-            }
-            for(int s=-1;s<=1;s+=2)for(int j=-14;j<=14;j++)
-                Beam(V(9+j*10,205,6+s*23.7f),V(9+j*10,206.3f,6+s*23.7f),.08f,Steel);
-            Box(154,11,205,205.52f,0x5abac6,0,10,-10);
-            for(int j=-6;j<=6;j++){
-                Box(16,6,205,205.55f,0x638046,0,10+j*20,18);
-                Box(14,5,205.55f,207,0x456841,0,10+j*20,18);
-                for(int i=0;i<4;i++)Box(2.13f,4.1f,205,205.58f,0xc9b491,0,4+j*20+i*3.6f,1);
-            }
-        }
-        void Marina() {
-            if(!far){SkyPark();return;}
-            for(int i=-1;i<=1;i++) {
-                float x=i*92;
-                Box(58,24,-4,192,0x73909b,4,x);
-                Loft(Rect(58,18,-4,x,39),Rect(58,13,192,x,16),Steel,3);
-            }
-            Loft(Rect(307,42,192,10,6),Rect(337,48,204,10,6),Pale);
-            Box(333,46,204,206,0x687e4e,0,10,6);Box(152,9,206,207,0x58b4be,0,10,-10);
         }
     }
 }

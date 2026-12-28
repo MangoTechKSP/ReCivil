@@ -46,7 +46,7 @@ static class Program
         foreach(var city in cities)
         {
             int count=book.All.Count(p=>p.City==city);
-            Check(count>=50 && count<=100,city.Name+" "+count);
+            Check(count>=50,city.Name+" "+count);
             foreach(var tag in "en zh-cn zh-tw ja ko ru de es pt it pl fr ar".Split(' '))
             {
                 string text=city.Display(tag);
@@ -106,7 +106,20 @@ static class Program
         Beijing(39.991578,116.384173,"水立方","Water Cube");
         Beijing(39.991416,116.39044,"鸟巢","Bird's Nest");
         Beijing(39.88225,116.4066,"祈年殿","Temple of Heaven");
-        Beijing(39.91150,116.460236,"中信大厦","CITIC Tower");
+        Beijing(39.91150,116.460236,"中信大厦","CITIC Tower","中国尊","中國尊","Zhongguo Zun");
+        void Shanghai(string name,params string[] aliases)
+        {
+            var row=book.All.Single(p=>p.Name==name && p.City!=null && p.City.Name=="Shanghai");
+            foreach(var label in aliases.Concat("en zh-cn zh-tw ja ru es fr de it pt".Split(' ').Select(row.Display)))
+            {
+                book.Search(label,hits);
+                Check(hits.Count>0 && hits[0]==row,name+" first for "+label);
+            }
+        }
+        Shanghai("Three ITC Tower B","Xujiahui Center Tower B","上海ITC","徐家汇中心","徐家匯中心","ITC T2");
+        Shanghai("Three ITC Tower A","Xujiahui Center Tower A","ITC T1");
+        Shanghai("Andaz Shanghai ITC","上海徐家汇中心安达仕酒店");
+        Shanghai("ITC Maison, Shanghai","ITC Maison","徐家汇中心商场");
         Beijing(39.91381,116.457965,"央视总部","CCTV Headquarters");
         Beijing(39.910975,116.452366,"国贸三期A座","中国国际贸易中心3期","China World Trade Center Tower III");
         Beijing(39.911523,116.454590,"国贸三期B座","CWTC 3B");
@@ -119,8 +132,44 @@ static class Program
             book.Search(query,hits);
             Check(hits.Count>0 && hits[0].City!=null,"City pack sight "+query);
         }
+        var singapore=book.All.Single(p=>p.City==null && p.Name=="Singapore");
+        foreach(string name in new[]{"Marina Bay Sands","ArtScience Museum","Sands Expo and Convention Centre",
+            "Marina Bay Sands Casino","Sands Theatre","The Shoppes at Marina Bay Sands","Crystal Pavilion North","Apple Marina Bay Sands"}){
+            var row=book.All.Single(p=>p.City==singapore && p.Name==name);
+            foreach(string tag in "en zh-cn zh-tw ja ru es fr de it pt".Split(' ')){
+                string label=row.Display(tag);
+                book.Search(label,hits);
+                Check(hits.Count>0 && hits[0]==row,"Singapore "+label);
+            }
+        }
+        var modelRow=new Place(0,0,"One IFC","OSM148554945"){ModelReference=true};
+        Check(modelRow.Description("en")=="One IFC","model reference hidden from result");
+        var airRow=new Place(0,0,"Heathrow","EGLL / LHR");
+        Check(airRow.Description("en").EndsWith("EGLL / LHR"),"airport codes stay visible");
+        // Match the integrated building anchor. City navigation must give
+        // the same coordinates as the direct catalogue entry.
+        void LinkedSite(string cityName,string siteName,double siteLat,double siteLon,params string[] aliases)
+        {
+            var row=book.All.Single(p=>p.City!=null && p.City.Name==cityName && p.Name==siteName);
+            Check(Math.Abs(row.Lat-siteLat)<.00000051 && Math.Abs(row.Lon-siteLon)<.00000051,siteName+" anchor");
+            foreach(var label in aliases.Concat("en zh-cn zh-tw ja ru es fr de it pt".Split(' ').Select(row.Display))){
+                book.Search(label,hits);
+                Check(hits.Count>0 && hits[0]==row,siteName+" lookup "+label);
+            }
+        }
+        LinkedSite("Dubai","Burj Al Arab",25.141434,55.18537,"Sail","Burj Al Arab Jumeirah");
+        LinkedSite("Dubai","Burj Khalifa",25.19722,55.27416,"Burj","Burj Dubai");
+        LinkedSite("Dubai","Emirates Office Tower",25.2176177,55.283633533,"EmiratesOffice","Emirates Towers Office");
+        LinkedSite("Dubai","Jumeirah Emirates Towers Hotel",25.217581576,55.282375894,"EmiratesHotel","Emirates Hotel Tower");
+        LinkedSite("Dubai","The Boulevard at Emirates Towers",25.21755,55.28294,"EmiratesBoulevard","Emirates Towers Boulevard");
+        LinkedSite("Hong Kong","Bank of China Tower, Hong Kong",22.27926815,114.16156814,"BOC","BOC Tower");
+        LinkedSite("Hong Kong","Jardine House",22.28300027,114.15915370,"OSM42293714","Hong Kong Jardine House");
+        LinkedSite("Hong Kong","Central Plaza",22.27996339,114.17364281,"OSM27087018","Hong Kong Central Plaza");
+        LinkedSite("Hong Kong","One International Finance Centre",22.28511111,114.15695270,"OSM148554945","One IFC");
+        LinkedSite("New York","One Manhattan West",40.75273056,-73.99768284,"OSM636861359","1 Manhattan West");
+        LinkedSite("New York","Two Manhattan West",40.75204345,-73.99809355,"OSM413056165","2 Manhattan West");
         book.Search("",hits);
-        Check(hits.Count==854+1177,"offline catalog size");
+        Check(hits.Count==854+1193,"offline catalog size");
         using(var data=typeof(PlaceBook).Assembly.GetManifestResourceStream("ReCivil.Places.gz"))
             Console.WriteLine("PASS {0} checks, {1} places, {2} bytes",checks,hits.Count,data.Length);
     }

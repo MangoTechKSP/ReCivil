@@ -6,11 +6,16 @@ using Object=UnityEngine.Object;
 namespace ReCivil {
     // Native KSP collisions are opt-in. Never build a physics scene for a remote camera.
     internal sealed class BuildingContacts {
-        const float Range=145;
+        const float Range=145,Refresh=65;
+        // The outer band allows a partial surface to remain active as the
+        // vessel moves. Coordinates are tile-local across floating-origin shifts.
+        readonly List<Vector3> vertices=new List<Vector3>();
+        readonly List<int> indices=new List<int>();
         struct Candidate {
             public Area Area;
             public Lot Lot;
             public float Distance;
+            public Vector3 Local;
         }
         readonly Dictionary<Lot,BuildingSurface> live=new Dictionary<Lot,BuildingSurface>();
         readonly List<Candidate> candidates=new List<Candidate>();
@@ -22,6 +27,8 @@ namespace ReCivil {
         public void Clear(){
             foreach(var face in live.Values)if(face)face.Release();
             live.Clear();candidates.Clear();nearby.Clear();wanted.Clear();next=0;
+            vertices.Clear();indices.Clear();
+            vertices.Capacity=indices.Capacity=0;
         }
         void Prune(){
             foreach(var lot in remove){
@@ -36,12 +43,12 @@ namespace ReCivil {
             Prune();
             candidates.Clear();nearby.Clear();wanted.Clear();next=0;
         }
-        public void Tick(List<Area> areas,Vessel v,bool ordinary,bool lite){
+        public void Tick(Destruction areas,Vessel v,bool ordinary,bool lite){
             Paused=!v || !v.loaded || v.packed || v.srfSpeed>50 || v.heightFromTerrain>1500;
             if(Paused){if(live.Count>0 || candidates.Count>0)Clear();return;}
             foreach(var pair in live){
                 var face=pair.Value;
-                if(!face || (!ordinary && pair.Key.Shell==null) || face.Owner.Rubble.ContainsKey(pair.Key.Stamp))
+                if(!face || !face.Owner.Solid || !face.Owner.Root || !face.Owner.Root.activeInHierarchy || (!ordinary && pair.Key.Shell==null) || face.Owner.Rubble.ContainsKey(pair.Key.Stamp))
                     remove.Add(pair.Key);
             }
             Prune();
@@ -49,7 +56,9 @@ namespace ReCivil {
             next=Time.fixedTime+.10f;
             var centre=(Vector3)v.CoM;
             candidates.Clear();
-            foreach(var a in areas){
+            for(int i=0;i<areas.AreaCount;i++){
+                var a=areas.At(i);
+                if(!a.Solid || !a.Root || !a.Root.activeInHierarchy)continue;
                 var p=a.Root.transform.InverseTransformPoint(centre);
                 float reach=a.Housing.Reach+Range;
                 if(Mathf.Abs(p.x)>reach || Mathf.Abs(p.z)>reach)continue;
@@ -58,7 +67,7 @@ namespace ReCivil {
                 foreach(var lot in nearby){
                     if(a.Rubble.ContainsKey(lot.Stamp))continue;
                     // Modest hysteresis keeps an existing surface stable near the budget boundary.
-                    candidates.Add(new Candidate{Lot=lot,Area=a,Distance=lot.DistanceSquared(p)*(live.ContainsKey(lot)?.8f:1)});
+                    candidates.Add(new Candidate{Lot=lot,Area=a,Local=p,Distance=lot.DistanceSquared(p)*(live.ContainsKey(lot)?.8f:1)});
                 }
             }
             candidates.Sort((a,b)=>a.Distance.CompareTo(b.Distance));
@@ -70,17 +79,42 @@ namespace ReCivil {
             int budget=lite?2:4;
             for(int i=0;i<count && budget>0;i++){
                 var c=candidates[i];
-                if(live.ContainsKey(c.Lot))continue;
-                var shape=District.SolidSurface(c.Lot);
-                if(shape.Triangles==0)continue;
-                var go=new GameObject("ReCivil building contact"){layer=15};
-                go.transform.SetParent(c.Area.Root.transform,false);
-                var face=go.AddComponent<BuildingSurface>();
-                face.Owner=c.Area;face.Lot=c.Lot;
-                live.Add(c.Lot,face);
-                face.Mesh=shape.Upload("ReCivil collision",true);
-                go.AddComponent<MeshCollider>().sharedMesh=face.Mesh;
-                budget-=shape.Triangles>1500?4:1;
+                bool exists=live.TryGetValue(c.Lot,out var face);
+                if(exists && (!face.Partial || (face.Anchor-c.Local).sqrMagnitude<Refresh*Refresh))continue;
+                bool partial=false;
+                Mesh mesh;
+                int triangles;
+                if(c.Lot.Shell!=null){
+                    partial=c.Lot.Shell.ContactGeometry(c.Local,Range+2*Refresh,vertices);
+                    if(vertices.Count==0){
+                        if(exists){face.Release();live.Remove(c.Lot);}
+                        continue;
+                    }
+                    triangles=vertices.Count/3;
+                    for(int j=indices.Count;j<vertices.Count;j++)indices.Add(j);
+                    mesh=new Mesh{name="ReCivil structural contact"};
+                    if(vertices.Count>=65535)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+                    mesh.SetVertices(vertices);
+                    mesh.SetTriangles(indices,0,vertices.Count,0);
+                }else{
+                    var shape=District.SolidSurface(c.Lot);
+                    triangles=shape.Triangles;
+                    if(triangles==0)continue;
+                    mesh=shape.Upload("ReCivil collision",true);
+                }
+                if(!exists){
+                    var go=new GameObject("ReCivil building contact"){layer=15};
+                    go.transform.SetParent(c.Area.Root.transform,false);
+                    face=go.AddComponent<BuildingSurface>();
+                    face.Owner=c.Area;face.Lot=c.Lot;
+                    face.Contact=go.AddComponent<MeshCollider>();
+                    live.Add(c.Lot,face);
+                }
+                var previous=face.Mesh;
+                face.Mesh=mesh;face.Contact.sharedMesh=mesh;
+                face.Partial=partial;face.Anchor=c.Local;
+                if(previous)Object.Destroy(previous);
+                budget-=triangles>1500?4:1;
             }
         }
     }
@@ -90,10 +124,18 @@ namespace ReCivil {
         internal Area Owner;
         internal Lot Lot;
         internal Mesh Mesh;
+        internal MeshCollider Contact;
+        internal Vector3 Anchor;
+        internal bool Partial;
         internal void Release(){
             gameObject.SetActive(false);
-            if(Mesh)Object.Destroy(Mesh);
+            ReleaseMesh();
             Object.Destroy(gameObject);
+        }
+        void OnDestroy(){ReleaseMesh();}
+        void ReleaseMesh(){
+            if(Mesh)Object.Destroy(Mesh);
+            Mesh=null;
         }
     }
 }

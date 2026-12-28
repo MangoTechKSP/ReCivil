@@ -13,6 +13,8 @@ namespace ReCivil {
         readonly List<PlacedSite> savedSites=new List<PlacedSite>();
         List<PlacedSite> undoSites;
         PlacedSite previewSite;
+        readonly SiteValidation siteValidation=new SiteValidation();
+        bool drawSiteValidation;
         string editId,deleteId,siteNote="",siteName="",siteLat="",siteLon="",siteAsset="",modelPath="",assetFilter="";
         float siteRadius=55,siteScale=1,siteAngle;
         bool groundPick,siteLevel,libraryOpen,siteReadError,siteStarted;
@@ -147,24 +149,47 @@ namespace ReCivil {
                 if(!ValidSite(record) || ((siteLevel || siteAsset=="") && siteRadius<1))
                     throw new ArgumentException(Texts.T("Invalid coordinates or settings"));
                 if(record.Asset=="obj"){
-                    if(!File.Exists(record.Path) || !string.Equals(Path.GetExtension(record.Path),".obj",StringComparison.OrdinalIgnoreCase))
+                    if(string.IsNullOrEmpty(record.Path) || !string.Equals(Path.GetExtension(record.Path),".obj",StringComparison.OrdinalIgnoreCase))
                         throw new FileNotFoundException(Texts.T("Select a model first"));
                     record.Path=Path.GetFullPath(record.Path);
-                    ModelImport.Load(record.Path,new Batch(),new Batch(),siteScale,Vector3.zero,0);
+                    groundPick=false;
+                    if(!siteValidation.Start(record.Path,record.Scale,ModelImport.Validate,()=>FinishSite(record,preview)))
+                        siteNote=Texts.T("site.busy");
+                    else{scroll=Vector2.zero;resetPanelFocus=true;}
+                    return;
                 }
-                if(record.Level)record.Elevation=SamplePad(lat,lon,siteRadius);
-                if(!ValidSite(record))throw new ArgumentException(Texts.T("Invalid coordinates or settings"));
-                editId=record.Id;
-                if(preview){
-                    previewSite=record;
-                    siteNote=Texts.T("Preview visible near the site only");
-                    Reload();
-                }else{
-                    var next=savedSites.Where(s=>s.Id!=record.Id).ToList();
-                    next.Add(record);
-                    StoreSites(next);
-                }
+                FinishSite(record,preview);
             }catch(Exception ex){siteNote=ex.GetBaseException().Message;}
+        }
+        void CancelSiteValidation(){
+            if(siteValidation.Cancel())siteNote=Texts.T("Cancelled");
+        }
+        void TickSiteEditor(){
+            if(!panel || page!=5){CancelSiteValidation();return;}
+            if(hidden || languages || MapView.MapIsEnabled || FlightDriver.Pause)return;
+            if(!siteValidation.Active){PickSitePoint();return;}
+            if(Input.GetKeyDown(KeyCode.Escape)){CancelSiteValidation();return;}
+            try{
+                if(siteValidation.Poll(out var error) && error!=null)
+                    siteNote=error is FileNotFoundException || error is DirectoryNotFoundException?
+                        Texts.T("Select a model first"):error.Message;
+            }catch(Exception ex){siteNote=ex.GetBaseException().Message;}
+        }
+        void FinishSite(PlacedSite record,bool preview){
+            // Terrain access, changes to the live scene and persistence stay on
+            // the main thread. Use the original values even after a long scan.
+            if(record.Level)record.Elevation=SamplePad(record.Lat,record.Lon,record.Radius);
+            if(!ValidSite(record))throw new ArgumentException(Texts.T("Invalid coordinates or settings"));
+            editId=record.Id;
+            if(preview){
+                previewSite=record;
+                siteNote=Texts.T("Preview visible near the site only");
+                Reload();
+            }else{
+                var next=savedSites.Where(s=>s.Id!=record.Id).ToList();
+                next.Add(record);
+                StoreSites(next);
+            }
         }
         string AssetName(string id){
             if(id=="obj")return "OBJ";
@@ -210,6 +235,13 @@ namespace ReCivil {
         }
         void SitePanel(){
             if(siteReadError){GUILayout.Label(siteNote);return;}
+            if(Event.current.type==EventType.Layout)drawSiteValidation=siteValidation.Active;
+            if(drawSiteValidation){
+                GUILayout.Label(Texts.T("site.validating"));
+                GUILayout.Label(siteName);
+                if(GUILayout.Button(Texts.T("Cancel")))CancelSiteValidation();
+                return;
+            }
             if(!siteStarted)BeginSite();
             GUILayout.BeginVertical(GUI.skin.box);
             GUILayout.BeginHorizontal();

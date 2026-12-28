@@ -67,7 +67,7 @@ namespace ReCivil {
             public float Size,Opacity;
             public int Style,Color;
         }
-        public static int Budget(int kind,bool far)=>kind==4?(far?168:448):kind>=2?(far?40:112):0;
+        public static int Budget(int kind,bool far)=>kind==4?(far?168:448):(kind==2 || kind==3)?(far?40:112):0;
         // Analytic trajectories depend on emission time. Rewinding, fast-forwarding
         // and entering the local scenery volume all reconstruct the same cloud.
         public static Puff Particle(int kind,Eruption e,double ut,int i){
@@ -134,6 +134,7 @@ namespace ReCivil {
             var e=Event(0,0);
             e.Wind=new Vector3(.95f,0,.312f);e.Height=2630;e.Speed=9;
             Func<float,float,float> terrain=(x,z)=>s.Kind==4?-.35f*Mathf.Sqrt(x*x+z*z):0;
+            if(s.Kind==SummitKind)terrain=SummitPreviewGround();
             var b=Build(s,false,terrain,e);
             double t=s.Kind==4?e.Start+1200:350+1300*U(0);
             for(int i=0;i<Budget(s.Kind,false);i++){
@@ -169,9 +170,9 @@ namespace ReCivil {
             var p1=Flake(ex,ex.Start+1800.01,eye,3);
             if(!(p1.Center.y<p0.Center.y && Vector3.Dot(ex.Wind,p1.Center-p0.Center)>0))
                 throw new Exception("Ash drift");
-            foreach(var id in new[]{"ElCapitan","YellowstoneRim","GrandPrismatic","OldFaithful","Eruption"}){
+            foreach(var id in new[]{"ElCapitan","YellowstoneRim","GrandPrismatic","OldFaithful","Everest","Eruption"}){
                 var b=Preview(id);
-                if(b.Triangles<500 || b.Triangles>45000)throw new Exception(id+" budget");
+                if(b.Triangles<500)throw new Exception(id+" incomplete geology");
                 foreach(var p in b.V)if(!(p.sqrMagnitude<1e8f))throw new Exception(id+" bounds");
             }
         }

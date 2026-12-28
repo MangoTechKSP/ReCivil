@@ -45,10 +45,16 @@ namespace ReCivil {
             else if(ApplicationLauncher.Ready)AddCityButton();
         }
         void OpenCityPanel(){if(cityButton)panel=true;}
-        void CloseCityPanel(){if(cityButton){panel=false;groundPick=false;PlayerPrefs.Save();}}
+        void CloseCityPanel(){if(cityButton)DismissPanel();}
+        void DismissPanel(){
+            panel=false;groundPick=false;navigation.Close();CancelSiteValidation();
+            resetPanelFocus=true;pendingSite=null;pendingPad=false;
+            LeaveLaunchSites();ReleasePositionLock();RangeLock(false);
+            Save();
+        }
         void SetPanel(bool value){
             panel=value;
-            if(!panel){groundPick=false;PlayerPrefs.Save();}
+            if(!panel)DismissPanel();
             if(!cityButton)return;
             // Suppress launcher callbacks when Alt+Y or Save changes the state.
             if(panel)cityButton.SetTrue(false);

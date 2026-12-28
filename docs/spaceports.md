@@ -11,7 +11,7 @@ ReCivil includes **18 rocket sites**. Each has a visual mount and a separate can
 
 A start requires a dry, nearly level patch. The center must lie above 0.05 m and below 15,000 m elevation. Eight samples on a 16 m radius must each be above sea level and within 0.8 m of the center elevation. The start transform is set 0.35 m above the sampled center. Changing terrain packs can change which sites pass. Career restrictions and other launch-site mods can also affect availability.
 
-**The craft starts on terrain beside the mount.** The platform, towers, service bridges, shelter doors, rails and tanks are non-colliding scenery. They cannot carry a vehicle, dock, load propellants or clear launch clamps. Terrain sampling cannot guarantee clearance for a large craft or objects added by other mods. Try a small craft in a disposable save first.
+**The craft starts on terrain beside the mount.** Towers, service bridges, rails, doors and tanks can be damaged by impacts. The mount is separate from the approved ground start. A tower does not dock, load propellants or clear launch clamps. The [experimental Starbase rails](starbase.md) have their own support controls. Terrain sampling cannot guarantee clearance for a large craft or objects added by other mods. Try a small craft in a disposable save first.
 
 ## Site guide
 

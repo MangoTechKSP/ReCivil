@@ -4,7 +4,7 @@ ReCivil uses mapped meadow and forest masks on loaded near tiles. Geographic ban
 
 Each herd probes parallel, tile-local routes up to 180 m long on mapped terrain. On [unmapped offline terrain](wilderness.md), the normal budget allows up to 480 m. Routes longer than 180 m use a 30-minute cycle. Reloading a herd restores the migration phase from universal time. Open routes from 28 to 180 m support a twelve-minute feeding cycle based on universal time. Animals graze locally when blocked. They cannot migrate across unloaded tiles. EVA proximity and approaching vessels trigger a head lift and flight response. The existing vessel collision test still excludes EVA. The renderer draws up to 24 animals or eight in performance mode.
 
-At high detail the forest grid spacing falls from 12 to 9.5 m. Silver birch, Mediterranean cypress and acacia add regional crowns and simplified distance meshes. Inventoried and hand-placed trees retain their original assignments. Alternate crowns use the existing broadleaf collision and broken-tree model.
+At high detail the forest grid spacing falls from 12 to 9.5 m. Silver birch, Mediterranean cypress and acacia add regional crowns and simplified distance meshes. Inventoried and hand-placed trees retain their original assignments. Each [regional form](forest-notes.md) has an approximate crown contact volume. Broken trees use the original family meshes.
 
 ## Flight checks for a GPU-equipped installation
 
@@ -23,7 +23,7 @@ The normal budget is two flocks of thirteen birds, with articulated wings within
 
 ## Ground cover
 
-Look for fan-shaped ferns under tree cover, violet and yellow blooms in open meadows and low rock clusters at higher elevations. Placement follows the existing near-ground mask and deterministic spatial patches. Burn marks replace the burnable plants with scorched tufts. Performance mode retains grass and stones and skips the extra understory batches.
+Look for groups of saplings and fan-shaped ferns under tree cover, violet and yellow blooms in open meadows and low rock clusters at higher elevations. Placement follows the existing near-ground mask and deterministic spatial patches. Burn marks replace the burnable plants with scorched tufts. Performance mode retains grass and stones and skips the extra understory batches.
 
 ## Land animals in 1.3.3
 

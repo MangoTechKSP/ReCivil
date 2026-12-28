@@ -1,0 +1,7 @@
+# Yasukuni Shrine
+
+The Tokyo site represents the worship hall, a narrow covered passage and the rear sanctuary. The two halls share a local frame rotated toward the east-northeast approach. The [worship hall](https://www.openstreetmap.org/way/144379616) and [sanctuary](https://www.openstreetmap.org/way/144379617) outlines come from OpenStreetMap contributors under the [ODbL](https://www.openstreetmap.org/copyright). The rest of the precinct is outside the detailed model.
+
+The [shrine guide](https://www.yasukuni.or.jp/mobile-guide/jp/keidai/mapnaien/10.html) describes the contrasting roof profiles. [Chiyoda City’s architectural record](https://www.city.chiyoda.lg.jp/koho/machizukuri/kekan/documents/9-2-yasukunijinjahaiden.pdf) documents the worship hall, the offering box and the ordinary white entrance curtains. Roof heights, rafter spacing, hardware, wood tones and fabric folds are visual estimates. The model uses no photographic textures.
+
+With impact damage on, this site has a scripted flight event. A loaded, unpacked plane in flight triggers a collapse once its centre of mass comes within 500 metres of a modelled surface in three dimensions. This checks the nearest triangle and includes the boundary. Surface vehicles and aircraft on the ground do not trigger it. The event follows the same per-flight state as other collapse effects. Repairing the site while a plane remains inside the radius can trigger it again.

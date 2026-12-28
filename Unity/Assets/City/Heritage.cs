@@ -89,107 +89,244 @@ namespace ReCivil
                 int sand=casing?0xe2cf9e:(i%5==0?0xb79465:0xc7a575);
                 var low=Rect(size,size,i==0?-10:a*l.Height);
                 var high=Rect(casing?top:size,casing?top:size,b*l.Height);
-                Loft(low,high,sand,8,false);
-                Loft(high,Rect(top,top,b*l.Height),sand,0,i==steps-1);
+                // The remaining smooth casing reaches the next course directly.
+                // Only uncovered blocks have a horizontal tread.
+                Loft(low,high,sand,8,casing && i==steps-1);
+                if(!casing)Loft(high,Rect(top,top,b*l.Height),sand,0,i==steps-1);
             }
         }
         void Deco() {
             ChryslerTower();
         }
-        void Hangar() {
-            // NASA's nominal dimensions in feet: 518 x 442 high bay and 716
-            // overall, with a low bay 210 ft high. Local +Z is the north face.
-            const int cladding=0xcacac5,edge=0x9ca2a1,shade=0x60696b;
-            Box(158,135,-4,159.3f,cladding);
-            Box(158.5f,135.5f,158.9f,160,edge);
-            Box(134,79,-4,61.8f,0xbcbfba,0,0,-107);
-            Box(135,79.5f,61.8f,62.6f,cladding,0,0,-107);
-            Box(65,84,-4,64,cladding,0,0,-109);
-            Box(33,1,64,93,0x8b9e9d,3,0,-67.6f);
-            Box(31,1,-1,31,edge,0,0,67.8f);
-            Box(17,1,31,41,shade,0,0,67.8f);
-            Box(35,3,41,42,Pale,0,0,68.7f);
+        // KSC VAB. The existing mark is centred on the high bay, with +Z north.
+        // Nominal envelopes follow NASA KSC. The returns and door leaves follow
+        // Historic American Engineering Record FL-8-11-B, pp. 20 and 23.
+        const float VabFt=.3048f,VabX=259*VabFt,VabZ=221*VabFt;
+        const int VabSkin=0xe9e9e5,VabBand=0x85888f,VabSteel=0xa4a7ac,VabJoint=0x545961;
+
+        // Keep the across-panel UV horizontal on both sides. The city shader
+        // supplies sub-metre corrugation (17) and opal glazing joints (16).
+        void VabEnd(float z,float x,float width,float lo,float hi,int colour,int finish=0){
+            float d=(z>0?1:-1)*width*.5f;
+            Quad(V(x-d,lo,z),V(x+d,lo,z),V(x+d,hi,z),V(x-d,hi,z),colour,finish);
+        }
+        void VabSide(int side,float x,float z,float width,float lo,float hi,int colour,int finish=0){
+            float d=side*width*.5f;x*=side;
+            Quad(V(x,lo,z+d),V(x,lo,z-d),V(x,hi,z-d),V(x,hi,z+d),colour,finish);
+        }
+        void VabDeck(float x,float z,float w,float d,float y,int colour){
+            // A negative depth turns the exposed underside of a canopy down.
+            w*=.5f;d*=.5f;
+            Quad(V(x-w,y,z+d),V(x+w,y,z+d),V(x+w,y,z-d),V(x-w,y,z-d),colour);
+        }
+        void Hangar(){
+            const float deck=159.04f,span=92*VabFt;
+            for(int s=-1;s<=1;s+=2){
+                float z=s*VabZ;
+                // The two pale outer fields flank a grey inverted U. Give the
+                // cladding its own faces instead of stacking paint on a box.
+                for(int t=-1;t<=1;t+=2){
+                    VabEnd(z,t*(VabX+32)*.5f,VabX-32,-4,deck,VabSkin,17);
+                    VabEnd(z,t*26.5f,11,-4,deck,VabBand,17);
+                }
+                VabEnd(z,0,42,-4,137.4f,VabSkin,17);
+                VabEnd(z,0,42,137.4f,deck,VabBand,17);
+                // Both translucent runs finish just below the white lintel in
+                // NASA's modern exterior views. Their visible heights are fitted.
+                VabLights(z,span,s<0?210*VabFt:190*VabFt,126.3f);
+                VabSide(s,VabX,0,2*VabZ,-4,deck,VabSkin,17);
+                for(int t=-1;t<=1;t+=2)VabHighDoor(s,t*100*VabFt);
+                if(!far){
+                    for(int i=0;i<3;i++){
+                        VabSide(s,VabX+.08f,3.1f,2.75f,88+i*11,90+i*11,VabJoint);
+                        VabSide(s,VabX+.08f,i==0?0:52+i*4,2,-.4f,2.45f,VabJoint);
+                    }
+                }
+            }
+            VabDeck(0,0,VabX*2,VabZ*2,deck,0xb2b5b6);
+            // The narrow roof edge stays at the catalogued 160 m in both LODs.
+            for(int s=-1;s<=1;s+=2){
+                Box(2*VabX,.32f,deck,160,0xd2d4d2,0,0,s*(VabZ-.16f));
+                Box(.32f,2*VabZ-.64f,deck,160,0xd2d4d2,0,s*(VabX-.16f));
+            }
+            if(!far)VabRooflights(deck);
+            VabLowBay();
+            VabNorthEntry();
+            HangarMurals();
+        }
+        void VabLights(float z,float width,float lo,float hi){
+            float sign=z>0?1:-1;
+            VabEnd(z+sign*(far?.3f:.1f),0,width,lo,hi,0xb1bdb9,16);
+            if(far)return;
+            for(int i=-4;i<=4;i++)
+                VabEnd(z+sign*.17f,i*width/8,.094f,lo,hi,0x929f9e);
+            for(float y=hi-.1f;y>lo;y-=4.15f)
+                VabEnd(z+sign*.21f,0,width,y,y+.09f,0x96a29f);
+        }
+        void VabHighDoor(int side,float z){
+            const float half=37*VabFt,outer=38*VabFt,sill=113*VabFt,head=456*VabFt;
+            const float lip=VabX+6.35f,jamb=3.36f;
+            // Four ground-level leaves. Only the inner pair carries louvers.
+            VabSide(side,VabX+.09f,z,2*(half+outer),-.4f,sill,VabJoint);
+            for(int t=-1;t<=1;t+=2){
+                float inner=z+t*half*.5f;
+                VabSide(side,VabX+.38f,z+t*(half+outer*.5f),outer-.12f,-.25f,sill,0x94989e,17);
+                VabSide(side,VabX+.65f,inner,half-.14f,-.25f,sill,0xa5a8ac,17);
+                VabSide(side,VabX+.88f,inner,half-.55f,4.6f,12.25f,far?0xc3c4bf:VabJoint);
+                if(!far){
+                    for(int i=0;i<25;i++){
+                        float y=4.65f+i*.302f;
+                        VabSide(side,VabX+.97f,inner,half-.6f,y,y+.195f,0xd9dad5);
+                    }
+                    for(int i=-1;i<=1;i++){
+                        Box(.28f,.24f,4.58f,12.3f,VabSteel,0,side*(VabX+1.03f),inner+i*2.65f);
+                        VabSide(side,VabX+1.05f,inner,half-.55f,8.26f+i*1.88f,8.39f+i*1.88f,VabSteel);
+                    }
+                    Box(.47f,.24f,0,sill,0xd4d6d6,0,side*(VabX+.6f),z+t*half);
+                }
+                // Projecting jambs continue up into a deep closed head box.
+                Box(6.35f,jamb,sill,159.88f,VabSteel,17,side*(VabX+3.175f),z+t*(half+jamb*.5f));
+                if(!far){
+                    Box(.23f,.32f,sill,head,0xc5c9c8,0,side*lip,z+t*(half+.18f));
+                    VabSide(side,VabX+.1f,z+t*17.8f,3.15f,sill+2.84f,sill+4.26f,VabJoint);
+                }
+                float run=z*t<0?100*VabFt-half:24.5f,rail=z+t*(half+run*.5f);
+                Box(3.9f,run,sill-.56f,sill+2.4f,VabSteel,17,side*(VabX+1.95f),rail);
+                VabDeck(side*(VabX+1.95f),rail,3.9f,-run,sill-.56f,VabJoint);
+                if(!far){
+                    Box(.27f,run,sill+2.32f,sill+2.53f,0xd6d7d5,0,side*(VabX+3.87f),rail);
+                    Box(.22f,run,sill-.6f,sill-.33f,VabJoint,0,side*(VabX+3.87f),rail);
+                }
+            }
+            Box(6.35f,2*half,head,159.88f,VabSteel,17,side*(VabX+3.175f),z);
+            VabDeck(side*(VabX+3.175f),z,6.35f,-2*half,head,VabJoint);
+            // Seven 48 ft leaves on 49 ft centres fill the 456 ft opening.
+            // Stepped faces and real soffits catch a low sun between leaves.
+            VabSide(side,VabX+.15f,z,half*2,sill,head,0x484e54);
+            for(int i=0;i<7;i++){
+                float y=sill+i*49*VabFt,x=VabX+1.12f+i*.697f;
+                VabSide(side,x,z,2*half-.22f,y,y+48*VabFt,i%2==0?0x9b9fa5:0x9fa2a7,17);
+                VabDeck(side*(x-.47f),z,.94f,-(2*half-.22f),y,VabJoint);
+                if(far)continue;
+                VabSide(side,x+.065f,z,2*half-.25f,y,y+.14f,0xc0c2c3);
+                for(int k=1;k<4;k++)
+                    VabSide(side,x+.06f,z,2*half-.25f,y+k*12*VabFt,y+k*12*VabFt+.065f,0x898e92);
+            }
+        }
+        void VabLowBay(){
+            const float front=-VabZ-274*VabFt,office=front+16*VabFt;
+            const float aisle=67.5f*VabFt,cell=aisle+37*VabFt,wing=cell+114*VabFt;
+            const float tall=210*VabFt,mid=114*VabFt,low=57*VabFt;
+            // Expose just the stepped envelope. The middle tier also has short
+            // returns where the outer office wings step back from the south.
+            VabEnd(front,0,2*aisle,-4,tall,VabSkin,17);
+            VabDeck(0,(front-VabZ)*.5f,2*aisle,-front-VabZ,tall,0xbcbfbe);
+            for(int s=-1;s<=1;s+=2){
+                float a=s*(aisle+cell)*.5f,b=s*(cell+wing)*.5f;
+                VabEnd(front,a,cell-aisle,-4,mid,VabBand,17);
+                VabEnd(office,b,wing-cell,-4,low,VabSkin,17);
+                VabSide(s,aisle,(front-VabZ)*.5f,-front-VabZ,mid,tall,VabSkin,17);
+                VabSide(s,cell,(front-VabZ)*.5f,-front-VabZ,low,mid,VabBand,17);
+                VabSide(s,cell,(front+office)*.5f,office-front,-4,low,VabBand,17);
+                VabSide(s,wing,(office-VabZ)*.5f,-office-VabZ,-4,low,VabSkin,17);
+                VabDeck(a,(front-VabZ)*.5f,cell-aisle,-front-VabZ,mid,0xb5b9b9);
+                VabDeck(b,(office-VabZ)*.5f,wing-cell,-office-VabZ,low,0xc0c3c1);
+                // Long service penthouses over the offices, short ones over the cells.
+                Box(16,37,low,low+4.55f,0xa2a6a8,17,s*41.5f,-106);
+                Box(7.8f,12.5f,mid,mid+1.93f,0x9da2a5,17,a,-106);
+                if(far)continue;
+                Box(16.34f,37.34f,low+4.55f,low+4.85f,0xcbcecd,0,s*41.5f,-106);
+                Box(7.96f,12.7f,mid+1.93f,mid+2.22f,0xc3c6c5,0,a,-106);
+                Box(.31f,-office-VabZ,low,low+.4f,VabSteel,0,s*(wing-.15f),(office-VabZ)*.5f);
+                Box(.3f,-front-VabZ,tall,tall+.34f,VabSteel,0,s*(aisle-.15f),(front-VabZ)*.5f);
+                for(int k=0;k<4;k++){
+                    float z=front+12+k*19.2f;
+                    VabSide(s,aisle+.13f,z,1.3f,mid,mid+2.32f,VabSteel);
+                    VabSide(s,wing+.12f,z,2.18f,0,2.43f,VabJoint);
+                    VabSide(s,wing+.18f,z,1.96f,0,2.2f,VabBand);
+                    VabSide(s,49.6f,-119.3f+k*8.9f,4.7f,low+1,low+2.82f,0x6a7176);
+                }
+                for(int k=-1;k<=1;k+=2){
+                    VabSide(s,cell+.13f,-106+k*31,4.6f,mid-5.4f,mid-3.08f,VabJoint);
+                    if(s>0)VabSide(s,wing+.16f,-106+k*24,5.1f,-.1f,4.65f,VabBand,17);
+                }
+                for(int k=0;k<(s>0?2:1);k++){
+                    float x=b+(s>0?k*20-10:0);
+                    VabEnd(office-.12f,x,6.38f,-.12f,5.55f,VabJoint);
+                    VabEnd(office-.21f,x,5.98f,0,5.23f,0x999c9b,17);
+                    Box(6.65f,.75f,5.45f,5.79f,VabSteel,0,x,office-.29f);
+                }
+                for(int k=0;k<5;k++){
+                    float z=-139+k*15.7f;
+                    Box(.26f,.32f,0,low,0xc5c7c5,0,s*(wing+.05f),z);
+                    Box(.27f,.28f,low,mid,0x9b9fa4,0,s*(cell+.04f),z);
+                }
+            }
+            // Closed transfer door with its empty west runout and east roller.
+            const float door=56*VabFt,rise=94*VabFt;
+            VabLights(front,92*VabFt,-.1f,59.95f);
+            VabEnd(front-.37f,0,door+.35f,-.1f,rise+.15f,VabJoint);
+            VabEnd(front-.53f,0,door,0,rise,VabBand,17);
+            Box(2*door+1,1.65f,rise,rise+.9f,VabSteel,0,-door*.5f,front-.55f);
+            VabDeck(-door*.5f,front-.55f,2*door+1,-1.65f,rise,VabJoint);
+            VabEnd(front-.25f,16.7f,5.3f,-.1f,5.92f,VabJoint);
+            VabEnd(front-.72f,0,door-.7f,3.88f,11.3f,far?0xb2b7b7:VabJoint);
+            if(far)return;
+            for(int i=0;i<22;i++)VabEnd(front-.81f,0,door-.8f,4+i*.33f,4.2f+i*.33f,0xbec2c1);
+            for(int i=-3;i<=3;i++)Box(.21f,.33f,3.79f,11.37f,VabSteel,0,i*2.03f,front-.79f);
+            for(int i=0;i<3;i++)VabEnd(front-.9f,0,door-.65f,4+i*3.52f,4.17f+i*3.52f,VabSteel);
+            VabEnd(front-.33f,16.7f,5,-.1f,5.47f,0xa6a8a7,17);
+            Box(5.92f,.9f,5.75f,6.08f,VabSteel,0,16.7f,front-.38f);
+        }
+        void VabNorthEntry(){
+            const float depth=16*VabFt,face=VabZ+depth,h=190*VabFt;
+            const float west=60*VabFt,east=37*VabFt,height=60*VabFt;
+            Box(133*VabFt,depth,-4,h,VabSkin,17,0,VabZ+depth*.5f);
+            VabLights(face,92*VabFt,height+.23f,h-4.2f);
+            VabEnd(face+.2f,0,west+east+.26f,-.25f,height+.15f,VabJoint);
+            VabEnd(face+.47f,-east*.5f,west-.12f,0,height,0x979ba0,17);
+            VabEnd(face+.59f,west*.5f,east-.12f,0,height,0xa0a4a7,17);
+            VabEnd(face+.74f,west*.5f,4.5f,-.09f,4.9f,VabJoint);
+            VabEnd(face+.49f,0,13*VabFt,height,height+7*VabFt,VabSteel,17);
+            Box(west+east+1,4*VabFt,height,height+.42f,VabBand,0,0,face+2*VabFt);
+            VabDeck(0,face+2*VabFt,west+east+1,-4*VabFt,height,VabJoint);
+            if(far)return;
+            VabEnd(face+.81f,west*.5f,4.15f,0,4.58f,0xb8bcbf,17);
+            for(int i=-1;i<=1;i+=2){
+                Box(.28f,.78f,0,height,0xc1c5c5,0,i*(west+east)*.5f,face+.35f);
+                Box(.23f,.42f,height,height+7*VabFt+.25f,VabBand,0,i*6.5f*VabFt,face+.42f);
+            }
+            Box(4.38f,.82f,height+7*VabFt,height+7*VabFt+.3f,VabBand,0,0,face+.34f);
+        }
+        void VabRooflights(float y){
+            // Low vent banks, recessed grilles and roof seams, all inside the
+            // existing height envelope. Omit antennas and the separate annexes.
+            for(int i=-4;i<=4;i++)VabDeck(16.6f*i,0,.14f,133,y+.05f,0x93999b);
             for(int s=-1;s<=1;s+=2){
                 for(int j=-1;j<=1;j+=2){
-                    // Each inverted T has four horizontal leaves below seven
-                    // independently framed, telescoping lift panels.
-                    float z=j*33.75f,x=s*79;
-                    Box(.7f,47,0,35.2f,shade,0,x,z);
-                    Box(.7f,24,35,139.6f,shade,0,x,z);
-                    for(int i=0;i<4;i++){
-                        float c=z+(i-1.5f)*11.58f;
-                        Box(.45f,11.3f,0,34.76f,edge,0,x+.44f*s,c);
-                        if(!far)for(int k=0;k<4;k++)Box(.24f,11.1f,4+8*k,4.46f+8*k,cladding,0,x+.7f*s,c);
+                    for(int i=0;i<5;i++){
+                        float x=s*(18+i*10.9f),z=j*(i%2==0?48:34);
+                        Box(6.4f,6.4f,y,y+.59f,0xd0d2d1,0,x,z);
+                        VabDeck(x,z,6.05f,6.05f,y+.65f,0x70818a);
+                        for(int k=-2;k<=2;k++)
+                            Box(.19f,6.08f,y+.56f,y+.85f,0xbfc3c4,0,x+k*1.06f,z);
                     }
-                    for(int i=0;i<7;i++){
-                        float h=34.78f+i*14.89f;
-                        Box(.54f,23.16f,h,h+14.51f,0xb0b5b5,0,x+s*.44f,z);
-                        Box(.24f,21,h+3,h+4.38f,Dark,0,x+.76f*s,z);
-                        if(!far)for(int k=-4;k<=4;k++)
-                            Box(.2f,.17f,h+.07f,h+14.45f,cladding,0,x+.92f*s,z+2.45f*k);
-                    }
-                    for(int t=-1;t<=1;t+=2){
-                        Box(1.45f,1.15f,35,140,Pale,0,x+s*.6f,z+t*12.23f);
-                        Box(1.6f,1.44f,0,35.85f,cladding,0,x+s*.58f,z+t*24);
-                    }
-                    Box(2,49,34.72f,35.36f,Pale,0,x+s*.58f,z);
-                    Box(2,27,139,140.4f,edge,0,x+s*.63f,z);
-                    Box(1,17,145,153,shade,0,x,z);
-                    if(!far)for(int k=0;k<10;k++)Box(.7f,17,145.3f+.76f*k,145.56f+.76f*k,edge,0,x+s*.62f,z);
+                    Box(9.5f,3.2f,y,y+.66f,0xc9cdcc,0,s*6,j*53);
                 }
-                Box(136,1.1f,61,62.2f,edge,0,0,s*67.75f);
-                for(int i=-3;i<=3;i++){
-                    // The south mural and clerestory must be clear of louvers.
-                    float y=148;
-                    Box(13,.45f,y,y+6,shade,0,20*i,s*67.55f);
-                    if(!far)for(int j=0;j<8;j++)
-                        Box(13,.29f,y+.32f+.71f*j,y+.57f+.71f*j,edge,0,20*i,s*67.85f);
-                }
-                if(far)continue;
-                for(int j=-8;j<=8;j++){
-                    float z=-107+j*4.5f;
-                    Box(.37f,.3f,0,61,edge,0,67*s,z);
-                    Box(.36f,2.95f,19,21,Dark,0,67*s,z);
-                    Box(.36f,2.95f,44,46,Dark,0,67*s,z);
-                }
-                for(int j=-7;j<=7;j++){
-                    float x=10*j;
-                    Box(.21f,.28f,s<0?64:42,147,0xb4b8b7,0,x,s*67.55f);
-                    for(int k=0;k<6;k++){
-                        float y=74+k*12;
-                        Box(9.94f,.2f,y,y+.15f,edge,0,x,s*67.52f);
-                    }
-                }
-                for(int i=-1;i<=1;i++){
-                    float z=60*i;
-                    Box(.42f,12,75,82,shade,0,s*79,z);
-                    for(int j=0;j<9;j++)Box(.4f,12,75.32f+.74f*j,75.64f+.74f*j,edge,0,s*79.3f,z);
-                }
-                for(int j=0;j<5;j++){
-                    float z=-78-j*14;
-                    Box(9,6,62.6f,63.85f,Steel,0,47*s,z);
-                    Drum(12,2.1f,2.1f,63.85f,64.33f,shade,0,47*s,z);
-                }
-                Box(.5f,1.45f,0,41,shade,0,s*15,68.42f);
+                Box(13,5,y,y+.9f,0x8f999d,0,0,s*20);
             }
-            if(!far){
-                for(int i=-4;i<=4;i++)Box(.31f,.54f,64,93,cladding,0,3.7f*i,-68.1f);
-                for(int j=0;j<7;j++)Box(33,.55f,65+j*4,65.3f+j*4,cladding,0,0,-68.1f);
-                for(int j=-5;j<=5;j++)Box(.18f,.65f,0,31,cladding,0,2.6f*j,68.41f);
-            }
-            HangarMurals();
         }
         void HangarMurals(){
             // Flat paint, offset by centimetres to clear the metal siding.
             const int navy=0x173e77,red=0xb63135;
-            Vector3 F(float x,float y,float layer=0)=>V(x,y,-67.92f-layer*.046f);
+            Vector3 F(float x,float y,float layer=0)=>V(x,y,-VabZ-(far?.28f:.08f)-layer*(far?.15f:.052f));
             void Paint(float x,float y,float w,float h,int col,float layer=0){
                 Quad(F(x,y,layer),F(x,y+h,layer),F(x+w,y+h,layer),F(x+w,y,layer),col);
             }
-            for(int j=0;j<13;j++)Paint(-55+j*2.58f,78,2.58f,63.7f,j%2==0?red:White);
-            Paint(-55,116.22f,18.06f,25.48f,navy,1);
+            for(int j=0;j<13;j++)Paint(-72.5f+j*2.58f,90.4f,2.58f,63.7f,j%2==0?red:White);
+            Paint(-72.5f,128.62f,18.06f,25.48f,navy,1);
             if(!far)for(int row=0;row<9;row++)for(int k=0;k<6-row%2;k++){
-                float x=-53.48f+k*3+1.5f*(row%2),y=140.2f-row*2.8f;
+                float x=-70.98f+k*3+1.5f*(row%2),y=152.6f-row*2.8f;
                 Vector3 Point(int j){
                     float a=Mathf.PI*.2f*j,r=(j&1)==0?.91f:.42f;
                     return World(F(x+r*Mathf.Sin(a),y+r*Mathf.Cos(a),2));
@@ -197,7 +334,7 @@ namespace ReCivil
                 for(int j=0;j<10;j++)m.Tri(World(F(x,y,2)),Point(j),Point(j+1),White);
             }
             // The circular agency mural as viewed from the south.
-            const float cx=38,cy=110;
+            const float cx=55.5f,cy=122.2f;
             Vector3 C(float x,float y,float layer)=>F(cx+x,cy+y,layer);
             int n=far?20:48;
             for(int i=0;i<n;i++){

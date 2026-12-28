@@ -1,0 +1,78 @@
+{
+  "osm_license": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright | ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/",
+  "ourairports": {
+    "url": "https://raw.githubusercontent.com/davidmegginson/ourairports-data/7cf29349e536fcd4dc270ae90e8472df23cbf703/airports.csv",
+    "sha256": "115a32cefaf35dbd15b2820aa994e779c154f19272b15593c627f783ffaac8d3",
+    "license": "Public domain https://ourairports.com/data/"
+  },
+  "airport_catalog_sha256": "037c17d805c8ed47fa545e2e20ae50158263dee72173f35c0ef97ead854d2bc1",
+  "overpass": {
+    "terminal": {
+      "endpoint": "https://overpass-api.de/api/interpreter",
+      "query": "[out:json][timeout:100];(way[\"aeroway\"=\"terminal\"];rel[\"aeroway\"=\"terminal\"];);out geom qt;",
+      "downloaded_utc": "2026-12-28T11:43:52.258276+00:00",
+      "database_utc": "2026-12-28T11:38:02Z",
+      "elements": 9896,
+      "sha256": "c6971c657fad703efd488dbdea7e882e1735b9c4f958df8d24c32d0aee4a0029",
+      "raw_sha256": "5ba856a99d1581144d6aed6cd85dfe0e79ce0698030cc26c9120b0fd81c65e9b"
+    },
+    "ancillary": {
+      "endpoint": "https://overpass-api.de/api/interpreter",
+      "query": "[out:json][timeout:100];(way[\"building\"=\"airport_terminal\"];rel[\"building\"=\"airport_terminal\"];way[\"building\"=\"terminal\"];rel[\"building\"=\"terminal\"];way[\"aeroway\"=\"jet_bridge\"](if:is_closed());way[\"aeroway\"=\"passenger_loading_bridge\"](if:is_closed());way[\"aeroway\"=\"gate\"][\"building\"];);out geom qt;",
+      "downloaded_utc": "2026-12-28T11:44:39.588938+00:00",
+      "database_utc": "2026-12-28T11:43:02Z",
+      "elements": 485,
+      "sha256": "1cfbea2df8286999df7d7eb9ba123cb80bc0b71414d60cc0a9f97f9a0324603d",
+      "raw_sha256": "4ec1d8045cbed7e6f9ff88fbae6d351462167bdd2d689d02b248053e90e2954d"
+    },
+    "boundaries": {
+      "endpoint": "https://overpass-api.de/api/interpreter",
+      "query": "[out:json][timeout:100];(way[\"aeroway\"=\"aerodrome\"][\"icao\"~\"^(CYEG|LRBV|LRSB|MMAA|MMMD|MMMX|MUHG|PANC|RJCC|RKPC|SGES|UHHH|HECA)$\"];rel[\"aeroway\"=\"aerodrome\"][\"icao\"~\"^(CYEG|LRBV|LRSB|MMAA|MMMD|MMMX|MUHG|PANC|RJCC|RKPC|SGES|UHHH|HECA)$\"];);out geom qt;",
+      "downloaded_utc": "2026-12-28T11:46:34.297324+00:00",
+      "database_utc": "2026-12-28T11:45:02Z",
+      "elements": 14,
+      "sha256": "e7de9f253d8aa716ac8bb0fae92579b51071f4520d5115a841f774c69f14aa05",
+      "raw_sha256": "ee1486f0cd77bf9fb8b5911a5ab5ed1b57e0583a461149616ddc0efa2a49d951"
+    },
+    "terminal-nodes": {
+      "endpoint": "https://overpass-api.de/api/interpreter",
+      "query": "[out:json][timeout:100];node[\"aeroway\"=\"terminal\"];out body qt;",
+      "downloaded_utc": "2026-12-28T11:46:46.119133+00:00",
+      "database_utc": "2026-12-28T11:45:02Z",
+      "elements": 513,
+      "sha256": "92a26396b3b8a2eb2d21532c31906954d9e51ae80c65fce162f0345c7e6af98f",
+      "raw_sha256": "3af1704bdf29c02bdbaecadbae670ab5764c00a1ccecce45f26d15efd7f35d73"
+    },
+    "missing-facilities": {
+      "endpoint": "https://overpass-api.de/api/interpreter",
+      "query": "[out:json][timeout:100];(way[\"aeroway\"=\"aerodrome\"][\"icao\"~\"^(AGGM|AYCH|AYGR|AYMD|AYWD|CAJ4|CAT4|CBBC|CYAV|CYBD|CYBF|CYFS|CYGP|CYIF|CYMX|CYPA|CYPK|CYPL|CYPN|CYPQ|CYPW|CYPY|CYPZ|CYQH|CYQK|CYQZ|CYRJ|CYSM|CYVB|CYVV|CZMT|EGYP|ENBV|ENMH|ENRM|ENSS|FMCV|FMCZ|FMNQ|FMSM|FNNG|FQLC|FYLZ|FYOG|FYTF|FZRF|FZUA|GLMR|GMMA|HEAR|HSDN|HTMW|HUSO|ID-0340|KAOO|KAWO|KBRD|KDOV|KEDC|KFTW|KGUP|KLAF|KMGC|KMWL|KMYL|KPIB|KSMN|KTIW|KTRK|KUIN|LPBG|MBNC|MBSC|MGRT|MHNJ|MKTP|MYAF|MYAN|MYAP|MYAT|MYBC|MYCB|MYCI|MYLD|MYLS|MYMM|NFNA|NFNL|NTAT|NTGM|NTGV|NTKR|NTMN|NVVW|NWWE|NWWR|NWWV|NZWS|OEDM|OIAH|OICK|OIFK|OIKR|OIZC|OJAM|PADU|PAGA|PAGK|PAGM|PAHN|PAMC|PAMR|PANI|PAPG|PASN|PAUN|PTSA|RCSQ|RJKB|RJTO|RJTQ|ROMD|RORK|RORS|RORY|SAVH|SCVD|SYLT|TJRV|TVSM|UELL|UOHH|UUYY|VEUK|VGRJ|VIAG|VIHX|VIPK|VRMT|VTPB|VTUJ|VTUL|WAHL|WAMH|WIOG|WIPQ|YBCV|YCAR|YCCY|YCDU|YCKN|YCOE|YELD|YKOW|YLHR|YLST|YMMB|YNTN|YSNB|YTGM|YWLU|YWTN)$\"];rel[\"aeroway\"=\"aerodrome\"][\"icao\"~\"^(AGGM|AYCH|AYGR|AYMD|AYWD|CAJ4|CAT4|CBBC|CYAV|CYBD|CYBF|CYFS|CYGP|CYIF|CYMX|CYPA|CYPK|CYPL|CYPN|CYPQ|CYPW|CYPY|CYPZ|CYQH|CYQK|CYQZ|CYRJ|CYSM|CYVB|CYVV|CZMT|EGYP|ENBV|ENMH|ENRM|ENSS|FMCV|FMCZ|FMNQ|FMSM|FNNG|FQLC|FYLZ|FYOG|FYTF|FZRF|FZUA|GLMR|GMMA|HEAR|HSDN|HTMW|HUSO|ID-0340|KAOO|KAWO|KBRD|KDOV|KEDC|KFTW|KGUP|KLAF|KMGC|KMWL|KMYL|KPIB|KSMN|KTIW|KTRK|KUIN|LPBG|MBNC|MBSC|MGRT|MHNJ|MKTP|MYAF|MYAN|MYAP|MYAT|MYBC|MYCB|MYCI|MYLD|MYLS|MYMM|NFNA|NFNL|NTAT|NTGM|NTGV|NTKR|NTMN|NVVW|NWWE|NWWR|NWWV|NZWS|OEDM|OIAH|OICK|OIFK|OIKR|OIZC|OJAM|PADU|PAGA|PAGK|PAGM|PAHN|PAMC|PAMR|PANI|PAPG|PASN|PAUN|PTSA|RCSQ|RJKB|RJTO|RJTQ|ROMD|RORK|RORS|RORY|SAVH|SCVD|SYLT|TJRV|TVSM|UELL|UOHH|UUYY|VEUK|VGRJ|VIAG|VIHX|VIPK|VRMT|VTPB|VTUJ|VTUL|WAHL|WAMH|WIOG|WIPQ|YBCV|YCAR|YCCY|YCDU|YCKN|YCOE|YELD|YKOW|YLHR|YLST|YMMB|YNTN|YSNB|YTGM|YWLU|YWTN)$\"];);map_to_area->.a;(way(area.a)[\"building\"~\"^(transportation|airport|aerodrome|terminal|airport_terminal)$\"];way(area.a)[\"building\"][\"name\"~\"terminal|passenger|aérogare|boarding|旅客|터미널|候机|航站|вокзал|터미널|терминал\",i];way(area.a)[\"building\"][\"name:en\"~\"terminal|passenger|boarding\",i];rel(area.a)[\"building\"~\"^(transportation|airport|aerodrome|terminal|airport_terminal)$\"];);out geom qt;",
+      "downloaded_utc": "2026-12-28T11:49:37.683662+00:00",
+      "database_utc": "2026-12-28T11:48:04Z",
+      "elements": 16,
+      "sha256": "f4618b1017d8bcbc249fd7d2ecac93103b995654d896ef08a7ea67eda795d9b8",
+      "raw_sha256": "1c61a077f57be3eac3d5d852a1950b7378a6c9de723bef45055e2461510af80a"
+    },
+    "node-buildings": {
+      "endpoint": "https://overpass-api.de/api/interpreter",
+      "query": "[out:json][timeout:100];node(id:1546509420,12289452065,7818589908,1286730389,3930055218,1352760942,11579864507,2230763828,8836847887,1567334843,3567194328,7247654185,13644762142,12633237068,8664389756)->.n;(way(around.n:160)[\"building\"];rel(around.n:160)[\"building\"];);out geom qt;",
+      "downloaded_utc": "2026-12-28T11:49:28.344136+00:00",
+      "database_utc": "2026-12-28T11:48:04Z",
+      "elements": 114,
+      "sha256": "00aae07169852bcf54b6000c0d683502cc421e76867c5f7f6adfc9b4230d597c",
+      "raw_sha256": "9c138b6c23032d9c73e4381b33bb0049be24f87d0c961d7d8fc01540181bae67"
+    },
+    "jet-bridges": {
+      "endpoint": "https://overpass-api.de/api/interpreter",
+      "query": "[out:json][timeout:100];(way[\"aeroway\"=\"jet_bridge\"];way[\"aeroway\"=\"passenger_loading_bridge\"];);out geom qt;",
+      "downloaded_utc": "2026-12-28T11:55:10.477226+00:00",
+      "database_utc": "2026-12-28T11:52:06Z",
+      "elements": 14106,
+      "sha256": "a06e2a602a7b473e638ea84e145828c635a4d99cd42faaca7b7223fb1f88a20a",
+      "raw_sha256": "6660bc300177156e8d9523e7d0d0a199a6e87689982188add9f26b5ce38fcb2e"
+    }
+  },
+  "outputs": {
+    "terminals.tsv.gz": "1902fea298f0a67af771bbcd93eb5ac068082bf0724eff6420a607c3905de6d4",
+    "bridges.tsv.gz": "8b1aeb1ccd16cf9192694c6e8c41014736ee6ebf495f697f97005d623d8171af"
+  }
+}

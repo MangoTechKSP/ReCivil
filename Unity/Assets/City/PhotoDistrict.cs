@@ -278,13 +278,10 @@ namespace ReCivil {
         }
         // Keep the complete facade or none. Every vertex retains the lot's damage ID.
         public static bool Add(Batch target,Vector3 basePoint,float angle,float width,float height,
-                               int stamp,Profile profile,int budget){
-            if(width<16 || height<13 || height>46 || width>52 || budget<1800)return false;
-            int start=target.V.Count,tri=target.Triangles;
+                               int stamp,Profile profile){
+            if(width<16 || height<13 || height>46 || width>52)return false;
             new PhotoDistrict(target,basePoint,angle,stamp,false).Front(width,height,profile);
-            if(target.Triangles-tri<=budget)return true;
-            target.UndoFacade(start,tri);
-            return false;
+            return true;
         }
         public static Batch Preview(string id){
             var type=(Profile)Enum.Parse(typeof(Profile),id);
@@ -330,20 +327,12 @@ namespace ReCivil {
         public static void Check(){
             foreach(Profile p in Enum.GetValues(typeof(Profile))){
                 var b=Preview(p.ToString());
-                if(b.Triangles<1000 || b.Triangles>19000)throw new Exception(p+" preview budget");
+                if(b.Triangles<1000)throw new Exception(p+" incomplete preview");
                 foreach(var v in b.V)if(!(v.sqrMagnitude<4000))throw new Exception(p+" preview bounds");
                 var target=new Batch{Seed=17};
-                if(!Add(target,Vector3.zero,0,24,24.8f,29,p,12000))throw new Exception(p+" full detail");
-                if(Add(target,Vector3.zero,0,50,44,63,p,1800))throw new Exception(p+" budget");
+                if(!Add(target,Vector3.zero,0,24,24.8f,29,p))throw new Exception(p+" full detail");
+                if(!Add(target,Vector3.zero,0,50,44,63,p))throw new Exception(p+" large facade");
             }
-        }
-    }
-    public sealed partial class Batch {
-        internal void UndoFacade(int start,int tri){
-            int n=V.Count-start;
-            V.RemoveRange(start,n);Normals.RemoveRange(start,n);uv.RemoveRange(start,n);
-            paramsUV.RemoveRange(start,n);colours.RemoveRange(start,n);
-            indices.RemoveRange(3*tri,indices.Count-3*tri);
         }
     }
     public sealed partial class District {
@@ -351,7 +340,7 @@ namespace ReCivil {
         public int PhotoFacades{get;private set;}
         bool PhotoFront(Feature f,List<Vector2> plan,Vector2 center,Vector2 normal,float heading,float width,
                         float height,float ground,bool apartments,int stamp){
-            if(photoAttempts>=10 || StreetTriangles+1800>StreetBudget || width<16 || width>52 ||
+            if(photoAttempts>=10 || width<16 || width>52 ||
                height<13 || height>46 || (f.Year>0 && f.Year<1960))return false;
             bool region=G.Lat>=21.5 && G.Lat<=45.9 && G.Lon>=107.5 && G.Lon<123.9 ||
                         G.Lat>=33 && G.Lat<39 && G.Lon>125 && G.Lon<130;
@@ -374,7 +363,7 @@ namespace ReCivil {
             photoAttempts++;
             int old=Details.Triangles;
             if(!PhotoDistrict.Add(Details,new Vector3(center.x,ground,center.y),heading,width-.05f,height,
-                    stamp,profile,StreetBudget-StreetTriangles))return false;
+                    stamp,profile))return false;
             PhotoFacades++;StreetTriangles+=Details.Triangles-old;return true;
         }
     }

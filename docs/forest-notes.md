@@ -1,19 +1,39 @@
 # Regional forest forms
 
-Five additional tree silhouettes share the existing instanced foliage material. Close models use tapered branches and wind-responsive leaf clusters. Distant crowns use 3D ellipsoid projections centered on the same growth points. Distant trees have at most 32 triangles each. The independent model check allows up to 680 for each near tree.
+All 14 tree forms share one instanced foliage material. The nearest oak and spruce can use individual blade meshes under the existing specimen limit. Other nearby trees use branches and wind-responsive foliage. The distant crown preserves the species silhouette with fewer branches. The new species reuse the existing bark, leaf and crown shader paths.
 
-| Form | Habitat heuristic | Model detail |
-| --- | --- | --- |
-| Weeping willow | Temperate areas close to mapped water | Raised scaffold branches with hanging curtains |
-| Eucalyptus | Australia | Pale curved trunks, open forks and drooping blue-green leaves |
-| Japanese maple | Temperate East Asia | Low fans of red and copper foliage |
-| Western red cedar | Western North America | Drooping sprays on a tapering evergreen crown |
-| Mangrove | Tropical coastal WorldCover class 95 | Arching stilt roots and dense, low crowns |
+| Form | Placement cue | Shape | Near / distant triangles |
+| --- | --- | --- | --- |
+| Silver birch | Northern woodland | Pale stem, dark lenticels and a loose drooping fringe | 672 / 28 |
+| Cypress | Mediterranean belt | Narrow, upward-growing sprays | 674 / 28 |
+| Acacia | Dry southern Asia and Africa | Lateral forks ending in shallow umbrella crowns | 674 / 32 |
+| Weeping willow | Temperate banks close to mapped water | Hanging curtains with slender tips | 670 / 29 |
+| Eucalyptus | Australia | Peeling bark and blue-green leaves on open forks | 617 / 26 |
+| Maple | East Asia and northeastern North America | Red and copper fans with paired winged seeds | 666 / 32 |
+| Cedar | Pacific coastal forests and some Japanese stands | Dark tiers of folded sprays | 658 / 24 |
+| Mangrove | Tropical WorldCover class 95 below 20 m | Low crown with branching stilt roots | 646 / 25 |
+| American sycamore | Eastern US lowlands, especially near mapped water | Heavy, angled forks with mottled, pale upper bark | 654 / 32 |
+| Jacaranda | Open or built-up planting masks in selected warm regions | Arching limbs with scattered violet flower clusters | 645 / 32 |
+| Kapok | Selected lowland tropical forests | Buttresses and a raised, spreading crown | 634 / 32 |
 
-The habitat rules give regional character. They do not identify individual species from satellite data. Foliage colors are fixed, including the maple cultivar. Existing street inventories, explicit masks and hand-placed trees retain priority. The original deterministic placement, density, collision proxies, generic fallen-tree meshes, grass scorching and shadow budgets remain in use. The number of additional instanced draws depends on how many regional forms and detail levels are visible together.
+## Placement
 
-## Close foliage and forest edges
+The terrain and land-cover checks run before procedural species selection. Municipal inventory records retain their original positions and transforms. Hand placements and explicit broadleaf, pine and palm assignments keep their models. The procedural pass reserves a small gap around accepted inventory records even on tiles without a land-cover layer.
 
-Palm trunks have growth rings and frond ribs. Willows have hanging leaf tips, eucalyptus has peeling bark, maples have paired winged seeds and red cedars have layered sprays. Mangrove roots branch before reaching the ground. Cupped flowers and irregular stones break up the understory. Some Japanese stands use the cedar silhouette, northeastern North America uses more maple, northern Europe has more birch and dry Indian sites can include acacia.
+The jitter, acceptance, species and pose of each procedural candidate depend on its cell. Adding a local exclusion leaves candidates elsewhere in place. A continuous lattice crossing tile boundaries controls stand density, smaller gaps and species mix. It wraps across the antimeridian. The familiar forest and meadow candidate budgets still apply. A changed procedural layout can move trees relative to an earlier release.
 
-Regional close meshes contain 617 to 670 triangles. Each distant regional mesh remains at or below 32 triangles. Palm geometry uses 632 triangles up close. The CPU sheet displays solid foliage cards because the game supplies transparency and wind in its foliage shader.
+The distribution is an artistic approximation. Satellite cover cannot identify a species or a surveyed trunk. Elevation and geography guide the mixtures. The bright maple and flowering jacaranda use fixed colors throughout the year. Tall tropical trees are compressed to fit the scenery scale.
+
+## Ground layer and contacts
+
+At full detail, fern patches and 126-triangle sapling groups share the existing sample positions under tree cover. Flowering shrubs are less frequent in shade. The open meadow retains yellow and violet flowers. Burn marks affect the new saplings. Performance mode skips the added understory batches.
+
+An analytic trunk and a single ellipsoid approximate each standing tree. The cypress has a narrow contact volume, the acacia and jacaranda have low wide crowns, and the kapok leaves open space beneath its branches. Snapped trees and offscreen shadow casters still use one of the three base families. There are no per-tree physics objects. Extra draws depend on which species and detail levels are visible.
+
+## Botanical references
+
+The designs use original procedural geometry. The [North Carolina State Extension guide to American sycamore](https://plants.ces.ncsu.edu/plants/platanus-occidentalis/) describes irregular crowns and exposed pale bark. The [University of Florida IFAS jacaranda profile](https://edis.ifas.ufl.edu/publication/ST317) documents its open habit, arched branches and terminal flower panicles. [Oregon State University](https://landscapeplants.oregonstate.edu/ceiba) and the [Florida Museum](https://www.floridamuseum.ufl.edu/caribarch/education/ceiba/) illustrate the buttresses and elevated horizontal branches of silk cotton trees.
+
+## Flight review
+
+Compare crown spread just inside and outside 109 m at normal zoom. Check a narrow cypress and a broad acacia from the side and above. Follow a bank to inspect changes in the riparian mixture. At ground level, check the fern and sapling groups, then toggle performance mode and inspect burn marks. Static CPU projections approximate cutout coverage and lighting. They cannot verify GPU shadows, runtime wind, contact timing or frame rate.

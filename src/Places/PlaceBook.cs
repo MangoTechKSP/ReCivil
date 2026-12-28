@@ -14,7 +14,7 @@ namespace ReCivil
         public readonly string Name,Region,CoordinatesText;
         public readonly Place City;
         internal string LaunchCode;
-        internal bool Rocket;
+        internal bool Rocket,ModelReference;
         public int Landmarks {get;internal set;}
         readonly string keys;
         readonly Dictionary<string,string> names;
@@ -49,6 +49,12 @@ namespace ReCivil
             int i=code.IndexOf('-');
             if(names.TryGetValue(code,out title) || i>0 && names.TryGetValue(code.Substring(0,i),out title))return title;
             return Name;
+        }
+        internal string Description(string language)
+        {
+            string name=Display(language);
+            string context=City!=null?City.Display(language):ModelReference?null:Region;
+            return string.IsNullOrWhiteSpace(context) || context==name ? name : name+"    ·    "+context;
         }
         internal static string Normalize(string text)
         {
@@ -103,7 +109,7 @@ namespace ReCivil
         {
             result.Clear();
             string key=Place.Normalize(text);
-            if(key.Length==0){result.AddRange(All);return;}
+            if(key.Length==0){if(string.IsNullOrWhiteSpace(text))result.AddRange(All);return;}
             var tokens=text.Split(new[]{' ','　',',','，','/'},StringSplitOptions.RemoveEmptyEntries);
             for(int t=0;t<tokens.Length;t++)tokens[t]=Place.Normalize(tokens[t]);
             var ranks=new List<Place>[6];

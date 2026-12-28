@@ -23,14 +23,36 @@ static class ModelReview {
         };
         try{Run();return 0;}catch(Exception e){Console.WriteLine(e);return 1;}
     }
+    // Counts are per triangle except for invalid normals, which are per vertex.
+    // No angle or aspect-ratio cutoff: narrow, pointed spires are intentional.
+    static int Inspect(Batch b,string id,string layer,ref int normals,ref int winding){
+        if(b.V.Count!=b.Normals.Count)throw new InvalidDataException(id+" "+layer+" normal count");
+        int degenerate=0,first=-1;
+        for(int i=0;i<b.V.Count;i++){
+            if(!(b.V[i].sqrMagnitude<3e7f))throw new InvalidDataException(id+" "+layer+" bad vertex "+i);
+            if(!(Math.Abs(b.Normals[i].sqrMagnitude-1)<.001f))normals++;
+        }
+        for(int k=0;k<b.Triangles*3;k+=3){
+            int a=b.Index(k),c=b.Index(k+1),d=b.Index(k+2);
+            var cross=Vector3.Cross(b.V[c]-b.V[a],b.V[d]-b.V[a]);
+            if(cross.sqrMagnitude<1e-11f)degenerate++;
+            else if(Vector3.Dot(cross,b.Normals[a])<=0 || Vector3.Dot(cross,b.Normals[c])<=0 ||
+                    Vector3.Dot(cross,b.Normals[d])<=0)winding++;
+            else continue;
+            if(first<0)first=k/3;
+        }
+        if(first>=0)Console.Error.WriteLine(id+" "+layer+" first invalid triangle "+first);
+        return degenerate;
+    }
     [MethodImpl(MethodImplOptions.NoInlining)]
     static void Run(){
-        int checks=0,largest=0;
+        if(Landmark.All.Select(l=>l.Id).Distinct(StringComparer.OrdinalIgnoreCase).Count()!=Landmark.All.Length)throw new Exception("Duplicate landmark ID");
+        int checks=0,largest=0,failures=0;
         long near=0,distant=0;
         string largestId="";
         const int columns=8,rows=9,page=columns*rows;
         using(var report=new StreamWriter("audit.tsv")){
-            report.WriteLine("id\tname\tnear\tfar\theight\tradius\tdegenerate");
+            report.WriteLine("id\tname\tnear\tfar\theight\tradius\tdegenerate\tfarDegenerate\tbadNormals\tbadWinding");
             for(int start=0;start<Landmark.All.Length;start+=page){
                 using(var img=new Bitmap(columns*182,rows*183+40))
                 using(var g=Graphics.FromImage(img))
@@ -46,25 +68,25 @@ static class ModelReview {
                         new Landmark(m,Vector3.zero,mark,false,glass).Build();
                         new Landmark(far,Vector3.zero,mark,true).Build();
                         float low=0,high=0,r=0;
-                        int degenerate=0;
+                        int normals=0,winding=0;
+                        int degenerate=Inspect(m,mark.Id,"near",ref normals,ref winding);
+                        degenerate+=Inspect(glass,mark.Id,"glass",ref normals,ref winding);
+                        int farDegenerate=Inspect(far,mark.Id,"far",ref normals,ref winding);
+                        if(degenerate+farDegenerate+normals+winding!=0)failures++;
                         foreach(var b in new[]{m,glass}){
                             foreach(var p in b.V){
-                                if(!(p.sqrMagnitude<3e7f))throw new Exception("Bad vertex "+mark.Id);
                                 high=Math.Max(high,p.y);low=Math.Min(low,p.y);
                                 r=Math.Max(r,(float)Math.Sqrt(p.x*p.x+p.z*p.z));
                             }
-                            for(int k=0;k<b.Triangles*3;k+=3){
-                                var a=b.V[b.Index(k)];var c=b.V[b.Index(k+1)];var d=b.V[b.Index(k+2)];
-                                if(Vector3.Cross(c-a,d-a).sqrMagnitude<1e-11f)degenerate++;
-                            }
                         }
                         int count=m.Triangles+glass.Triangles;
-                        if(Math.Abs(high-mark.Height)>=1 || far.Triangles==0 || (Landmark.UsesReducedMeshBudget(mark) &&
-                            (count>16000 || far.Triangles>5000 || far.Triangles>count || Math.Abs(far.V.Max(p=>p.y)-mark.Height)>=1)))
+                        if(Math.Abs(high-mark.Height)>=1 || far.Triangles==0 || (Landmark.HasDistanceVariant(mark) &&
+                            (far.Triangles>count || Math.Abs(far.V.Max(p=>p.y)-mark.Height)>=1)))
                             throw new Exception("Out of range "+mark.Id+" / "+count+" near / "+far.Triangles+" far / "+high+" m");
                         if(count>largest){largest=count;largestId=mark.Id;}
                         near+=count;distant+=far.Triangles;checks++;
-                        report.WriteLine("{0}\t{1}\t{2}\t{3}\t{4:F2}\t{5:F2}\t{6}",mark.Id,mark.Name,count,far.Triangles,high,r,degenerate);
+                        report.WriteLine("{0}\t{1}\t{2}\t{3}\t{4:F2}\t{5:F2}\t{6}\t{7}\t{8}\t{9}",
+                            mark.Id,mark.Name,count,far.Triangles,high,r,degenerate,farDegenerate,normals,winding);
                         int x=j%columns*182,y=j/columns*183+39;
                         GeometrySheet.Project(g,x+3,y,mark.Id,28,20,(high+low)*.5f,
                             Math.Max(r*2.15,(high-low)*.96+r*.71)*1.07,m,glass);
@@ -78,6 +100,7 @@ static class ModelReview {
                 Console.WriteLine("Checked "+checks+" of "+Landmark.All.Length);
             }
         }
+        if(failures!=0)throw new InvalidDataException("Invalid geometry in "+failures+" models. See audit.tsv.");
         Console.WriteLine("PASS "+checks+" models, "+near+" near, "+distant+" far. Largest "+largestId+" "+largest);
     }
 }

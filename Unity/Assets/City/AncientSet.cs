@@ -161,11 +161,15 @@ namespace ReCivil {
                 float noise(int i)=>Mathf.Sin(i*2.34f+seed*7.1f);
                 Vector3[] Cut(float t,float size){
                     var ring=Ring(far?6:9,1,0);
+                    // Taper the cap from the same outline as the shoulder.
+                    // Keep the chips below the cap even on short lintels.
+                    int band=Mathf.RoundToInt((!far && t==1?.91f:t)*12);
+                    float relief=Mathf.Min(.11f,(top-y)*(1-t)*.5f);
                     for(int i=0;i<ring.Length;i++){
-                        float n=size*(.98f+.12f*noise(i+Mathf.RoundToInt(t*12)));
+                        float n=size*(.98f+.12f*noise(i+band));
                         float h=y+(top-y)*t;
                         float f(float p)=>Mathf.Clamp(p*1.54f,-1,1)*n*.5f;
-                        ring[i]=V(x,h,z)+Rotate(V(w*f(ring[i].x)+.1f*t*noise(1),t==1?0:.11f*noise(i),d*f(ring[i].z)),angle);
+                        ring[i]=V(x,h,z)+Rotate(V(w*f(ring[i].x)+.1f*t*noise(1),relief*noise(i),d*f(ring[i].z)),angle);
                     }
                     return ring;
                 }

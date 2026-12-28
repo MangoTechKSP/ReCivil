@@ -79,6 +79,9 @@ namespace ReCivil {
             float travel=Mathf.Clamp(Mathf.Sqrt(height*.28f),3f,15f);
             return (Progressive?.72f:0f)+fraction*travel;
         }
+        // A support surface or a raised terminal may be tens of metres
+        // away from the shared origin of its facility.
+        float Terrain(Vector2 p)=>lot.LocalFloor??grid.H(p);
         public bool Total=>full;
         public Batch MeshData=>m;
         public float Age{get;private set;}
@@ -390,7 +393,7 @@ namespace ReCivil {
                     v+=contactInfo.Normal*influence*force*2.5f;
                 }
             }
-            var centreFloor=grid.H(Flat(centre));
+            var centreFloor=Terrain(Flat(centre));
             // Regular wall and deck cuts have a known broad face. Landmark sectors can
             // span several facades and must not be aligned using their first triangle.
             bool panel=quality>0 && (glazing || (!chip && lot.Shell==null && (structure==0 || structure==1 || structure==3)));
@@ -410,6 +413,7 @@ namespace ReCivil {
                     var b=pieces[i];if(b.Asleep || b.Wait>Age)continue;
                     if(!b.Released){
                         b.Released=true;
+                        Disconnect(b.First,b.End);
                         if(!b.Chip && b.C.y-b.Ground>1.5f)Cloud(b.C,false,0);
                     }
                     // Integrate only the released fraction of this substep. Small chips
@@ -422,7 +426,7 @@ namespace ReCivil {
                     var air=b.Velocity-wind;
                     b.Velocity=wind+air/(1+elapsed*drag*air.magnitude);
                     b.Move+=b.Velocity*elapsed;b.Angle+=b.Spin*elapsed;b.Pivot=b.C+b.Move;
-                    b.Ground=grid.H(Flat(b.Pivot));
+                    b.Ground=Terrain(Flat(b.Pivot));
                     b.Bed=b.Pivot.y<=b.Ground+b.Bottom+MaxBed?Bed(Flat(b.Pivot)):0;
                     b.Ground+=b.Bed;
                     if(b.Pivot.y<=b.Ground+b.Bottom && b.Velocity.y<0){
@@ -466,49 +470,59 @@ namespace ReCivil {
         Vector3 GroundNormal(Vector3 point){
             if(quality==0)return Vector3.up;
             var at=Flat(point);
-            float Height(Vector2 p)=>grid.H(p)+Bed(p);
+            float Height(Vector2 p)=>Terrain(p)+Bed(p);
             return V(Height(at-Vector2.right)-Height(at+Vector2.right),2,
                 Height(at-Vector2.up)-Height(at+Vector2.up)).normalized;
         }
         public void Settle(){
             for(int i=0;i<pieces.Count;i++){
                 var b=pieces[i];if(b.Asleep)continue;
+                Disconnect(b.First,b.End);
                 float fall=Mathf.Sqrt(Mathf.Max(.1f,(b.C.y-b.Ground)*.2f));
                 b.Move=b.Velocity*Mathf.Min(4,fall);
                 b.Bed=Bed(Flat(b.C+b.Move));
-                b.Ground=grid.H(Flat(b.C+b.Move))+b.Bed;
+                b.Ground=Terrain(Flat(b.C+b.Move))+b.Bed;
                 b.Move.y=b.Ground+b.Bottom-b.C.y;
                 b.Angle=b.Spin*fall;b.Asleep=true;b.Landed=true;
                 b.Surface=GroundNormal(b.C+b.Move);Deposit(b);pieces[i]=b;
             }
             Age=23;Moving=0;Pose();
         }
+        // Unit axes are created once when a fragment is cut. Using the
+        // half-angle directly also allows deterministic CPU replay outside Unity.
+        static Quaternion Turn(Vector3 axis,float radians){
+            if(axis.sqrMagnitude<1e-10f)return Quaternion.identity;
+            float s=Mathf.Sin(.5f*radians);
+            return new Quaternion(axis.x*s,axis.y*s,axis.z*s,Mathf.Cos(.5f*radians));
+        }
         void Pose(){
             for(int i=0;i<pieces.Count;i++){
                 var b=pieces[i];
                 if(b.Frozen || b.Wait>Age)continue;
                 if(b.Asleep){b.Frozen=true;pieces[i]=b;}
-                var q=Quaternion.AngleAxis(b.Angle,b.Axis);
+                var q=Turn(b.Axis,b.Angle*Mathf.Deg2Rad);
                 bool panel=b.FaceNormal!=Vector3.zero;
                 if(panel && b.Landed){
                     var face=q*b.FaceNormal;
                     var target=Vector3.Dot(face,b.Surface)<0?-b.Surface:b.Surface;
                     // Lay the panel down across the contact plane over several frames.
                     float t=b.Asleep?1:Mathf.SmoothStep(0,1,(Age-b.Touch)*3.1f);
-                    q=Quaternion.Slerp(q,Quaternion.FromToRotation(face,target)*q,t);
+                    var axis=Vector3.Cross(face,target);
+                    float length=axis.magnitude;
+                    if(length>1e-6f)q=Turn(axis/length,Mathf.Atan2(length,Vector3.Dot(face,target))*t)*q;
                 }
                 float lift=0;
                 bool rigid=b.Chip || panel;
                 if(rigid && (b.Asleep || b.C.y+b.Move.y-b.Ground<b.Reach+1.2f)){
                     // Translate the entire face instead of shearing its lower vertices.
                     // Resample terrain under each corner only once at rest.
-                    var localUp=Quaternion.Inverse(q)*b.Surface;
+                    var localUp=new Quaternion(-q.x,-q.y,-q.z,q.w)*b.Surface;
                     for(int j=b.First;j<b.End;j++){
                         var delta=vertices[j]-b.C;
                         float clearance;
                         if(b.Asleep && quality>0){
                             var corner=b.C+b.Move+q*delta;
-                            clearance=corner.y-grid.H(Flat(corner))-b.Bed;
+                            clearance=corner.y-Terrain(Flat(corner))-b.Bed;
                         }else clearance=b.C.y+b.Move.y-b.Ground+Vector3.Dot(delta,localUp)/b.Surface.y;
                         lift=Mathf.Max(lift,.025f-clearance);
                     }
@@ -520,7 +534,18 @@ namespace ReCivil {
                 }
             }
         }
+        // A detached wall loses its window power, but still reflects the
+        // same night sky. Leave surviving floors and unbroken bays untouched.
+        bool lampChange;
+        void Disconnect(int first,int end){
+            for(int i=first;i<end;i++){
+                if(m.Powered(i)){
+                    m.SetLamp(i,0);lampChange=true;
+                }
+            }
+        }
         public void Sync(Mesh mesh){
+            if(lampChange){m.SyncLamps(mesh);lampChange=false;}
             mesh.SetVertices(m.V);mesh.SetNormals(m.Normals);mesh.RecalculateBounds();
         }
         // Two bounded sets of billboards in the existing fire draw. Their
@@ -540,7 +565,7 @@ namespace ReCivil {
                 float signed=i%2==0?-1:1;
                 var test=i==0?heading:i<=2?.6f*heading+signed*.8f*side:signed*side;
                 var end=point+Batch.P(test*distance,0);
-                end.y=grid.H(Flat(end))+1;
+                end.y=Terrain(Flat(end))+1;
                 streets.First(point,end,gone,out float fraction);
                 float score=Mathf.Min(1,fraction)*(i==0?1:i<=2?.84f:.71f);
                 if(score>best){best=score;direction=test;run=Mathf.Clamp01(fraction);}
@@ -591,9 +616,13 @@ namespace ReCivil {
             float scale=full?Mathf.Clamp(.62f+Mathf.Sqrt(lot.Area)*.012f+(lot.Top-lot.Base)*.0018f,.75f,2.25f):.54f;
             if(landing)scale*=Mathf.Clamp(.76f+speed*.008f,.8f,1.32f);
             // The normal is a data channel for in-plane ejection and scale.
-            float run=landing?Passage(point,ref outward,scale*36):1;
-            smoke.StartCloud(cloudStart+4*slot,point,V(outward.x,scale,outward.y),Age,point.y-grid.H(Flat(point)),run);
-            SmokeEnd=Mathf.Max(SmokeEnd,Age+(landing?24:15));
+            float drift=full?CollapseReach.Drift(lot.Top-lot.Base):1;
+            float run=landing?Passage(point,ref outward,scale*36*drift):1;
+            // Use the existing direction channel for the longer travel. Keep
+            // each billboard and the particle count independent of the reach.
+            outward*=drift;
+            smoke.StartCloud(cloudStart+4*slot,point,V(outward.x,scale,outward.y),Age,point.y-Terrain(Flat(point)),run);
+            SmokeEnd=Mathf.Max(SmokeEnd,Age+(landing?24:15)+(drift-1)*4);
             smokeDirty=true;
         }
         public void SyncSmoke(Mesh target){
@@ -617,7 +646,7 @@ namespace ReCivil {
                     i%2==0?0xc3b8a5:0x938779,ground?1:full?0:2,1,1);
             }
             var foot=Vector2.Lerp(Flat(impact),lot.Centre,full?.2f:0f);
-            var groundPoint=Batch.P(foot,grid.H(foot));
+            var groundPoint=Batch.P(foot,Terrain(foot));
             if(!full){
                 var moving=new bool[m.V.Count];
                 foreach(var piece in pieces)

@@ -21,6 +21,8 @@ __pycache__/
 /GameData/ReCivil/PluginData/landmarks.csv
 /GameData/ReCivil/PluginData/waterfalls.csv
 /Checks/*
+!/Checks/airport-priorities.tsv
+!/Checks/architecture.tsv
 !/Checks/landmarks.csv
 !/Checks/tiles.csv
 !/Checks/waterfalls.csv

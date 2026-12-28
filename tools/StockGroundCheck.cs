@@ -1,0 +1,563 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using ReCivil;
+using UnityEngine;
+using Grid=ReCivil.Grid;
+
+// CPU-only checks against the exact managed plugin that will be packaged.
+static class StockGroundCheck
+{
+    static string pluginData;
+    static void Main(string[] args){
+        pluginData=Path.GetFullPath(args.Length>3?args[3]:"GameData/ReCivil/PluginData");
+        AppDomain.CurrentDomain.AssemblyResolve+=(sender,e)=>{
+            foreach(string dir in args){
+                string file=Path.Combine(dir,new AssemblyName(e.Name).Name+".dll");
+                if(File.Exists(file))return Assembly.LoadFrom(file);
+            }
+            return null;
+        };
+        try { Verify(); CheckFrontages(); CheckDecks(); CheckApproachGrades(); CheckGrading(); CheckStarbase(); CheckFlightLine(); CheckGardens(); CheckForests(); }
+        catch(Exception ex){
+            Console.Error.WriteLine("Ground clearance failed. "+ex.GetBaseException().ToString());
+            Environment.ExitCode=1;
+        }
+    }
+    static void CheckFrontages(){
+        var clip=typeof(District).GetMethod("ClearFrontages",BindingFlags.Instance|BindingFlags.NonPublic);
+        int tested=0;
+        foreach(var mark in Landmark.All){
+            if(mark.Id!="SHOneITC" && mark.Id!="SHTwoITC" && !mark.Id.StartsWith("OSM"))continue;
+            var grid=new Grid((int)Grid.TileX(mark.Lon),(int)Grid.TileY(mark.Lat)){Distant=true};
+            var d=new District(grid);
+            Vector2 centre=grid.Local(mark.Lat,mark.Lon);
+            var east=new Vector2(Mathf.Cos(mark.Angle),Mathf.Sin(mark.Angle));
+            var north=new Vector2(-east.y,east.x);
+            var from=centre-east*250;var to=centre+east*250;
+            if(mark.Id=="SHOneITC"){
+                from=centre-25*east+5.6f*north;
+                to=centre-86*east-6.2f*north;
+            }
+            var lane=Line("service",from,to);lane.Bridge=null;lane.Level=0;
+            var subway=Line("service",from,to);subway.Bridge="tunnel";subway.Level=-1;
+            var bridge=Line("service",from,to);
+            var features=new List<Feature>{subway,bridge,lane};
+            var result=(List<Feature>)clip.Invoke(d,new object[]{features});
+            Require(result[0]==subway && result[1]==bridge && !result.Contains(lane),"frontage "+mark.Id);
+            if(mark.Id=="SHOneITC"){
+                Require(result.Count==3 && result[2].Paths.Count==1,"lost driveway");
+                var p=result[2].Paths[0];
+                Require(p[p.Count-1]==to && Vector2.Dot(p[0]-centre,east)<-66,"driveway still inside podium");
+            }
+            tested++;
+        }
+        Require(tested>=1130,"incomplete frontage test");
+        Console.WriteLine("Ground routes clipped at "+tested+" surveyed footprints with bridge and tunnel controls.");
+    }
+    static void Require(bool ok,string message){if(!ok)throw new Exception(message);}
+    static Feature Line(string road,params Vector2[] p){
+        return new Feature{Layer="transportation",Class=road,Bridge="bridge",Level=2,Oneway=-1,
+            Paths=new List<List<Vector2>>{new List<Vector2>(p)}};
+    }
+    // Run the mapped traffic path through the real clipper. A coincident
+    // arrival road, tunnel or higher flyover must still be a continuous path.
+    static void DeckSample(string code,Func<Vector2,RoadFloor> plan,Vector2 origin,Vector2 a,Vector2 b,bool covered){
+        a+=origin;b+=origin;
+        var grid=new Grid(8192,8192);
+        int calls=0;
+        grid.BridgeSources=new List<Func<RoadFloor>>{delegate{calls++;return plan(origin);}};
+        var surface=Line("primary",a,b);surface.Bridge=null;surface.Level=0;
+        var tunnel=Line("primary",b,a);tunnel.Bridge="tunnel";tunnel.Level=-1;
+        var high=Line("primary",a,b);high.Level=5;
+        var rows=new List<Feature>{surface,tunnel,high};
+        var ground=PlacedSite.ClearRoads(grid,rows);
+        Require(calls==0 && ground.Count==3 && ground[0]==surface && ground[1]==tunnel && ground[2]==high,
+            code+" ground separation");
+        string levels="12";
+        switch(code){
+            case "LIRF":case "KLAX":case "YSSY":case "ZBAA":case "WSSS":case "LTFM":case "EHAM":case "RJTT":case "KMIA":case "FAOR":case "FACT":case "RCTP":levels="1";break;
+            case "KATL":case "LFPG":levels="13";break;
+            case "LIMC":case "RKSI":case "KJFK":case "EDDM":levels="2";break;
+            case "RJAA":levels="23";break;
+            case "LEBL":levels="3";break;
+            case "SCEL":levels="1";break;
+            case "SCEL-T1":levels="4";break;
+        }
+        var keep=new List<Feature>(rows);
+        for(int level=0;level<=4;level++){
+            var route=Line("primary",b,a);route.Level=level;
+            rows.Add(route);
+            if(!covered || levels.IndexOf((char)('0'+Math.Max(1,level)))<0)keep.Add(route);
+        }
+        var clipped=PlacedSite.ClearRoads(grid,rows);
+        Require(calls==1 && clipped.Count==keep.Count,code+" deck projection "+a.x+" "+a.y);
+        for(int k=0;k<clipped.Count;k++)Require(clipped[k]==keep[k],code+" altered approach");
+    }
+    static Vector2 Pudong(float x,float z){
+        return new Vector2(.95120304f*x-.30856568f*z,.30856568f*x+.95120304f*z);
+    }
+    static void DeckPair(string code,Func<Vector2,RoadFloor> plan,Vector2 o,float ax,float ay,float bx,float by){
+        var a=new Vector2(ax,ay);var b=new Vector2(bx,by);
+        DeckSample(code,plan,o,a-Vector2.right*.45f,a+Vector2.right*.45f,true);
+        DeckSample(code,plan,o,b-Vector2.right*.45f,b+Vector2.right*.45f,false);
+    }
+    static void BarcelonaApproach(Vector2 origin,Vector2 a,Vector2 b,float join,bool before){
+        // Primary ways 39521783 and 541322825 enter opposite ends of T1.
+        var grid=new Grid(8192,8192);
+        grid.BridgeSources=new List<Func<RoadFloor>>{delegate{return TerminalLEBL.BridgeFloor(origin);}};
+        var route=Line("primary",origin+a,origin+b);
+        route.Level=3;
+        var clipped=PlacedSite.ClearRoads(grid,new List<Feature>{route});
+        Require(clipped.Count==1 && clipped[0].Paths.Count==1,"T1 approach clipped entirely");
+        var path=clipped[0].Paths[0];
+        var end=before?path[0]:path[path.Count-1];
+        var tangent=(before?a-b:b-a).normalized;
+        var tip=end-origin+tangent*.86f;
+        float x=tip.x*.90981905f+tip.y*.41500518f-108;
+        Require(Mathf.Abs(x-join)<.035f,"T1 viaduct seam at "+x+" expected "+join);
+    }
+    static void CheckDecks(){
+        foreach(string tag in new[]{"yes","viaduct","movable"}){
+            var way=new Feature();way.Set("bridge",tag);way.Set("layer","2");
+            Require(way.Bridge=="bridge" && way.Level==2,"Raw viaduct "+tag);
+        }
+        var control=new Feature();control.Set("bridge","no");control.Set("layer","-1");
+        Require(control.Bridge!="bridge" && control.Level==-1,"Non-bridge road");
+        foreach(var o in new[]{Vector2.zero,new Vector2(646.2f,-889.9f)}){
+            DeckPair("RJTT",TerminalRJTT.BridgeFloor,o,574.61f,-339.11f,574.51f,-351.21f);
+            DeckPair("FAOR",TerminalFAOR.BridgeFloor,o,-146.85f,37.23f,-158.89f,37.52f);
+            DeckPair("KATL",TerminalKATL.BridgeFloor,o,1195.17f,64.76f,1182.63f,67.9f);
+            DeckPair("OTHH",TerminalOTHH.BridgeFloor,o,-66.91f,-232.51f,-59.95f,-249.81f);
+            DeckPair("KDEN",TerminalKDEN.BridgeFloor,o,-102.1f,-41.89f,-73.6f,-41.89f);
+            DeckPair("LEMD",TerminalLEMD.BridgeFloor,o,-1156.54f,193.32f,-1137.28f,196.61f);
+            DeckPair("RJAA",TerminalRJAA.BridgeFloor,o,-85.0f,-674.7f,-77.79f,-658.78f);
+            DeckPair("LIRF",TerminalLIRF.BridgeFloor,o,801.4f,-192.97f,791.8f,-194.04f);
+            DeckPair("RCTP",TerminalRCTP.BridgeFloor,o,-128.16f,17.53f,-130.57f,1.72f);
+            DeckPair("VTBS",TerminalVTBS.BridgeFloor,o,411.06f,268.24f,450.17f,255.27f);
+            DeckPair("RKSI",TerminalRKSI.BridgeFloor,o,58.72f,-99.0f,81.52f,-133.19f);
+            DeckPair("LFPG",TerminalLFPG.BridgeFloor,o,1098.98f,-546.84f,1093.36f,-533.37f);
+            DeckPair("EDDF",TerminalEDDF.BridgeFloor,o,734.66f,-1289.87f,754.14f,-1310.89f);
+            DeckPair("EDDM",TerminalEDDM.BridgeFloor,o,119.62f,-137.32f,130.84f,-154.91f);
+            DeckPair("EHAM",TerminalEHAM.BridgeFloor,o,108.52f,-34.21f,89.44f,-33.21f);
+            DeckPair("LSZH",TerminalLSZH.BridgeFloor,o,58.39f,-287.52f,33.45f,-266.22f);
+            DeckPair("WSSS",TerminalWSSS.BridgeFloor,o,-9.64f,-251.25f,-29.01f,-248.47f);
+            DeckPair("LTFM",TerminalLTFM.BridgeFloor,o,352.62f,-143.0f,362.79f,-106.41f);
+            DeckPair("KJFK",TerminalKJFK.BridgeFloor,o,-135.71f,481.57f,-144.94f,498.17f);
+            DeckPair("KSFO",TerminalKSFO.BridgeFloor,o,-80.33f,-55.93f,-52.14f,-47.23f);
+            DeckPair("SBGR",TerminalSBGR.BridgeFloor,o,-22.68f,262.07f,-12.21f,225.6f);
+            DeckPair("ZBAD",TerminalZBAD.BridgeFloor,o,-31.92f,262.57f,-27.93f,232.84f);
+            DeckPair("ZBAA",TerminalZBAA.BridgeFloor,o,483.01f,-1659.83f,462.25f,-1644.52f);
+            DeckPair("YSSY",TerminalYSSY.BridgeFloor,o,1184.45f,388.55f,1188.34f,410.61f);
+            DeckPair("KLAX",TerminalKLAX.BridgeFloor,o,147.15f,12.0f,160.05f,13.63f);
+            DeckPair("LIMC",TerminalLIMC.BridgeFloor,o,-151.56f,-30.01f,-169.71f,-33.6f);
+            DeckPair("SCEL",TerminalSCEL.BridgeFloor,o,-7.36f,170.09f,-3.04f,463.25f);
+            DeckPair("SCEL-T1",TerminalSCEL.UpperFloor,o,-3.04f,463.25f,-7.36f,170.09f);
+            DeckPair("YMML",TerminalYMML.BridgeFloor,o,559.46f,-742.62f,118,680);
+            DeckPair("FACT",TerminalFACT.BridgeFloor,o,-79.66f,0,-118,0);
+            BarcelonaApproach(o,new Vector2(-295.76080f,-349.48165f),new Vector2(-259.77540f,-334.09226f),-488,false);
+            BarcelonaApproach(o,new Vector2(-389.36294f,27.33597f),new Vector2(-555.48732f,-48.88820f),-484,true);
+            DeckPair("LEBL",TerminalLEBL.BridgeFloor,o,-100.65f,-111.86f,-140.69f,-130.12f);
+            DeckSample("ZSPD",TerminalZSPD.BridgeFloor,o,Pudong(-217.1f,-200),Pudong(-219,211),true);
+            DeckSample("ZSPD",TerminalZSPD.BridgeFloor,o,Pudong(-239,-190),Pudong(-239,190),false);
+            DeckSample("ZSPD",TerminalZSPD.BridgeFloor,o,Pudong(-220,502),Pudong(-238,557),true);
+            DeckSample("VABB",TerminalVABB.BridgeFloor,o,new Vector2(-64,293),new Vector2(218,293),true);
+            DeckSample("VABB",TerminalVABB.BridgeFloor,o,new Vector2(-161,370),new Vector2(-160,437),true);
+            DeckSample("VABB",TerminalVABB.BridgeFloor,o,new Vector2(272,369),new Vector2(272,432),true);
+            DeckSample("VABB",TerminalVABB.BridgeFloor,o,new Vector2(-100,535),new Vector2(202,535),false);
+            DeckSample("KMIA",TerminalKMIA.BridgeFloor,o,new Vector2(60,234),new Vector2(160,238),true);
+            DeckSample("KMIA",TerminalKMIA.BridgeFloor,o,new Vector2(-53,27),new Vector2(-55,90),true);
+            DeckSample("KMIA",TerminalKMIA.BridgeFloor,o,new Vector2(100,-94),new Vector2(154,-91),true);
+            DeckSample("KMIA",TerminalKMIA.BridgeFloor,o,new Vector2(60,210),new Vector2(160,215),false);
+            DeckSample("MMMX",TerminalMMMX.BridgeFloor,o,new Vector2(459,-1611),new Vector2(470,-1559),true);
+            DeckSample("MMMX",TerminalMMMX.BridgeFloor,o,new Vector2(491,-1589),new Vector2(517,-1583),false);
+        }
+        Console.WriteLine("Terminal deck checks passed at two tile origins with approach, arrival, flyover and tunnel controls.");
+    }
+    static void CheckApproachGrades(){
+        // Actual cut points and tangents of w46931641 and w436222500. Extend
+        // each tangent to check the full return to the mapped bridge lift.
+        ApproachGrade("KJFK",TerminalKJFK.BridgeFloor,2,new Vector2(-309.4381f,416.0748f),new Vector2(.8286412f,-.5597801f),.17f);
+        ApproachGrade("VABB",TerminalVABB.BridgeFloor,1,new Vector2(-339.5f,675.5984f),new Vector2(.9953287f,.0965449f),.08f);
+        // The Mumbai apron datum lies east of the neighbouring road tile.
+        ApproachGrade("VABB neighbour",TerminalVABB.BridgeFloor,1,new Vector2(-339.5f,675.5984f),
+            new Vector2(.9953287f,.0965449f),.08f,true);
+    }
+    static void ApproachGrade(string code,Func<Vector2,RoadFloor> plan,int level,Vector2 join,Vector2 dir,float height,bool adjacent=false){
+        var grid=new Grid(8192,8192);
+        var origin=new Vector2(adjacent?grid.Size*.5f+52:37,-64);
+        for(int i=0;i<grid.Heights.Length;i++)
+            grid.Heights[i]=43+.001f*grid.Size*((i%(Grid.Steps+1))/(float)Grid.Steps-.5f);
+        grid.BridgeSources=new List<Func<RoadFloor>>{delegate{return plan(origin);}};
+        float datum=grid.H(origin);
+        if(adjacent){
+            // The only way to know this elevation is the off-tile sample.
+            // It includes a deliberate 1.6 m rise beyond the tile boundary.
+            datum=43+.001f*origin.x+1.6f;
+            var sample=new Grid.DeckDatum(origin,grid.Lat,grid.Lon+360.0/Grid.N);
+            sample.SetHeight(datum+origin.sqrMagnitude/(2*Grid.R),Grid.R);
+            grid.DeckDatums=new List<Grid.DeckDatum>{sample};
+        }
+        var tip=origin+join;
+        var route=Line("primary",tip-dir*225,tip+dir*4);
+        route.Level=level;
+        var data=PlacedSite.ClearRoads(grid,new List<Feature>{route});
+        Require(data.Count==1 && data[0].Paths.Count==1,code+" lost ramp");
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var district=new District(grid);
+        typeof(District).GetMethod("Road",flags).Invoke(district,new object[]{data[0]});
+        var v=district.Roads.V;
+        Require(v.Count>=80,code+" short ramp");
+        var flow=new Traffic(grid,data);
+        var cars=(System.Collections.IList)typeof(Traffic).GetField("cars",flags).GetValue(flow);
+        var ground=typeof(Traffic).GetMethod("Ground",flags);
+        float previous=level*5.5f+.364f;
+        for(int i=0;i<v.Count;i+=4){
+            var end=(v[i+2]+v[i+3])*.5f;
+            var p=new Vector2(end.x,end.z);
+            float lift=end.y-grid.H(p);
+            Require(lift<=previous+.002f && previous-lift<1.35f,code+" abrupt approach");
+            float wheels=(float)ground.Invoke(flow,new object[]{cars[0],p});
+            Require(Mathf.Abs(wheels-end.y)<.005f,code+" traffic off deck");
+            if(i==0)Require(Mathf.Abs(lift-previous)<.005f,code+" expressway height");
+            if(i+4==v.Count)Require((p-tip).magnitude<.04f &&
+                Mathf.Abs(end.y-datum-.15f-height-Vector2.Dot(origin,origin-p)/(float)Grid.R)<.035f,code+" ramp datum");
+            previous=lift;
+        }
+    }
+    static void CheckGrading(){
+        var pad=typeof(Grid).Assembly.GetType("ReCivil.RocketPad",true);
+        var pads=(Array)pad.GetField("All").GetValue(null);
+        int n=0,requests=0;
+        foreach(object entry in pads){
+            string id=(string)pad.GetField("Id").GetValue(entry);
+            var family=(PadFamily)pad.GetField("Family").GetValue(entry);
+            if(family==PadFamily.Starship)continue;
+            var profile=new PadGrade(PadGrade.Layout(id,family));
+            bool fail=true;
+            Func<Vector2,double> hill=p=>{
+                requests++;
+                if(fail){fail=false;return double.NaN;}
+                if(id=="XSLC2" && p.y< -65.9f)return 120;
+                return 93+p.x*.025+p.y*.04;
+            };
+            int left=7;
+            Require(!profile.Advance(ref left,hill) && left==6 && profile.Completed==0,id+" invalid sample");
+            int cycles=0;
+            while(!profile.Ready){
+                int first=profile.Completed;
+                left=7;
+                bool done=profile.Advance(ref left,hill);
+                Require(done==profile.Ready && profile.Completed-first==7-left && left>=0 &&
+                    ++cycles<=profile.Count,id+" probe scheduling");
+            }
+            Require(profile.Level>profile.Highest && profile.Highest>profile.Lowest &&
+                (id!="XSLC2" || Math.Abs(profile.Level-120.18)<.00001),id+" terrain under rear tower");
+            var baseMesh=new Batch();
+            profile.Foundation(baseMesh,false);
+            if(profile.Highest-profile.Lowest>=1.1){
+                Require(baseMesh.Triangles>0,id+" open downhill base");
+                foreach(var p in baseMesh.V)Require(p.y<=0,id+" foundation above platform");
+            }
+            var flat=new PadGrade(profile.Slabs);
+            int budget=flat.Count;
+            Require(flat.Advance(ref budget,p=>23.5) && budget==0,id+" flat reset");
+            var empty=new Batch();
+            flat.Foundation(empty,true);
+            Require(empty.Triangles==0,id+" unnecessary retaining walls");
+            n++;
+        }
+        Require(n==pads.Length-1,"pad catalogue");
+        Console.WriteLine("Grading passed for "+n+" launch mounts over "+requests+" probes, including failed reads and rear slopes.");
+    }
+    static void CheckStarbase(){
+        Type star=typeof(Grid).Assembly.GetType("ReCivil.Starbase",true);
+        const BindingFlags access=BindingFlags.Static|BindingFlags.NonPublic;
+        var footprint=star.GetMethod("WorksExtent",access);
+        var rotate=star.GetMethod("RotateWorks",access);
+        var clear=star.GetMethod("ClearWorks",access);
+        int samples=0,tests=0;
+        string[] kinds={"Tower","Farm","Factory","SecondPad"};
+        float[] headings={86,10,44,176};
+        for(int j=0;j<kinds.Length;j++){
+            string id=kinds[j];
+            float angle=headings[j];
+            var slabs=(PadGrade.Slab[])footprint.Invoke(null,new object[]{id});
+            var grade=new PadGrade(slabs);
+            Func<Vector2,Vector2> world=p=>(Vector2)rotate.Invoke(null,new object[]{angle,p});
+            Func<Vector2,double> hill=p=>31+.02*world(p).x+.057*world(p).y;
+            int cycles=0;
+            while(!grade.Ready){
+                int remaining=5;
+                int before=grade.Completed;
+                grade.Advance(ref remaining,hill);
+                Require(grade.Completed-before==5-remaining && ++cycles<=grade.Count,id+" starbase grade scheduling");
+            }
+            samples+=grade.Count;
+            var tile=new Grid(8192,8192);
+            clear.Invoke(null,new object[]{tile,Vector2.zero,angle,slabs});
+            Require(tile.Clearances.Count==slabs.Length && tile.RouteExclusions.Count==slabs.Length,id+" mast masks");
+            foreach(var slab in slabs)foreach(float x in new[]{slab.West,slab.East})foreach(float z in new[]{slab.South,slab.North}){
+                var p=new Vector2(x,z);
+                var w=world(p);
+                Require(grade.Level>hill(p) && Math.Abs(p.magnitude-w.magnitude)<.001f,id+" rotated height");
+                Require(tile.RouteExclusions.Exists(rect=>rect.Contains(w,0)) &&
+                    tile.Clearances.Exists(rect=>rect.Contains(w,0)),id+" uncovered corner");
+                tests++;
+            }
+            var b=new Batch();
+            grade.Foundation(b,false);
+            Require(b.Triangles>0,id+" grade skirt");
+            foreach(var v in b.V)Require(v.y<=0,id+" exposed foundation");
+        }
+        var centre=new Grid((int)Grid.TileX(-97.156),(int)Grid.TileY(25.997));
+        var east=centre.Local(25.997,-97.156+65/100120.0);
+        var reserve=star.GetMethod("Reserve",BindingFlags.Public|BindingFlags.Static);
+        reserve.Invoke(null,new object[]{centre,false});
+        Require(!centre.RouteExclusions.Exists(rect=>rect.Contains(east,0)),"Inactive east departure");
+        reserve.Invoke(null,new object[]{centre,true});
+        Require(centre.RouteExclusions.Exists(rect=>rect.Contains(east,0)),"Missing east departure");
+        Console.WriteLine("Starbase grade and route checks passed for "+samples+" samples, "+tests+" rotated corners and the east departure.");
+    }
+    static void CheckFlightLine(){
+        var assembly=typeof(Grid).Assembly;
+        var runways=assembly.GetType("ReCivil.Airfields",true);
+        var air=Activator.CreateInstance(runways,new object[]{pluginData});
+        var protect=runways.GetMethod("Protect");
+        var pads=assembly.GetType("ReCivil.SpaceportScene",true).GetMethod("Protect",BindingFlags.Static|BindingFlags.NonPublic);
+        var plant=typeof(Gardens).GetMethod("Plant",BindingFlags.Static|BindingFlags.NonPublic);
+        int n=0,trees=0,shrubs=0;
+        Action<double,double,int> audit=(lat,lon,extent)=>{
+            int start=(int)Grid.TileX(lon),row=(int)Grid.TileY(lat);
+            for(int y=row-extent;y<=row+extent;y++)for(int x=start-extent;x<=start+extent;x++){
+                var grid=new Grid(x,y);
+                Gardens.Collect(grid,true);
+                if(grid.Beds==null)continue;
+                protect.Invoke(air,new object[]{grid});
+                pads.Invoke(null,new object[]{grid,null,true});
+                float half=grid.Size*.5f;
+                foreach(var b in grid.Beds){
+                    if(b.Centre.x>=-half && b.Centre.x<half && b.Centre.y>=-half && b.Centre.y<half)n++;
+                    if(grid.RouteExclusions!=null)foreach(var zone in grid.RouteExclusions)
+                        Require(zone.AllowsBeds || !zone.Contains(b.Centre,b.Radius),"pavement inside garden "+grid.Id+" "+b.Centre);
+                }
+                var district=new District(grid);
+                plant.Invoke(null,new object[]{district});
+                trees+=district.Plants.Count;
+                if(district.Understory!=null)shrubs+=district.Understory.Count;
+            }
+        };
+        audit(28.59,-80.63,5);
+        audit(34.73443,-120.56684,1);
+        Require(n==26 && trees==5 && shrubs==n*38,"coastal planting "+n+" plots, "+trees+" trees, "+shrubs+" shrubs");
+        Console.WriteLine("Coastal checks passed for "+n+" beds at Cape Canaveral, Kennedy and Vandenberg, including runway and pad exclusions.");
+    }
+    static void CheckForests(){
+        const int x=5460,y=8328;
+        var climate=new ClimateMap(Path.Combine(pluginData,"climate.rcc"));
+        var access=BindingFlags.NonPublic|BindingFlags.Instance;
+        object canopy=typeof(ClimateMap).GetField("TreeCover",access).GetValue(climate);
+        Func<bool,bool,byte,float,District> trial=(lite,measured,biome,height)=>{
+            var g=new Grid(x,y){Climate=biome,SparseHabitat=lite};
+            if(measured)typeof(Grid).GetField("TreeCover",access).SetValue(g,canopy);
+            for(int i=0;i<g.Heights.Length;i++)g.Heights[i]=height;
+            g.Clearances=new List<Grid.Clearance>{new Grid.Clearance(new Vector2(0,-1200),new Vector2(0,1200),100)};
+            var d=new District(g);d.Build(new List<Feature>());
+            foreach(var root in d.Plants){
+                Require(Math.Abs(root.Position.x)>47 || Math.Abs(root.Position.z)>1199,"canopy in runway");
+                Require(!lite || !root.Infill,"secondary trees in performance mode");
+            }
+            return d;
+        };
+        var dense=trial(false,false,1,42);
+        var thin=trial(true,false,1,42);
+        var actual=trial(false,true,1,42);
+        int interior=dense.Plants.FindAll(p=>p.Infill).Count;
+        Require(dense.Plants.Count>thin.Plants.Count && thin.Plants.Count>0 && interior>1300,"sparse and full stands");
+        Require(trial(false,false,1,42).Plants.Count==dense.Plants.Count,"stand repeatability");
+        Require(trial(false,false,1,0).Plants.Count==0 && trial(false,false,4,90).Plants.Count==0 &&
+            trial(false,false,29,700).Plants.Count==0 && trial(false,false,27,4200).Plants.Count==0,"climate exclusion");
+        var key=new HashSet<Vector3>();
+        int regular=0,shortRange=0;
+        foreach(var group in dense.Canopy.Groups)foreach(var trunk in group.Items){
+            Require(key.Add(trunk.Centre),"duplicated stem");
+            var m=trunk.Local;
+            Require((m.MultiplyPoint3x4(Vector3.up*6)-trunk.Centre).sqrMagnitude<1e-6f &&
+                Math.Abs(m.m00*m.m22-m.m20*m.m02-m.m11*m.m11)<.00001f && m.m33==1,"trunk transform");
+            if(trunk.Range<=800)shortRange++;else regular++;
+        }
+        Require(shortRange==interior && key.Count==dense.Plants.Count,"canopy range classification");
+        Console.WriteLine("Forest rehearsal passed, mature "+regular+", infill "+interior+", sparse "+thin.Plants.Count+
+            ", satellite tile "+actual.Plants.Count+".");
+    }
+    static void CheckGardens(){
+        var plant=typeof(Gardens).GetMethod("Plant",BindingFlags.Static|BindingFlags.NonPublic);
+        int groups=0,stems=0;
+        Action<double,double,int,int,bool> campus=(lat,lon,expectedBeds,expectedTrees,airport)=>{
+            var g=new Grid((int)Grid.TileX(lon),(int)Grid.TileY(lat));
+            var masked=new Grid(g.X,g.Y);
+            Gardens.Collect(masked,false);
+            if(airport)Require(masked.Beds==null,"airport gardens when airfields hidden");
+            masked.Distant=true;masked.Beds=null;
+            Gardens.Collect(masked,true);
+            Require(masked.Beds==null,"distant beds");
+            int beds=0,trees=0,shrubs=0;
+            // The Malpensa T2 forecourt is over 2.3 km north of T1.
+            int reach=lat==TerminalLIMC.Lat?1+(int)(2350/g.Size):1;
+            for(int y=g.Y-reach;y<=g.Y+reach;y++)for(int x=g.X-reach;x<=g.X+reach;x++){
+                var tile=new Grid(x,y);
+                Gardens.Collect(tile,true);
+                if(tile.Beds==null)continue;
+                float half=tile.Size*.5f;
+                foreach(var b in tile.Beds)if(b.Centre.x>=-half && b.Centre.x<half && b.Centre.y>=-half && b.Centre.y<half)beds++;
+                for(int k=0;k<tile.Heights.Length;k++)tile.Heights[k]=34;
+                var d=new District(tile);
+                plant.Invoke(null,new object[]{d});
+                trees+=d.Plants.Count;
+                if(d.Understory!=null)foreach(var s in d.Understory){
+                    Require(s.Position.x>=-half && s.Position.x<half && s.Position.z>=-half && s.Position.z<half,"wrong bed owner");
+                    Require(Math.Abs(s.Position.y-(lat==TerminalZBAA.Lat?34.30f:lat==TerminalRKSI.Lat?34.09f:33.96f))<.001 && s.Scale>0,"floating stem");
+                    Require((d.Zone(new Vector2(s.Position.x,s.Position.z))&District.Block)!=0,"random scatter inside bed");
+                    shrubs++;
+                }
+                var occupied=new District(tile);
+                for(int k=0;k<occupied.Mask.Length;k++)occupied.Mask[k]=District.Verge;
+                plant.Invoke(null,new object[]{occupied});
+                Require(occupied.Understory==null && occupied.Plants.Count==0,"roadside spill");
+                Array.Clear(occupied.Mask,0,occupied.Mask.Length);
+                tile.RouteExclusions=new List<Grid.Clearance>();
+                foreach(var b in tile.Beds)
+                    tile.RouteExclusions.Add(new Grid.Clearance(b.Centre-Vector2.right*30,b.Centre+Vector2.right*30,50));
+                plant.Invoke(null,new object[]{occupied});
+                Require(occupied.Understory==null && occupied.Plants.Count==0,"planted on a deck");
+            }
+            Require(beds==expectedBeds && trees==expectedTrees && shrubs==38*beds,
+                "plant count at "+lat+" got "+beds+" beds, "+trees+" trees and "+shrubs+" shrubs");
+            groups+=beds;stems+=trees+shrubs;
+        };
+        campus(TerminalRJTT.Lat,TerminalRJTT.Lon,3,2,true);
+        campus(TerminalRKSI.Lat,TerminalRKSI.Lon,6,0,true);
+        campus(TerminalFAOR.Lat,TerminalFAOR.Lon,3,1,true);
+        campus(TerminalYSSY.Lat,TerminalYSSY.Lon,3,2,true);
+        campus(TerminalKLAX.Lat,TerminalKLAX.Lon,3,2,true);
+        campus(TerminalSBGR.Lat,TerminalSBGR.Lon,4,0,true);
+        campus(TerminalKJFK.Lat,TerminalKJFK.Lon,3,0,true);
+        campus(TerminalLFPG.Lat,TerminalLFPG.Lon,3,0,true);
+        campus(TerminalEHAM.Lat,TerminalEHAM.Lon,3,0,true);
+        campus(TerminalOMDB.Lat,TerminalOMDB.Lon,3,2,true);
+        campus(TerminalRJAA.Lat,TerminalRJAA.Lon,2,0,true);
+        campus(TerminalKORD.Lat,TerminalKORD.Lon,3,0,true);
+        campus(TerminalKATL.Lat,TerminalKATL.Lon,7,0,true);
+        campus(TerminalEDDF.Lat,TerminalEDDF.Lon,3,0,true);
+        campus(TerminalKDFW.Lat,TerminalKDFW.Lon,3,0,true);
+        campus(TerminalRCTP.Lat,TerminalRCTP.Lon,6,0,true);
+        campus(TerminalLEMD.Lat,TerminalLEMD.Lon,3,0,true);
+        campus(TerminalKSEA.Lat,TerminalKSEA.Lon,3,2,true);
+        campus(TerminalEDDM.Lat,TerminalEDDM.Lon,3,0,true);
+        campus(TerminalVTBS.Lat,TerminalVTBS.Lon,6,0,true);
+        campus(TerminalCYVR.Lat,TerminalCYVR.Lon,3,3,true);
+        campus(TerminalLSZH.Lat,TerminalLSZH.Lon,3,0,true);
+        campus(TerminalCYYZ.Lat,TerminalCYYZ.Lon,3,2,true);
+        campus(TerminalOTHH.Lat,TerminalOTHH.Lon,10,10,true);
+        campus(TerminalLTFM.Lat,TerminalLTFM.Lon,3,0,true);
+        campus(TerminalKMIA.Lat,TerminalKMIA.Lon,3,3,true);
+        campus(TerminalVABB.Lat,TerminalVABB.Lon,12,8,true);
+        campus(TerminalLIRF.Lat,TerminalLIRF.Lon,3,2,true);
+        campus(TerminalMMMX.Lat,TerminalMMMX.Lon,3,3,true);
+        campus(TerminalZSPD.Lat,TerminalZSPD.Lon,10,9,true);
+        campus(TerminalVIDP.Lat,TerminalVIDP.Lon,15,11,true);
+        campus(TerminalSBGL.Lat,TerminalSBGL.Lon,3,3,true);
+        campus(TerminalHECA.Lat,TerminalHECA.Lon,5,5,true);
+        campus(TerminalLIMC.Lat,TerminalLIMC.Lon,4,1,true);
+        campus(TerminalSAEZ.Lat,TerminalSAEZ.Lon,3,1,true);
+        campus(TerminalLEBL.Lat,TerminalLEBL.Lon,4,2,true);
+        campus(TerminalEKCH.Lat,TerminalEKCH.Lon,4,2,true);
+        campus(TerminalFACT.Lat,TerminalFACT.Lon,7,2,true);
+        campus(TerminalSCEL.Lat,TerminalSCEL.Lon,3,1,true);
+        campus(TerminalNZAA.Lat,TerminalNZAA.Lon,6,2,true);
+        campus(TerminalYMML.Lat,TerminalYMML.Lon,3,1,true);
+        campus(TerminalWSSS.Lat,TerminalWSSS.Lon,2,2,true);
+        campus(TerminalZBAA.Lat,TerminalZBAA.Lon,6,0,true);
+        campus(TerminalKDEN.Lat,TerminalKDEN.Lon,2,0,true);
+        campus(TerminalKSFO.Lat,TerminalKSFO.Lon,3,2,true);
+        campus(TerminalEGLL.Lat,TerminalEGLL.Lon,3,3,true);
+        campus(TerminalVHHH.Lat,TerminalVHHH.Lon,3,2,true);
+        campus(31.199667587,121.433386767,8,3,false);
+        campus(47.5574925,10.7495006,3,3,false);
+        campus(29.6578,91.1170,15,15,false);
+        Console.WriteLine("Landscape checks passed for "+groups+" planting beds and "+stems+" individual plants.");
+    }
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    static void Verify(){
+        var boundary=typeof(Grid).Assembly.GetType("ReCivil.JapanRegion",true).GetMethod("Covers");
+        Func<double,double,bool> japan=(lat,lon)=>(bool)boundary.Invoke(null,new object[]{lat,lon});
+        Require(japan(35.694,139.744) && japan(34.6937,135.5023) && japan(43.0621,141.3544) &&
+            japan(26.2124,127.6809) && japan(30.400813,130.977748) && japan(34.21,129.29) &&
+            !japan(37.5665,126.978) && !japan(35.1796,129.0756) && !japan(43.116,131.882) &&
+            !japan(25.03,121.56) && !japan(31.23,121.47) && !japan(0,0) &&
+            !japan(41,134) && !japan(43.8,146.74),"Japan flight region");
+        Console.WriteLine("Regional flight trigger passed mainland, islands, straits and foreign controls.");
+        var baseGrid=new Grid(4522,6704);
+        var type=typeof(Grid).Assembly.GetType("ReCivil.VegetationBridge+Site",true);
+        var reserve=type.GetMethod("Protect");var same=type.GetMethod("Same");
+        var exclude=type.GetMethod("Excludes");var set=type.GetMethod("SetDecks");
+        Func<double,double,object> make=(lat,lon)=>{
+            var site=Activator.CreateInstance(type);
+            type.GetField("Latitude").SetValue(site,lat);
+            type.GetField("Longitude").SetValue(site,lon);
+            type.GetField("Radius").SetValue(site,2550f);
+            return site;
+        };
+        object old=make(baseGrid.Lat,baseGrid.Lon);
+        object moved=make(-30.95,136.5);
+        var cross=Line("primary",new Vector2(-900,0),new Vector2(900,0));
+        var roads=new List<Feature>{cross};
+        var clip=type.GetMethod("Clip");
+        Require(((List<Feature>)clip.Invoke(old,new object[]{baseGrid,roads})).Count==0,"fallback");
+        Require(ReferenceEquals(clip.Invoke(moved,new object[]{baseGrid,roads}),roads),"old location retained");
+        Require(!(bool)same.Invoke(old,new[]{moved}),"relocation");
+        Require((bool)same.Invoke(make(0,179.999999),new[]{make(0,-179.999999)}),"date line");
+        int count=0;
+        for(int i=0;i<72;i++){
+            double theta=i*Math.PI/36;
+            var axis=new Vector2((float)Math.Cos(theta),(float)Math.Sin(theta));
+            var side=new Vector2(axis.y,-axis.x);
+            var grid=new Grid(baseGrid.X,baseGrid.Y);
+            var adjacent=new Grid(grid.X+1,grid.Y);
+            var zone=make(grid.Lat,grid.Lon);
+            Grid.Clearance deck=new Grid.Clearance(-axis*1280,axis*1280,74);
+            Grid.Clearance pad=new Grid.Clearance(axis*310+side*540,axis*410+side*540,110);
+            set.Invoke(zone,new object[]{deck,pad});
+            reserve.Invoke(zone,new object[]{grid});
+            reserve.Invoke(zone,new object[]{adjacent});
+            Require(grid.RouteExclusions.Count==2,"missing zones");
+            if(i==0)Require(adjacent.RouteExclusions!=null,"missing adjacent threshold");
+            Require(!(bool)same.Invoke(zone,new[]{old}),"measurement ignored");
+            Func<Vector2,float,bool> plant=(p,r)=>(bool)exclude.Invoke(zone,new object[]{Vector3.zero,new Vector3(p.x,1,p.y),r});
+            Require(plant(side*96,12) && plant(pad.Centre,1) && !plant(side*150,3),"canopy overhang or excess cut");
+            Require(!plant(axis*1430,9),"runway end too long");
+            var unrelated=Line("minor",side*215,side*216+axis*200);
+            var through=Line("motorway",-side*700,side*700);
+            var doubleCut=Line("service",axis*360-side*300,axis*360+side*910);
+            var touch=Line("trunk",side*101-axis*230,side*101+axis*230);
+            var inside=Line("path",-axis*210,Vector2.zero,axis*300);
+            var bent=Line("minor",side*220,side*200,axis*2,axis*3,-side*200,-side*220);
+            var parcel=new Feature{Layer="building"};
+            var source=new List<Feature>{unrelated,through,doubleCut,touch,inside,bent,parcel};
+            var result=PlacedSite.ClearRoads(grid,source);
+            Require(source[1].Paths[0].Count==2 && source[1].Paths.Count==1,"input mutated");
+            Require(result.Count==5 && result[0]==unrelated && result[4]==parcel,"wrong surviving paths at "+i);
+            Require(result[1].Paths.Count==2 && result[2].Paths.Count==3 && result[3].Paths.Count==2,"fragments rejoined");
+            Require(result[1].Level==2 && result[1].Oneway==-1 && result[1].Bridge=="bridge","road flags");
+            foreach(var item in result)foreach(var path in item.Paths)for(int j=1;j<path.Count;j++)
+                foreach(var box in grid.RouteExclusions){
+                    float low,high;
+                    Require(!box.Cut(path[j-1],path[j],15,out low,out high),"road inside reserve");
+                    count++;
+                }
+        }
+        Console.WriteLine("KSC ground clearance passed at 72 headings. Checked "+count+" segment pairs, switching, canopy reach and neighboring tiles.");
+    }
+}

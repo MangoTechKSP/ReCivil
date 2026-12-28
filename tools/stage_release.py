@@ -38,10 +38,20 @@ def validate_version(version):
         raise ValueError("Expected a release number with an optional numbered beta suffix")
 
 
-def stage(version):
+def local_names(version):
+    """Keep Git tags and build manifests in SemVer while numbering the local betas."""
     validate_version(version)
+    base, _, number = version.partition("-beta.")
+    if not number:
+        return version, f"ReCivil-Sol-{version}.zip"
+    label = f"Beta-{int(number):02d}"
+    return label, f"ReCivil-Sol-{base}-{label}.zip"
+
+
+def stage(version):
+    label, archive_name = local_names(version)
     work = ROOT / ".work"
-    out = ROOT / "Releases" / version
+    out = ROOT / "Releases" / label
     out.parent.mkdir(exist_ok=True)
     if out.exists():
         raise FileExistsError(out)
@@ -53,20 +63,28 @@ def stage(version):
     with TemporaryDirectory(dir=out.parent) as tmp:
         folder = Path(tmp) / version
         folder.mkdir()
-        target = folder / full
+        target = folder / archive_name
         shutil.copyfile(work / full, target)
         if digest(target) != entry[0]:
             raise ValueError("Full release checksum mismatch")
         merged = inventory(target)
-        with ZipFile(folder / full) as archive:
+        with ZipFile(folder / archive_name) as archive:
             for name in archive.namelist():
-                if name.endswith((".md", "/docs/CDLA-Permissive-2.0.txt", "/docs/Canopy-sources.txt", "/docs/aprons.tsv")):
+                if name.endswith((".md", "/LICENSE", "/docs/CDLA-Permissive-2.0.txt", "/docs/Canopy-sources.txt", "/docs/aprons.tsv")):
                     target = folder / Path(name).relative_to("GameData/ReCivil")
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(archive.read(name))
-        shutil.copyfile(manifest, folder / "SHA256SUMS.txt")
-        shutil.copyfile(work / ("release" + version.replace(".", "") + ".md"),
-                        folder / "Release-notes.md")
+        (folder / "SHA256SUMS.txt").write_bytes(f"{entry[0]}  {archive_name}\n".encode("ascii"))
+        notes = work / ("release" + version.replace(".", "") + ".md")
+        published = ROOT / "Distribution" / f"Release-{version}.md"
+        if published.is_file():
+            notes = published
+        (folder / "Release-notes.md").write_bytes(notes.read_bytes().replace(full.encode(), archive_name.encode()))
+        if label != version:
+            readme = folder / "README.md"
+            readme.write_bytes(readme.read_bytes().replace(
+                f"**{full}** from the beta release".encode(),
+                f"**{archive_name}** from this directory".encode()))
         summary = (f"ReCivil {version}\n\n"
                    f"One complete installation, {len(merged):,} files. SHA-256 verified.\n"
                    "All entries passed ZIP integrity and path checks.\n"

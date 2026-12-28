@@ -43,7 +43,7 @@ namespace ReCivil {
 
         public void Physics(CelestialBody earth,bool transferring){
             var v=FlightGlobals.ActiveVessel;
-            if(!requestSupport || !tracking || !armed || service || transferring || !earth || !root ||
+            if(Offline || !requestSupport || !tracking || !armed || service || transferring || !earth || !root ||
                 !v || observed!=v || (Supporting && supported!=v) || v.mainBody!=earth || v.isEVA ||
                 v.packed || !v.loaded || !v.ReferenceTransform || v.LandedOrSplashed || !v.rootPart ||
                 v.state==Vessel.State.DEAD || TimeWarp.CurrentRate!=1 || !(Time.fixedDeltaTime>0 && Time.fixedDeltaTime<=.05f)){

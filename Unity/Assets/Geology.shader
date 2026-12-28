@@ -69,6 +69,41 @@ Shader "ReCivil/Geology"
                 float2 q=mul(float2x2(1.91,-1.25,1.25,1.91),p);
                 return .55*noise(p)+.3*noise(q)+.15*noise(q*2.55+4);
             }
+            // Summit UVs carry surveyed elevation and an ice mask. Use a
+            // warped bed coordinate plus two oblique rock projections so
+            // the grain follows the strata without stretching across a face.
+            half3 summit(v2f i,float3 lightDir,float ndl){
+                float2 p=i.local.xz;
+                float h=i.data.x;
+                float bed=h+.195*p.y;
+                float snow=saturate(-1-i.data.w);
+                float ice=saturate(i.data.y);
+                float2 q=float2(.81*p.x-.58*p.y,.58*p.x+.81*p.y);
+                float warp=grain(q*.029+bed*.004);
+                float2 wall=float2(q.x+.38*bed,q.y-.75*bed);
+                float rubble=grain(wall*.115+2.4*warp);
+                float2 planes=float2(q.y*.038,bed*.137)+float2(1.8*warp,1.2*rubble);
+                float lamina=grain(planes);
+                float joint=abs(frac(q.x*.079+.026*bed+.68*warp+.25*rubble)-.5);
+                float lod=1-smoothstep(.45,3.8,fwidth(q.x)+fwidth(q.y));
+                float split=(1-smoothstep(.015,.06+.3*fwidth(joint),joint))*lod;
+                float frost=.62*warp+.38*rubble;
+                float coverage=smoothstep(.36,.64,snow+.92*(frost-.5)+.34*(lamina-.5));
+                // Preserve the broad tint and break the snow edge at outcrop scale.
+                half3 rock=lerp(half3(.29,.28,.29),i.tint,saturate(1-1.3*snow));
+                rock*=.55+.55*lamina+.39*rubble-.24*split;
+                half3 firn=lerp(half3(.82,.88,.94),i.tint,saturate(2*snow-1));
+                float flow=p.x<0?dot(p,float2(-.72,-.30)):dot(p,float2(.87,-.23));
+                float cut=abs(frac(.037*flow+.46*warp+.16*rubble)-.5);
+                float seam=(1-smoothstep(.006,.055+fwidth(cut),cut))*ice*smoothstep(.35,.65,warp);
+                firn=lerp(firn,half3(.22,.43,.54),seam*.79);
+                firn*=.85+.24*frost+.045*lamina;
+                float3 v=normalize(i.eye);
+                float glint=pow(saturate(dot(normalize(i.n),normalize(lightDir+v))),28);
+                firn+=half3(.11,.13,.15)*glint*ndl;
+                half3 tint=lerp(rock,firn,coverage);
+                return tint*lerp(half3(.81,.89,1),half3(1,.99,.96),smoothstep(.05,.82,ndl));
+            }
             fixed4 frag(v2f i):SV_Target{
                 float k=round(i.data.z);
                 float2 uv=i.data.xy;
@@ -102,7 +137,9 @@ Shader "ReCivil/Geology"
                     float2 p=i.local.xz;
                     float y=i.local.y;
                     float ndl=saturate(dot(normalize(i.n),lightDir));
-                    if(k==8){
+                    if(i.data.w<-.9){
+                        rgb=summit(i,lightDir,ndl);
+                    }else if(k==8){
                         float ash=grain(p*.019);
                         alpha=_Fallout*saturate((1-abs(uv.y))*2.8+ash-.76)*smoothstep(0,.08,uv.x)*
                               (1-smoothstep(.52,1,uv.x))*(.35+.42*ash);

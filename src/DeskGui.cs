@@ -1,11 +1,23 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Threading.Tasks;
 using KSP.UI.Screens;
 using UnityEngine;
 
 namespace ReCivil {
+    internal static class WindowChrome {
+        static GUIStyle close;
+        static GUISkin skin;
+        internal static bool Close(float width){
+            if(close==null || skin!=GUI.skin){
+                skin=GUI.skin;
+                close=new GUIStyle(skin.button){fontSize=17,fontStyle=FontStyle.Bold,
+                    alignment=TextAnchor.MiddleCenter,padding=new RectOffset(),fixedWidth=0,fixedHeight=0};
+            }
+            return GUI.Button(new Rect(Mathf.Max(0,width-33),2,28,20),new GUIContent("×",Texts.T("Save & close")),close);
+        }
+        internal static void Drag(float width){GUI.DragWindow(new Rect(0,0,Mathf.Max(0,width-38),23));}
+    }
     internal sealed class DeskGui : ILaunchCanvas {
         readonly GUIStyle label=new GUIStyle(GUI.skin.label){
             alignment=TextAnchor.MiddleLeft,clipping=TextClipping.Clip,wordWrap=false,richText=false,
@@ -32,6 +44,7 @@ namespace ReCivil {
             bool over=r.Contains(Event.current.mousePosition);
             Fill(x,y,w,h,over?background+0x080808:background);
             bool click=GUI.Button(r,GUIContent.none,GUIStyle.none);
+            if(click)GUI.FocusControl(null);
             if(text.Length!=0){
                 label.alignment=TextAnchor.MiddleCenter;
                 Label(x+2,y,w-4,h,text,colour,text.Length==1?19:13,true);
@@ -46,7 +59,15 @@ namespace ReCivil {
             return result;
         }
         internal static bool Typing=>GUI.GetNameOfFocusedControl()=="ReCivil.PadQuery" || GUI.GetNameOfFocusedControl()=="ReCivil.AirQuery";
+        internal static void ReleaseOnKey(){
+            var e=Event.current;
+            if(e.type==EventType.KeyDown && Typing && string.IsNullOrEmpty(UnityEngine.Input.compositionString) &&
+               (e.keyCode==KeyCode.Escape || e.keyCode==KeyCode.Return || e.keyCode==KeyCode.KeypadEnter)){
+                GUI.FocusControl(null);e.Use();
+            }
+        }
         internal void Paint(LaunchDesk desk){
+            ReleaseOnKey();
             Rect area=GUILayoutUtility.GetRect(LaunchDesk.Width,LaunchDesk.Height,GUILayout.ExpandWidth(false));
             GUI.BeginGroup(area);
             try{desk.Draw(this);}finally{GUI.EndGroup();}
@@ -55,15 +76,13 @@ namespace ReCivil {
 
     internal static class LaunchCatalog {
         static Task<LaunchDirectory> airports;
-        internal static Task<LaunchDirectory> Read(){
-            if(airports!=null && !airports.IsFaulted)return airports;
+        internal static Task<LaunchDirectory> Read(bool retry=false){
+            if(airports!=null && (!retry || !airports.IsCompleted ||
+                airports.Status==TaskStatus.RanToCompletion && airports.Result.Error==null))return airports;
+            // A repaired file also needs to re-register previous opt-ins.
+            if(airports!=null)LaunchSettings.Invalidate();
             string root=AirportSites.DataFolder;
-            return airports=Task.Run(()=>{
-                var rows=Runway.Read(Path.Combine(root,"airports.tsv"));
-                try{return new LaunchDirectory(rows,Path.Combine(root,"airport-names.tsv"));}
-                catch(IOException){return new LaunchDirectory(rows,null);}
-                catch(UnauthorizedAccessException){return new LaunchDirectory(rows,null);}
-            });
+            return airports=Task.Run(()=>LaunchDirectory.ReadAirports(root));
         }
         internal static LaunchDesk Create(LaunchDirectory directory,HashSet<string> air,HashSet<string> pads){
             return new LaunchDesk(directory,new LaunchDirectory(RocketPad.All),air,pads,
@@ -74,7 +93,7 @@ namespace ReCivil {
     public sealed partial class AirportSites {
         ApplicationLauncherButton deskButton;
         Texture2D icon;
-        bool installed,visible,blocked,hidden;
+        bool installed,visible,blocked,hidden,typing,resetFocus;
         Rect rect=new Rect(65,55,894,618);
         Vector2 scroll;
         LaunchDesk desk;
@@ -89,7 +108,7 @@ namespace ReCivil {
             GameEvents.onShowUI.Add(ShowUI);
             if(ApplicationLauncher.Ready)ShowIcon();
         }
-        void HideUI(){hidden=true;SetBlock(false);}
+        void HideUI(){hidden=true;ReleaseDesk();}
         void ShowUI(){hidden=false;}
         void Forget(){deskButton=null;CloseDesk();}
         void ShowIcon(){
@@ -102,16 +121,20 @@ namespace ReCivil {
         void OpenDesk(){
             var code=PlayerPrefs.GetString(Pref+"language","en-us");
             Texts.Load(DataFolder,code=="auto"?KSP.Localization.Localizer.CurrentLanguage:code);
-            directory=LaunchCatalog.Read();visible=true;
+            var source=LaunchCatalog.Read(true);
+            if(source!=directory)desk=null;
+            directory=source;visible=true;resetFocus=true;
         }
-        void CloseDesk(){visible=false;SetBlock(false);}
+        void ReleaseDesk(){typing=false;resetFocus=true;SetBlock(false);}
+        void CloseDesk(){visible=false;ReleaseDesk();}
         void SetBlock(bool on){
             if(blocked==on)return;
             blocked=on;
             if(on)InputLockManager.SetControlLock(ControlTypes.ALLBUTCAMERAS,Lock);
             else InputLockManager.RemoveControlLock(Lock);
         }
-        void OnDisable(){SetBlock(false);}
+        void OnDisable(){ReleaseDesk();}
+        void OnApplicationFocus(bool focused){if(!focused)ReleaseDesk();}
         void OnDestroy(){
             SetBlock(false);
             if(!installed)return;
@@ -123,19 +146,25 @@ namespace ReCivil {
             if(icon)Destroy(icon);
         }
         void OnGUI(){
-            if(!visible || hidden || !Application.isFocused){SetBlock(false);return;}
+            if(!visible || hidden || !Application.isFocused){ReleaseDesk();return;}
             rect=GUILayout.Window(GetInstanceID(),rect,DeskWindow,"ReCivil   /   "+Texts.T("launch.title"),
                 GUILayout.Width(Mathf.Min(Screen.width,894)),GUILayout.Height(Mathf.Min(Screen.height,618)));
             rect.x=Mathf.Clamp(rect.x,0,Mathf.Max(0,Screen.width-rect.width));
             rect.y=Mathf.Clamp(rect.y,0,Mathf.Max(0,Screen.height-rect.height));
-            if(Event.current.type==EventType.Repaint)SetBlock(visible && (rect.Contains(Event.current.mousePosition)||DeskGui.Typing));
+            if(Event.current.type==EventType.Repaint)SetBlock(visible && (rect.Contains(Event.current.mousePosition)||typing));
         }
         void DeskWindow(int id){
+            if(resetFocus){GUI.FocusControl(null);resetFocus=false;}
+            float width=Mathf.Min(Screen.width,894);
+            bool close=WindowChrome.Close(width);
             scroll=GUILayout.BeginScrollView(scroll,GUILayout.ExpandHeight(true));
-            if(directory==null || !directory.IsCompleted)GUILayout.Label(Texts.T("Searching…"));
-            else if(directory.IsFaulted)GUILayout.Label(directory.Exception.GetBaseException().Message);
+            // Only swap the loading placeholder for controls at a layout boundary.
+            if(desk==null && Event.current.type==EventType.Layout && directory!=null &&
+               directory.Status==TaskStatus.RanToCompletion)
+                desk=LaunchCatalog.Create(directory.Result,LaunchSettings.Airports(),LaunchSettings.Pads());
+            if(desk==null)GUILayout.Label(directory!=null && directory.IsFaulted?
+                directory.Exception.GetBaseException().Message:Texts.T("Searching…"));
             else{
-                if(desk==null)desk=LaunchCatalog.Create(directory.Result,LaunchSettings.Airports(),LaunchSettings.Pads());
                 if(painter==null)painter=new DeskGui();
                 painter.Paint(desk);
                 var site=desk.Detail;
@@ -147,10 +176,11 @@ namespace ReCivil {
                 }
             }
             GUILayout.EndScrollView();
-            if(GUILayout.Button(Texts.T("Save & close"))){
-                CloseDesk();if(deskButton)deskButton.SetFalse(false);
+            if(GUILayout.Button(Texts.T("Save & close")) || close){
+                GUI.FocusControl(null);CloseDesk();if(deskButton)deskButton.SetFalse(false);
             }
-            GUI.DragWindow(new Rect(0,0,900,24));
+            if(Event.current.type==EventType.Repaint)typing=visible && DeskGui.Typing;
+            WindowChrome.Drag(width);
         }
     }
 }

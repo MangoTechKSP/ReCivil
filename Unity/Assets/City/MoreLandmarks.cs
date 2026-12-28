@@ -22,59 +22,6 @@ namespace ReCivil {
                 default:throw new System.InvalidOperationException(l.Id);
             }
         }
-        void SailHotel(){
-            // A projecting atrium membrane and a curved exoskeleton wrap the two wings.
-            int n=far?7:24,slices=far?4:14;
-            Vector3 Front(float t,float k){
-                float w=31-15*t;
-                return V(38-61*t*t+(1-k*k)*10,12+t*215,w*k);
-            }
-            Vector3 Spine(float t,int s)=>V(-44+5*t,12+t*215,s*(11-5*t));
-            Vector3 Arch(float t,int s)=>V(44-82*t*t+8*Mathf.Sin(t*Mathf.PI),-2+286*t,(38-30*t*t)*s);
-            Drum(far?12:36,56,52,-7,12,0xd4ccc3,15,0,0,.75f);
-            Drum(far?8:24,13,8,2,275,0x447282,3,-41);
-            for(int i=0;i<n;i++){
-                float a=i/(float)n,b=(i+1f)/n;
-                for(int j=0;j<slices;j++){
-                    float p=-1+2f*j/slices,q=p+2f/slices;
-                    var pa=Front(a,p);var qa=Front(a,q);var pb=Front(b,p);var qb=Front(b,q);
-                    Quad(qa,pa,pb,qb,i%2==0?0xf1eee1:0xd6dfe4);
-                    if(!far){
-                        var d=V(.1f,0,0);
-                        Quad(qa+d,pa+d,pa+d+Vector3.up*.48f,qa+d+Vector3.up*.48f,0x77bec9,5);
-                    }
-                }
-                for(int s=-1;s<=1;s+=2){
-                    var p=Front(a,s);var q=Front(b,s);var r=Spine(a,s);var u=Spine(b,s);
-                    Quad(r,p,q,u,0x38697f,4,a*215);
-                    Beam(Arch(a,s),Arch(b,s),2.18f,White,0,far?4:7);
-                    Beam(p,q,1.24f,White,0,4);
-                    if(!far){
-                        Beam(p,r,.61f,0xb8d5db,0,4);
-                        if(i%4==0){
-                            var k=Arch((i+2f)/n,s);var joint=Spine(b,s);
-                            Beam(k,joint,1.22f,White);
-                            Beam(Arch(a,s),joint,.94f,0xd5d6d7);
-                        }
-                    }
-                }
-            }
-            Quad(Spine(1,-1),Spine(1,1),Front(1,1),Front(1,-1),Pale);
-            // The cantilevered restaurant faces the Gulf, the helipad the shore.
-            Box(15,53,194,203,0x385e73,3,-62);
-            Box(17,54,202,204,White,0,-62);
-            Beam(V(-69,194,-18),V(-43,170,-7),1.55f,White);
-            Beam(V(-69,194,18),V(-43,170,7),1.55f,White);
-            Drum(far?12:36,12,14,207,210,0x476f61,0,32);
-            Beam(V(33,207,0),V(0,181,0),2.47f,White);
-            Box(32,5,206,209,White,0,10);
-            if(!far){
-                for(int s=-1;s<=1;s+=2)Box(1,8,210,210.1f,White,0,32+s*2.4f);
-                Box(5,1,210,210.1f,White,0,32);
-                JoinRings(Ring(36,10,210.15f,0,1,32),Ring(36,10.53f,210.15f,0,1,32),Gold,0,true);
-            }
-            SpireAt(-39,0,267,321,2.8f);
-        }
         void SpireAt(float x,float z,float y,float h,float r){
             Drum(far?5:10,r,.18f,y,h,Steel,0,x,z);
             Drum(6,.53f,.39f,h-1.2f,h,0xff4f31,5,x,z);

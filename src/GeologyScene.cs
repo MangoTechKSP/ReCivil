@@ -41,7 +41,10 @@ namespace ReCivil {
                 cloud.SetFloat("_Fallout",Mathf.Clamp01((float)Math.Min((ut-e.Start)/1700,(e.End-ut)/5400)));
                 rock.SetFloat("_Night",night);cloud.SetFloat("_Night",night);
                 rock.SetFloat("_Clock",(float)(ut%4096));cloud.SetFloat("_Clock",(float)(ut%4096));
-                bool sampled=false;
+                // Mirage uses a coarser point-query level during on-rails
+                // warp. Never mix those results into a terrain grid sampled
+                // across several frames. Existing finished meshes can draw.
+                bool sampled=TimeWarp.CurrentRate>1f && TimeWarp.WarpMode==TimeWarp.Modes.HIGH;
                 Site vent=Ash && ut>=e.Start && ut<e.End?e.Vent:null;
                 bool scan=Time.unscaledTime>=nextScan || previousParks!=Parks || previousAsh!=Ash || previousVent!=vent;
                 if(scan){
@@ -56,7 +59,7 @@ namespace ReCivil {
                     if(!scan && p==null)continue;
                     if(active && scan){
                         Vector3 at=(Vector3)body.GetWorldSurfacePosition(s.Lat,s.Lon,0);
-                        float range=eruption?22500:s.Kind<2?9900:3200;
+                        float range=eruption?22500:s.Kind==Geology.SummitKind?18000:s.Kind<2?9900:3200;
                         Vector3 v=view.Focus-at;
                         float y=Vector3.Dot(v,(Vector3)body.GetSurfaceNVector(s.Lat,s.Lon));
                         active=v.sqrMagnitude-y*y<range*range;
@@ -102,7 +105,7 @@ namespace ReCivil {
             Quaternion rotation;
             public Patch(Site s,Eruption eruption){
                 Site=s;e=eruption;Start=e.Start;
-                n=s.Kind<2?45:s.Kind==4?31:15;
+                n=s.Kind==Geology.SummitKind?Geology.SummitSamples:s.Kind<2?45:s.Kind==4?31:15;
                 heights=new float[n*n];step=2*s.Radius/(n-1);
                 degZ=1/(Grid.Rad*Grid.R);degX=degZ/Math.Cos(s.Lat*Grid.Rad);
             }
@@ -113,7 +116,7 @@ namespace ReCivil {
                     double lat=Site.Lat+z*degZ,lon=Site.Lon+x*degX;
                     double y=body.TerrainAltitude(lat,lon,true);
                     if(double.IsNaN(y) || Math.Abs(y)>25000)throw new InvalidOperationException("Invalid terrain height");
-                    if(Site.Kind<4){
+                    if(Site.Kind!=4){
                         // A nearby collision surface can differ from the analytic
                         // PQS height. Accept only terrain colliders owned by this
                         // body, never a building, vessel, runway or scatter rock.
@@ -170,7 +173,7 @@ namespace ReCivil {
                 if(!view.Contains(center,Site.Kind==4?12500:Site.Radius*2+80))return;
                 var north=(Vector3)(body.GetSurfaceNVector(Site.Lat+.001,Site.Lon)-body.GetSurfaceNVector(Site.Lat,Site.Lon));
                 rotation=Quaternion.LookRotation(north,up);
-                bool far=lite || !view.Near(center,(Site.Kind==4?8200:Site.Kind<2?4100:980)*(quality==0?1.2f:1));
+                bool far=lite || !view.Near(center,(Site.Kind==4?8200:Site.Kind==Geology.SummitKind?7200:Site.Kind<2?4100:980)*(quality==0?1.2f:1));
                 if(build!=null && build.IsCompleted){
                     if(solid)Object.Destroy(solid);
                     if(air)Object.Destroy(air);

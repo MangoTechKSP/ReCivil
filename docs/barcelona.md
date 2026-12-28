@@ -1,0 +1,21 @@
+# Barcelona El Prat
+
+The airport uses four terrain samples. The first sits inside the T1 check-in hall. Independent samples under T2B, the circular control building and the corporate terminal keep those structures on their own sites. Terminal plans use a common grid rotated 24.52 degrees north of east. All distances below are in metres.
+
+## Terminal 1
+
+The check-in hall has seven transverse roof lights, twin raised walks, a bowed road canopy and two open courts. The spine curves into the hall at each shoulder. Its central strip of glass narrows with the metal vault towards the tip. The separate north and south wings retain different heights. The [architect's terminal study](https://archinect.com/ricardo_bofill_taller_arquitectura/project/terminal-i-at-barcelona-airport), [Fhecor's structural note](https://www.fhecor.com/multimedia/proyectos/file/000000003000/Terminal%20T1.%20Aeropuerto%20de%20Barcelona_3346.pdf#page=1), [aerial plan](https://i.archi.ru/i/102142.jpg) and [view along the glazed ridge](https://i.archi.ru/i/53150.jpg) informed the proportions.
+
+The airport index contains the gate extensions in the terminal perimeter and no separate boarding paths. The model follows 36 individual projections around the long pier, the north wing and the inner corners. A further five stations on the [rebuilt south wing](https://acscoordinacio.com/es/portfolio/proyecto-constructivo-remodelacion-y-ampliacion-del-edificio-dique-sur-aeropuerto-de-barcelona-el-prat-barcelona/) each carry two sleeves. The movable sections are shown at fixed poses. The optional upper-deck bridge on a large aircraft is omitted.
+
+Two parking houses enclose eight open ramp slots. La Plaça crosses the lower circulation level under the departures loop. The raised drive and its map exclusion share the same inner and outer edges. The map keeps the ground road under the check-in roof. A CPU clearance sweep checked 36 ground sections and 18 elevated sections in both representations, from 0.25 to 4.65 m above each deck across a 3.5 m corridor. The check excludes enclosed car park aisles. It uses model coordinates before terrain displacement.
+
+## Olympic terminal, corporate building and control tower
+
+[The Spanish architecture collection](https://lacasadelaarquitectura.es/en/resource/terminal-2-aeropuerto-de-barcelona/c6940cd5-953e-42c9-ab41-649ea1c3682e) describes the kilometre-long passenger street, four triangular lounges, 12 boarding bridges and the 120 m international hall. The [architectural photographs](https://divisare.com/projects/256494-bofill-taller-de-arquitectura-terminal-ii-at-barcelona-airport) show the layered glass corners. The model places three adjustable sleeves and three ground access bays on each triangle. This interprets the original design. Current gate assignments can differ. The separate [corporate terminal frontage](https://cdn.albajet.com/img/airports/Barcelona_Terminal_Corporativa.jpg) has a suspended entrance canopy, recessed glazing and two open parking covers.
+
+[Aena's opening notice](https://www.aena.es/doc/detalleprensa/torre.control.barcelona.pdf#page=1) places the 62 m tower between the parallel runways. The [construction report](https://www.aena.es/doc/detalleprensa/twr.pdf#page=1) and [elevation photograph](https://www.salou.com/root/contenidos/1/2/0/12012/torre-control-aeropuerto-barcelona-foto-aena-amp.jpg) informed the tapered glazed cab, intermediate galleries, crossed supports and circular base. The support diameters, intermediate levels, terminal heights, roofing sections, gate equipment and colours are visual approximations.
+
+## Survey and limits
+
+Geometry adapted from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), licensed under ODbL 1.0. Source features include [T1](https://www.openstreetmap.org/relation/2828130), [T2](https://www.openstreetmap.org/relation/8472002), [corporate aviation](https://www.openstreetmap.org/way/136628883), [the control tower](https://www.openstreetmap.org/way/204981184), the parking buildings 160279968 and 210931173, link 210931172, roof 443975050, departure road 39522069 and the adjoining apron and stand lines. The models contain no reference imagery. Apron paint and the arrival and departure levels are visual scenery. They do not change the simulated runway or create new wheel surfaces.

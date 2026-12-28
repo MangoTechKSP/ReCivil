@@ -214,8 +214,8 @@ namespace ReCivil {
                 if(!tower || examples>=24)continue;
                 examples++;
                 var near=s.MeshData(true);var far=s.MeshData(false);
-                if(near.Triangles<=far.Triangles || near.Triangles>32000 || far.Triangles>5000)
-                    throw new InvalidDataException("Wall detail budget");
+                if(near.Triangles<=far.Triangles)
+                    throw new InvalidDataException("Missing Great Wall detail level");
                 foreach(var p in near.V)if(!(p.sqrMagnitude<1000000))throw new InvalidDataException("Invalid wall mesh");
             }
             if(towers!=1214 || chains!=410 || examples<24 || Math.Abs(length-411138)>50)

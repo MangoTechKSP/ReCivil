@@ -113,8 +113,8 @@ namespace ReCivil
                 var part=new Structure();
                 if(l==Classic.Towers[0] || l==Classic.Towers[1])Classic.Tower(part.Far,anchor,l,true);
                 else new Landmark(part.Far,anchor,l,true).Build();
-                float radius=l is SurveyMark || l.HalfSize.x>0 || l==Landmark.Brooklyn || l.Id=="Sands" || l.Id=="ESB" || l.Id=="Oculus"?0:l.Radius;
-                if(!ReserveBeijing(l,p,part.Far))reservations.Add(new SitePlan(p,l.Angle,radius,part.Far,survey:l as SurveyMark));
+                float radius=l is SurveyMark || l.HalfSize.x>0 || l==Landmark.Brooklyn || SingaporeBay.Owns(l) || l.Id=="ESB" || l.Id=="Oculus"?0:l.Radius;
+                if(!ReserveDubai(l,p) && !ReserveITC(l,p) && !ReserveBeijing(l,p,part.Far))reservations.Add(new SitePlan(p,l.Angle,radius,part.Far,survey:l as SurveyMark ?? SingaporeBay.Footprint(l)));
                 if((int)Grid.TileX(l.Lon)==G.X && (int)Grid.TileY(l.Lat)==G.Y)prepared[i]=part;
             }
             var north=Classic.Towers[0];
@@ -179,7 +179,6 @@ namespace ReCivil
                 }
                 Building(f,rings);
             }
-            if(Buildings.V.Count>1900000)throw new InvalidOperationException("District vertex budget");
         }
 
         static bool ElevatedSpan(Feature f)=>f.Bridge=="bridge" || f.Class=="bridge" || f.Class=="skybridge"

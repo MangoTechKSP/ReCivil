@@ -12,7 +12,10 @@ namespace ReCivil {
         static volatile Dictionary<string,string> dict=new Dictionary<string,string>();
         static volatile Dictionary<string,string> names=new Dictionary<string,string>();
         static string[][] messages;
-        static volatile string[][] sites;
+        static string[][] sites;
+        // Publish a complete snapshot to background index readers. The rows are
+        // immutable until the next data directory is loaded.
+        static volatile Dictionary<string,string[]> catalog;
         static string previous;
         public static string Language{get;private set;}="en-us";
         public static void Load(string folder,string lang){
@@ -26,7 +29,11 @@ namespace ReCivil {
                         if(v.Length==11 && v[0].Length!=0)(file=="Names"?spots:ui).Add(v);
                     }
                 }
-                messages=ui.ToArray();sites=spots.ToArray();previous=folder;
+                messages=ui.ToArray();sites=spots.ToArray();
+                var lookup=new Dictionary<string,string[]>(StringComparer.Ordinal);
+                foreach(var row in messages)if(row[0].StartsWith("geo.",StringComparison.Ordinal))lookup[row[0]]=row;
+                foreach(var row in sites)lookup[row[0]]=row;
+                catalog=lookup;previous=folder;
             }
             int index=LanguageIndex(lang);
             var text=new Dictionary<string,string>(StringComparer.Ordinal);
@@ -48,16 +55,11 @@ namespace ReCivil {
         // Snapshot just the requested site's options. A launch directory can be
         // searched in every language regardless of the active UI dictionary.
         internal static string[] SiteLabels(string id){
-            var table=sites;
-            if(table==null)return null;
-            for(int i=table.Length-1;i>=0;i--){
-                var row=table[i];
-                if(row[0]!=id)continue;
-                var labels=new string[Codes.Length];
-                Array.Copy(row,1,labels,0,labels.Length);
-                return labels;
-            }
-            return null;
+            var table=catalog;
+            if(table==null || !table.TryGetValue(id,out var row))return null;
+            var labels=new string[Codes.Length];
+            Array.Copy(row,1,labels,0,labels.Length);
+            return labels;
         }
         public static string Name(string id,string fallback)=>names.TryGetValue(id,out var result)?result:fallback;
         public static string T(string key)=>dict.TryGetValue(key,out var value)?value:key;

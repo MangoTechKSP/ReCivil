@@ -14,12 +14,27 @@ namespace ReCivil
                                  bool lighted,bool primary,bool detail,string ident,
                                  float lowOffset=0,float highOffset=0,bool concrete=false)
         {
+            BuildRunway(b,length,width,low,high,lighted,primary,detail,ident,lowOffset,highOffset,concrete,false);
+        }
+
+        public static void BuildRunway(Batch b,float length,float width,string low,string high,
+                                 bool lighted,bool primary,bool detail,string ident,
+                                 float lowOffset,float highOffset,bool concrete,bool survey,
+                                 PapiGuide from=default,PapiGuide to=default)
+        {
             var art=new AirfieldArt(b,detail);
             if(!(lowOffset>=0 && highOffset>=0 && length-lowOffset-highOffset>=400))
                 throw new System.ArgumentException("Invalid runway thresholds");
+            if(ident=="KTTS"){
+                float usable=length-lowOffset-highOffset;
+                art.Approach(length,width,lowOffset,highOffset,false,
+                    from.Resolve(lighted,usable),to.Resolve(lighted,usable));
+                ShuttleLanding.Build(b,length,width,detail,low=="33");
+                return;
+            }
             art.Strip(length,width,low,high,lighted,lowOffset,highOffset,concrete);
-            if(lighted)art.Approach(length,width,lowOffset,highOffset);
-            if(primary)art.Concourse(length,width,ident);
+            art.Approach(length,width,lowOffset,highOffset,lighted,from,to);
+            if(primary)art.Concourse(length,width,ident,low,survey);
         }
 
         void Patch(float x,float z,float w,float d,int color,float y=.036f,int style=0)
@@ -224,7 +239,6 @@ namespace ReCivil
                 case "RJTT": WaveHall(span,bays);return true;
                 case "LFPG": BoardingPier(span,bays);return true;
                 case "YSSY": NorthLights(span,bays);return true;
-                case "VHHH": ChekLapKok(span,bays);return true;
                 case "ZBAA": CapitalDragon(span);return true;
                 case "KLAX": PacificGateway(span,bays);return true;
                 case "EDDF": FrankfurtRailHall(span);return true;
@@ -430,38 +444,372 @@ namespace ReCivil
             if(end)Skirt(b,c);
         }
 
-        void ChekLapKok(float span,int bays)
+        // Unlike a plinth, an elevated deck also needs a visible underside.
+        void TerminalDeck(float left,float right,float z,float depth,float bottom,float top,int tint)
         {
-            // Continuous transverse silver vaults with inset linear roof lights.
-            int cuts=near?10:4;
-            for(int k=0;k<bays;k++){
-                float edge=k*44-span/2;
-                Vector3 Point(int i,float x){
-                    float t=(float)i/cuts;
-                    return V(x,18+26*t*(1-t),edge+44*t);
+            Box(right-left,depth,bottom,top,tint,0,(left+right)*.5f,z);
+            float a=z-depth*.5f,b=z+depth*.5f;
+            Quad(V(left,bottom,a),V(right,bottom,a),V(right,bottom,b),V(left,bottom,b),tint);
+        }
+
+        // Terminal 1. The 36 by 36 m roof modules rise 6 m, independently
+        // of the shared 44 m gate pitch. The last slope covers the kerb.
+        void ChekLapKok(float span)
+        {
+            const int panel=0xd6dddf,lining=0xb4c1c6,frame=0xe8eeeb;
+            float lip=near?.72f:0;
+            int count=Mathf.RoundToInt(span/36),cuts=near?12:6;
+            float pitch=span/count,r=pitch*5/6,end=span/2;
+            float Spring(float x)=>24-(x<266?(266-x)*.15f:(x-266)*.22f);
+            Box(62,span,-3,4,Dark,0,267);
+            // The curtain wall is recessed under a continuous soffit at each side.
+            for(int k=0;k<count;k++){
+                float start=k*pitch-end;
+                Vector3 Arc(float x,int i){
+                    int d=i-cuts/2;
+                    float t=d==0?0:Mathf.Sign(d)*(.034f+.466f*(Mathf.Abs(d)-1)/(cuts/2-1));
+                    float dz=pitch*t;
+                    float h=Mathf.Sqrt(r*r-dz*dz)-pitch*2/3+(d==0?.82f:0);
+                    float z=i==0?start:i==cuts?(k+1)*pitch-end:start+pitch*.5f+dz;
+                    return V(x,Spring(x)+h,z);
                 }
                 for(int j=0;j<cuts;j++){
-                    var a=Point(j,230);var b=Point(j+1,230);
-                    var c=Point(j+1,297);var d=Point(j,297);
-                    bool light=j==cuts/2;
-                    RoofPanel(a,b,c,d,light?0x6194a7:0xdde2df,true,true,
-                              j==0 && k==0,j==cuts-1 && k==bays-1);
-                    if(!near)continue;
-                    Beam(a,b,.28f,White,0,4);
-                    Beam(d,c,.28f,White,0,4);
-                    if(light)for(int q=1;q<10;q++){
-                        var shift=V(q*6.7f,.09f,0);
-                        Beam(a+shift,b+shift,.14f,Steel,0,4);
+                    bool ridge=j==cuts/2 || j==cuts/2-1;
+                    var a=Arc(230,j);var b=Arc(230,j+1);
+                    var c=Arc(266,j);var d=Arc(266,j+1);
+                    var e=Arc(315,j);var f=Arc(315,j+1);
+                    int roof=ridge?(j<cuts/2?0x486f83:0x7398a4):panel;
+                    Quad(a,b,d,c,roof);
+                    Quad(c,d,f,e,roof);
+                    void Edge(Vector3 p,Vector3 q,float x){
+                        var drop=Vector3.up*lip;
+                        var inset=V(x-p.x,Spring(x)-Spring(p.x),0)-drop;
+                        var u=p+inset;var v=q+inset;
+                        if(near)Quad(p-drop,q-drop,q,p,frame);
+                        if(near)Quad(q-drop,p-drop,u,v,lining);
+                        Quad(V(x,4,u.z),V(x,4,v.z),v,u,0x456a78,3);
+                        if(near && j%2==0)
+                            Beam(V(x,4,u.z),u,.13f,Steel,0,4);
                     }
+                    Edge(a,b,236);
+                    Edge(f,e,298);
                 }
                 if(!near)continue;
-                for(int side=-1;side<=1;side+=2){
-                    float x=side<0?230:297;
-                    var foot=V(x-side*.75f,0,edge+4);
-                    Beam(foot,V(x,18,edge),.42f,White);
-                    Beam(foot,V(x,22,edge+9),.36f,White);
+                // Divided roof lanterns follow the change of slope at the spine.
+                for(int i=0;i<=10;i++){
+                    float x=i<=5?230+i*7.2f:266+(i-5)*9.8f;
+                    var lift=Vector3.up*.075f;
+                    var ridge=Arc(x,cuts/2)+lift;
+                    Beam(Arc(x,cuts/2-1)+lift,ridge,.115f,frame,0,4);
+                    Beam(ridge,Arc(x,cuts/2+1)+lift,.115f,frame,0,4);
                 }
             }
+            // Close the folded ends down to the plinth, leaving the canopy open.
+            for(int s=-1;s<=1;s+=2){
+                float z=s*end;
+                Vector3 P(float x)=>V(x,Spring(x),z);
+                void Gable(float x,float y,bool wall){
+                    var a=P(s>0?x:y);var b=P(s>0?y:x);
+                    var u=a-Vector3.up*lip;var v=b-Vector3.up*lip;
+                    if(near)Quad(u,v,b,a,frame);
+                    if(wall)Quad(V(u.x,4,z),V(v.x,4,z),v,u,0x527986,3);
+                }
+                Gable(230,236,false);Gable(236,266,true);
+                Gable(266,298,true);Gable(298,315,false);
+                if(near){
+                    Box(62,.62f,9.05f,9.47f,frame,0,267,z);
+                    for(int i=1;i<8;i++){
+                        float x=i<=4?236+i*7.5f:266+(i-4)*8;
+                        Beam(V(x,4,z),P(x)-Vector3.up*lip,.19f,Steel,0,4);
+                    }
+                }
+            }
+            TerminalDeck(297.8f,317,0,span,6.1f,7.1f,0x90989b);
+            if(!near)return;
+            Box(1.25f,span,9.05f,9.47f,frame,0,235.9f);
+            Box(.55f,span,7.1f,8,frame,0,316.7f);
+            for(int i=0;i<=count;i++){
+                float z=pitch*i-end;
+                var head=V(235.8f,13,z);
+                Beam(V(235.8f,0,z),head,.45f,frame,0,6);
+                Beam(head,V(231,Spring(231)-lip,z),.33f,frame,0,5);
+                Beam(head,V(236,Spring(236)-lip,z),.33f,frame,0,5);
+                Beam(V(309,0,z),V(309,Spring(309)-lip,z),.51f,Steel,0,6);
+                Beam(V(309,9,z),V(314,Spring(314)-lip,z),.3f,frame,0,4);
+            }
+        }
+
+        // T1 coordinates use the midpoint of 17L/35R in airports.tsv and
+        // the bearing toward 17L. OSM way 41128791 and 28 pairs of gate
+        // and stand observations are credited in docs/airports.md.
+        internal const float PudongX=686.6f,PudongZ=609.75f,PudongHalf=687;
+
+        void Pudong(bool southbound)
+        {
+            const int blue=0x203f67,trim=0xe1e9e9,glass=0x39657d,metal=0xc4d2db;
+            const float gallery=PudongHalf,hall=201,skin=1.08f;
+            float sign=southbound?-1:1;
+            origin=V(sign*PudongX,0,sign*PudongZ);
+            yaw=southbound?Mathf.PI:0;
+
+            void Surface(float x,float end,float a,float b,float y,int tint){
+                Quad(V(x,y,a),V(x,y,b),V(end,y,b),V(end,y,a),tint);
+            }
+            // The stand areas are visual, with no wheel contacts or spawns.
+            Surface(-191,-18.5f,-708,708,-.025f,Concrete);
+            Surface(18.5f,129,-707,-375,-.025f,Concrete);
+            Surface(18.5f,129,375,707,-.025f,Concrete);
+            if(near){
+                void ServiceLane(float x,float a,float b){
+                    Surface(x,x+7,a,b,.008f,0x727779);
+                    Surface(x,x+.23f,a,b,.04f,White);
+                    Surface(x+6.77f,x+7,a,b,.04f,White);
+                    for(float z=a+3;z<b-4;z+=18)
+                        Surface(x+3.4f,x+3.6f,z,z+4,.04f,White);
+                }
+                ServiceLane(-33,-687,687);
+                ServiceLane(26,-687,-375);
+                ServiceLane(26,375,687);
+                for(float z=-684;z<=684;z+=18)Surface(-191,-33,z,z+.1f,-.005f,0x747a7a);
+            }
+            void Plinth(float lo,float hi,float half,float floor){
+                float w=hi-lo,x=(lo+hi)*.5f;
+                Box(w,half*2,-3,3.6f,0x999fa1,43,x);
+                Box(w,half*2,3.6f,5.4f,0x304f63,44,x);
+                Box(w,half*2,5.4f,5.92f,trim,0,x);
+                if(floor>6){
+                    Box(w,half*2,5.92f,floor-.65f,0x48687c,44,x);
+                    Box(w,half*2,floor-.65f,floor,trim,0,x);
+                }
+            }
+            Plinth(-18.5f,18.5f,gallery,5.92f);
+            Plinth(63,191,hall,12);
+
+            // R1-R4 support spans follow Wang et al., figs. 2-4. Circular
+            // skins pass through both supports and a raised chord midpoint.
+            // The extended eaves are outside the measured building lengths.
+            void Bow(float x,float span,float y,float top,float rise,float eaveA,float eaveB,
+                     float lo,float hi,float floor,float half,int steps,bool canopy=false){
+                float dy=top-y;
+                float cy=(rise*rise+rise*dy-.25f*(span*span+dy*dy))/(2*rise);
+                float cx=(span*span+dy*dy-2*cy*dy)/(2*span);
+                float square=cx*cx+cy*cy;
+                Vector3 Roof(float u,float z){
+                    float dx=u-cx;
+                    return V(x+u,y+cy+Mathf.Sqrt(square-dx*dx),z);
+                }
+                int n=near?steps:steps/2;
+                var drop=Vector3.up*skin;
+                float end=half+6;
+                for(int i=-1;i<=n;i++){
+                    float u=i<0?-eaveA:span*i/n;
+                    float v=i==n?span+eaveB:span*(i+1)/n;
+                    if(v-u<.001f)continue;
+                    bool edge=i<0 || i==n;
+                    var a=Roof(u,-end);var b=Roof(u,end);
+                    var c=Roof(v,end);var d=Roof(v,-end);
+                    Quad(a,b,c,d,edge?0x99b5c4:metal,42);
+                    if(canopy || edge)Quad(a-drop,d-drop,c-drop,b-drop,blue,40);
+                    if(!edge && !canopy){
+                        for(int s=-1;s<=1;s+=2){
+                            var l=Roof(u,s*half)-drop;var r=Roof(v,s*half)-drop;
+                            if(s>0)Quad(l,r,r+V(0,0,6),l+V(0,0,6),blue);
+                            else Quad(r,l,l-V(0,0,6),r-V(0,0,6),blue);
+                        }
+                    }
+                    for(int s=-1;s<=1;s+=2){
+                        float p=s>0?u:v,q=s>0?v:u;
+                        var first=Roof(p,s*end);var last=Roof(q,s*end);
+                        Quad(first-drop,last-drop,last,first,trim);
+                        if(canopy || edge)continue;
+                        var l=Roof(p,s*half)-drop;var r=Roof(q,s*half)-drop;
+                        Vector3 Foot(float t)=>V(lo+(hi-lo)*t/span,floor,s*half);
+                        Quad(Foot(p),Foot(q),r,l,glass,44);
+                        if(near){
+                            var delta=V(0,0,s*.23f);
+                            Beam(Foot(u)+delta,Roof(u,s*half)-drop+delta,.21f,trim,42,5);
+                            // Secondary rails on the inclined end wall. The
+                            // tapered edge bays terminate at the bowed soffit.
+                            for(int k=1;k<5;k++){
+                                float f=k*.2f;
+                                var left=Vector3.Lerp(Foot(p),l,f)+delta*.57f;
+                                var right=Vector3.Lerp(Foot(q),r,f)+delta*.57f;
+                                var cap=Vector3.up*.093f;
+                                Quad(left,right,right+cap,left+cap,0x91a3ad,41);
+                            }
+                        }
+                    }
+                    if(!near || edge)continue;
+                    // Shallow expansion seams every 36 m. Each is a shared
+                    // length of flashing, without hidden solid box faces.
+                    if(!canopy)for(float z=36;z<half;z+=36)for(int s=-1;s<=1;s+=2){
+                        var shift=V(0,.065f,s*z);
+                        var left=Roof(u,0)+shift;var right=Roof(v,0)+shift;
+                        var line=V(0,0,.34f);
+                        Quad(left-line,left+line,right+line,right-line,0x97adbb);
+                    }
+                    if(i==n/2 || (n>=12 && i==n/4)){
+                        // Daylight slots sit on the sloping facets, aggregated
+                        // on the 9 m beam grid instead of modelling each pane.
+                        var mid=(Roof(u,0)+Roof(v,0))*.5f+Vector3.up*.085f;
+                        var dx=(d-a).normalized*.7f;
+                        var dz=V(0,0,2.4f);
+                        for(float z=-half+7.5f;z<half-3;z+=9){
+                            var p=mid+V(0,0,z);
+                            Quad(p-dx-dz,p-dx+dz,p+dx+dz,p+dx-dz,0x6b929f,3);
+                        }
+                    }
+                }
+                void Lip(float u,float endZ){
+                    var a=Roof(u,-endZ);var b=Roof(u,endZ);
+                    Quad(a-drop,b-drop,b,a,blue);
+                }
+                Lip(-eaveA,end);Lip(span+eaveB,-end);
+            }
+            Bow(-29,54.3f,27.5f,19.6f,4.2f,1.5f,5.4f,-18.5f,18.5f,5.92f,gallery,12); // R4
+            Bow(56,44.4f,27.3f,19.7f,3.4f,2,0,63,100.4f,12,hall,10);               // R3
+            Bow(111.4f,82.6f,19.7f,35.4f,5.1f,0,2.3f,111.4f,185.4f,12,hall,16);     // R2
+            Bow(194,49.3f,18.6f,28.2f,3.55f,3.4f,5.6f,0,0,0,hall,10,true);           // R1
+            Box(11,2*hall,12,19.7f,0x9a9b98,0,105.9f);
+
+            void Curtain(float foot,float top,float floor,float height,float half,int side){
+                float z=-side*half;
+                height-=skin;
+                Quad(V(foot,floor,-z),V(foot,floor,z),V(top,height,z),V(top,height,-z),glass,44);
+                if(!near)return;
+                // The paired column feet are 3 m apart on an 18 m grid.
+                // Folded flanges give each leaning mullion two visible faces.
+                for(float p=3-half;p<half;p+=18)for(int s=-1;s<=1;s+=2){
+                    float at=p+1.5f*s;
+                    var a=V(foot+.08f*side,floor,at);
+                    var b=V(top+.08f*side,height,at);
+                    var wing=V(0,0,.27f*side);
+                    var rib=V(.35f*side,0,0);
+                    Quad(a+wing,a+rib,b+rib,b+wing,trim);
+                    Quad(a+rib,a-wing,b-wing,b+rib,0xbbcdd5);
+                }
+                int rows=Mathf.Max(1,Mathf.RoundToInt((height-floor)/3.6f));
+                for(int i=1;i<rows;i++){
+                    float t=(float)i/rows;
+                    var p=V(foot+(top-foot)*t+side*.14f,floor+(height-floor)*t,0);
+                    var dz=V(0,0,z);var dy=Vector3.up*.16f;
+                    Quad(p-dz,p+dz,p+dz+dy,p-dz+dy,Steel);
+                }
+            }
+            Curtain(-18.5f,-29,5.92f,27.5f,gallery,-1);
+            Curtain(18.5f,25.3f,5.92f,19.6f,gallery,1);
+            Curtain(63,56,12,27.3f,hall,-1);
+            Curtain(185.4f,194,12,35.4f,hall,1);
+
+            // Two three-bay glazed links. 54 m is their width along
+            // the gallery. The 44.5 m clear span is between podium faces.
+            for(int s=-1;s<=1;s+=2){
+                float z=s*171;
+                TerminalDeck(18,63.5f,z,54,5.4f,5.92f,Steel);
+                Box(45.5f,53.6f,5.92f,15.6f,0x517989,44,40.75f,z);
+                Box(45.5f,54,15.6f,16.35f,trim,0,40.75f,z);
+                if(!near)continue;
+                Box(45.65f,54,11.4f,12,Steel,0,40.75f,z);
+                for(int j=-1;j<=1;j++)Surface(25,56,z+16*j-1.5f,z+16*j+1.5f,16.41f,0x6897a5);
+                for(int k=-1;k<=1;k+=2)for(int j=-3;j<=3;j++)
+                    Beam(V(40.75f+5*j,5.92f,z+k*26.8f),V(40.75f+5*j,15.6f,z+k*26.8f),.16f,trim,0,4);
+            }
+            // Raised drop-off road, canopy supports and exposed bowstrings.
+            TerminalDeck(191,235,0,2*hall,10.8f,12,0x7e888f);
+            // Fit the canopy's low support against the sloping R2 facade.
+            Loft(Rect(8.6f,2*hall,12,189.7f),Rect(6.5f,2*hall,17.52f,190.75f),0x688393,44);
+            Box(.72f,2*hall,12,12.9f,blue,0,234.64f);
+            if(!near)for(float z=-198;z<=198;z+=36){
+                Beam(V(224,0,z),V(224,10.8f,z),1.1f,Pale,0,4);
+                Beam(V(230.6f,0,z),V(243.3f,27.12f,z),.84f,trim,0,4);
+            }
+            if(near){
+                for(int j=0;j<3;j++)Surface(202+9*j,202.2f+9*j,-hall,hall,12.06f,White);
+                for(float z=-198;z<=198;z+=18){
+                    Beam(V(224,0,z),V(224,10.8f,z),.98f,Pale,43,7);
+                    Beam(V(233.4f,0,z),V(233.4f,5.92f,z),1.75f,Pale,0,4);
+                    for(int s=-1;s<=1;s+=2)
+                        Beam(V(233.4f,5.92f,z+s*1.5f),V(243.3f,27.12f,z+s*1.5f),.61f,trim,42,6);
+                    // The open canopy shows the white struts and dark cable.
+                    Vector3 Chord(float t)=>V(194+49.3f*t,17.52f+9.6f*t-8*t*(1-t),z);
+                    for(int i=0;i<4;i++){
+                        float u=.25f*i;
+                        Beam(Chord(u),Chord(u+.25f),.116f,Dark,0,3);
+                        if(i>0)Beam(Chord(u),V(194+49.3f*u,17.52f+9.6f*u+14.2f*u*(1-u),z),.16f,trim,0,3);
+                    }
+                }
+            }
+            PudongGates();
+        }
+
+        void PudongGates()
+        {
+            void Paint(float x,float z,float w,float d,float height,int tint){
+                Quad(V(x-w,height,z-d),V(x-w,height,z+d),V(x+w,height,z+d),V(x+w,height,z-d),tint);
+            }
+            void Number(int number,float x,float z,int side){
+                Paint(x,z,3.3f,3.9f,.035f,0x333b42);
+                for(int j=0;j<2;j++){
+                    int digit=j==0?number/10:number%10;
+                    for(int k=0;k<7;k++){
+                        if((Digits[digit] & (1<<k))==0)continue;
+                        bool cross=k==0 || k==3 || k==6;
+                        float u=k==0?2:k==3?-2:k==6?0:k==1 || k==5?1:-1;
+                        float v=(j==0?1.7f:-1.7f)+(cross?0:k<=2?-1:1);
+                        Paint(x-side*u,z+side*v,cross?.2f:.86f,cross?1.18f:.2f,.076f,Yellow);
+                    }
+                }
+            }
+            // Gate pivot and aircraft stopping coordinates relative to
+            // the gallery. The east return gates face the opposite way.
+            void Gate(int number,float x,float z,float nose,float stand){
+                int side=x<0?-1:1;
+                bool occupied=number==9 || number==19;
+                var pivot=V(x,5.92f,z);
+                var elbow=V(nose-4.25f*side,5.24f,stand-9*side);
+                var root=V(18.35f*side,5.92f,Mathf.Clamp(z,-684.5f,684.5f));
+                void Tunnel(Vector3 a,Vector3 b,float width,int tint){
+                    var dz=Vector3.Cross((b-a).normalized,Vector3.up)*width;
+                    var up=Vector3.up*1.55f;
+                    Quad(a-dz+up,a+dz+up,b+dz+up,b-dz+up,0xe0e5e4);
+                    Quad(a+dz-up,a-dz-up,b-dz-up,b+dz-up,Dark);
+                    Quad(a-dz-up,a-dz+up,b-dz+up,b-dz-up,tint,3);
+                    Quad(b+dz-up,b+dz+up,a+dz+up,a+dz-up,tint,3);
+                }
+                Tunnel(root,pivot,2,0x7694a5);
+                Tunnel(pivot,elbow,1.67f,0x94a8b3);
+                Box(4.6f,4.8f,4.25f,7.83f,0x547588,0,x,z);
+                Box(4.3f,4.2f,3.57f,6.96f,0x394b59,0,elbow.x,elbow.z);
+                Beam(V(x,0,z),V(x,4.3f,z),.69f,0x777f81,0,4);
+                if(!near)return;
+                Beam(V(elbow.x,0,elbow.z),V(elbow.x,3.62f,elbow.z),.49f,Steel,0,4);
+                // Lead-in and stop marks in the same lane as the aircraft.
+                float outer=side<0?-182:121;
+                float low=Mathf.Min(nose,outer),high=Mathf.Max(nose,outer);
+                Paint((low+high)/2,stand,(high-low)/2,.18f,.04f,Yellow);
+                for(int j=0;j<3;j++)Paint(nose+side*j*3,stand,.18f,2.1f,.065f,Yellow);
+                Number(number,nose+side*47,stand-side*6,side);
+                if(occupied){
+                    // ApronJet's existing articulated arm terminates at
+                    // (22.8,5.24,9) in its own local frame.
+                    var position=World(V(elbow.x-22.8f,0,stand));
+                    new ApronJet(m,position,yaw,number==9?0:2).Build();
+                }
+            }
+            Gate(1,50.9f,386.9f,57.3f,416.3f);Gate(2,50.2f,451.2f,54,477.2f);
+            Gate(3,49.5f,506.5f,58.1f,533.5f);Gate(4,51.1f,563.4f,54.9f,590.7f);
+            Gate(5,49.9f,621.8f,52.8f,649.3f);Gate(6,-41.8f,676.4f,-43.3f,646);
+            Gate(7,-41.3f,600.2f,-43,569.8f);Gate(8,-42.8f,525.6f,-42.9f,495.7f);
+            Gate(9,-42.7f,449.9f,-43.2f,420.8f);Gate(10,-41.2f,370.4f,-43.5f,340);
+            Gate(11,-40.3f,294.1f,-43.6f,264.2f);Gate(12,-38.9f,218.2f,-43.8f,188.5f);
+            Gate(14,-40.9f,143.4f,-43.6f,113.6f);Gate(15,-39.6f,63,-43.4f,32.6f);
+            Gate(16,-40.7f,-12.7f,-43.1f,-42.5f);Gate(17,-40.7f,-87.9f,-43.7f,-118.7f);
+            Gate(18,-40.6f,-163.2f,-43.1f,-193.9f);Gate(19,-41,-244.6f,-43.6f,-274.6f);
+            Gate(20,-41.8f,-320,-43.3f,-349.8f);Gate(21,-40.6f,-394.5f,-43.5f,-424.8f);
+            Gate(22,-41.1f,-470.8f,-43.7f,-499.3f);Gate(23,-40.7f,-550.4f,-44.1f,-580.3f);
+            Gate(24,-40.4f,-627.1f,-44.1f,-656.6f);Gate(25,49.7f,-686.8f,48.9f,-661.4f);
+            Gate(26,48.9f,-628.4f,48.1f,-604);Gate(27,49.8f,-571.6f,48.6f,-545.3f);
+            Gate(28,50.5f,-515.6f,49.4f,-487.3f);Gate(29,50.6f,-452,52.5f,-427.4f);
         }
 
         void CapitalDragon(float span)
@@ -816,7 +1164,7 @@ namespace ReCivil
             }
         }
 
-        void Concourse(float length,float width,string ident)
+        void Concourse(float length,float width,string ident,string start,bool survey)
         {
             int key=0;
             foreach(char c in ident ?? string.Empty)key=(key*31+c)%997;
@@ -824,7 +1172,10 @@ namespace ReCivil
             float span=bays*44,edge=width/2;
             int shell=key%3==0?0xc7b49b:key%3==1?0xbccbd0:White;
             Patch(105,0,24,length-80,0x5a5c5b,-.02f);
-            Patch(218,0,202,span+32,Concrete,-.025f);
+            // ZSPD retains the simulation's departure pad up to the collider
+            // edge. Its real stands are on a separate decorative apron.
+            if(ident=="ZSPD")Patch(176,0,118,span+32,Concrete,-.025f);
+            else Patch(218,0,202,span+32,Concrete,-.025f);
             Patch(105,0,.37f,length-80,Yellow);
             for(int side=-1;side<=1;side+=2){
                 float exit=side*(length/2-53);
@@ -837,31 +1188,55 @@ namespace ReCivil
                 }
             }
 
-            // Arrivals, departure glazing and projecting eaves.
-            Box(56,span,-3,5,Dark,0,264);
-            Box(56,span,5,16,0x507480,3,264);
-            Box(65,span+6,16,17,shell,0,264);
-            Box(26,span*.7f,-2,9,Glass,3,304.8f);
-            Box(29,span*.7f+3,9,10,Steel,0,305);
-            bool hub=HubRoof(ident,span,bays);
+            if(ident=="ZSPD"){
+                Patch(144,0,78,.37f,Yellow,.048f);
+                Patch(157,0,.36f,6,Yellow,.059f);
+                // Only ZSPD's simulated taxi deck follows the side selection.
+                // Keep T1 east of 17L/35R even if the runway is not reversed.
+                m.BuildingStart=m.Triangles;
+                Pudong(start=="17L");
+                return;
+            }
+            // The departure apron is still needed for taxi support. Replace
+            // only the stand-in building and furniture when a survey exists.
+            if(survey){
+                Patch(144,0,78,.37f,Yellow,.048f);
+                Patch(157,0,.36f,6,Yellow,.059f);
+                return;
+            }
+            m.BuildingStart=m.Triangles;
+            // Hong Kong includes its own lower storeys and gate facade.
+            bool sharedFacade=false,hub=true;
+            if(ident=="VHHH")ChekLapKok(span);
+            else{
+                sharedFacade=true;
+                Box(56,span,-3,5,Dark,0,264);
+                Box(56,span,5,16,0x507480,3,264);
+                Box(65,span+6,16,17,shell,0,264);
+                Box(26,span*.7f,-2,9,Glass,3,304.8f);
+                Box(29,span*.7f+3,9,10,Steel,0,305);
+                hub=HubRoof(ident,span,bays);
+            }
             if(!hub && key%3==1)Drum(near?24:10,31,26,16.95f,25,Glass,3,263,0,1.5f);
             for(int i=0;i<bays;i++){
                 float z=44*(i+.5f)-span/2;
                 if(!hub && key%3==0)Loft(Rect(64,42,17,264,z),Rect(48,9,24,264,z),shell);
                 else if(!hub && key%3==2)Box(43,8,17,18,Glass,0,265,z);
                 if(!near)continue;
-                for(int j=-2;j<=2;j++){
-                    float p=z+j*8.8f;
-                    Beam(V(233,0,p),V(233,16,p),.42f,White,0,5);
-                    Beam(V(233,11,p),V(233,16,p+4),.23f,Steel,0,4);
-                }
-                // Continuous sunshades with braced mullions and landside louvers.
-                Box(3.6f,43.88f,10.18f,10.48f,White,0,234.45f,z);
-                Box(2.2f,43.88f,14,14.28f,Steel,0,235.05f,z);
-                for(int k=0;k<8;k++){
-                    float p=z-19.25f+k*5.5f;
-                    Beam(V(235.82f,5,p),V(235.82f,16,p),.145f,Steel,0,4);
-                    Quad(V(292.08f,9.4f,p),V(292.08f,15.9f,p),V(293,15.9f,p+.72f),V(293,9.4f,p+.72f),Pale);
+                if(sharedFacade){
+                    for(int j=-2;j<=2;j++){
+                        float p=z+j*8.8f;
+                        Beam(V(233,0,p),V(233,16,p),.42f,White,0,5);
+                        Beam(V(233,11,p),V(233,16,p+4),.23f,Steel,0,4);
+                    }
+                    // Continuous sunshades with braced mullions and landside louvers.
+                    Box(3.6f,43.88f,10.18f,10.48f,White,0,234.45f,z);
+                    Box(2.2f,43.88f,14,14.28f,Steel,0,235.05f,z);
+                    for(int k=0;k<8;k++){
+                        float p=z-19.25f+k*5.5f;
+                        Beam(V(235.82f,5,p),V(235.82f,16,p),.145f,Steel,0,4);
+                        Quad(V(292.08f,9.4f,p),V(292.08f,15.9f,p),V(293,15.9f,p+.72f),V(293,9.4f,p+.72f),Pale);
+                    }
                 }
                 RampEquipment(i+1,z);
                 if(i==1 || (bays>=6 && i==bays-2)){

@@ -16,15 +16,72 @@ namespace ReCivil {
         readonly Face[] faces;
         readonly Bounds[] boxes;
         internal readonly Face[] Debris;
-        internal Face[] CollisionFaces=>faces.Length>24000?Debris:faces;
+        internal Face[] CollisionFaces=>faces;
+
+        // A nearby physics mesh needs positions and indices only. Use the same
+        // full-resolution face groups as the continuous damage sweep. Include
+        // entire triangles crossing the sphere, even if all corners lie outside.
+        internal bool ContactGeometry(Vector3 centre,float radius,List<Vector3> vertices){
+            vertices.Clear();
+            bool partial=false;
+            Vector3 low=centre-Vector3.one*radius,high=centre+Vector3.one*radius;
+            for(int g=0;g<boxes.Length;g++){
+                if(StructureHealth.Distance2(boxes[g],centre)>radius*radius){partial=true;continue;}
+                int end=Math.Min(faces.Length,(g+1)*Group);
+                for(int i=g*Group;i<end;i++){
+                    // Exporters may interleave distant wings in a single group.
+                    // A crossing triangle must survive even with all three vertices outside.
+                    var face=faces[i];
+                    var min=Vector3.Min(face.A,Vector3.Min(face.B,face.C));
+                    var max=Vector3.Max(face.A,Vector3.Max(face.B,face.C));
+                    if(min.x>high.x || max.x<low.x || min.y>high.y || max.y<low.y ||
+                       min.z>high.z || max.z<low.z){partial=true;continue;}
+                    vertices.Add(face.A);
+                    vertices.Add(face.B);
+                    vertices.Add(face.C);
+                }
+            }
+            return partial;
+        }
         public readonly Bounds Extent;
         public readonly string Name;
+        // The collision box includes eaves, entrance canopies and low podiums.
+        // Estimate the occupied shaft independently from the broad phase. Sample
+        // the same reduced envelope in both LODs, without retaining a second mesh.
+        internal float LoadArea(float baseY,float area){
+            if(Extent.max.y-baseY<55 || area<100)return area;
+            float sum=0;int count=0;
+            for(int j=1;j<=3;j++){
+                float y=Mathf.Lerp(baseY,Extent.max.y,j*.25f);
+                float minX=float.MaxValue,minZ=float.MaxValue,maxX=float.MinValue,maxZ=float.MinValue;
+                void Edge(Vector3 a,Vector3 b){
+                    if((a.y>y)==(b.y>y))return;
+                    var p=a+(b-a)*((y-a.y)/(b.y-a.y));
+                    minX=Mathf.Min(minX,p.x);maxX=Mathf.Max(maxX,p.x);
+                    minZ=Mathf.Min(minZ,p.z);maxZ=Mathf.Max(maxZ,p.z);
+                }
+                foreach(var f in Debris){
+                    if(f.Low>y || f.High<y)continue;
+                    Edge(f.A,f.B);Edge(f.B,f.C);Edge(f.C,f.A);
+                }
+                if(maxX>minX && maxZ>minZ){sum+=(maxX-minX)*(maxZ-minZ);count++;}
+            }
+            return count==0?area:Mathf.Clamp(sum/count,.3f*area,area);
+        }
 
-        public LandmarkShell(string name,Batch near,Batch far,Batch windows) {
-            Name=name;
-            faces=new Face[near.Triangles+windows.Triangles];
-            Copy(near,faces,0);
-            Copy(windows,faces,near.Triangles);
+        static Face[] Together(Batch near,Batch windows){
+            var result=new Face[near.Triangles+windows.Triangles];
+            Copy(near,result,0);Copy(windows,result,near.Triangles);
+            return result;
+        }
+        public LandmarkShell(string name,Batch near,Batch far,Batch windows):this(name,Together(near,windows)){
+            if(far.Triangles>0 && far.Triangles<faces.Length){
+                Debris=new Face[far.Triangles];
+                Copy(far,Debris,0);
+            }
+        }
+        internal LandmarkShell(string name,Face[] subset){
+            Name=name;faces=Debris=subset;
             if(faces.Length==0)throw new ArgumentException("Empty landmark "+name);
             boxes=new Bounds[(faces.Length+Group-1)/Group];
             for(int i=0;i<faces.Length;i++){
@@ -38,10 +95,6 @@ namespace ReCivil {
             var extent=boxes[0];
             for(int i=1;i<boxes.Length;i++)extent.Encapsulate(boxes[i]);
             Extent=extent;
-            if(far.Triangles>0 && far.Triangles<faces.Length){
-                Debris=new Face[far.Triangles];
-                Copy(far,Debris,0);
-            }else Debris=faces;
         }
         static void Copy(Batch batch,Face[] target,int start){
             for(int i=0;i<batch.Triangles;i++){
@@ -52,24 +105,29 @@ namespace ReCivil {
                 };
             }
         }
-        // Two-sided triangle sweep preserves archways, open trusses and courtyards.
-        // Closest point on an actual landmark triangle, not its enclosing block.
+        // Use double precision through the barycentric calculation. On a
+        // 95 m fascia only 34 cm tall, single precision dot products lose
+        // enough information to move a contact by several centimetres.
+        static double Dot64(Vector3 a,Vector3 b)=>(double)a.x*b.x+(double)a.y*b.y+(double)a.z*b.z;
         static Vector3 Nearest(Vector3 p,Face face){
             Vector3 a=face.A,b=face.B,c=face.C,ab=b-a,ac=c-a;
-            float d1=Vector3.Dot(ab,p-a),d2=Vector3.Dot(ac,p-a);
+            var ap=p-a;
+            double d1=Dot64(ab,ap),d2=Dot64(ac,ap);
             if(d1<=0 && d2<=0)return a;
-            float d3=Vector3.Dot(ab,p-b),d4=Vector3.Dot(ac,p-b);
+            var bp=p-b;
+            double d3=Dot64(ab,bp),d4=Dot64(ac,bp);
             if(d3>=0 && d4<=d3)return b;
-            float vc=d1*d4-d3*d2;
-            if(vc<=0 && d1>=0 && d3<=0 && d1>d3)return a+ab*(d1/(d1-d3));
-            float d5=Vector3.Dot(ab,p-c),d6=Vector3.Dot(ac,p-c);
+            double vc=d1*d4-d3*d2;
+            if(vc<=0 && d1>=0 && d3<=0 && d1>d3)return a+ab*(float)(d1/(d1-d3));
+            var cp=p-c;
+            double d5=Dot64(ab,cp),d6=Dot64(ac,cp);
             if(d6>=0 && d5<=d6)return c;
-            float vb=d5*d2-d1*d6;
-            if(vb<=0 && d2>=0 && d6<=0 && d2>d6)return a+ac*(d2/(d2-d6));
-            float va=d3*d6-d5*d4,s=d4-d3,t=d5-d6;
-            if(va<=0 && s>=0 && t>=0 && s+t>0)return b+(c-b)*(s/(s+t));
-            float sum=va+vb+vc;
-            return sum>1e-15f?a+(ab*vb+ac*vc)/sum:a;
+            double vb=d5*d2-d1*d6;
+            if(vb<=0 && d2>=0 && d6<=0 && d2>d6)return a+ac*(float)(d2/(d2-d6));
+            double va=d3*d6-d5*d4,s=d4-d3,t=d5-d6;
+            if(va<=0 && s>=0 && t>=0 && s+t>0)return b+(c-b)*(float)(s/(s+t));
+            double sum=va+vb+vc;
+            return sum>1e-20?a+ab*(float)(vb/sum)+ac*(float)(vc/sum):a;
         }
         public bool Closest(Vector3 origin,float range,out Vector3 contact)=>Closest(origin,range,out contact,out _);
         internal bool NearestFace(Vector3 origin,float range,out Vector3 normal){

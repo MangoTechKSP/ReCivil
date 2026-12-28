@@ -3,7 +3,8 @@ using UnityEngine;
 namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] AsiaHarborsSet={
-            new Mark("ArtScience","ArtScience Museum",1.28614,103.85923,49,60,-15),
+            SingaporeBay.Museum,SingaporeBay.Expo,SingaporeBay.Casino,SingaporeBay.Theatre,
+            SingaporeBay.Galleria,SingaporeBay.Crystal,SingaporeBay.Dome,
             new Mark("SingaporeFlyer","Singapore Flyer",1.28939,103.86322,61,165,57),
             new Mark("SupertreeGrove","Supertree Grove",1.28207,103.86400,77,50),
             new Mark("TokyoMetroGov","Tokyo Metropolitan Government Building",35.689502,139.691710,55,243.4f,-79),
@@ -12,7 +13,8 @@ namespace ReCivil {
         };
         bool BuildAsiaHarbors(){
             switch(l.Id){
-                case "ArtScience":LotusGalleries();break;
+                case "ArtScience":case "SandsExpo":case "SandsCasino":case "SandsTheatre":
+                case "SandsShoppes":case "BayCrystal":case "AppleBay":SingaporeBay.Build(m,origin,l,far);break;
                 case "SingaporeFlyer":BayWheel();break;
                 case "SupertreeGrove":GardenSpans();break;
                 case "TokyoMetroGov":TokyoHall();break;
@@ -21,47 +23,6 @@ namespace ReCivil {
                 default:return false;
             }
             return true;
-        }
-
-        void LotusGalleries(){
-            const int ivory=0xf3f0e9;
-            Drum(36,42,42,-2,.5f,0x4e818b);
-            Drum(24,18,21,.5f,3,Pale);
-            Drum(24,11,13,3,13,Glass,3);
-            int rows=far?7:16,cols=far?4:8;
-            float[] heights={49,57,60,56,47,39,35,33,34,40};
-            for(int i=0;i<10;i++){
-                float az=i*Mathf.PI/5,h=heights[i];
-                Vector3 Skin(float t,float side,bool lower){
-                    float angle=az+side*(.316f-.141f*t*t);
-                    float radius=6+(29+h*.21f)*Mathf.Sin(t*1.31f);
-                    float roof=13+(h-13)*t*t-2.1f*side*side*t;
-                    float thickness=(5+10*Mathf.Sin(t*2.35f))*(1-.73f*side*side);
-                    return Polar(radius,roof-(lower?thickness:0),angle);
-                }
-                Beam(Polar(10,1,az),Polar(29,11,az),.88f,Pale);
-                for(int j=0;j<rows;j++){
-                    float t=(float)j/rows,u=(j+1f)/rows;
-                    for(int k=0;k<cols;k++){
-                        float a=-1+2f*k/cols,b=a+2f/cols;
-                        Quad(Skin(t,a,false),Skin(t,b,false),Skin(u,b,false),Skin(u,a,false),ivory);
-                        Quad(Skin(t,a,true),Skin(u,a,true),Skin(u,b,true),Skin(t,b,true),0xc7d0d4);
-                        if(j==rows-1){
-                            GlassQuad(Skin(u,a,false),Skin(u,b,false),Skin(u,b,true),Skin(u,a,true),0x55727d);
-                            if(!far)Beam(Skin(u,a,false),Skin(u,a,true),.106f,Steel);
-                        }
-                    }
-                    for(int s=-1;s<=1;s+=2){
-                        Quad(Skin(t,s,false),Skin(u,s,false),Skin(u,s,true),Skin(t,s,true),ivory);
-                        if(!far)Beam(Skin(t,s,false),Skin(u,s,false),.115f,White,0,4);
-                    }
-                }
-            }
-            Drum(24,5.85f,5.85f,.5f,1.2f,0x8dd2e4,5);
-            if(!far)for(int i=0;i<24;i++){
-                var p=Polar(5.85f,0,i*Mathf.PI/12);
-                Beam(p+Vector3.up,p+Vector3.up*12.8f,.042f,0x97cbd0);
-            }
         }
 
         void BayWheel(){

@@ -11,12 +11,16 @@ namespace ReCivil {
         internal readonly string City;
         internal readonly int Floors,Tint;
         internal readonly Vector2[] Plan;
-        internal readonly byte[] Cap;
+        internal readonly int[] Cap;
         internal readonly Skin Finish;
         internal readonly Vector2 Service;
         internal readonly float Clearance;
         internal SurveyMark(string id,string name,string city,double lat,double lon,float radius,float height,int floors,
                             Skin finish,int tint,float x,float z,float clearance,short[] pairs,byte[] cap)
+            :this(id,name,city,lat,lon,radius,height,floors,finish,tint,x,z,clearance,pairs,
+                  Array.ConvertAll(cap,n=>(int)n)){}
+        internal SurveyMark(string id,string name,string city,double lat,double lon,float radius,float height,int floors,
+                            Skin finish,int tint,float x,float z,float clearance,short[] pairs,int[] cap)
             :base(id,name,lat,lon,radius,height){
             City=city;Finish=finish;Floors=floors;Tint=tint;Cap=cap;Service=new Vector2(x,z);Clearance=clearance;
             Plan=new Vector2[pairs.Length/2];
@@ -40,7 +44,8 @@ namespace ReCivil {
         static readonly int[] Brickwork={0xa0735b,0x975f51,0xc2a38c,0xa68068,0x9f665a,0xa39483};
 
         void SurveyBuilding(SurveyMark b){
-            if(BuildCantonReview(b) || BuildUSReview(b) || BuildChannelReview(b) || BuildRioReview(b))return;
+            if(BuildManhattanWest(b))return;
+            if(BuildCantonReview(b) || BuildUSReview(b) || BuildChannelReview(b) || BuildRioReview(b) || BuildAsiaReview(b))return;
             int key=17;
             foreach(char ch in b.Id)key=unchecked((key*31+ch)&0x7fffffff);
             var finish=b.Finish;
@@ -89,7 +94,7 @@ namespace ReCivil {
                 Box(w+.04f,.34f,roof-.15f,roof+.21f,frame,0,lip.x,lip.z,angle);
                 Box(w,.49f,baseLine-.22f,baseLine+.13f,frame,0,lip.x,lip.z,angle);
                 if(w>2.8f){
-                    int count=Mathf.Clamp(Mathf.RoundToInt(w/(unit*(curtain?2:1))),1,22);
+                    int count=Mathf.Max(1,Mathf.RoundToInt(w/(unit*(curtain?2:1))));
                     for(int j=0;j<count;j++){
                         var p=a+d*(w*j/count)+n*.074f;
                         Box(stone?.42f:home?.25f:.135f,curtain?.36f:.22f,baseLine+.12f,roof,frame,0,p.x,p.z,angle);
@@ -101,8 +106,6 @@ namespace ReCivil {
                 }
                 if(w>1.05f){
                     int rhythm=stone?3:home?4:curtain && b.Floors<40?1:2;
-                    // Cap the number of ledges on multi-segment curved curtain walls.
-                    rhythm=Math.Max(rhythm,(b.Floors*plan.Length+199)/200);
                     for(int j=rhythm;j<b.Floors-1;j+=rhythm){
                         float y=baseLine+j*rise;
                         float depth=home?.48f:stone?.39f:.19f;
@@ -128,7 +131,7 @@ namespace ReCivil {
                 Box(door*1.44f,2.48f,lintel+.08f,lintel+.21f,frame,0,shade.x,shade.z,angle);
                 if(home && h<46 && h>=15 && w>=16 && w<=52 && b.Lat>=19 && b.Lat<=43 && b.Lon>=105 && b.Lon<=142){
                     var profile=(PhotoDistrict.Profile)(key%4);
-                    PhotoDistrict.Add(m,origin+mid+n*.42f,angle,w,roof,key,profile,Math.Min(5400,10500-m.Triangles));
+                    PhotoDistrict.Add(m,origin+mid+n*.42f,angle,w,roof,key,profile);
                 }
             }
             for(int i=0;i<b.Cap.Length;i+=3){

@@ -50,11 +50,17 @@ namespace ReCivil {
                 Vector3 pt(int k,float d,float rad)=>V(x+rad*Mathf.Cos(Mathf.PI*k/n),baseY+rad*Mathf.Sin(Mathf.PI*k/n),d);
                 Quad(pt(i,b,r),pt(i,f,r),pt(i+1,f,r),pt(i+1,b,r),EarthStone);
                 foreach(float d in new[]{b,f}){
-                    var u=pt(i,d,r);var v=pt(i+1,d,r);
-                    Quad(u,v,V(v.x,baseY+r,d),V(u.x,baseY+r,d),color);
+                    // Traverse the front and rear in opposite directions. Where
+                    // the arch touches the lintel, one upright has zero length.
+                    int left=d==b?i:i+1,right=d==b?i+1:i;
+                    var u=pt(left,d,r);var v=pt(right,d,r);
+                    var upU=V(u.x,baseY+r,d);var upV=V(v.x,baseY+r,d);
+                    if(2*left==n)m.Tri(World(u),World(v),World(upV),color);
+                    else if(2*right==n)m.Tri(World(u),World(v),World(upU),color);
+                    else Quad(u,v,upV,upU,color);
                     if(!far){
                         float off=d+(d==b?-.09f:.09f);
-                        Quad(pt(i,off,r),pt(i+1,off,r),pt(i+1,off,r*1.12f),pt(i,off,r*1.12f),i%2==0?Ivory:0xd7c3a8);
+                        Quad(pt(left,off,r),pt(right,off,r),pt(right,off,r*1.12f),pt(left,off,r*1.12f),i%2==0?Ivory:0xd7c3a8);
                     }
                 }
             }

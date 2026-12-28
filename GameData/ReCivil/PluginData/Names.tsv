@@ -116,7 +116,6 @@ Qutb	顾特卜塔	Qutb Minar	顧特卜塔	クトゥブ・ミナール	Кутб-�
 Heaven	天坛祈年殿	Hall of Prayer for Good Harvests	天壇祈年殿	天壇祈年殿	Храм жатвы	Salón de Oración por las Buenas Cosechas	Salle des prières pour les bonnes récoltes	Halle der Erntegebete	Sala della preghiera per i buoni raccolti	Salão de Oração pelas Boas Colheitas
 Corcovado	里约基督像	Christ the Redeemer	里約基督像	コルコバードのキリスト像	Статуя Христа-Искупителя	Cristo Redentor	Christ Rédempteur	Cristo Redentor	Cristo Redentore	Cristo Redentor
 USCapitol	美国国会大厦	United States Capitol	美國國會大廈	アメリカ合衆国議会議事堂	Капитолий США	Capitolio de los Estados Unidos	Capitole des États-Unis	Kapitol der Vereinigten Staaten	Campidoglio degli Stati Uniti	Capitólio dos Estados Unidos
-Kukulkan	库库尔坎金字塔	Temple of Kukulcán	庫庫爾坎金字塔	ククルカンの神殿	Пирамида Кукулькана	Templo de Kukulkán	Pyramide de Kukulcán	Kukulkán-Pyramide	Tempio di Kukulkan	Templo de Kukulcán
 Costanera	圣地亚哥大塔	Gran Torre Santiago	聖地牙哥大塔	グラン・トーレ・サンティアゴ	Гран-Торре-Сантьяго	Gran Torre Santiago	Gran Torre Santiago	Gran Torre Santiago	Gran Torre Santiago	Gran Torre Santiago
 Biosphere	蒙特利尔生物圈	Montreal Biosphere	蒙特婁生物圈	モントリオール・バイオスフィア	Монреальская биосфера	Biosfera de Montreal	Biosphère de Montréal	Biosphère Montreal	Biosfera di Montréal	Biosfera de Montreal
 BAObelisco	布宜诺斯艾利斯方尖碑	Obelisk of Buenos Aires	布宜諾斯艾利斯方尖碑	ブエノスアイレスのオベリスク	Обелиск Буэнос-Айреса	Obelisco de Buenos Aires	Obélisque de Buenos Aires	Obelisk von Buenos Aires	Obelisco di Buenos Aires	Obelisco de Buenos Aires
@@ -131,6 +130,9 @@ Faisaliah	费萨利亚中心	Al Faisaliah Centre	費薩利亞中心	アル・フ
 Kuwait	科威特塔	Kuwait Towers	科威特塔	クウェート・タワー	Кувейтские башни	Torres de Kuwait	Tours du Koweït	Kuwait-Türme	Torri del Kuwait	Torres do Kuwait
 Bahrain	巴林世贸中心	Bahrain World Trade Center	巴林世貿中心	バーレーン世界貿易センター	Всемирный торговый центр Бахрейна	Centro Mundial de Comercio de Baréin	Bahrain World Trade Center	Bahrain World Trade Center	Bahrain World Trade Center	Bahrain World Trade Center
 Torch	多哈火炬塔	Aspire Tower · The Torch Doha	杜哈火炬塔	アスパイア・タワー	Эспайр-Тауэр	Torre Aspire	Tour Aspire	Aspire Tower	Torre Aspire	Torre Aspire
+EmiratesOffice	阿联酋办公大楼	Emirates Office Tower	阿聯酋辦公大樓	エミレーツ・オフィス・タワー	Эмиратская офисная башня	Torre de Oficinas Emirates	Emirates Tower One	Emirates-Büroturm	Torre degli uffici Emirates	Torre de Escritórios Emirates
+EmiratesHotel	朱美拉阿联酋酒店	Jumeirah Emirates Towers Hotel	朱美拉阿聯酋酒店	ジュメイラ・エミレーツ・タワーズ・ホテル	Джумейра Эмирейтс Тауэрс	Hotel Jumeirah Emirates Towers	Emirates Tower Two	Jumeirah Emirates Towers Hotel	Emirates Hotel Tower	Hotel Jumeirah Emirates Towers
+EmiratesBoulevard	阿联酋双塔大道商场	The Boulevard at Emirates Towers	阿聯酋雙塔大道商場	エミレーツ・タワーズのザ・ブールバード	Галерея «Бульвар» в Эмирейтс Тауэрс	Galería The Boulevard de Emirates Towers	Galerie The Boulevard des Emirates Towers	The Boulevard in den Emirates Towers	Galleria The Boulevard delle Emirates Towers	Galeria The Boulevard das Emirates Towers
 CapitalGate	首都之门	Capital Gate	首都之門	キャピタルゲート	Кэпитал Гейт	Capital Gate	Capital Gate	Capital Gate	Capital Gate	Capital Gate
 ElJem	杰姆斗兽场	Amphitheatre of El Jem	傑姆鬥獸場	エル・ジェムの円形闘技場	Амфитеатр Эль-Джема	Anfiteatro de El Djem	Amphithéâtre d’El Jem	Amphitheater von El Djem	Anfiteatro di El Jem	Anfiteatro de El Jem
 Djenne	杰内大清真寺	Great Mosque of Djenné	傑內大清真寺	ジェンネの大モスク	Великая мечеть Дженне	Gran Mezquita de Djenné	Grande Mosquée de Djenné	Große Moschee von Djenné	Grande moschea di Djenné	Grande Mesquita de Djenné
@@ -224,6 +226,12 @@ SHShimao	上海世茂国际广场	Shimao International Plaza	上海世茂國際�
 SHTomorrow	明天广场	Tomorrow Square	明天廣場	トゥモロー・スクエア	Туморроу-сквер	Tomorrow Square	Tomorrow Square	Tomorrow Square	Tomorrow Square	Tomorrow Square
 SHJingan	静安寺	Jing'an Temple	靜安寺	静安寺	Храм Цзинъань	Templo de Jing'an	Temple de Jing'an	Jing’an-Tempel	Tempio Jing'an	Templo Jing'an
 SHJade	玉佛寺	Jade Buddha Temple	玉佛寺	玉仏寺	Храм Нефритового Будды	Templo del Buda de Jade	Temple du Bouddha de jade	Jadebuddha-Tempel	Tempio del Buddha di Giada	Templo do Buda de Jade
+SHOneITC	上海国贸汇一期	One ITC, Shanghai	上海國貿匯一期	上海ワンITC	Первая очередь ITC в Шанхае	One ITC de Shanghái	One ITC de Shanghai	One ITC in Shanghai	One ITC di Shanghai	One ITC de Xangai
+SHTwoITC	上海国贸汇二期	Two ITC, Shanghai	上海國貿匯二期	上海ツーITC	Вторая очередь ITC в Шанхае	Two ITC de Shanghái	Two ITC de Shanghai	Two ITC in Shanghai	Two ITC di Shanghai	Two ITC de Xangai
+SHITCB	徐家汇中心B座	Three ITC Tower B	徐家匯中心B座	上海徐家匯センターB棟	Башня B комплекса Three ITC	Torre B de Three ITC	Tour B de Three ITC	Three ITC, Turm B	Torre B di Three ITC	Torre B do Three ITC
+SHITCA	徐家汇中心A座	Three ITC Tower A	徐家匯中心A座	上海徐家匯センターA棟	Башня A комплекса Three ITC	Torre A de Three ITC	Tour A de Three ITC	Three ITC, Turm A	Torre A di Three ITC	Torre A do Three ITC
+SHITCAndaz	上海徐家汇中心安达仕酒店	Andaz Shanghai ITC	上海徐家匯中心安達仕酒店	アンダーズ上海ITC	Отель Andaz Shanghai ITC	Andaz Shanghai ITC	Andaz Shanghai ITC	Andaz Shanghai ITC	Andaz Shanghai ITC	Andaz Shanghai ITC
+SHITCMall	徐家汇中心ITC商场	ITC Maison, Shanghai	徐家匯中心ITC商場	上海ITCメゾン	Торговый центр ITC Maison	ITC Maison, Shanghái	ITC Maison, Shanghai	ITC Maison Shanghai	ITC Maison, Shanghai	ITC Maison, Xangai
 SHXujiahui	徐家汇圣依纳爵主教座堂	Saint Ignatius Cathedral	徐家匯聖依納爵主教座堂	徐家匯聖イグナチオ大聖堂	Собор Святого Игнатия	Catedral de San Ignacio	Cathédrale Saint-Ignace	St.-Ignatius-Kathedrale	Cattedrale di Sant'Ignazio	Catedral de Santo Inácio
 SHCustoms	上海海关大楼	Shanghai Custom House	上海海關大樓	上海海関大楼	Шанхайская таможня	Aduana de Shanghái	Douane de Shanghai	Zollhaus Shanghai	Dogana di Shanghai	Alfândega de Xangai
 SHHSBC	上海汇丰银行大楼旧址	Former HSBC Building, Shanghai	上海滙豐銀行大樓舊址	旧上海香港上海銀行ビル	Бывшее здание HSBC, Шанхай	Antigua sede de HSBC, Shanghái	Ancien siège de HSBC, Shanghai	Ehemaliges HSBC-Gebäude, Shanghai	Ex sede HSBC, Shanghai	Antiga sede do HSBC, Xangai
@@ -233,6 +241,10 @@ SHInternationalConvention	上海国际会议中心	Shanghai International Conven
 SHChinaPavilion	中华艺术宫	China Art Museum	中華藝術宮	中華芸術宮	Китайский художественный музей	Museo de Arte de China	Musée d'art de Chine	Chinesisches Kunstmuseum	Museo d'arte cinese	Museu de Arte da China
 SHMercedesArena	上海梅赛德斯-奔驰文化中心	Mercedes-Benz Arena, Shanghai	上海梅賽德斯-奔馳文化中心	メルセデス・ベンツ・アリーナ上海	Мерседес-Бенц-Арена, Шанхай	Mercedes-Benz Arena de Shanghái	Mercedes-Benz Arena de Shanghai	Mercedes-Benz Arena Shanghai	Mercedes-Benz Arena di Shanghai	Mercedes-Benz Arena de Xangai
 SHPlaza66	上海恒隆广场一座	Plaza 66 Tower One	上海恆隆廣場一座	上海プラザ66第1タワー	Плаза 66, башня 1	Plaza 66, Torre 1	Plaza 66, tour 1	Plaza 66, Turm 1	Plaza 66, Torre 1	Plaza 66, Torre 1
+Potala	布达拉宫	Potala Palace	布達拉宮	ポタラ宮	Дворец Потала	Palacio de Potala	Palais du Potala	Potala-Palast	Palazzo del Potala	Palácio de Potala
+Kukulkan	奇琴伊察库库尔坎神庙	Temple of Kukulcan, Chichen Itza	奇琴伊察庫庫爾坎神廟	チチェン・イッツァのククルカン神殿	Храм Кукулькана, Чичен-Ица	Templo de Kukulcán, Chichén Itzá	Temple de Kukulcán, Chichén Itzá	Tempel des Kukulcán, Chichén Itzá	Tempio di Kukulcán, Chichén Itzá	Templo de Kukulcán, Chichén Itzá
+Prambanan	普兰巴南神庙群	Prambanan Temple Compounds	普蘭巴南神廟群	プランバナン寺院群	Храмовый комплекс Прамбанан	Conjunto de Prambanan	Ensemble de Prambanan	Tempelanlage von Prambanan	Complesso di Prambanan	Conjunto de Prambanan
+Neuschwanstein	新天鹅堡	Neuschwanstein Castle	新天鵝堡	ノイシュヴァンシュタイン城	Замок Нойшванштайн	Castillo de Neuschwanstein	Château de Neuschwanstein	Schloss Neuschwanstein	Castello di Neuschwanstein	Castelo de Neuschwanstein
 OSM96937598	Heron Tower	Heron Tower	Heron Tower	Heron Tower	Heron Tower	Heron Tower	Heron Tower	Heron Tower	Heron Tower	Heron Tower
 OSM28815418	South Bank Tower	South Bank Tower	South Bank Tower	South Bank Tower	South Bank Tower	South Bank Tower	South Bank Tower	South Bank Tower	South Bank Tower	South Bank Tower
 OSM166431059	Tower 42	Tower 42	Tower 42	Tower 42	Tower 42	Tower 42	Tower 42	Tower 42	Tower 42	Tower 42
@@ -342,12 +354,12 @@ OSM41498759	香港港麗酒店	Conrad Hong Kong	香港港麗酒店	Conrad Hong K
 OSM668219664	K11 Atelier	K11 Atelier	K11 Atelier	K11 Atelier	K11 Atelier	K11 Atelier	K11 Atelier	K11 Atelier	K11 Atelier	K11 Atelier
 OSM41499014	香港JW万豪酒店	JW Marriott Hotel Hong Kong	香港JW萬豪酒店	JW Marriott Hotel Hong Kong	JW Marriott Hotel Hong Kong	JW Marriott Hotel Hong Kong	JW Marriott Hotel Hong Kong	JW Marriott Hotel Hong Kong	JW Marriott Hotel Hong Kong	JW Marriott Hotel Hong Kong
 OSM41498860	太古广场一座	One Pacific Place	太古廣場一座	One Pacific Place	One Pacific Place	One Pacific Place	One Pacific Place	One Pacific Place	One Pacific Place	One Pacific Place
-OSM27087018	中環廣場	Central Plaza	中環廣場	Central Plaza	Сентрал-плаза	Central Plaza	Central Plaza	Central Plaza	Central Plaza	Central Plaza
+OSM27087018	中环广场	Central Plaza	中環廣場	セントラルプラザ	Сентрал-плаза	Central Plaza, Hong Kong	Central Plaza, Hong Kong	Central Plaza, Hongkong	Central Plaza, Hong Kong	Central Plaza, Hong Kong
 OSM539895767	譽皇居	Aigburth	譽皇居	Aigburth	Aigburth	Aigburth	Aigburth	Aigburth	Aigburth	Aigburth
-OSM148554945	國際金融中心一期	One International Finance Centre	國際金融中心一期	One International Finance Centre	One International Finance Centre	One International Finance Centre	One International Finance Centre	One International Finance Centre	One International Finance Centre	One International Finance Centre
+OSM148554945	国际金融中心一期	One International Finance Centre	國際金融中心一期	香港国際金融中心第1期	Первая башня Международного финансового центра	Torre 1 del Centro Financiero Internacional	Tour 1 du Centre financier international	International Finance Centre, Turm 1	Torre 1 del Centro finanziario internazionale	Torre 1 do Centro Financeiro Internacional
 OSM25589595	国际金融中心二期	Two International Finance Centre	國際金融中心二期	Two International Finance Centre	Международный финансовый центр, 2 очередь	Two International Finance Centre	Two International Finance Centre	Two International Finance Centre	Two International Finance Centre	Two International Finance Centre
 OSM1272960455	長江集團中心二期 Cheung Kong Center II	Cheung Kong Center II	長江集團中心二期 Cheung Kong Center II	Cheung Kong Center II	Cheung Kong Center II	Cheung Kong Center II	Cheung Kong Center II	Cheung Kong Center II	Cheung Kong Center II	Cheung Kong Center II
-OSM42293714	怡和大廈	Jardine House	怡和大廈	Jardine House	Jardine House	Jardine House	Jardine House	Jardine House	Jardine House	Jardine House
+OSM42293714	怡和大厦	Jardine House	怡和大廈	ジャーディン・ハウス	Джардин-хаус	Jardine House, Hong Kong	Jardine House, Hong Kong	Jardine House, Hongkong	Jardine House, Hong Kong	Jardine House, Hong Kong
 OSM107336258	統一中心	United Centre	統一中心	United Centre	United Centre	United Centre	United Centre	United Centre	United Centre	United Centre
 OSM27087041	灣仔政府大樓	Wanchai Tower	灣仔政府大樓	Wanchai Tower	Wanchai Tower	Wanchai Tower	Wanchai Tower	Wanchai Tower	Wanchai Tower	Wanchai Tower
 OSM107358582	高座	High Block	高座	High Block	High Block	High Block	High Block	High Block	High Block	High Block
@@ -360,7 +372,6 @@ OSM116905042	Marina Bay Financial Centre Tower 2	Marina Bay Financial Centre Tow
 OSM46595418	Singapore Land Tower	Singapore Land Tower	Singapore Land Tower	Singapore Land Tower	Singapore Land Tower	Singapore Land Tower	Singapore Land Tower	Singapore Land Tower	Singapore Land Tower	Singapore Land Tower
 OSM116905041	Marina Bay Financial Centre Tower 3	Marina Bay Financial Centre Tower 3	Marina Bay Financial Centre Tower 3	Marina Bay Financial Centre Tower 3	Marina Bay Financial Centre Tower 3	Marina Bay Financial Centre Tower 3	Marina Bay Financial Centre Tower 3	Marina Bay Financial Centre Tower 3	Marina Bay Financial Centre Tower 3	Marina Bay Financial Centre Tower 3
 OSM116905045	Marina Bay Residences	Marina Bay Residences	Marina Bay Residences	Marina Bay Residences	Marina Bay Residences	Marina Bay Residences	Marina Bay Residences	Marina Bay Residences	Marina Bay Residences	Marina Bay Residences
-OSM172307471	Marina Bay Sands Tower 3	Marina Bay Sands Tower 3	Marina Bay Sands Tower 3	Marina Bay Sands Tower 3	Marina Bay Sands Tower 3	Marina Bay Sands Tower 3	Marina Bay Sands Tower 3	Marina Bay Sands Tower 3	Marina Bay Sands Tower 3	Marina Bay Sands Tower 3
 OSM46594821	One Raffles Link	One Raffles Link	One Raffles Link	One Raffles Link	One Raffles Link	One Raffles Link	One Raffles Link	One Raffles Link	One Raffles Link	One Raffles Link
 OSM44414539	国家图书馆	National Library	国家图书馆	National Library	National Library	National Library	National Library	National Library	National Library	National Library
 OSM325793774	One Shenton Tower 1	One Shenton Tower 1	One Shenton Tower 1	One Shenton Tower 1	One Shenton Tower 1	One Shenton Tower 1	One Shenton Tower 1	One Shenton Tower 1	One Shenton Tower 1	One Shenton Tower 1
@@ -377,6 +388,7 @@ OSM172775187	EF Singapore	EF Singapore	EF Singapore	EF Singapore	EF Singapore	EF
 OSM46522841	李嘉诚图书馆	Li Ka Shing Library	李嘉诚图书馆	Li Ka Shing Library	Li Ka Shing Library	Li Ka Shing Library	Li Ka Shing Library	Li Ka Shing Library	Li Ka Shing Library	Li Ka Shing Library
 OSM125836966	唐城坊	Chinatown Point	唐城坊	Chinatown Point	Chinatown Point	Chinatown Point	Chinatown Point	Chinatown Point	Chinatown Point	Chinatown Point
 OSM699163978	Office Tower	Office Tower	Office Tower	Office Tower	Office Tower	Office Tower	Office Tower	Office Tower	Office Tower	Office Tower
+OSM171999293	One Raffles Place retail podium	One Raffles Place retail podium	One Raffles Place retail podium	One Raffles Place retail podium	One Raffles Place retail podium	One Raffles Place retail podium	One Raffles Place retail podium	One Raffles Place retail podium	One Raffles Place retail podium	One Raffles Place retail podium
 OSM1527545122	Mercedes Benz Places by Binghatti	Mercedes Benz Places by Binghatti	Mercedes Benz Places by Binghatti	Mercedes Benz Places by Binghatti	Mercedes Benz Places by Binghatti	Mercedes Benz Places by Binghatti	Mercedes Benz Places by Binghatti	Mercedes Benz Places by Binghatti	Mercedes Benz Places by Binghatti	Mercedes Benz Places by Binghatti
 OSM238284905	JW Marriott Marquis Hotel	JW Marriott Marquis Hotel	JW Marriott Marquis Hotel	JW Marriott Marquis Hotel	JW Marriott Marquis Hotel	JW Marriott Marquis Hotel	JW Marriott Marquis Hotel	JW Marriott Marquis Hotel	JW Marriott Marquis Hotel	JW Marriott Marquis Hotel
 OSM341046659	DAMAC Paramount Hotel & Residence Towers	DAMAC Paramount Hotel & Residence Towers	DAMAC Paramount Hotel & Residence Towers	DAMAC Paramount Hotel & Residence Towers	DAMAC Paramount Hotel & Residence Towers	DAMAC Paramount Hotel & Residence Towers	DAMAC Paramount Hotel & Residence Towers	DAMAC Paramount Hotel & Residence Towers	DAMAC Paramount Hotel & Residence Towers	DAMAC Paramount Hotel & Residence Towers
@@ -482,10 +494,10 @@ OSM264768930	45 East 22nd Street	45 East 22nd Street	45 East 22nd Street	45 East
 OSM272554339	50 United Nations Plaza	50 United Nations Plaza	50 United Nations Plaza	50 United Nations Plaza	50 United Nations Plaza	50 United Nations Plaza	50 United Nations Plaza	50 United Nations Plaza	50 United Nations Plaza	50 United Nations Plaza
 OSM265320243	Film Center Building	Film Center Building	Film Center Building	Film Center Building	Film Center Building	Film Center Building	Film Center Building	Film Center Building	Film Center Building	Film Center Building
 OSM738382684	Solow Tower	Solow Tower	Solow Tower	Solow Tower	Solow Tower	Solow Tower	Solow Tower	Solow Tower	Solow Tower	Solow Tower
-OSM636861359	One Manhattan West	One Manhattan West	One Manhattan West	One Manhattan West	One Manhattan West	One Manhattan West	One Manhattan West	One Manhattan West	One Manhattan West	One Manhattan West
+OSM636861359	曼哈顿西区一号楼	One Manhattan West	曼哈頓西區一號大樓	ワン・マンハッタン・ウエスト	Уан-Манхэттен-Уэст	Torre One Manhattan West	Tour One Manhattan West	One Manhattan West, New York	Torre One Manhattan West	Torre One Manhattan West
 OSM159912554	Manhattan Plaza Apartments I	Manhattan Plaza Apartments I	Manhattan Plaza Apartments I	Manhattan Plaza Apartments I	Manhattan Plaza Apartments I	Manhattan Plaza Apartments I	Manhattan Plaza Apartments I	Manhattan Plaza Apartments I	Manhattan Plaza Apartments I	Manhattan Plaza Apartments I
 OSM159912559	Manhattan Plaza Apartments II	Manhattan Plaza Apartments II	Manhattan Plaza Apartments II	Manhattan Plaza Apartments II	Manhattan Plaza Apartments II	Manhattan Plaza Apartments II	Manhattan Plaza Apartments II	Manhattan Plaza Apartments II	Manhattan Plaza Apartments II	Manhattan Plaza Apartments II
-OSM413056165	Two Manhattan West	Two Manhattan West	Two Manhattan West	Two Manhattan West	Two Manhattan West	Two Manhattan West	Two Manhattan West	Two Manhattan West	Two Manhattan West	Two Manhattan West
+OSM413056165	曼哈顿西区二号楼	Two Manhattan West	曼哈頓西區二號大樓	ツー・マンハッタン・ウエスト	Ту-Манхэттен-Уэст	Torre Two Manhattan West	Tour Two Manhattan West	Two Manhattan West, New York	Torre Two Manhattan West	Torre Two Manhattan West
 OSM265449451	River Court	River Court	River Court	River Court	River Court	River Court	River Court	River Court	River Court	River Court
 OSM266034080	3 Times Square	3 Times Square	3 Times Square	3 Times Square	3 Times Square	3 Times Square	3 Times Square	3 Times Square	3 Times Square	3 Times Square
 OSM1021580375	The Spiral	The Spiral	The Spiral	The Spiral	The Spiral	The Spiral	The Spiral	The Spiral	The Spiral	The Spiral
@@ -1361,3 +1373,10 @@ OSM58741857	Dudley House	Dudley House	Dudley House	Dudley House	Dudley House	Dud
 OSM58849198	Gautrain Parking	Gautrain Parking	Gautrain Parking	Gautrain Parking	Gautrain Parking	Gautrain Parking	Gautrain Parking	Gautrain Parking	Gautrain Parking	Gautrain Parking
 OSM416141248	Rennie House	Rennie House	Rennie House	Rennie House	Rennie House	Rennie House	Rennie House	Rennie House	Rennie House	Rennie House
 OSM759858680	Kine Centre	Kine Centre	Kine Centre	Kine Centre	Kine Centre	Kine Centre	Kine Centre	Kine Centre	Kine Centre	Kine Centre
+Yasukuni	靖国神社	Yasukuni Shrine	靖國神社	靖国神社	Храм Ясукуни	Santuario Yasukuni	Sanctuaire Yasukuni	Yasukuni-Schrein	Santuario Yasukuni	Santuário Yasukuni
+SandsExpo	金沙会展中心	Sands Expo and Convention Centre	金沙會展中心	サンズ・エキスポ＆コンベンションセンター	Выставочный и конференц-центр Sands	Centro de exposiciones y convenciones Sands	Centre des expositions et des congrès Sands	Messe- und Kongresszentrum Sands	Centro espositivo e congressuale Sands	Centro de Exposições e Convenções Sands
+SandsCasino	滨海湾金沙娱乐场	Marina Bay Sands Casino	濱海灣金沙娛樂場	マリーナベイ・サンズ・カジノ	Казино «Марина-Бэй-Сэндс»	Casino de Marina Bay Sands	Casino de Marina Bay Sands	Casino Marina Bay Sands	Casinò di Marina Bay Sands	Cassino Marina Bay Sands
+SandsTheatre	金沙剧院	Sands Theatre	金沙劇院	サンズ・シアター	Театр Sands	Teatro Sands	Théâtre Sands	Sands Theatre	Teatro Sands	Teatro Sands
+SandsShoppes	滨海湾金沙购物商城	The Shoppes at Marina Bay Sands	濱海灣金沙購物商城	ザ・ショップス アット マリーナベイ・サンズ	Торговая галерея «Марина-Бэй-Сэндс»	Galería comercial de Marina Bay Sands	Galerie marchande de Marina Bay Sands	Einkaufsgalerie im Marina Bay Sands	Galleria commerciale di Marina Bay Sands	Galeria comercial do Marina Bay Sands
+BayCrystal	北水晶亭	Crystal Pavilion North	北水晶亭	クリスタル・パビリオン北館	Северный хрустальный павильон	Pabellón de Cristal Norte	Pavillon de cristal nord	Nördlicher Kristallpavillon	Padiglione di cristallo nord	Pavilhão de Cristal Norte
+AppleBay	滨海湾金沙 Apple 零售店	Apple Marina Bay Sands	濱海灣金沙 Apple 直營店	Apple マリーナベイ・サンズ	Магазин Apple в «Марина-Бэй-Сэндс»	Apple Marina Bay Sands	Apple Marina Bay Sands	Apple Marina Bay Sands	Apple Marina Bay Sands	Apple Marina Bay Sands
