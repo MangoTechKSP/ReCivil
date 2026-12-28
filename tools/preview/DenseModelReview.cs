@@ -275,6 +275,7 @@ static class DenseModelReview {
             SingleFace(input,4096,false,false,1);
             SingleFace(input,4096,false,false);
             SingleFace(input,8192,true,true);
+            SingleFace(input,16384,true,true);
             EditorValidation(input);
             ProjectedModel(input,mark);
             const int across=480,high=360,pitch=across+1,faces=across*high*2;

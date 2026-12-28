@@ -458,8 +458,14 @@ namespace ReCivil
                         int block = b / Block;
                         Refresh(block);
                         for (int node = (leaves + block) / 2; node > 0; node /= 2) Merge(node);
-                        // Alternate corners to avoid a long fan of slivers.
-                        b = next[c];
+                        // On a shallow arc, skipping ahead cuts a row of
+                        // equally thin ears. A shift to the placement origin
+                        // can round their three points onto a single line.
+                        // Extend this chord until its height exceeds 0.2%
+                        // of its length, then resume alternating corners.
+                        double dx = (double)corners[a][x] - corners[c][x];
+                        double dy = (double)corners[a][y] - corners[c][y];
+                        b = turn <= .002 * (dx * dx + dy * dy) ? c : next[c];
                         misses = 0;
                     }
                 }
