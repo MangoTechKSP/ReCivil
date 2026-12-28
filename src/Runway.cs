@@ -54,6 +54,29 @@ namespace ReCivil {
             }
             return rows;
         }
+        // The visual mesh places a parallel taxiway and two exits on the
+        // selected side. These rectangles stay in the mesh's local frame.
+        public const string ApronChoice="apron";
+        public static bool Eligible(string choice,bool taxi)=>choice!=ApronChoice || taxi;
+        public const double ApronOffset=137;
+        public double ApronSpawn(int side,out double lat,out double lon){
+            if(!Primary || (side!=1 && side!=-1))throw new ArgumentException("No terminal on this side");
+            double heading=Heading*Rad;
+            lat=Lat-side*ApronOffset*Math.Sin(heading)/111195;
+            lon=Delta(Lon+side*ApronOffset*Math.Cos(heading)/(111195*Math.Cos(Lat*Rad)));
+            return (Heading-side*90+360)%360;
+        }
+        public void TaxiRectangle(int part,out double x,out double z,out double width,out double length){
+            switch(part){
+                case 0:x=105;z=0;width=24;length=Length-80;return;
+                case 1:case 2:
+                    x=(Width*.5+93)*.5;z=(part==1?-1:1)*(Length*.5-53);
+                    width=93-Width*.5;length=26;return;
+                // Stop one metre short of the terminal wall at x=236.
+                case 3:x=176;z=0;width=118;length=(Length>=3000?8:Length>=1900?6:4)*44+32;return;
+                default:throw new ArgumentOutOfRangeException("part");
+            }
+        }
         public string Choice(bool reverse)=>Low+"/"+High+"/"+(reverse?High:Low);
         public bool IsChoice(string choice,out bool reverse){
             reverse=choice==Choice(true);

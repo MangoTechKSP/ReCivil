@@ -1,5 +1,20 @@
 # Airport catalog
 
+## Apron departures
+
+The terminal placement check accepts 2,660 airfields, including 131 that use the opposite side of the primary runway. The other 103 airports retain their runway choices. The simulated layout does not indicate real taxiways, assigned stands or a traffic clearance.
+
+1. In **Nature**, enable airport scenery, **Runway collisions** and **Taxiway and apron collisions**. Both collision options are experimental and default to off.
+2. Open **Position → Airport departures**. Search by name or code. **Depart from apron** fills the in-flight transfer form. Review it before confirming. The starting heading points away from the terminal, toward the parallel taxiway.
+3. To use the hangar, star the airport, enable the SPH option and select **Apron** instead of one of the runway buttons. Return to the Space Center. A saved apron choice stays unavailable when either collision option is off. Select a runway to resume runway departures.
+4. Use a small test craft in a disposable save. Keep the collision switches on while taxiing. Moving out of range or disabling the scenery can remove the deck. Parked aircraft, bridges and buildings have no dedicated airport contact meshes.
+
+A terminal strip has separate surfaces for the 24 m wide taxiway, two 26 m wide exits and the usable part of the apron. These share the runway plane. The contact area stops before the terminal wall. Local mesh orientation includes the terminal side reversal. A starting point lies 137 m from the runway centerline, 32 m from the taxiway centerline. Wide wings or long aircraft can intersect scenery. Registration checks terrain both at this point and on a 12 m ring and skips terrain that protrudes above the plane or lies more than 3 m below it.
+
+The build generates the apron table in the installed docs folder from the same placement logic used in flight. The five tab-separated columns are airport code, terminal side, latitude, longitude and true heading. The offline atlas displays all simulated stands even when local KSP terrain would prevent a launch.
+
+## Coverage
+
 The snapshot covers 2,763 scheduled airports and 3,779 open paved runways across 228 country and territory codes. It includes 1,059 of 1,151 large airports and 1,704 of 2,119 medium airports with scheduled service in this snapshot. The source does not label international routes. Domestic airports are included. Names are ASCII renderings of source names.
 
 [OurAirports](https://ourairports.com/data/) releases its data into the public domain without a guarantee of accuracy. See the [field definitions](https://ourairports.com/help/data-dictionary.html). This scenery is for simulation only.

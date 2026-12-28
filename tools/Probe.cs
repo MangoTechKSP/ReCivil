@@ -242,12 +242,54 @@ class Probe {
         using(var fields=(IDisposable)Activator.CreateInstance(fieldType,new object[]{args[2]})){
             var terminals=(IDictionary)fieldType.GetField("terminals",flags).GetValue(fields);
             int reversed=0;
+            var apronRows=new List<string>();
+            var eligible=runway.GetMethod("Eligible");
+            if((bool)eligible.Invoke(null,new object[]{"apron",false}) ||
+                !(bool)eligible.Invoke(null,new object[]{"apron",true}) ||
+                !(bool)eligible.Invoke(null,new object[]{"09/27/09",false}))
+                throw new Exception("Apron registration interlock");
             var named=new HashSet<string>("LEMD OTHH VTBS KIAD VHHH ZBAA KLAX EDDF RKSI LTFM KJFK WSSS YSSY KDEN RJTT OMDB ZBAD LFPG EGLL".Split(' '));
             foreach(DictionaryEntry pair in terminals){
-                if((int)pair.Value<0)reversed++;
+                int side=(int)pair.Value;
+                if(side<0)reversed++;
+                var strip=pair.Key;
+                object[] mark={side,0d,0d};
+                double bearing=(double)runway.GetMethod("ApronSpawn").Invoke(strip,mark);
+                apronRows.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                    "{0}\t{1}\t{2:F7}\t{3:F7}\t{4:F4}",runway.GetField("Code").GetValue(strip),side,mark[1],mark[2],bearing));
+                double heading=(double)runway.GetField("Heading").GetValue(strip);
+                double lat=(double)runway.GetField("Lat").GetValue(strip);
+                double lon=(double)runway.GetField("Lon").GetValue(strip);
+                double width=(float)runway.GetField("Width").GetValue(strip);
+                double len=(double)runway.GetField("Length").GetValue(strip);
+                double north=((double)mark[1]-lat)*111195;
+                double east=(((double)mark[2]-lon+540)%360-180)*111195*Math.Cos(lat*Math.PI/180);
+                double yaw=heading*Math.PI/180;
+                double across=side*(east*Math.Cos(yaw)-north*Math.Sin(yaw));
+                double along=east*Math.Sin(yaw)+north*Math.Cos(yaw);
+                if(!(Math.Abs(across-137)<.01 && Math.Abs(along)<.01 &&
+                    bearing>=0 && bearing<360 && Math.Abs(Math.Sin(bearing*Math.PI/180-yaw)+side)<.0001))
+                    throw new Exception("Invalid apron orientation");
+                for(int section=0;section<4;section++){
+                    object[] box={section,0d,0d,0d,0d};
+                    runway.GetMethod("TaxiRectangle").Invoke(strip,box);
+                    double x=(double)box[1],z=(double)box[2],w=(double)box[3],depth=(double)box[4];
+                    double left=x-w/2,right=x+w/2;
+                    if(!(w>0 && depth>0 && Math.Abs(z)+depth/2<=len/2) ||
+                        (section==0 && (left!=93 || right!=117 || depth!=len-80 || z!=0)) ||
+                        ((section==1 || section==2) && (left!=width/2 || right!=93 ||
+                         Math.Abs(Math.Abs(z)+depth/2-(len/2-40))>.0001 || Math.Sign(z)!=(section==1?-1:1))) ||
+                        (section==3 && (left!=117 || right!=235 || across-12<left || across+12>right || z!=0)))
+                        throw new Exception("Apron or taxiway contact gap");
+                }
                 named.Remove((string)runway.GetField("Code").GetValue(pair.Key));
             }
-            if(named.Count!=0 || reversed<5)throw new Exception("Airport fallback placement");
+            if(named.Count!=0 || reversed!=131 || terminals.Count!=2660)throw new Exception("Airport fallback placement");
+            if(args.Length>3){
+                apronRows.Sort(StringComparer.Ordinal);
+                File.WriteAllText(args[3],string.Join("\n",apronRows)+"\n",System.Text.Encoding.ASCII);
+            }
+            Console.WriteLine("Verified "+terminals.Count+" apron positions, "+(4*terminals.Count)+" contact rectangles and opt-out");
             Console.WriteLine("Terminal clearances passed, "+terminals.Count+" terminals, "+reversed+" on alternate side");
         }
         var tower=plugin.GetType("ReCivil.Starbase",true).GetMethod("Guidance",flags);

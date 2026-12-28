@@ -23,7 +23,7 @@ Each region contains Models, Atlas and Cover files plus available LiDAR, Vision,
 
 ## Release verification
 
-Run `python tools/city_packs.py .work/ReCivil-Sol-1.3.8.zip` with Python 3.9 or newer. The splitter writes Core and seven regional archives alongside the input. It fixes ordering, timestamps and permissions, rejects corrupt models, misplaced anchors, duplicate paths and orphan layers, then reopens every output and compares each extracted file byte for byte with the full release. It only publishes the local ZIPs after checking that the combined paths exactly match the input file set.
+Run `python tools/city_packs.py .work/ReCivil-Sol-1.3.9.zip` with Python 3.9 or newer. The splitter writes Core and seven regional archives alongside the input. It fixes ordering, timestamps and permissions, rejects corrupt models, misplaced anchors, duplicate paths and orphan layers, then reopens every output and compares each extracted file byte for byte with the full release. It only publishes the local ZIPs after checking that the combined paths exactly match the input file set.
 
 ## Landmark close-ups in 1.3.8
 

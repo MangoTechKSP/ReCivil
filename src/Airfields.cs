@@ -13,6 +13,21 @@ namespace ReCivil {
             internal Mesh Mesh;
             internal bool Detail,Reversed;
             internal BoxCollider Deck;
+            BoxCollider[] taxi;
+            internal void Taxi(bool enabled){
+                if(enabled && taxi==null){
+                    taxi=new BoxCollider[4];
+                    for(int i=0;i<taxi.Length;i++){
+                        Row.TaxiRectangle(i,out double x,out double z,out double w,out double len);
+                        var c=Root.AddComponent<BoxCollider>();
+                        c.size=new Vector3((float)w,.45f,(float)len);
+                        c.center=new Vector3((float)x,-.225f,(float)z);
+                        taxi[i]=c;
+                    }
+                }
+                if(taxi!=null && taxi[0].enabled!=enabled)
+                    foreach(var c in taxi)c.enabled=enabled;
+            }
             internal void Rebase(CelestialBody body){
                 Vector3 up=body.GetSurfaceNVector(Row.Lat,Row.Lon);
                 Vector3 east=body.GetSurfaceNVector(0,Row.Lon+90);
@@ -42,6 +57,7 @@ namespace ReCivil {
                 if(side!=0)terminals.Add(r,side);
             }
         }
+        public bool Terminal(Runway r,out int side)=>terminals.TryGetValue(r,out side);
         public void Protect(Grid g){
             index.Query(g.Lat,g.Lon,g.Size*.72+3800,scratch);
             var corner=Vector2.one*(g.Size*.5f);
@@ -101,7 +117,7 @@ namespace ReCivil {
             item.Root.GetComponent<MeshRenderer>().sharedMaterial=material;
             item.Detail=detail;
         }
-        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces){
+        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces,bool taxi){
             if(!active){Dispose();return;}
             if(Time.unscaledTime>=scan || Math.Abs(lat-lastLat)>.025 || Math.Abs(Runway.Delta(lon-lastLon))>.025){
                 lastLat=lat;lastLon=lon;
@@ -135,6 +151,7 @@ namespace ReCivil {
                 }
                 if(!built && (!item.Mesh || item.Detail!=detail)){Model(item,material,detail);built=true;}
                 item.Deck.enabled=surfaces;
+                item.Taxi(surfaces && taxi && r.Primary && terminals.ContainsKey(r));
                 item.Rebase(earth);
             }
         }
@@ -146,7 +163,7 @@ namespace ReCivil {
     public sealed partial class Flight {
         Airfields fields;
         readonly Starbase starbase=new Starbase();
-        bool airVisible,airDeck,airMenu,stockDepartures,starbaseVab;
+        bool airVisible,airDeck,taxiDeck,airMenu,stockDepartures,starbaseVab;
         readonly Dictionary<string,string> ends=new Dictionary<string,string>();
         string airQuery="";
         int airPage;
@@ -157,6 +174,7 @@ namespace ReCivil {
             stockDepartures=Read("sph",0)!=0;
             starbaseVab=Read("starbaseVab",0)!=0;
             airDeck=Read("runwayContact",0)!=0;
+            taxiDeck=Read("taxiContact",0)!=0;
             foreach(string key in PlayerPrefs.GetString(Preference+"departures","").Split(','))
                 if(key.Length>0){
                     launch.Add(key);ends[key]=PlayerPrefs.GetString(Preference+"end."+key,"");
@@ -178,10 +196,12 @@ namespace ReCivil {
                 else if(rank>0)matches.Add(row);
             }
         }
-        void Departure(Runway r,bool reverse){
-            r.Spawn(reverse,out double lat,out double lon);
+        void Departure(Runway r,bool reverse,int apronSide=0){
+            double lat,lon,bearing;
+            if(apronSide!=0)bearing=r.ApronSpawn(apronSide,out lat,out lon);
+            else{r.Spawn(reverse,out lat,out lon);bearing=r.Bearing(reverse);}
             SetCoords(lat,lon);
-            headingText=r.Bearing(reverse).ToString("0.##",Inv);
+            headingText=bearing.ToString("0.##",Inv);
             double height=18;
             if(airVisible && airDeck){
                 height+=Math.Max(0,Airfields.Datum(earth,r)-Math.Max(0,earth.TerrainAltitude(lat,lon,true)));
@@ -232,11 +252,18 @@ namespace ReCivil {
                     PlayerPrefs.SetString(Preference+"departures",string.Join(",",launch));
                     PlayerPrefs.Save();FindFields();break;
                 }
+                int apronSide=0;
+                bool apron=airVisible && airDeck && taxiDeck && fields.Terminal(r,out apronSide);
+                if(apron && GUILayout.Button(Texts.T("air.apron")+"  ·  "+r.Code))Departure(r,false,apronSide);
                 if(selected && stockDepartures){
                     string choice=ends[r.Code];
                     bool match=r.IsChoice(choice,out bool reversed) || (choice.Length==0 && r.Primary);
                     GUILayout.BeginHorizontal();
                     GUILayout.Label(Texts.T("air.end"),dim,GUILayout.ExpandWidth(true));
+                    if(apron && GUILayout.Button((choice==Runway.ApronChoice?"● ":"○ ")+Texts.T("air.apronShort"))){
+                        ends[r.Code]=Runway.ApronChoice;
+                        PlayerPrefs.SetString(Preference+"end."+r.Code,Runway.ApronChoice);PlayerPrefs.Save();
+                    }
                     for(int j=0;j<2;j++){
                         bool reverse=j==1;
                         if(GUILayout.Button((match && reversed==reverse?"● ":"○ ")+(reverse?r.High:r.Low),GUILayout.Width(71))){
@@ -245,6 +272,7 @@ namespace ReCivil {
                         }
                     }
                     GUILayout.EndHorizontal();
+                    if(!apron && r.Primary && choice==Runway.ApronChoice)GUILayout.Label(Texts.T("air.apronOff"),dim);
                 }
             }
             if(GUILayout.Button("Starbase  ·  "+Texts.T("star.title"))){

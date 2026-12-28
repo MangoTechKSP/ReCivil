@@ -317,6 +317,7 @@ namespace ReCivil {
             bool airports=GUILayout.Toggle(airVisible,Texts.T("air.scenery"));
             if(airVisible!=airports){airVisible=airports;Reload();}
             if(airVisible)airDeck=GUILayout.Toggle(airDeck,Texts.T("air.contact"));
+            if(airVisible && airDeck)taxiDeck=GUILayout.Toggle(taxiDeck,Texts.T("air.taxi"));
             starbase.Panel();
             GUILayout.Space(8);
             if(bridge.Ready || !bridge.CanPlant)GUILayout.Label(bridge.Ready?Texts.T("Parallax terrain · GPU filters ")+bridge.Passes+Texts.T("   Pending ")+bridge.Waiting:Texts.T("No Parallax scatter · Override off"));

@@ -72,7 +72,7 @@ def stage(version):
             raise ValueError("Core plus the region packs differs from the full release")
         with ZipFile(folder / full) as archive:
             for name in archive.namelist():
-                if name.endswith(".md") or name.endswith("/docs/CDLA-Permissive-2.0.txt"):
+                if name.endswith((".md", "/docs/CDLA-Permissive-2.0.txt", "/docs/aprons.tsv")):
                     target = folder / Path(name).relative_to("GameData/ReCivil")
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(archive.read(name))
