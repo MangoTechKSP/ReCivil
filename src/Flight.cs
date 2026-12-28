@@ -58,6 +58,8 @@ namespace ReCivil
         MirageLights cityLights;
         double coverageLat,coverageLon;
         Source source;
+        Lazy<ClimateMap> climate;
+        bool wilderness;
         CelestialBody earth;
         Rect rect=new Rect(36,84,618,542);
         bool panel,show=true,roads=true,blocks=true,online=true,active,osm,hidden,showButton=true;
@@ -76,6 +78,7 @@ namespace ReCivil
         void Save() {
             SavePanel();
             PlayerPrefs.SetInt(Preference+"airfields",airVisible?1:0);
+            PlayerPrefs.SetInt(Preference+"wilderness",wilderness?1:0);
             PlayerPrefs.SetInt(Preference+"runwayContact",airDeck?1:0);
             PlayerPrefs.SetInt(Preference+"vegetation",mode);PlayerPrefs.SetInt(Preference+"online",online?1:0);
             PlayerPrefs.SetInt(Preference+"enabled",show?1:0);PlayerPrefs.SetInt(Preference+"roads",roads?1:0);
@@ -102,6 +105,9 @@ namespace ReCivil
                 level=Mathf.Clamp(PlayerPrefs.GetFloat(Preference+"light",1),0,3);
                 osm=AssemblyLoader.loadedAssemblies.Any(a=>a.name=="OSMRoads");
                 LoadPanel();StartFields();
+                wilderness=Read("wilderness",1)!=0;
+                var climateFile=Path.Combine(Folder,"climate.rcc");
+                climate=new Lazy<ClimateMap>(()=>File.Exists(climateFile)?new ClimateMap(climateFile):null);
                 source=new Source(Folder){CapacityMiB=cap,Online=online,EnableRoofs=satellite && imagery};
                 LoadSites();
                 bundle=AssetBundle.LoadFromFile(Path.Combine(Folder,"recivil.bundle"));
@@ -488,7 +494,25 @@ namespace ReCivil
         bool InWanted(Grid g)=>desired.Contains(Key(g));
         void Request(Grid g,Area replace){
             bool live=online && source.Online;var data=source;
-            jobs.Add(new Job{G=g,Replace=replace,Input=Task.Run(()=>data.Read(g,live))});
+            bool fill=wilderness && !online && !g.Distant && replace==null && mode>0 && bridge.CanPlant;
+            if(!fill){
+                jobs.Add(new Job{G=g,Replace=replace,Input=Task.Run(()=>data.Read(g,live))});
+                return;
+            }
+            g.SparseHabitat=lite;
+            var lookup=climate;
+            jobs.Add(new Job{G=g,Replace=replace,Input=Task.Run(async ()=>{
+                var map=data.Read(g,live);
+                if(map!=null)return map;
+                var code=lookup.Value?.Zone(g.X,g.Y)??0;
+                if(code==0 || code==30)return null;
+                // Reserve the centers of known towns even when the city pack is absent.
+                // This is deliberately approximate, not an urban boundary database.
+                var book=await PlaceBook.Offline.Value.ConfigureAwait(false);
+                if(!Habitats.Rural(g,book))return null;
+                g.Climate=code;
+                return new List<Feature>();
+            })});
         }
         void Stream() {
             checkStream=false;

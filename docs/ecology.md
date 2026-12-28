@@ -2,7 +2,7 @@
 
 ReCivil uses mapped meadow and forest masks on loaded near tiles. Geographic bands choose potential herds, not surveyed animal positions. Look for zebra in the southern African interior, caribou in northern North America and Scandinavia, pronghorn on the western North American plains, or deer in Nara and Richmond Park.
 
-Each herd probes parallel, tile-local routes up to 180 m long. Open routes of at least 28 m support a twelve-minute feeding cycle based on universal time. Animals graze locally when blocked. They cannot migrate across unloaded tiles. EVA proximity and approaching vessels trigger a head lift and flight response. The existing vessel collision test still excludes EVA. The renderer draws up to 24 animals or eight in performance mode.
+Each herd probes parallel, tile-local routes up to 180 m long on mapped terrain. On [unmapped offline terrain](wilderness.md), the normal budget allows up to 480 m. Routes longer than 180 m use a 30-minute cycle. Reloading a herd restores the migration phase from universal time. Open routes from 28 to 180 m support a twelve-minute feeding cycle based on universal time. Animals graze locally when blocked. They cannot migrate across unloaded tiles. EVA proximity and approaching vessels trigger a head lift and flight response. The existing vessel collision test still excludes EVA. The renderer draws up to 24 animals or eight in performance mode.
 
 At high detail the forest grid spacing falls from 12 to 9.5 m. Silver birch, Mediterranean cypress and acacia add regional crowns and simplified distance meshes. Inventoried and hand-placed trees retain their original assignments. Alternate crowns use the existing broadleaf collision and broken-tree model.
 
@@ -27,7 +27,7 @@ Look for fan-shaped ferns under tree cover, violet and yellow blooms in open mea
 
 ## Land animals in 1.3.3
 
-Look for bison in open Yellowstone and northern Great Plains meadows, moose in boreal clearings in North America and Scandinavia, and gemsbok (southern oryx) on Kalahari grassland. These regional ranges are illustrative. Habitat still requires a loaded tile with mapped grass, suitable slope and clear ground. Locations without offline coverage need streaming.
+Look for bison in open Yellowstone and northern Great Plains meadows, moose in boreal clearings in North America and Scandinavia, and gemsbok (southern oryx) on Kalahari grassland. These regional ranges are illustrative. Habitat still requires a loaded tile with mapped grass, suitable slope and clear ground. The climate-based wilderness option can supply approximate habitat outside the offline atlas.
 
 The new animals have distinct meshes and gaits. Bison have a shoulder hump, thick limbs, broad muzzle and beard. Moose have long legs, a hanging throat bell, palm-shaped antlers and a high step. Oryx have facial stripes, long tapered horns and a quicker diagonal trot.
 

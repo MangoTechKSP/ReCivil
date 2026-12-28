@@ -517,6 +517,7 @@ namespace ReCivil
             }
         }
         public void Build(List<Feature> data) {
+            if(G.Climate!=0)Wilderness.Cover(G);
             if(G.Distant){
                 foreach(var feature in data)if(feature.Layer=="building"){
                     imageParcels|=feature.FromImage || feature.StreamedRoof;

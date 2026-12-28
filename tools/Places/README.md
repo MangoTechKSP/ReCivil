@@ -2,7 +2,7 @@
 
 ReCivil embeds [Places.tsv](../../src/Places/Places.tsv) in the plugin. Looking up a city in this file works entirely offline. No download, account or API key is needed to play.
 
-The catalog contains 854 cities and populated places across 202 country and territory codes. Each row has names in the 12 UI languages, plus 14 other languages. Some languages share the same spelling. Aliases include additional local scripts and common forms such as NYC, Peking and 杜拜. The entries mark representative locations within cities. The coordinates do not identify clear landing areas.
+The catalog contains 854 cities and populated places across 202 country and territory codes. Each row has names in 26 languages, including the ten UI languages. Some languages share the same spelling. Aliases include additional local scripts and common forms such as NYC, Peking and Dubai. The entries mark representative locations within cities. The coordinates do not identify clear landing areas.
 
 ## Sources and reuse
 
@@ -16,4 +16,4 @@ From the repository root, run `python tools/Places/build.py` with Python 3.9 or 
 
 The selection includes national capitals, world cities, places with a Natural Earth scale rank of 3 or lower, cities with a population estimate of at least one million, and selected smaller destinations. Entries without an item ID and two homonyms outside the selected destinations are skipped. The first 16 rows are featured cities. Other rows follow in alphabetical order.
 
-The file uses UTF-8, tabs and no header. Each row stores latitude, longitude in decimal degrees, region code, English name, then language-tagged labels such as `ja=東京都` and optional search aliases such as `=NYC`. A missing alias field is valid. Coordinates use a period as decimal separator. See [the player and source notes](../../docs/places.md) for the landmark index and optional online lookup.
+The file uses UTF-8, tabs and no header. Each row stores latitude, longitude in decimal degrees, region code, English name, then language-tagged labels such as `de=Tokio` and optional search aliases such as `=NYC`. A missing alias field is valid. Coordinates use a period as decimal separator. See [the player and source notes](../../docs/places.md) for the landmark index and optional online lookup.

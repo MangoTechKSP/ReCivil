@@ -81,6 +81,8 @@ def partition(source):
     if len(atlas) != COUNT or atlas != layers["Cover"] or not all(s <= atlas for s in layers.values()):
         raise ValueError("Incomplete atlas, missing cover, or orphaned regional data")
     required = {"GameData/ReCivil/Plugins/ReCivil.dll", PREFIX + "recivil.bundle"}
+    if hashlib.sha256(source.read(PREFIX + "climate.rcc")).hexdigest() != "4b31b99e87e94a97f3325dd8cbde789319dbcdbcaea75c74c1048a924f16e558":
+        raise ValueError("Missing or corrupt offline climate data")
     if not required.issubset(groups["Core"]):
         raise ValueError("Missing plugin or Unity bundle")
     return groups

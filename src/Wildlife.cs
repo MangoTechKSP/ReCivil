@@ -61,7 +61,7 @@ namespace ReCivil {
                 if(distance>0){
                     // Follow the herd to the other feeding ground and rest
                     // at either end. Time is universal, not tied to frame rate.
-                    float target=Mathf.Clamp01(.5f+.76f*Mathf.Sin((float)(time%720)*.008726646f+Offset))*distance;
+                    float target=RouteTarget(time,distance,Offset);
                     if(panic>0)target=Escape<0?0:distance;
                     float delta=target-Progress;
                     float wanted=Mathf.Clamp(delta,-1,1)*(1.15f+flee*Burst(Kind));
@@ -125,6 +125,12 @@ namespace ReCivil {
             return -1;
         }
 
+        // Longer wilderness corridors use a slower cycle to avoid sprinting between pastures.
+        static float RouteTarget(double time,float length,float phase){
+            double period=length>180?1800:720;
+            double fraction=.5+.76*Math.Sin(time%period*(2*Math.PI/period)+phase);
+            return (float)Math.Max(0,Math.Min(1,fraction))*length;
+        }
         static float Burst(int kind)=>kind==Bison?2.7f:kind==Moose?3.8f:kind==Oryx?5.2f:3.3f;
         static float StartleDelay(int kind)=>kind==Bison?.83f:kind==Moose?.49f:kind==Oryx?.16f:0;
         static bool Relay(int group,int otherGroup,float separation2,bool down,bool excluded)=>
@@ -138,6 +144,10 @@ namespace ReCivil {
                 Species(65,-147,out _)!=Caribou || Species(1.29,103.86,out _)!=-1 ||
                 Species(34.685,135.843,out bool park)!=Doe || !park)
                 throw new InvalidOperationException("Wildlife regional assignment");
+            if(RouteTarget(450,480,0)!=480 || RouteTarget(1350,480,0)!=0 ||
+                Math.Abs(RouteTarget(1827,480,1)-RouteTarget(27,480,1))>.0001 ||
+                RouteTarget(180,150,0)!=150 || RouteTarget(540,150,0)!=0)
+                throw new InvalidOperationException("Herd route timing");
             if(!Relay(5,5,35*35,false,false) || Relay(5,6,1,false,false) ||
                 Relay(5,5,37*37,false,false) || Relay(5,5,0,true,false) || Relay(5,5,0,false,true))
                 throw new InvalidOperationException("Herd alert isolation");
@@ -188,6 +198,7 @@ namespace ReCivil {
         List<Animal> Populate(Area area){
             var grid=area.G;
             var herd=new List<Animal>();
+            double now=Planetarium.GetUniversalTime();
             long baseId=((long)grid.Y*Grid.N+grid.X)*32;
             var rng=new System.Random((int)(baseId/32));
             // Probe the principal clearings first in the three bundled parks.
@@ -223,7 +234,8 @@ namespace ReCivil {
                     // Extra two metres of mask overlap cover the gap
                     // between successive samples, including diagonal travel.
                     int length=0;
-                    for(int i=0;i<=180;i+=4){
+                    int maxRoute=grid.Climate!=0 && !grid.SparseHabitat?480:180;
+                    for(int i=0;i<=maxRoute;i+=4){
                         if(!Open(area,p+axis*i,radius+margin+2,park))break;
                         length=i;
                     }
@@ -235,7 +247,8 @@ namespace ReCivil {
                         Clock=(float)rng.NextDouble()*18,Speed=.72f+(float)rng.NextDouble()*.64f
                     };
                     animal.Size*=kind==Bison?1.53f:kind==Moose?1.47f:kind==Oryx?1.12f:kind==Zebra?1.31f:kind==Caribou?1.18f:kind==Pronghorn?.88f:1;
-                    animal.Step(grid,0,0);
+                    animal.Progress=RouteTarget(now,animal.Route.magnitude,animal.Offset);
+                    animal.Step(grid,0,now);
                     herd.Add(fallen.TryGetValue(key,out var previous)?previous:animal);
                 }
             }

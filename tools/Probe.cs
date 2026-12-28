@@ -180,6 +180,29 @@ class Probe {
         Console.WriteLine("Localization OK. 10 languages, "+ui.Length+" labels, "+states.Length+" states, "+names.Length+" names");
         plugin.GetType("ReCivil.Wildlife",true).GetMethod("CheckBehavior").Invoke(null,null);
         Console.WriteLine("Herd alert, species timing and habitat checks passed");
+        var climateType=plugin.GetType("ReCivil.ClimateMap",true);
+        var climateData=Activator.CreateInstance(climateType,new object[]{Path.Combine(args[2],"climate.rcc")});
+        var gridType=plugin.GetType("ReCivil.Grid",true);
+        var habitat=plugin.GetType("ReCivil.Habitats",true);
+        var places=plugin.GetType("ReCivil.PlaceBook",true).GetMethod("Read",flags).Invoke(null,null);
+        var views=(Array)habitat.GetField("Views").GetValue(null);
+        if(views.Length!=12)throw new Exception("Viewpoint inventory");
+        int wild=0;
+        foreach(object view in views){
+            var t=view.GetType();
+            int x=(int)(double)gridType.GetMethod("TileX").Invoke(null,new[]{t.GetField("Lon").GetValue(view)});
+            int y=(int)(double)gridType.GetMethod("TileY").Invoke(null,new[]{t.GetField("Lat").GetValue(view)});
+            byte climate=(byte)climateType.GetMethod("Zone").Invoke(climateData,new object[]{x,y});
+            var tile=Activator.CreateInstance(gridType,new object[]{x,y});
+            var key=(string)t.GetField("Key").GetValue(view);
+            if(climate==0 || climate==30 || !ui.Any(s=>s.StartsWith(key+"\t")))throw new Exception("Climate or translation "+key);
+            if(File.Exists(Path.Combine(args[2],"Atlas",x+"-"+y+".rcz")))continue;
+            if(!(bool)habitat.GetMethod("Rural").Invoke(null,new[]{tile,places}))throw new Exception("Urban view "+key);
+            wild++;
+        }
+        var midtown=Activator.CreateInstance(gridType,new object[]{4824,6157});
+        if((bool)habitat.GetMethod("Rural").Invoke(null,new[]{midtown,places}))throw new Exception("City guard");
+        Console.WriteLine("Climate index and urban guard passed for "+wild+" wilderness and "+(views.Length-wild)+" mapped viewpoints");
         var runway=plugin.GetType("ReCivil.Runway",true);
         var rows=(IList)runway.GetMethod("Read",flags).Invoke(null,new object[]{Path.Combine(args[2],"airports.tsv")});
         int hubs=0,iataCount=0,cityCount=0;
