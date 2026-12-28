@@ -22,7 +22,7 @@ namespace ReCivil
             CameraManager.Instance!=null && CameraManager.Instance.currentCameraMode!=CameraManager.CameraMode.IVA &&
             CameraManager.Instance.currentCameraMode!=CameraManager.CameraMode.Internal &&
             EarthTransfer.OnEarth(FlightGlobals.ActiveVessel) && !HighLogic.LoadedSceneIsEditor;
-        bool MoveAllowed => EarthScene && !PositionApi.CameraBusy();
+        bool MoveAllowed => EarthScene && !starbase.Supporting && !PositionApi.CameraBusy();
         GUIStyle dim,caption,title;
         string[] positionFormats;
         bool positionLock,wasPosition;
