@@ -12,3 +12,15 @@ At high detail the forest grid spacing falls from 12 to 9.5 m. Silver birch, Med
 2. Approach a grazing herd on EVA to within 12 m. Check the startle pose, faster stride, recovery and lack of EVA collision damage.
 3. Observe a broad meadow for twelve minutes at normal time. Check travel in both directions, grazing stops and avoidance of roads and water. Revisit after a floating-origin shift.
 4. Compare near and far crowns at 109 m. Enable performance mode and confirm reduced draw distance and a lower animal cap.
+
+## Migrating geese
+
+Fourteen illustrative regional flyways follow estuaries, lakes and coastal approaches. Geese fly at 15–17 m/s on continuous outbound and return legs with 310 m turns. Universal time determines each flock’s progress across tile boundaries, even when the scenery is unloaded. Terrain samples every 64 m or less provide a smoothed height envelope. The routes are artistic approximations without obstacle surveys, seasonal tracking or physical collisions.
+
+With animals enabled, follow the Hudson north from New York Harbor toward the George Washington Bridge. Look near 205 m above the water. Other routes cross Tokyo Bay, the Thames and Laguna Madre near Starbase. Check that birds hold a V while alternating between flapping and gliding. A predicted close approach by the active vessel makes the formation rise and resume flapping. Pause, change camera targets and return to check continuity. Fast-forward, then return to normal time and check that the formation has advanced.
+
+The normal budget is two flocks of thirteen birds, with articulated wings within 380 m at normal zoom. Performance mode allows one flock of nine with articulation within 180 m. Beyond that distance a single silhouette mesh replaces the articulated parts. The headless geometry check is `Flyway.Check()`.
+
+## Ground cover
+
+Look for fan-shaped ferns under tree cover, violet and yellow blooms in open meadows and low rock clusters at higher elevations. Placement follows the existing near-ground mask and deterministic spatial patches. Burn marks replace the burnable plants with scorched tufts. Performance mode retains grass and stones and skips the extra understory batches.

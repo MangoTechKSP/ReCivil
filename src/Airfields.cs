@@ -28,13 +28,42 @@ namespace ReCivil {
         readonly List<Strip> live=new List<Strip>();
         readonly List<Runway> nearby=new List<Runway>();
         internal readonly List<Runway> Rows;
+        readonly RunwayIndex index;
+        readonly List<Runway> scratch=new List<Runway>();
+        readonly HashSet<Runway> terminals=new HashSet<Runway>();
         float scan;
         double lastLat,lastLon;
-        public Airfields(string folder){Rows=Runway.Read(Path.Combine(folder,"airports.tsv"));}
+        public Airfields(string folder){
+            Rows=Runway.Read(Path.Combine(folder,"airports.tsv"));
+            index=new RunwayIndex(Rows);
+            foreach(var r in Rows)if(r.Primary){
+                index.Query(r.Lat,r.Lon,5000,scratch);
+                if(Clear(r))terminals.Add(r);
+            }
+        }
+        public void Protect(Grid g){
+            index.Query(g.Lat,g.Lon,g.Size*.72+3800,scratch);
+            var corner=Vector2.one*(g.Size*.5f);
+            foreach(var r in scratch){
+                var a=g.Local(r.A,r.B);var b=g.Local(r.C,r.D);
+                var axis=(b-a).normalized;
+                Add(g,new Grid.Clearance(a-axis*45,b+axis*45,r.Width+34),corner);
+                if(!terminals.Contains(r))continue;
+                var right=new Vector2(axis.y,-axis.x);
+                var centre=(a+b)*.5f+right*216;
+                Add(g,new Grid.Clearance(centre-axis*225,centre+axis*225,242),corner);
+                Add(g,new Grid.Clearance(a+right*105,b+right*105,36),corner);
+            }
+        }
+        static void Add(Grid g,Grid.Clearance zone,Vector2 corner){
+            if(!zone.Overlaps(-corner,corner))return;
+            if(g.Clearances==null)g.Clearances=new List<Grid.Clearance>();
+            g.Clearances.Add(zone);
+        }
         // Guard the approximate concourse envelope against other surveyed centre lines.
         bool Clear(Runway row){
             double h=row.Heading*Math.PI/180;
-            foreach(var other in nearby){
+            foreach(var other in scratch){
                 if(row==other)continue;
                 double x=Runway.Delta(other.Lon-row.Lon)*111195*Math.Cos(row.Lat*Math.PI/180)-260*Math.Cos(h);
                 double z=(other.Lat-row.Lat)*111195+260*Math.Sin(h);
@@ -57,7 +86,7 @@ namespace ReCivil {
         void Model(Strip item,Material material,bool detail){
             var r=item.Row;
             var art=new Batch();
-            AirfieldArt.Build(art,(float)r.Length,r.Width,r.Low,r.High,r.Lit,r.Primary && Clear(r),detail,r.Code);
+            AirfieldArt.Build(art,(float)r.Length,r.Width,r.Low,r.High,r.Lit,terminals.Contains(r),detail,r.Code);
             Mesh next=art.Upload("ReCivil "+r.Code+" "+r.Low);
             if(item.Mesh)Object.Destroy(item.Mesh);
             item.Mesh=next;
@@ -73,10 +102,7 @@ namespace ReCivil {
                 nearby.Clear();
                 int limit=lite?5:12;
                 double radius=lite?6500:12500;
-                foreach(var row in Rows){
-                    if(Math.Abs(row.Lat-lat)>.15)continue;
-                    if(row.Range2(lat,lon)<radius*radius)nearby.Add(row);
-                }
+                index.Query(lat,lon,radius,nearby);
                 nearby.Sort((a,b)=>a.Range2(lat,lon).CompareTo(b.Range2(lat,lon)));
                 if(nearby.Count>limit)nearby.RemoveRange(limit,nearby.Count-limit);
                 for(int i=live.Count-1;i>=0;i--)if(!nearby.Contains(live[i].Row)){
@@ -115,6 +141,7 @@ namespace ReCivil {
         readonly Starbase starbase=new Starbase();
         bool airVisible,airDeck,airMenu,stockDepartures;
         string airQuery="";
+        int airPage;
         readonly List<Runway> matches=new List<Runway>();
         readonly HashSet<string> launch=new HashSet<string>(StringComparer.Ordinal);
         void StartFields(){
@@ -127,13 +154,13 @@ namespace ReCivil {
             catch(Exception e){Debug.LogWarning("[ReCivil] Airport data unavailable: "+e.Message);}
         }
         void FindFields(){
-            matches.Clear();
+            matches.Clear();airPage=0;
             string query=airQuery.Trim();
             foreach(var row in fields.Rows){
                 if(query.Length==0?!launch.Contains(row.Code):
                     row.Code.IndexOf(query,StringComparison.OrdinalIgnoreCase)<0 && row.Name.IndexOf(query,StringComparison.OrdinalIgnoreCase)<0)continue;
                 if(string.Equals(query,row.Code,StringComparison.OrdinalIgnoreCase))matches.Insert(0,row);
-                else if(matches.Count<16)matches.Add(row);
+                else matches.Add(row);
             }
         }
         void Departure(Runway r,bool reverse){
@@ -162,12 +189,21 @@ namespace ReCivil {
             GUI.SetNextControlName("recivil-place-airport");
             string next=GUILayout.TextField(airQuery,64);
             if(next!=airQuery){airQuery=next;FindFields();}
-            for(int i=0;i<matches.Count && i<16;i++){
+            const int pageSize=8;
+            if(matches.Count>pageSize){
+                int pages=(matches.Count+pageSize-1)/pageSize;
+                GUILayout.BeginHorizontal();
+                if(GUILayout.Button("◀",GUILayout.Width(62)))airPage=(airPage+pages-1)%pages;
+                GUILayout.FlexibleSpace();GUILayout.Label((airPage+1)+" / "+pages);GUILayout.FlexibleSpace();
+                if(GUILayout.Button("▶",GUILayout.Width(62)))airPage=(airPage+1)%pages;
+                GUILayout.EndHorizontal();
+            }
+            for(int i=airPage*pageSize;i<matches.Count && i<(airPage+1)*pageSize;i++){
                 var r=matches[i];
                 GUILayout.BeginHorizontal();
                 bool selected=launch.Contains(r.Code);
                 bool flip=GUILayout.Button(selected?"★":"☆",GUILayout.Width(36));
-                GUILayout.Label(r.Code+" · "+r.Name,caption,GUILayout.ExpandWidth(true));
+                GUILayout.Label(r.Code+" · "+r.Name+"  ·  "+Math.Round(r.Length)+" m",caption,GUILayout.ExpandWidth(true));
                 if(GUILayout.Button(r.Low,GUILayout.Width(55)))Departure(r,false);
                 if(GUILayout.Button(r.High,GUILayout.Width(55)))Departure(r,true);
                 GUILayout.EndHorizontal();

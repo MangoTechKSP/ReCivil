@@ -49,6 +49,8 @@ namespace ReCivil
         WalkerPool pedestrians;
         readonly RoadContacts roadContacts=new RoadContacts();
         Wildlife wildlife;
+        Flyways flyways;
+        double flightLat,flightLon;
         readonly ViewCone view=new ViewCone();
         ReCamLink lens;
         bool traffic=true,direct=true,aimed,lite;
@@ -126,7 +128,7 @@ namespace ReCivil
                 cloudMirror=new SkyHistory(shaders.First(s=>s.name=="ReCivil/SkyHistory"),material,glass);
                 mirror=new StreetProbe(shaders.First(s=>s.name=="ReCivil/Probe"),material,glass);
                 grove=new Grove(leaf);cars=new MotorPool(fleet);pedestrians=new WalkerPool(fleet);
-                wildlife=new Wildlife(fleet);
+                wildlife=new Wildlife(fleet);flyways=new Flyways(fleet);
                 bridge=new VegetationBridge(bundle.LoadAllAssets<ComputeShader>().FirstOrDefault(),areas){Mode=mode};
                 GameEvents.onHideUI.Add(Hide);GameEvents.onShowUI.Add(Unhide);
                 if(AssemblyLoader.loadedAssemblies.Any(a=>string.Equals(a.name,"Mirage",StringComparison.OrdinalIgnoreCase))
@@ -150,7 +152,7 @@ namespace ReCivil
             solids.Clear();
             StopToolbar();
             GameEvents.onHideUI.Remove(Hide);GameEvents.onShowUI.Remove(Unhide);
-            fields?.Dispose();starbase.Dispose();wildlife?.Dispose();
+            fields?.Dispose();starbase.Dispose();flyways?.Dispose();wildlife?.Dispose();
             source?.Dispose();falls?.Dispose();scene?.Dispose();photo?.Dispose();
             cloudMirror?.Dispose();mirror?.Dispose();destruction?.Dispose();bridge?.Dispose();
             foreach(var a in areas)a.Dispose();
@@ -252,6 +254,7 @@ namespace ReCivil
             bool localScene=active && !MapView.MapIsEnabled;
             double centreLat=localScene?(focused?lens.Lat:v.latitude):0;
             double centreLon=localScene?(focused?lens.Lon:v.longitude):0;
+            flightLat=centreLat;flightLon=centreLon;
             try{
                 // A remote camera or map view must not remove physical ground under the craft.
                 bool localDeck=airDeck && flight && Math.Abs(v.latitude)<85 && v.heightFromTerrain<14000;
@@ -336,7 +339,10 @@ namespace ReCivil
             if(render)destruction.Burns.Draw(view,light);
             Reflect(render,light);
             if(moving){cars.Finish();if(walk)pedestrians.Finish();}
-            if(render && animals)wildlife.Draw(areas,view,lite,FlightDriver.Pause?0:Time.deltaTime,light,bridge.Ksc,earth);
+            if(render && animals){
+                wildlife.Draw(areas,view,lite,FlightDriver.Pause?0:Time.deltaTime,light,bridge.Ksc,earth);
+                flyways?.Draw(earth,view,lite,flightLat,flightLon,v);
+            }
             if(render && (mode>0 && bridge.CanPlant || savedSites.Count>0 || previewSite!=null))grove.Draw(areas,view,lite,lightDirection,bridge.Ksc,earth,mode==0 || !bridge.CanPlant);
         }
         Grid Candidate(int x,int y,bool far=false){
@@ -349,6 +355,7 @@ namespace ReCivil
         Grid NewGrid(int x,int y,bool far=false){
             var grid=new Grid(x,y){Historic=classic,Imagery=imagery,Complexity=complexity,Distant=far};
             grid.Sites=SitesFor(grid);
+            if(airVisible)fields?.Protect(grid);
             return grid;
         }
         // Fetch imagery independently so a slow orthophoto never delays the first city mesh.

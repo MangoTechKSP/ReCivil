@@ -11,7 +11,7 @@ namespace ReCivil {
         public float Width;
         public bool Lit,Primary;
         const double Rad=Math.PI/180;
-        internal static double Delta(double lon)=>(lon+540)%360-180;
+        internal static double Delta(double lon)=>lon-360*Math.Floor((lon+180)/360);
         static double Number(string field){
             double v=double.Parse(field,NumberStyles.Float,CultureInfo.InvariantCulture);
             if(double.IsNaN(v)||double.IsInfinity(v))throw new InvalidDataException("Invalid runway coordinate");
@@ -42,6 +42,29 @@ namespace ReCivil {
         public double Range2(double lat,double lon){
             double y=(lat-Lat)*111195,x=Delta(lon-Lon)*111195*Math.Cos(Lat*Rad);
             return x*x+y*y;
+        }
+    }
+
+    // One-degree buckets keep flight scans local even in dense aviation regions.
+    internal sealed class RunwayIndex {
+        readonly Dictionary<int,List<Runway>> buckets=new Dictionary<int,List<Runway>>();
+        static int Cell(int lat,int lon)=>(lat+90)*360+(lon%360+360)%360;
+        public RunwayIndex(List<Runway> rows){
+            foreach(var row in rows){
+                int id=Cell((int)Math.Floor(row.Lat),(int)Math.Floor(row.Lon));
+                if(!buckets.TryGetValue(id,out var cell))buckets.Add(id,cell=new List<Runway>());
+                cell.Add(row);
+            }
+        }
+        public void Query(double lat,double lon,double metres,List<Runway> result){
+            result.Clear();
+            double dy=metres/111195,dx=Math.Min(179,dy/Math.Max(.0001,Math.Cos(lat*Math.PI/180)));
+            lon=Runway.Delta(lon);
+            for(int y=(int)Math.Floor(lat-dy);y<=Math.Floor(lat+dy);y++)
+                for(int x=(int)Math.Floor(lon-dx);x<=Math.Floor(lon+dx);x++){
+                    if(!buckets.TryGetValue(Cell(y,x),out var cell))continue;
+                    foreach(var row in cell)if(row.Range2(lat,lon)<=metres*metres)result.Add(row);
+                }
         }
     }
 }

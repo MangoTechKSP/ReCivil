@@ -17,3 +17,9 @@ The generator selects recognized paved surfaces, widths of 15–100 m and length
 Each line contains 14 tab-separated fields without a header. Airports sort by OurAirports identifier, then runways by decreasing endpoint distance. The fields are identifier, airport name, country code, reference latitude and longitude, elevation in metres, low-end designator and its latitude and longitude, high-end designator and its latitude and longitude, width in metres and lighting flag (0 or 1). Angles are decimal degrees, positive north and east.
 
 The reference output has SHA-256 `10865d0650df3322944b65eba6872e3accc69741280522c71239d922a4e22224` with LF line endings.
+
+## Terminal geometry
+
+These silhouettes are artist interpretations adapted to a common gate footprint. Denver (KDEN) has membrane peaks. Beijing Daxing (ZBAD) has a radial copper roof. London Heathrow (EGLL) has a vaulted hall. Dubai (OMDB) has a lenticular roof and skylight. New York JFK (KJFK) uses a gull-wing form, Singapore Changi (WSSS) a ring, Tokyo Haneda (RJTT) an undulating canopy, Paris Charles de Gaulle (LFPG) an elliptical vault and Sydney (YSSY) sawtooth skylights. They are not surveyed terminal layouts.
+
+Each airport uses the longest accepted runway as a placement reference. Other active strips provide a clearance check for the representative terminal. The mesh is suppressed when this envelope would obstruct another runway. Generated parcel and planting exclusions follow the simulated runway axis. Mapped roads and other plugins can still intersect a field. In performance mode only the closest five strips are active. In normal mode the limit is twelve. Enabling runway contacts keeps the active craft as the streaming focus when a remote camera moves away.
