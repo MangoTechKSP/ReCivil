@@ -35,7 +35,7 @@ const result=vm.runInContext('['+
     context);
 const [data,measure,draw,query,search,list,panel,ends,metrics,start]=result;
 assert.equal(data.length,2763);
-assert.equal(ends.children.length,8);
+assert.equal(ends.children.length,data[list.value][6]?9:8);
 ends.children[1].click();
 assert(metrics.textContent.includes("31L") && start.textContent.includes("994.56"));
 query.value="lhr";search();assert.equal(data[list.value][0],"EGLL");
@@ -57,4 +57,13 @@ for(const site of data)site[5].forEach((r,i)=>{
     }
 });
 assert.equal(count,7558);
+let aprons=0;
+for(const site of data){
+    if(!site[6])continue;
+    draw(site,0,false,true);
+    assert(metrics.textContent.includes("Apron") && start.textContent.includes(site[6][1].toFixed(7)));
+    aprons++;
+}
+if(data.some(site=>site[6]))assert.equal(aprons,2660);
+console.log("Checked",aprons,"apron diagrams");
 console.log("Atlas passed",count,"runway ends,",links.length,"local links, code and city queries and empty results");

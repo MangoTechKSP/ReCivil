@@ -54,7 +54,7 @@ function measure(r,back){
   return {end:back?high:low,off,length,lat:a+(c-a)*f,lon:wrap(b+dl*f),f,
     heading:(Math.atan2(dl*Math.cos((a+c)*rad/2),c-a)/rad+(back?540:360))%360};
 }
-function draw(site,index,back){
+function draw(site,index,back,apron=false){
   const rows=site[5],r=rows[index],m=measure(r,back),base=rows[0],lat=base[2],lon=base[3];
   const points=rows.map(x=>[2,4].map(k=>[wrap(x[k+1]-lon)*111195*Math.cos(lat*rad),(lat-x[k])*111195]));
   const xx=points.flat().map(p=>p[0]), yy=points.flat().map(p=>p[1]),x0=Math.min(...xx),y0=Math.min(...yy);
@@ -75,13 +75,28 @@ function draw(site,index,back){
     const [a,b]=points[i].map(pos),p=rows[i],chosen=i===index;
     const len=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len;
     const at=(s,t=0)=>[a[0]+dx*s-dy*t,a[1]+dy*s+dx*t];
+    if(i===0 && site[6]){
+      const side=site[6][0],first=measure(p,false),k=len/first.length;
+      const ramp=side*105*k,half=((first.length>=3000?8:first.length>=1900?6:4)*22+16)*k;
+      line(at(40*k,ramp),at(len-40*k,ramp),"#609d9e",Math.max(2,24*k));
+      for(const off of [53*k,len-53*k])line(at(off),at(off,ramp),"#609d9e",Math.max(2,26*k));
+      line(at(len/2-half,side*176*k),at(len/2+half,side*176*k),"#609d9e",118*k);
+    }
     line(a,b,chosen?"#97d8cd":"#506f76",Math.max(chosen?7:4,p[6]*scale));
     if(!chosen)continue;
     line(a,b,"#31525a",1.4);
     for(let k=0;k<2;k++){
       const q=k?len-p[8]*len/m.length:p[7]*len/m.length;
       line(at(q,-12),at(q,12),"#ecf6f3",3);
-      const label=at(k?len+32:-32);mark(label[0],label[1]+6,p[k],k===Number(back)?"#ffbd66":"white",20);
+      const label=at(k?len+32:-32);mark(label[0],label[1]+6,p[k],!apron && k===Number(back)?"#ffbd66":"white",20);
+    }
+    if(apron){
+      const side=site[6][0],along=len/2,cross=side*137*len/m.length,pt=at(along,cross);
+      elem("circle",{cx:pt[0],cy:pt[1],r:6,fill:"#ffbd66",stroke:"#112e37","stroke-width":1.5});
+      const tip=cross-side*24;
+      line(pt,at(along,tip),"#ffbd66",3);
+      for(const j of [-1,1])line(at(along,tip),at(along+6*j,tip+side*9),"#ffbd66",3);
+      continue;
     }
     const s=m.f*len,sign=back?-1:1,pt=at(s);
     elem("circle",{cx:pt[0],cy:pt[1],r:6,fill:"#ffbd66",stroke:"#112e37","stroke-width":1.5});
@@ -92,6 +107,12 @@ function draw(site,index,back){
   for(const i of [-1,1])line([860,46],[860+6*i,59],"#c3dfdc",2);
   const bar=[1000,500,250,100,50].find(v=>v*scale<145)||50;
   line([24,391],[24+bar*scale,391],"#c3dfdc",3);mark(24+bar*scale/2,379,bar+" m","#c3dfdc",15);
+  if(apron){
+    const [,lat,lon,heading]=site[6];
+    byId("metrics").textContent="Apron   ·   "+heading.toFixed(2)+"° true   ·   Facing the parallel taxiway";
+    byId("start").textContent="Start at "+lat.toFixed(7)+", "+lon.toFixed(7)+". Enable both collision options in Nature. Terrain can prevent SPH registration.";
+    return;
+  }
   byId("metrics").textContent="Runway "+m.end+"   ·   "+m.heading.toFixed(2)+"° true   ·   "+Math.round(m.length)+" × "+r[6]+" m   ·   "+(r[9]==="CON"?"Concrete":"Paved")+"   ·   "+(r[10]?"Lit":"Unlit");
   byId("start").textContent="Threshold offset "+m.off.toFixed(2)+" m. Start at "+m.lat.toFixed(7)+", "+m.lon.toFixed(7)+".";
 }
@@ -105,6 +126,11 @@ function selectSite(){
     b.onclick=()=>{for(const btn of ends.children)btn.setAttribute("aria-pressed",String(btn===b));draw(s,i,back);};
     ends.appendChild(b);
   }));
+  if(s[6]){
+    const b=document.createElement("button");b.textContent="Apron";
+    b.onclick=()=>{for(const btn of ends.children)btn.setAttribute("aria-pressed",String(btn===b));draw(s,0,false,true);};
+    ends.appendChild(b);
+  }
   ends.firstElementChild.click();
 }
 function search(){

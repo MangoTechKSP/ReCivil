@@ -80,6 +80,7 @@ namespace ReCivil
             PlayerPrefs.SetInt(Preference+"airfields",airVisible?1:0);
             PlayerPrefs.SetInt(Preference+"wilderness",wilderness?1:0);
             PlayerPrefs.SetInt(Preference+"runwayContact",airDeck?1:0);
+            PlayerPrefs.SetInt(Preference+"taxiContact",taxiDeck?1:0);
             PlayerPrefs.SetInt(Preference+"vegetation",mode);PlayerPrefs.SetInt(Preference+"online",online?1:0);
             PlayerPrefs.SetInt(Preference+"enabled",show?1:0);PlayerPrefs.SetInt(Preference+"roads",roads?1:0);
             PlayerPrefs.SetInt(Preference+"buildings",blocks?1:0);PlayerPrefs.SetInt(Preference+"button",showButton?1:0);
@@ -273,7 +274,7 @@ namespace ReCivil
                 // A remote camera or map view must not remove physical ground under the craft.
                 bool localDeck=airDeck && flight && Math.Abs(v.latitude)<85 && v.heightFromTerrain<14000;
                 fields?.Tick(earth,material,localDeck?v.latitude:centreLat,localDeck?v.longitude:centreLon,
-                    (localScene || localDeck) && airVisible,lite,localDeck);
+                    (localScene || localDeck) && airVisible,lite,localDeck,taxiDeck);
             }catch(Exception ex){
                 fields?.Dispose();airVisible=false;lastError=ex.Message;
                 Debug.LogWarning("[ReCivil] Airfields suspended: "+ex.Message);

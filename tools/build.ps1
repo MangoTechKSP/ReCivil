@@ -39,7 +39,7 @@ New-Item -ItemType Directory -Path "$mod\docs" -Force | Out-Null
 Get-ChildItem -LiteralPath "$root\docs" -File |Copy-Item -Destination "$mod\docs" -Force
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo "/out:$work\Probe.exe" "$PSScriptRoot\Probe.cs"
 if($LASTEXITCODE){throw 'Probe failed to compile'}
-& "$work\Probe.exe" $KspRoot "$mod\Plugins" "$mod\PluginData"
+& "$work\Probe.exe" $KspRoot "$mod\Plugins" "$mod\PluginData" "$mod\docs\aprons.tsv"
 if($LASTEXITCODE){throw 'Local assembly check failed'}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $version=([xml](Get-Content -LiteralPath "$root\ReCivil.csproj" -Raw)).Project.PropertyGroup.Version | Where-Object { $_ }

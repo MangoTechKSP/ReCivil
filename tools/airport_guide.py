@@ -14,6 +14,8 @@ def publish(folder):
     manifest = dict(line.split("  ")[::-1] for line in (folder / "SHA256SUMS.txt").read_text().splitlines())
     with ZipFile(full) as source:
         text = source.read("GameData/ReCivil/PluginData/airports.tsv").decode("ascii")
+        extras = "GameData/ReCivil/docs/aprons.tsv"
+        parking = source.read(extras).decode("ascii") if extras in source.namelist() else ""
     groups = {}
     for row in text.splitlines():
         f = row.split("\t")
@@ -22,6 +24,13 @@ def publish(folder):
         site = groups.setdefault(f[0], [f[0], f[14], f[1], f[15], f[2], []])
         site[-1].append([f[6], f[9], *map(float, [f[7], f[8], f[10], f[11], f[12], f[16], f[17]]),
                          f[18], int(f[13])])
+    for row in parking.splitlines():
+        code, side, lat, lon, heading = row.split("\t")
+        if len(groups[code]) != 6 or side not in ("1", "-1"):
+            raise ValueError("Invalid apron at " + code)
+        groups[code].append([int(side), float(lat), float(lon), float(heading)])
+    if parking and sum(len(site) == 7 for site in groups.values()) != 2660:
+        raise ValueError("Apron catalog incomplete")
     links = []
     for name, sha in sorted(manifest.items()):
         package = folder / name
@@ -33,6 +42,8 @@ def publish(folder):
                      f'<small>{package.stat().st_size/1048576:.1f} MiB</small></a>')
     gallery = []
     for name in ("Canopies", "Details", "Cities", "Fieldwork", "Geometry"):
+        if name == "Canopies" and version == "1.3.7":
+            continue
         image = "ReCivil-" + name + ".png"
         (folder / image).write_bytes((ROOT / "Checks" / image).read_bytes())
         gallery.append(f'<a href="{image}"><img loading="lazy" src="{image}" alt="{name} mesh review"></a>')
