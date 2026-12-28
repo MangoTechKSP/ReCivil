@@ -31,7 +31,7 @@ with ZipFile(pkg) as z:
         assert sum(path.startswith(d['file']+'/') for d in meta['install'])==1, path
         assert '/Cache/' not in path and not path.endswith(('.pdb','PhotoResult.txt','.tmp'))
     for path in ['GameData/ReCivil/Plugins/ReCivil.dll','GameData/ReCivil/LICENSE',
-                 'GameData/ReCivil/PluginData/recivil.bundle','GameData/ReCivil/PluginData/airports.tsv']:
+                 'GameData/ReCivil/PluginData/recivil.bundle','GameData/ReCivil/PluginData/climate.rcc','GameData/ReCivil/PluginData/airports.tsv']:
         assert z.getinfo(path).file_size>0
     def tiles(ext):
         return {Path(n).stem for n in names if n.endswith(ext)}

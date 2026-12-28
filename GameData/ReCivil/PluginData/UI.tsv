@@ -244,3 +244,19 @@ air.end	SPH 起飞端	SPH departure end	SPH 起飛端	SPH 離陸端	Торец �
 star.pin	捕获销高度偏移	Catch pin height offset	捕獲銷高度偏移	キャッチピンの高さ補正	Смещение цапфы по высоте	Desfase de altura del perno	Décalage vertical de la broche	Höhenversatz des Fangzapfens	Scarto verticale del perno	Deslocamento vertical do pino
 star.zero	使用载具参考点	Use vessel reference point	使用載具參考點	機体の基準点を使用	Использовать точку отсчёта аппарата	Usar referencia de la nave	Utiliser le point de référence du véhicule	Fahrzeugreferenzpunkt verwenden	Usa il riferimento del veicolo	Usar referência do veículo
 star.predict	预计偏移（2 秒）	Offset in 2 s	預計偏移（2 秒）	2 秒後のずれ	Смещение через 2 с	Desvío en 2 s	Écart dans 2 s	Versatz in 2 s	Scarto fra 2 s	Desvio em 2 s
+nature.offline	离线时在无地图区域生成自然景观	Generate wilderness in unmapped areas while offline	離線時在無地圖區域生成自然景觀	オフラインで地図のない地域に自然景観を生成	Создавать природу вне карт в автономном режиме	Generar naturaleza sin mapas al jugar sin conexión	Générer la végétation hors des cartes en mode hors ligne	Offline Wildnis in Gebieten ohne Karte erzeugen	Genera natura nelle aree senza mappe offline	Gerar natureza em áreas sem mapas no modo offline
+nature.local	气候景观区块	Climate-based tiles	氣候景觀區塊	気候別タイル	Климатические участки	Teselas climáticas	Tuiles climatiques	Klimakacheln	Riquadri climatici	Blocos climáticos
+nature.stops	自然景观定位点	Wilderness viewpoints	自然景觀定位點	自然景観の観測点	Природные локации	Miradores naturales	Points de vue naturels	Naturziele	Punti panoramici	Mirantes naturais
+nature.hint	仅填写坐标和高度。移动前请检查地形。	Sets coordinates and height only. Check terrain before moving.	僅填入座標及高度。移動前請檢查地形。	座標と高度のみ設定します。移動前に地形を確認してください。	Задаются только координаты и высота. Проверьте рельеф.	Solo fija coordenadas y altura. Comprueba el terreno antes de moverte.	Règle la position et la hauteur. Vérifiez le terrain avant le déplacement.	Setzt nur Position und Höhe. Gelände vor dem Versetzen prüfen.	Imposta solo coordinate e altezza. Controlla il terreno prima di spostarti.	Define coordenadas e altura. Confira o terreno antes de se mover.
+wild.yellowstone	黄石草甸	Yellowstone meadows	黃石草甸	イエローストーンの草原	Луга Йеллоустона	Praderas de Yellowstone	Prairies de Yellowstone	Yellowstone-Wiesen	Prati di Yellowstone	Prados de Yellowstone
+wild.alaska	阿拉斯加内陆	Interior Alaska	阿拉斯加內陸	アラスカ内陸部	Внутренняя Аляска	Interior de Alaska	Intérieur de l’Alaska	Inneres Alaska	Alaska interna	Interior do Alasca
+wild.sweden	瑞典林地	Swedish woodland	瑞典林地	スウェーデンの森	Леса Швеции	Bosque sueco	Forêt suédoise	Schwedisches Waldland	Boschi svedesi	Bosque sueco
+wild.plains	科罗拉多平原	Colorado plains	科羅拉多平原	コロラド平原	Равнины Колорадо	Llanuras de Colorado	Plaines du Colorado	Ebenen von Colorado	Pianure del Colorado	Planícies do Colorado
+wild.amazon	亚马孙雨林	Amazon rainforest	亞馬遜雨林	アマゾンの熱帯雨林	Леса Амазонии	Selva amazónica	Forêt amazonienne	Amazonas-Regenwald	Foresta amazzonica	Floresta Amazônica
+wild.borneo	婆罗洲雨林	Borneo rainforest	婆羅洲雨林	ボルネオの熱帯雨林	Леса Борнео	Selva de Borneo	Forêt de Bornéo	Regenwald auf Borneo	Foresta del Borneo	Floresta de Bornéu
+wild.mara	马拉草原	Mara grassland	馬拉草原	マラの草原	Саванна Мара	Praderas del Mara	Savane du Mara	Mara-Grasland	Prateria del Mara	Savana do Mara
+wild.kalahari	喀拉哈里	Kalahari	喀拉哈里	カラハリ	Калахари	Kalahari	Kalahari	Kalahari	Kalahari	Kalahari
+wild.sahara	撒哈拉腹地	Central Sahara	撒哈拉腹地	サハラ中央部	Центральная Сахара	Sáhara central	Sahara central	Zentrale Sahara	Sahara centrale	Saara central
+wild.nara	奈良公园	Nara Park	奈良公園	奈良公園	Парк Нара	Parque de Nara	Parc de Nara	Nara-Park	Parco di Nara	Parque de Nara
+wild.australia	新南威尔士州	New South Wales	新南威爾斯州	ニューサウスウェールズ州	Новый Южный Уэльс	Nueva Gales del Sur	Nouvelle-Galles du Sud	New South Wales	Nuovo Galles del Sud	Nova Gales do Sul
+wild.cedar	奥林匹克半岛	Olympic Peninsula	奧林匹克半島	オリンピック半島	Олимпийский полуостров	Península Olímpica	Péninsule Olympique	Olympic-Halbinsel	Penisola Olimpica	Península Olímpica

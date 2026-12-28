@@ -1,0 +1,36 @@
+# Offline wilderness
+
+1. Disable **Allow streaming**. Keep vegetation and **Generate wilderness in unmapped areas while offline** enabled in Nature. Enable **Local wildlife** in City to see herds.
+2. Open **Position → Wilderness viewpoints**. A selection fills in coordinates and a height of 180 m, with automatic descent off. Check terrain, orientation and clearance before confirming any move. A transfer resets surface velocity.
+3. Watch the climate-based tile count in Nature. Zero is normal inside the mapped atlas or offshore.
+
+| Viewing area | Look for |
+| --- | --- |
+| Yellowstone meadows, Colorado plains | Bison and pronghorn in clearings |
+| Interior Alaska, Swedish woodland | Caribou and moose in open areas |
+| Amazon rainforest, Borneo rainforest | Dense tropical stands with scattered palms |
+| Mara grassland, Nara Park | Mapped habitat in the Africa or Japan pack |
+| Kalahari, Central Sahara | Sparse dry tussocks, thorn scrub and stones |
+| New South Wales, Olympic Peninsula | Eucalyptus and mixed evergreen crowns |
+
+These points are viewing suggestions. They do not guarantee nearby wildlife or safe landing ground.
+
+## Coverage and cost
+
+The atlas and local cache take priority. A failed online request cannot activate this layer. Switching streaming back on reloads districts. The climate grid has 4,096 × 4,096 Web Mercator cells, each spanning four by four scenery tiles. Climate describes a broad area. It cannot identify individual trees, surveyed forest boundaries, roads, inland water or urban limits.
+
+The terrain sampler rejects steep slopes for tree placement, sea level, ice and elevations above an estimated tree line. The catalog's settlement centers and independent sights have an approximate 12 km buffer. Airfield and tower exclusions still apply. Unmapped structures and inland lakes above sea level can conflict with vegetation.
+
+Deterministic world-coordinate noise produces patches. Each tile considers up to 164 × 164 tree candidates, or 92 × 92 in performance mode. Mapped tiles retain their own rules. This renderer works on nearby terrain below the existing flight and latitude limits. It does not supply a planetary terrain shader or distant forest layer.
+
+## Climate data
+
+Beck, H. E., McVicar, T. R., Vergopolan, N., Berg, A., Lutsko, N. J., Dufour, A., Zeng, Z., Jiang, X., van Dijk, A. I. J. M., and Miralles, D. G. (2023). [High-resolution (1 km) Köppen-Geiger maps for 1901–2099 based on constrained CMIP6 projections](https://doi.org/10.1038/s41597-023-02549-6). Scientific Data 10, 724. [GloH2O V3](https://www.gloh2o.org/koppen/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+ReCivil repacks the 1991–2020 historical classification from the [dropbop/koppen Web Mercator conversion](https://github.com/dropbop/koppen) of the 0.1° raster. It encodes the projected classes as row runs. The resulting table remains under CC BY 4.0. The vegetation rules are original artistic interpretations.
+
+Save the [source GeoTIFF](https://raw.githubusercontent.com/dropbop/koppen/main/public/data/cogs/1991-2020.tif) locally. Run the following command with Python and Pillow. The converter checks the source SHA-256. The release splitter checks the 773,068-byte output. The game never contacts a climate server.
+
+~~~sh
+python tools/climate.py /path/to/1991-2020.tif
+~~~

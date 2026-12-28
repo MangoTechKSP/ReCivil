@@ -54,6 +54,8 @@ namespace ReCivil
         // Set by the scheduler before reading any data. A promoted tile uses a fresh Grid.
         public bool Distant;
         public int Complexity=2;
+        public byte Climate;
+        public bool SparseHabitat;
         public bool Imagery=true;
         static byte[] Layer(string path,int limit,int multiple) {
             if(!File.Exists(path))return null;

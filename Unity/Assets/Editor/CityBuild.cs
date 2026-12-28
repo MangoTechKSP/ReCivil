@@ -431,6 +431,30 @@ public static class CityBuild
     static void CivilChecks(){
         Flyway.Check();
         Foliage.CheckRegionalModels();
+        var climate=new ClimateMap(Path.Combine(data,"climate.rcc"));
+        Require(climate.Zone(5460,8328)==1 && climate.Zone(8780,7096)==4 && climate.Zone(3160,5916)==27 &&
+            climate.Zone(908,8192)==0 && climate.Zone(5460+Grid.N,8328)==1,"Climate raster orientation");
+        Require(Wilderness.Density(0,348)==Wilderness.Density(Grid.N*256,348),"Habitat dateline");
+        for(int id=Foliage.Tussock;id<=Foliage.Scree;id++){
+            var model=new Batch();new Foliage(model).Model(id);
+            Require(model.Triangles>0 && model.Triangles<=220 && model.V.All(v=>v.sqrMagnitude<9),"Dry habitat model "+id);
+        }
+        int Habitat(byte code,bool lite,float terrain){
+            var tile=new Grid(5460,8328){Climate=code,SparseHabitat=lite};
+            for(int i=0;i<tile.Heights.Length;i++)tile.Heights[i]=terrain;
+            tile.Clearances=new List<Grid.Clearance>{new Grid.Clearance(new Vector2(0,-1200),new Vector2(0,1200),100)};
+            var scene=new District(tile);scene.Build(new List<Feature>());
+            foreach(var plant in scene.Plants){
+                Require(Math.Abs(plant.Position.x)>47 || Math.Abs(plant.Position.z)>1199,"Offline runway incursion");
+                Require((scene.Zone(new Vector2(plant.Position.x,plant.Position.z))&17)==0,"Offline tree exclusion");
+            }
+            return scene.Plants.Count;
+        }
+        int dense=Habitat(1,false,42),sparse=Habitat(1,true,42);
+        Require(dense>3000 && dense<=164*164 && sparse>0 && sparse<dense && sparse<=92*92,"Offline canopy budget");
+        Require(dense==Habitat(1,false,42) && Habitat(1,false,0)==0 && Habitat(4,false,90)==0 &&
+            Habitat(29,false,700)==0 && Habitat(27,false,4200)==0,"Habitat determinism and limits");
+        Debug.Log("ReCivil wilderness checks passed. Rainforest trees "+dense+" low budget "+sparse);
         var pose=new Matrix4x4[10];
         for(int kind=0;kind<WildlifeArt.SpeciesCount;kind++){
             var animal=new WildlifeArt.PoseState{Kind=kind,Size=1,Forward=Vector3.forward};

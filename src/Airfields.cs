@@ -200,7 +200,7 @@ namespace ReCivil {
             }
             bool vab=GUILayout.Toggle(starbaseVab,Texts.T("star.vab"));
             if(vab!=starbaseVab){
-                starbaseVab=vab;PlayerPrefs.SetInt(Preference+"starbaseVab",vab?1:0);PlayerPrefs.Save();
+                starbaseVab=vab;PlayerPrefs.SetInt(Preference+"starbaseVab",vab?1:0);PlayerPrefs.Save();Reload();
             }
             GUILayout.Label(Texts.T("air.find"),dim);
             GUI.SetNextControlName("recivil-place-airport");

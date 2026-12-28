@@ -2,7 +2,7 @@
 
 Install the full ReCivil-Sol archive for all regions, or extract ReCivil-Core and any matching ReCivil-Cities archives into the KSP installation folder. Merge the GameData directories. Keep all archives on the same release version. Start with a clean ReCivil installation when switching from the full download to a subset. Back up personal settings and custom placements first.
 
-Core includes the shared DLL, Unity asset bundle, airport catalog and procedural fallback geometry. Each regional archive supplies its own high-detail landmark meshes alongside local map data. The near-tile worker checks the model ID, format, lengths, indices and SHA-256 checksum before placing a model. An absent or invalid file falls back to the authored geometry in the DLL. Distant tiles use lightweight procedural forms and skip the model files.
+Core includes the shared DLL, Unity asset bundle, airport catalog, [offline climate index](wilderness.md) and procedural fallback geometry. Each regional archive supplies its own high-detail landmark meshes alongside local map data. The near-tile worker checks the model ID, format, lengths, indices and SHA-256 checksum before placing a model. An absent or invalid file falls back to the authored geometry in the DLL. Distant tiles use lightweight procedural forms and skip the model files.
 
 The six new city collections feature [London and Paris](london-paris.md), [Singapore and Tokyo](asia-harbors.md) and [Manhattan and Sydney](city-cores.md). The models use hand-authored dimensions and procedural construction. They are exterior interpretations with simplified surroundings.
 
@@ -23,4 +23,4 @@ Each region contains Models, Atlas and Cover files plus available LiDAR, Vision,
 
 ## Release verification
 
-Run `python tools/city_packs.py .work/ReCivil-Sol-1.3.3.zip` with Python 3.9 or newer. The splitter writes Core and seven regional archives alongside the input. It fixes ordering, timestamps and permissions, rejects corrupt models, misplaced anchors, duplicate paths and orphan layers, then reopens every output and compares each extracted file byte for byte with the full release. It only publishes the local ZIPs after checking that the combined paths exactly match the input file set.
+Run `python tools/city_packs.py .work/ReCivil-Sol-1.3.4.zip` with Python 3.9 or newer. The splitter writes Core and seven regional archives alongside the input. It fixes ordering, timestamps and permissions, rejects corrupt models, misplaced anchors, duplicate paths and orphan layers, then reopens every output and compares each extracted file byte for byte with the full release. It only publishes the local ZIPs after checking that the combined paths exactly match the input file set.

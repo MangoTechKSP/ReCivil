@@ -71,6 +71,7 @@ namespace ReCivil {
                 source.Online=next;
                 online=next;
                 streamPaused=false;
+                if(wilderness)Reload();
                 if(next)RefreshStreaming();
                 PersistStreaming();
             }
@@ -256,7 +257,9 @@ namespace ReCivil {
                 GUILayout.Label(Texts.T("Knocked down")+"  "+roadContacts.Count);GUILayout.EndHorizontal();
             }
             GUILayout.Label(Texts.T("Streetlights")+"  "+areas.Sum(area=>area.Lamps));
-            GUILayout.BeginHorizontal();lite=GUILayout.Toggle(lite,Texts.T("Performance mode"));
+            GUILayout.BeginHorizontal();
+            bool reduce=GUILayout.Toggle(lite,Texts.T("Performance mode"));
+            if(lite!=reduce){lite=reduce;if(wilderness && !online)Reload();}
             GUILayout.Label(Texts.T("Plants & traffic ")+(cars.Triangles+pedestrians.Triangles+(mode>0 && bridge.CanPlant && active?grove.Faces:0))+Texts.T(" triangles"));GUILayout.EndHorizontal();
             if(lens.Installed){
                 direct=GUILayout.Toggle(direct,Texts.T("Follow ReCam   ")+(aimed?Texts.T("Target ")+(lens.Range/1000).ToString("0.00")+" km":Texts.T("Near camera")));
@@ -319,7 +322,16 @@ namespace ReCivil {
             if(bridge.Ready || !bridge.CanPlant)GUILayout.Label(bridge.Ready?Texts.T("Parallax terrain · GPU filters ")+bridge.Passes+Texts.T("   Pending ")+bridge.Waiting:Texts.T("No Parallax scatter · Override off"));
             GUI.enabled=bridge.CanPlant;
             int next=bridge.Ready?GUILayout.Toolbar(mode,modeNames):(GUILayout.Toggle(mode>0,Texts.T("nature.solo"))?1:0);GUI.enabled=true;
-            if(next!=mode){mode=next;bridge.Mode=mode;foreach(var a in areas)bridge.Changed(a);}
+            if(next!=mode){
+                mode=next;bridge.Mode=mode;
+                if(!online && wilderness)Reload();
+                else foreach(var a in areas)bridge.Changed(a);
+            }
+            if(mode>0 && bridge.CanPlant){
+                bool fill=GUILayout.Toggle(wilderness,Texts.T("nature.offline"));
+                if(fill!=wilderness){wilderness=fill;if(!online)Reload();}
+                if(wilderness && !online)GUILayout.Label(Texts.T("nature.local")+" "+areas.Count(a=>a.G.Climate!=0),dim);
+            }
             if(bridge.Ready)GUILayout.Label(mode==0?Texts.T("Keep native plants clear of buildings and roads."):mode==1?Texts.T("Replace vegetation in mapped towns, woods and grasslands."):Texts.T("Replace plants and small rocks in loaded tiles."));
             if(mode>0 && bridge.CanPlant && active)GUILayout.Label(Texts.T("Trees ")+grove.Trees+Texts.T("    Near ")+grove.Near+Texts.T("    Grass & rocks ")+grove.Grass+Texts.T("    Batches ")+grove.DrawCalls);
             GUILayout.Space(8);

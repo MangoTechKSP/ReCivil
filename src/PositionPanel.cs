@@ -226,7 +226,7 @@ namespace ReCivil
             }
             if(confirmation!=null && minimumNotice)GUILayout.Label(Texts.T("Minimum safe height")+"   "+heightText+" m",caption);
             GUILayout.Space(9);
-            if(!transfer.Busy && confirmation==null)Departures();
+            if(!transfer.Busy && confirmation==null){Departures();NatureViews();}
             if(!airMenu)PlaceList();
             if(Event.current.type==EventType.Repaint)
                 placeTyping=(GUI.GetNameOfFocusedControl()??"").StartsWith("recivil-place-",StringComparison.Ordinal);

@@ -39,6 +39,11 @@ namespace ReCivil
             // Reduce spacing only for high-detail tiles. Thin meadow
             // samples to retain open grazing areas and cap dense interiors.
             float spacing=g.Complexity==2?9.5f:12;
+            if(g.Climate!=0){
+                // Bound the candidate count before jitter so thinning is spatially uniform.
+                float maxSide=g.SparseHabitat?92:164;
+                spacing=Mathf.Max(g.SparseHabitat?17:spacing,g.Size/maxSide);
+            }
             int slots=Mathf.CeilToInt(g.Size/spacing);
             float step=g.Size/slots;
             for(int i=0;i<slots;i++)for(int j=0;j<slots;j++) {
@@ -59,6 +64,11 @@ namespace ReCivil
                 if(!forest && rand.NextDouble()>spacing*spacing/144)continue;
                 if(rand.NextDouble()>(forest?.46f+.47f*cluster:.065f+.26f*cluster*cluster))continue;
                 int kind=lat<28 && h<400 && rand.NextDouble()<.24?2:h>1400 || rand.NextDouble()<(lat>53?.44:.11)?1:0;
+                if(g.Climate!=0 && (z&96)==0){
+                    if(g.Climate==3 || Wilderness.Arid(g.Climate))kind=0;
+                    else if(g.Climate>=17 && (g.Climate%4==3 || g.Climate%4==0))kind=1;
+                    else if(g.Climate<=2 && h<900)kind=rand.NextDouble()<.28?2:0;
+                }
                 if((z&96)!=0)kind=((z&96)>>5)-1;
                 int variety=0;
                 if((z&96)==0 && kind==0 && rand.NextDouble()<.46){
@@ -70,6 +80,7 @@ namespace ReCivil
                 if((z&96)==0 && kind!=2){
                     int regional=RegionalForm(d,p,h,kind,cluster);
                     if(regional!=0)variety=regional;
+                    else if(g.Climate==3 && g.Lon>14 && g.Lon<47)variety=3;
                 }
                 d.Plants.Add(new Plant{Position=Batch.P(p,h-.45f),Kind=kind,Variety=variety,Size=.64f+(float)rand.NextDouble()*.64f,Yaw=(float)rand.NextDouble()*360});
             }
@@ -555,7 +566,42 @@ namespace ReCivil
                 }
             }
         }
+        public const int Tussock=35,Thorn=36,Scree=37;
+        void DryGround(int id){
+            if(id==Tussock){
+                for(int i=0;i<22;i++){
+                    float a=i*2.39996f,h=.24f+.23f*(i%5)/4;
+                    var root=Polar(.07f,0,a);var w=Polar(.033f,0,a+1.57f);
+                    var bend=root+Polar(.10f,h*.67f,a);var tip=bend+Polar(.17f,h*.23f,a);
+                    int col=i%3==0?0xb7964e:0xc6af6e;
+                    Quad(root-w,root+w,bend+w*.52f,bend-w*.52f,col,12);
+                    m.Tri(bend-w*.52f,bend+w*.52f,tip,col,12);
+                }
+            }else if(id==Thorn){
+                for(int i=0;i<6;i++){
+                    float a=i*2.39996f;
+                    var fork=Polar(.23f,.24f+i*.041f,a);
+                    Beam(Vector3.zero,fork,.026f,0x705439,0,3);
+                    for(int j=-1;j<=1;j++){
+                        var tip=fork+Polar(.22f,.13f,a+.85f*j);
+                        Beam(fork,tip,.014f,0x856343,0,3);
+                        var leaf=Polar(.12f,.035f,a+1.57f);
+                        m.Tri(tip-leaf,tip+Vector3.up*.16f,tip+leaf,j==0?0x7c804b:0x939059,12);
+                    }
+                }
+            }else{
+                for(int i=0;i<5;i++){
+                    var at=Polar(.29f*i,0,2.39996f*i);
+                    float r=.45f-.071f*i;
+                    var low=Ring(6,r,-.1f,i,.76f,at.x,at.z);
+                    var high=Ring(6,r*.69f,r*.57f,i+.29f,.7f,at.x+.1f*r,at.z+.21f*r);
+                    high[2].y+=r*.41f;high[3].y+=r*.28f;
+                    Loft(low,high,i%2==0?0x8b8075:0x625f5c);
+                }
+            }
+        }
         public void Model(int id) {
+            if(id>=Tussock && id<=Scree){DryGround(id);return;}
             if(id>=RegionalFirst && id<RegionalFirst+2*RegionalCount){
                 bool close=id<RegionalFirst+RegionalCount;
                 hero=false;splatIndex=0;
