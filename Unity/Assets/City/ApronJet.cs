@@ -5,10 +5,12 @@ namespace ReCivil {
         // An illustrative three-degree approach. Each light carries a cutoff slope
         // in its seed so the shader needs neither a frame update nor another material.
         public static float Cutoff(int lamp)=>Mathf.Tan((2.55f+.3f*lamp)*Mathf.Deg2Rad);
-        void Approach(float length,float width){
+        void Approach(float length,float width,float lowOffset,float highOffset){
             float saved=m.Seed;
-            float limit=length*.5f,aim=limit-Mathf.Min(length*.21f,328);
+            float limit=length*.5f;
             for(int s=-1;s<=1;s+=2){
+                float threshold=limit-(s<0?lowOffset:highOffset);
+                float aim=threshold-Aim(length-lowOffset-highOffset);
                 for(int i=0;i<4;i++){
                     float x=s*(width*.5f+11+6*i),z=s*aim;
                     if(near){
@@ -23,7 +25,7 @@ namespace ReCivil {
                 // Inset directional light bars at the threshold, outside the wheel track.
                 if(near)for(int wing=-1;wing<=1;wing+=2)for(int j=0;j<5;j++){
                     float x=wing*(width*.5f+2.7f+j*1.13f);
-                    Patch(x,s*(limit-1.7f),.66f,.81f,0x7bff9d,.17f,5);
+                    Patch(x,s*(threshold-1.7f),.66f,.81f,0x7bff9d,.17f,5);
                 }
             }
         }

@@ -63,11 +63,16 @@ def build(source, output):
             continue
         if r["lighted"] not in ("0", "1"):
             continue
+        offsets = [float(r[end + "_displaced_threshold_ft"] or 0) * .3048 for end in ("le", "he")]
+        if not (min(offsets) >= 0 and max(offsets) < measured / 2 and measured - sum(offsets) >= 400):
+            raise ValueError(f"Check threshold positions at {code} {low}/{high}")
         name = name_ascii(a["name"]) or code
         row = (code, name, a["iso_country"], *center, f"{elevation:.1f}",
                low, *le, high, *he, f"{width:.1f}", r["lighted"],
                a["iata_code"] if re.fullmatch("[A-Z]{3}", a["iata_code"]) else "-",
-               name_ascii(a["municipality"]) or "-")
+               name_ascii(a["municipality"]) or "-",
+               *(f"{offset:.2f}" for offset in offsets),
+               "CON" if r["surface"].upper().startswith("CON") else "PAV")
         fields = [f"{v:.7f}" if isinstance(v, float) else v for v in row]
         exported_length = distance(tuple(map(float, fields[7:9])), tuple(map(float, fields[10:12])))
         strips[code, low, high] = (code, -exported_length, "\t".join(fields))

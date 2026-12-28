@@ -333,7 +333,9 @@ class Probe {
         var idxType=plugin.GetType("ReCivil.RunwayIndex",true);
         var idx=Activator.CreateInstance(idxType,new object[]{rows});
         var nearby=(IList)Activator.CreateInstance(rows.GetType());
+        int displaced=0,concrete=0;
         foreach(object strip in rows){
+            if((bool)runway.GetField("Concrete").GetValue(strip))concrete++;
             double lat=(double)runway.GetField("Lat").GetValue(strip);
             double lon=(double)runway.GetField("Lon").GetValue(strip);
             idxType.GetMethod("Query").Invoke(idx,new object[]{lat,lon-720,5000d,nearby});
@@ -347,11 +349,21 @@ class Probe {
                 runway.GetMethod("Spawn").Invoke(strip,pos);
                 double d=Math.Sqrt((double)runway.GetMethod("Range2").Invoke(strip,new[]{pos[1],pos[2]}));
                 double length=(double)runway.GetField("Length").GetValue(strip);
-                if(Math.Abs(length*.5-d-105)>3)throw new Exception("Launch inset "+choice);
+                double offset=(float)runway.GetField(reverse?"HighOffset":"LowOffset").GetValue(strip);
+                if(offset>0)displaced++;
+                if(Math.Abs(Math.Abs(length*.5-offset-105)-d)>3)throw new Exception("Launch inset "+choice);
+                double from=(double)runway.GetField(reverse?"C":"A").GetValue(strip);
+                double meridian=(double)runway.GetField(reverse?"D":"B").GetValue(strip);
+                double dx=((double)pos[2]-meridian+540)%360-180,dy=(double)pos[1]-from;
+                dx*=Math.Cos(lat*Math.PI/180);
+                if(Math.Abs(111195*Math.Sqrt(dx*dx+dy*dy)-offset-105)>1)
+                    throw new Exception("Wrong runway end "+choice);
                 double bearing=(double)runway.GetMethod("Bearing").Invoke(strip,new object[]{reverse});
                 if(!(bearing>=0 && bearing<360))throw new Exception("Launch bearing");
             }
         }
+        if(concrete!=680 || displaced!=1243)throw new Exception("Missing runway details");
+        Console.WriteLine("Verified "+displaced+" displaced thresholds and "+concrete+" concrete strips");
         Console.WriteLine("Tower guidance and geographic airport index passed");
         var source=Activator.CreateInstance(plugin.GetType("ReCivil.Source"),new object[]{args[2]});
         if((long)source.GetType().GetProperty("CapacityMiB").GetValue(source,null)!=8192)throw new Exception("Default offline cache quota");

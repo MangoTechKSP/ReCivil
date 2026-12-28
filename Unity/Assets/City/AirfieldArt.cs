@@ -11,11 +11,14 @@ namespace ReCivil
         AirfieldArt(Batch b,bool detail):base(b,Vector3.zero){near=detail;}
 
         public static void Build(Batch b,float length,float width,string low,string high,
-                                 bool lighted,bool primary,bool detail,string ident)
+                                 bool lighted,bool primary,bool detail,string ident,
+                                 float lowOffset=0,float highOffset=0,bool concrete=false)
         {
             var art=new AirfieldArt(b,detail);
-            art.Strip(length,width,low,high,lighted);
-            if(lighted)art.Approach(length,width);
+            if(!(lowOffset>=0 && highOffset>=0 && length-lowOffset-highOffset>=400))
+                throw new System.ArgumentException("Invalid runway thresholds");
+            art.Strip(length,width,low,high,lighted,lowOffset,highOffset,concrete);
+            if(lighted)art.Approach(length,width,lowOffset,highOffset);
             if(primary)art.Concourse(length,width,ident);
         }
 
@@ -25,23 +28,62 @@ namespace ReCivil
             m.Face(V(a,y,c),V(a,y,e),V(b,y,e),V(b,y,c),color,style);
         }
 
-        void Strip(float length,float width,string low,string high,bool lighted)
+        static float Aim(float usable)=>Mathf.Min(usable*.21f,328);
+
+        // Chevron arms on the portion of pavement before the landing threshold.
+        void Arrows(int s,float limit,float offset,float width)
         {
-            float end=length/2,edge=width/2;
+            if(offset<6)return;
+            Patch(0,s*(limit-offset),width-2,2.1f,White,.055f);
+            if(!near || offset<19)return;
+            int count=Mathf.Max(1,Mathf.FloorToInt(offset/62));
+            float step=(offset-4)/count,head=Mathf.Min(8,step*.38f);
+            float w=Mathf.Min(2.25f,width*.12f);
+            for(int i=0;i<count;i++){
+                float tip=s*(limit-offset+3+i*step);
+                float baseZ=tip+s*head;
+                Chevron(-1);Chevron(1);
+                void Chevron(int t){
+                    Vector3 aa=V(-.39f,.051f,tip),bb=V(t*w-.39f,.051f,baseZ),dx=Vector3.right*.78f;
+                    if(s>0)m.Face(aa,bb,bb+dx,aa+dx,White);
+                    else m.Face(bb,aa,aa+dx,bb+dx,White);
+                }
+                if(step>26){
+                    float shaft=Mathf.Min(30,step-head-4);
+                    Patch(0,baseZ+s*shaft/2,.7f,shaft,White,.05f);
+                }
+            }
+        }
+
+        void Strip(float length,float width,string low,string high,bool lighted,
+                   float lowOffset,float highOffset,bool concrete)
+        {
+            float limit=length/2,edge=width/2,usable=length-lowOffset-highOffset;
+            float aim=Aim(usable);
             Box(width+7,length,-2,-.045f,0x696864);
-            Patch(0,0,width,length,Asphalt,0);
+            Patch(0,0,width,length,concrete?0x878681:Asphalt,0);
+            if(near && concrete){
+                // Saw-cut panel joints remain in the shared runway batch.
+                for(float x=0;x<edge-1;x+=7.5f){
+                    Patch(x,0,.075f,length,0x61605c,.007f);
+                    if(x>0)Patch(-x,0,.075f,length,0x61605c,.007f);
+                }
+                for(float z=-limit+8;z<limit-.2f;z+=12)
+                    Patch(0,z,width,.08f,0x66645f,.008f);
+            }
             for(int s=-1;s<=1;s+=2){
+                float offset=s<0?lowOffset:highOffset,end=limit-offset;
+                Arrows(s,limit,offset,width);
                 Patch(s*(edge-.55f),0,.85f,length,White);
                 if(near){
-                    // Rubber deposits run along the two main gear paths.
                     for(int j=0;j<4;j++)
                         for(int t=-1;t<=1;t+=2)
-                            Patch(t*(width*.105f+j*.42f),s*(end*.53f+j*8),.38f,
-                                end*(.44f-.035f*j),j==1?0x2c2e30:0x37393b,.014f);
-                    if(lighted)for(float z=0;z<end-12;z+=60){
+                            Patch(t*(width*.105f+j*.42f),s*(end-aim-usable*.075f+j*6),.38f,
+                                usable*(.22f-.0175f*j),j==1?0x2c2e30:0x37393b,.014f);
+                    if(lighted)for(float z=0;z<limit-12;z+=60){
                         if(z==0 && s<0)continue;
                         for(int t=-1;t<=1;t+=2)
-                            Patch(t*(edge+1.2f),s*z,.92f,.92f,z>end-500?0xffcb64:White,.17f,5);
+                            Patch(t*(edge+1.2f),s*z,.92f,.92f,z>limit-500?0xffcb64:White,.17f,5);
                     }
                 }
                 int count=width>=55?8:width>=40?6:width>=28?4:3;
@@ -49,11 +91,10 @@ namespace ReCivil
                 for(int t=-1;t<=1;t+=2){
                     if(near)for(int i=0;i<count;i++)
                         Patch(t*pitch*(i+1),s*(end-21),pitch*.58f,29,White);
-                    float aim=Mathf.Min(length*.21f,328);
                     Patch(t*width*.23f,s*(end-aim),Mathf.Min(6,width*.13f),43,White);
                     if(near)for(int k=1;k<=5;k++){
                         float mark=150*k;
-                        if(mark>end-100 || Mathf.Abs(mark-aim)<62)continue;
+                        if(mark>usable*.5f-100 || Mathf.Abs(mark-aim)<62)continue;
                         for(int j=0;j<3-(k-1)/2;j++)
                             Patch(t*width*(.17f+.052f*j),s*(end-mark),width*.032f,22,White);
                     }
@@ -62,14 +103,12 @@ namespace ReCivil
                     Designator(s<0?low:high,-s,end,width);
                     if(lighted)for(int j=-5;j<=5;j++){
                         Patch(j*width*.085f,s*(end-2),.85f,.9f,0x65ff96,.13f,5);
-                        Patch(j*width*.085f,s*(end-.4f),.85f,.9f,0xff3822,.13f,5);
+                        Patch(j*width*.085f,s*(limit-.4f),.85f,.9f,0xff3822,.13f,5);
                     }
-                } else Patch(0,s*(end-18),width*.83f,23,0xc0bfba);
+                }else Patch(0,s*(end-18),width*.83f,23,0xc0bfba);
             }
-            for(float z=0;z<end-111;z+=60){
+            for(float z=-limit+lowOffset+115;z<limit-highOffset-100;z+=60)
                 Patch(0,z,.92f,30,White);
-                if(z>0)Patch(0,-z,.92f,30,White);
-            }
         }
 
         // Seven strokes numbered clockwise from the top with a central crossbar.

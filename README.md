@@ -1,8 +1,8 @@
-# ReCivil 1.3.6
+# ReCivil 1.3.7
 
 Real-world cities, airfields and wildlife for **Kerbal Space Program 1.12.5 on full-scale Sol Earth**. ReCivil continues [ReCity 1.2.3](https://github.com/MangoTechKSP/ReCity/tree/129a5f44475ca62fb675e8dec918310ab6ded50a).
 
-[Download](https://github.com/MangoTechKSP/ReCivil/releases/latest) · [City packs](docs/city-packs.md) · [Landmark inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.3.6/Checks/landmarks.csv) · [Report an issue](https://github.com/MangoTechKSP/ReCivil/issues)
+[Download](https://github.com/MangoTechKSP/ReCivil/releases/latest) · [City packs](docs/city-packs.md) · [Landmark inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.3.7/Checks/landmarks.csv) · [Report an issue](https://github.com/MangoTechKSP/ReCivil/issues)
 
 ![Four landmark details and four airport roof designs](https://raw.githubusercontent.com/MangoTechKSP/ReCivil/v1.3.0/Checks/ReCivil-Geometry.png)
 
@@ -12,8 +12,13 @@ The full atlas covers 734 map tiles with 190 individually modeled landmarks, nin
 
 1. Use Windows x64, Direct3D 11, a working full-scale [Sol Real](https://github.com/RSS-Reborn/Sol-Configs/wiki) installation, Kopernicus, Harmony 2 and [ReAtmo](https://github.com/MangoTechKSP/ReAtmo/releases). Follow ReAtmo’s compatibility instructions. Do not combine its renderer with EVE or Scatterer. Stock Kerbin, plain RSS and rescaled worlds are unsupported.
 2. Close KSP. Back up any custom placements, then remove the old ReCity installation before installing ReCivil. Avoid overlapping static scenery or duplicate road providers. The two plugins should never be loaded together.
-3. Extract **ReCivil-Sol-1.3.6.zip** into the game root, merging GameData. For a smaller installation, use **ReCivil-Core** and matching [regional packs](docs/city-packs.md) instead. GitHub source archives do not contain the compiled plugin.
+3. Extract **ReCivil-Sol-1.3.7.zip** into the game root, merging GameData. For a smaller installation, use **ReCivil-Core** and matching [regional packs](docs/city-packs.md) instead. GitHub source archives do not contain the compiled plugin.
 4. In flight, open the skyline icon or press **Alt+Y**. English is the initial language. Use the language button for automatic KSP selection or one of ten languages. ReCam and BDArmory integrations are optional. Parallax Continued is optional for the local vegetation renderer. Other components of a Sol installation may still require it.
+
+## Changes in 1.3.7
+
+- The [airport catalog](docs/airports.md) now records 1,243 displaced landing thresholds on 904 runways. The markings, green lights, approach arrays and initial aircraft positions follow each end independently. Check London Heathrow 09L and New York JFK 31L.
+- All 680 concrete runways have a lighter pavement color. Close views add panel joints and displacement arrows. The runway contact surface still spans the full pavement.
 
 ## Changes in 1.3.6
 
@@ -66,7 +71,7 @@ Open **Position → Airport departures** and search for an airport by identifier
 
 To offer favorites in the Space Plane Hangar, enable the experimental SPH switch and return to the Space Center. Use the **SPH departure end** buttons to choose the runway and direction independently of the transfer buttons. The default is the first end of the longest included runway. A stale selection missing from the current catalog is skipped until you choose a new end. Unstar an airport or disable the switch and return to the Space Center to remove it. Game settings and other launch-site mods can affect availability. Rough terrain can prevent registration. The optional runway collider is off by default. Back up saves before testing experimental launches.
 
-The [airport catalog](docs/airports.md) uses reported threshold positions and widths. Terminal placement, aprons, taxiways and towers are procedural interpretations. A level deck sampled from local terrain can float above slopes or intersect hills. The source includes domestic airports and does not identify all international services.
+The [airport catalog](docs/airports.md) uses reported pavement endpoints, threshold offsets and widths. Terminal placement, aprons, taxiways and towers are procedural interpretations. A level deck sampled from local terrain can float above slopes or intersect hills. The source includes domestic airports and does not identify all international services.
 
 ## Scenery controls
 
@@ -86,7 +91,8 @@ dotnet run --project tools/PlaceTests -c Release
 ./tools/distant-check.ps1
 ./tools/unity.ps1 -Headless -Editor 'E:\unity\editor\2019.4.18f1\Editor\Unity.exe'
 ./tools/build.ps1 -Headless -UseCheckedBundle -KspRoot 'E:\SteamLibrary\steamapps\common\Kerbal Space Program'
-python tools/city_packs.py .work/ReCivil-Sol-1.3.6.zip
+python tools/city_packs.py .work/ReCivil-Sol-1.3.7.zip
+python tools/verify_release.py 1.3.7
 ```
 
 Headless checks cover geometry, local physics, data and bundle construction. The graphical path omits the Headless switch and needs a D3D11 GPU. Flight placement, SPH registration, runway contacts, GPU effects and frame rates require in-game validation. See the [flight checklist](docs/flight-checks.md).
@@ -111,3 +117,13 @@ Copyright © MangoTechKSP. Original code and shaders are licensed under [GNU AGP
 - See the [airport catalog](docs/airports.md) for the public-domain OurAirports snapshot, selection rules and precision limits. The Starbase reference position is approximate. See [Liftoff Watch](https://liftoffwatch.com/rockets/starship?fleetStage=stacked).
 - Geometry references include [Apple Park](https://www.apple.com/newsroom/2017/02/apple-park-opens-to-employees-in-april/), [Eiffel Tower](https://www.toureiffel.paris/en/the-monument/key-figures), the [White House](https://www.whitehousehistory.org/press-room/press-backgrounders/white-house-dimensions), the [Shanghai Tower facade](https://www.gensler.com/uploads/document/242/file/Shanghai_Tower_Facade_Design_Process_11_10_2011.pdf), [Jin Mao Tower](https://www.som.com/projects/jin-mao-tower/), the [Shanghai World Financial Center](https://www.swfc-shanghai.com/about_intro.php?l=en), [Krucku’s oak photograph](https://commons.wikimedia.org/wiki/File:Quercus_robur_-_alone_tree.jpg) and the [9/11 Memorial](https://www.911memorial.org/sites/default/files/inline-files/2023%20Backgrounder.pdf). Trees, airport structures and landmark details use authored geometry.
 - The optional search helper uses [CLIP](https://github.com/openai/CLIP), a [quantized model](https://huggingface.co/Xenova/clip-vit-base-patch32) and [ONNX Runtime](https://github.com/microsoft/onnxruntime). See the bundled licenses when installing that helper.
+
+## Local release review
+
+After verification, save the English release notes as `.work/release137.md` and run the following commands to create a local release folder. The last check uses Node.js. The guide reads the packaged runway data and opens offline without KSP. Its diagrams are for simulation only.
+
+```powershell
+python tools/stage_release.py 1.3.7
+python tools/airport_guide.py 1.3.7
+node tools/airport_guide_test.js Releases/1.3.7/Start-here.html
+```

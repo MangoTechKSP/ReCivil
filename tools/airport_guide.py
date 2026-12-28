@@ -1,0 +1,54 @@
+"""Build a self-contained offline guide from a verified local release."""
+import argparse
+import html
+import json
+from pathlib import Path
+from zipfile import ZipFile
+
+from stage_release import ROOT, digest
+
+
+def publish(folder):
+    version = folder.name
+    full = folder / f"ReCivil-Sol-{version}.zip"
+    manifest = dict(line.split("  ")[::-1] for line in (folder / "SHA256SUMS.txt").read_text().splitlines())
+    with ZipFile(full) as source:
+        text = source.read("GameData/ReCivil/PluginData/airports.tsv").decode("ascii")
+    groups = {}
+    for row in text.splitlines():
+        f = row.split("\t")
+        if len(f) != 19:
+            raise ValueError("This guide requires the displacement catalog introduced in 1.3.7")
+        site = groups.setdefault(f[0], [f[0], f[14], f[1], f[15], f[2], []])
+        site[-1].append([f[6], f[9], *map(float, [f[7], f[8], f[10], f[11], f[12], f[16], f[17]]),
+                         f[18], int(f[13])])
+    links = []
+    for name, sha in sorted(manifest.items()):
+        package = folder / name
+        if package.parent != folder or digest(package) != sha:
+            raise ValueError(f"Check {name}")
+        label = name[8:-len(version)-5].replace("Cities-", "").replace("-", " ")
+        label = {"Sol": "Full installation", "Core": "Core plugin"}.get(label, label)
+        links.append(f'<a href="{html.escape(name)}" download>{html.escape(label)}'
+                     f'<small>{package.stat().st_size/1048576:.1f} MiB</small></a>')
+    gallery = []
+    for name in ("Details", "Cities", "Fieldwork", "Geometry"):
+        image = "ReCivil-" + name + ".png"
+        (folder / image).write_bytes((ROOT / "Checks" / image).read_bytes())
+        gallery.append(f'<a href="{image}"><img loading="lazy" src="{image}" alt="{name} mesh review"></a>')
+    catalog = json.dumps(list(groups.values()), separators=(",", ":")).replace("<", r"\u003c")
+    page = Path(__file__).with_name("airport_guide.html").read_text(encoding="utf-8")
+    page = page.replace("@VERSION@", html.escape(version)).replace("@LINKS@", "".join(reversed(links)))
+    page = page.replace("@GALLERY@", "".join(gallery)).replace("@DATA@", catalog)
+    target = folder / "Start-here.html"
+    target.write_bytes(page.encode("utf-8"))
+    print(f"{target} | {len(groups)} airports | {len(text.splitlines())} strips")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("version")
+    version = parser.parse_args().version
+    if not version.replace(".", "").isdigit() or version.count(".") != 2:
+        raise ValueError("Invalid version")
+    publish(ROOT / "Releases" / version)
