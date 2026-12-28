@@ -62,6 +62,15 @@ namespace ReCivil {
             int[] queue;
             int queueMask;
             readonly int minPixels,maxPixels;
+            readonly int[] rowLeft,rowRight;
+            readonly Vector2[] spans;
+            static readonly Vector2[] bearings=Bearings();
+            static Vector2[] Bearings(){
+                var a=new Vector2[90];
+                for(int i=0;i<a.Length;i++)a[i]=new Vector2(
+                    (float)Math.Cos(i*Math.PI/180),(float)Math.Sin(i*Math.PI/180));
+                return a;
+            }
             readonly List<Roof> accepted=new List<Roof>();
 
             public Detector(byte[] rgb,int size,float metres) {
@@ -69,11 +78,14 @@ namespace ReCivil {
                 this.size=size;
                 step=metres/size;
                 values=new byte[size*size];
+                rowLeft=new int[size];rowRight=new int[size];spans=new Vector2[2*size];
                 minPixels=Math.Max(13,Math.Min(44,(int)(170/(step*step))));
                 maxPixels=Math.Min(65536,(int)(6000/(step*step)));
                 // Keep enough data to fit every admissible component. Oversized
                 // components reuse the buffer as a ring while draining the flood.
-                queue=new int[65536];
+                int capacity=256;
+                while(capacity<maxPixels)capacity*=2;
+                queue=new int[capacity];
                 queueMask=queue.Length-1;
             }
 
@@ -153,6 +165,7 @@ namespace ReCivil {
                 double variance=squares/tail-mean*mean;
                 if(variance>460)return;
                 Roof roof=Fit(tail);
+                if(roof.Width<=0)return;
                 float width=Math.Min(roof.Width,roof.Depth);
                 float length=Math.Max(roof.Width,roof.Depth);
                 float area=width*length;
@@ -164,39 +177,69 @@ namespace ReCivil {
                 float dy=(roof.Sin*roof.Width+roof.Cos*roof.Depth)*.5f;
                 if(roof.X-dx<2 || roof.Y-dy<2 || roof.X+dx>=size-2 || roof.Y+dy>=size-2)return;
                 if(!Outline(ref roof,(float)mean,occupancy) || HasCourtLines(roof,(float)mean))return;
+                // A rectangular perimeter around a large dark or vegetated
+                // courtyard must not become a slab over its open center.
+                if(occupancy<.94f && width>=7){
+                    int gaps=0;
+                    for(int j=-2;j<=2;j++)for(int k=-2;k<=2;k++){
+                        int p=Sample(roof,k*roof.Width*.115f,j*roof.Depth*.115f);
+                        if(Light(rgb,p)<mean-55 || rgb[p+1]>rgb[p]+15)gaps++;
+                    }
+                    if(gaps>=13)return;
+                }
                 accepted.Add(roof);
             }
 
-            // Search a quarter turn. Using projected extents avoids unstable PCA
-            // directions on nearly square roofs and preserves street bearings.
+            // Every directional extremum of a component occurs at one of
+            // the two ends of a scanline. Compute these once. A full axis-
+            // aligned rectangle needs no angular sweep at all.
             Roof Fit(int count){
-                var best=new Roof();
-                float bestArea=float.PositiveInfinity;
-                for(int angle=0;angle<90;angle+=5){
-                    float c=(float)Math.Cos(angle*Math.PI/180);
-                    float s=(float)Math.Sin(angle*Math.PI/180);
-                    float left=float.MaxValue,right=float.MinValue;
-                    float top=float.MaxValue,bottom=float.MinValue;
-                    for(int j=0;j<count;j++){
-                        int p=queue[j];
-                        int x=p%size,y=p/size;
-                        float u=c*x+s*y,v=c*y-s*x;
-                        if(u<left)left=u;
-                        if(u>right)right=u;
-                        if(v<top)top=v;
-                        if(v>bottom)bottom=v;
+                int top=size,bottom=-1,l=size,r=-1;
+                for(int i=0;i<count;i++){
+                    int pixel=queue[i],y=pixel/size,x=pixel-y*size;
+                    if(rowRight[y]==0){
+                        rowLeft[y]=rowRight[y]=x; // border components have already been rejected
+                        if(y<top)top=y;if(y>bottom)bottom=y;
+                    }else{
+                        if(x<rowLeft[y])rowLeft[y]=x;
+                        if(x>rowRight[y])rowRight[y]=x;
                     }
-                    float w=right-left+1,h=bottom-top+1;
-                    if(w*h>=bestArea)continue;
-                    bestArea=w*h;
-                    best.Cos=c;
-                    best.Sin=s;
-                    best.X=.5f+.5f*(c*(left+right)-s*(top+bottom));
-                    best.Y=.5f+.5f*(s*(left+right)+c*(top+bottom));
-                    best.Width=w;
-                    best.Depth=h;
+                    if(x<l)l=x;if(x>r)r=x;
                 }
+                int n=0;
+                for(int y=top;y<=bottom;y++){
+                    if(rowRight[y]==0)continue;
+                    spans[n++]=new Vector2(rowLeft[y],y);
+                    if(rowLeft[y]!=rowRight[y])spans[n++]=new Vector2(rowRight[y],y);
+                    rowRight[y]=0;
+                }
+                var best=new Roof{X=(l+r+1)*.5f,Y=(top+bottom+1)*.5f,Width=r-l+1,Depth=bottom-top+1,Cos=1};
+                float area=best.Width*best.Depth;
+                if(area==count || Math.Min(best.Width,best.Depth)<3)return best;
+                int winner=0;
+                for(int i=5;i<90;i+=5)if(Measure(n,i,ref best,ref area))winner=i;
+                // The final four tests remove up to 2.5 degrees of quantization,
+                // particularly visible on diagonally aligned warehouse rows.
+                for(int k=-2;k<=2;k++)if(k!=0)Measure(n,(winner+k+90)%90,ref best,ref area);
                 return best;
+            }
+            bool Measure(int count,int index,ref Roof best,ref float area){
+                float c=bearings[index].x,s=bearings[index].y;
+                float left=float.MaxValue,right=float.MinValue,top=float.MaxValue,bottom=float.MinValue;
+                for(int j=0;j<count;j++){
+                    float x=spans[j].x,y=spans[j].y;
+                    float u=c*x+s*y,v=c*y-s*x;
+                    if(u<left)left=u;
+                    if(u>right)right=u;
+                    if(v<top)top=v;
+                    if(v>bottom)bottom=v;
+                }
+                float w=right-left+1,h=bottom-top+1;
+                if(w*h>=area)return false;
+                area=w*h;best.Cos=c;best.Sin=s;best.Width=w;best.Depth=h;
+                best.X=.5f+.5f*(c*(left+right)-s*(top+bottom));
+                best.Y=.5f+.5f*(s*(left+right)+c*(top+bottom));
+                return true;
             }
 
             int Sample(Roof r,float u,float v) {
@@ -240,6 +283,9 @@ namespace ReCivil {
                         float outside=sign*(depth*.5f+1.35f);
                         int a=horizontal?Sample(r,across,inside):Sample(r,inside,across);
                         int b=horizontal?Sample(r,across,outside):Sample(r,outside,across);
+                        // Decoder zeros denote missing or transparent imagery.
+                        // They cannot provide contrast or shadow evidence.
+                        if((rgb[b]|rgb[b+1]|rgb[b+2])==0 || (rgb[a]|rgb[a+1]|rgb[a+2])==0)continue;
                         int inner=Light(rgb,a),outer=Light(rgb,b);
                         if(Math.Abs(inner-mean)>42)continue;
                         if(inner-outer>24)darker++;

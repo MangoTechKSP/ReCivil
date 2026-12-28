@@ -11,6 +11,7 @@ namespace ReCivil {
             public int Stamp;
             public Vector3 Point,Velocity;
             public StructureHealth Health;
+            public StructureHealth.Impact Contact;
             public Area Pending;
             public Lot Building;
             public float NextMesh;
@@ -63,7 +64,7 @@ namespace ReCivil {
         void Generate(Area a,Lot l,Hit h,bool play,bool lite){
             if(a.Destroyed.Contains(l.Stamp))return;
             h.Health.Commit();
-            var sim=new Collapse(a.G,l,h.Point,h.Velocity,h.Health.Spent,h.Quality);
+            var sim=new Collapse(a.G,l,h.Point,h.Velocity,h.Health.Spent,h.Quality,h.Contact);
             if(sim.Total)a.Destroyed.Add(l.Stamp);
             if(play && Disturbance!=null)Disturbance(a.Root.transform.TransformPoint(h.Point),sim.Total);
             var parent=a.Mark(l.Id);
@@ -159,6 +160,12 @@ namespace ReCivil {
         }
         public bool Strike(Area area,Lot lot,Vector3 point,Vector3 velocity,float energy,bool lite,bool weapon=false){
             if(!(energy>0 && energy<float.PositiveInfinity) || area.Destroyed.Contains(lot.Stamp))return false;
+            var response=default(StructureHealth.Impact);
+            if(!weapon){
+                response=StructureHealth.Resolve(lot,point,velocity,energy);
+                if(!response.Valid || !(response.Damage>0))return false;
+                energy=response.Damage;
+            }
             changed.TryGetValue(area.G.Id,out var list);
             Hit hit=null;
             if(list!=null)foreach(var entry in list)if(entry.Stamp==lot.Stamp){hit=entry;break;}
@@ -169,7 +176,7 @@ namespace ReCivil {
             }else if(!weapon && Time.time<hit.NextHit)return false;
             float hp=StructureHealth.Capacity(lot);
             if(!hit.Health.Apply(energy,hp))return false;
-            hit.Point=point;hit.Velocity=velocity;hit.Quality=Quality;
+            hit.Point=point;hit.Velocity=velocity;hit.Quality=Quality;hit.Contact=response;
             if(weapon){
                 Maximum=hp;Remaining=Mathf.Max(0,hp-hit.Health.Spent);Target=lot.Shell?.Name;
                 if(hit.Pending==null && hit.Health.NeedsMesh(hp)){
@@ -177,6 +184,7 @@ namespace ReCivil {
                 }
             }else{
                 hit.NextHit=Time.time+1.5f;
+                if(!hit.Health.NeedsMesh(hp))return true;
                 if(hit.Pending!=null)Dequeue(pending.IndexOf(hit));
                 Rebuild(area,lot,hit,lite);
             }
@@ -191,7 +199,8 @@ namespace ReCivil {
                 if(!v || (vi>=0 && v==FlightGlobals.ActiveVessel) || v.mainBody!=earth || v.packed || !v.loaded ||
                     v.heightFromTerrain>1100 || v.srfSpeed<7 || v.srfSpeed>4000 || v.isEVA)continue;
                 Vector3 speed=(Vector3)v.srf_velocity;
-                float energy=.5f*(float)v.GetTotalMass()*speed.sqrMagnitude;
+                float mass=(float)v.GetTotalMass();
+                float energy=.5f*mass*speed.sqrMagnitude;
                 if(!(energy>24))continue;
                 if(++checkedCraft>18)return;
                 Vector3 centre=(Vector3)v.CoM;
@@ -207,7 +216,19 @@ namespace ReCivil {
                     int inc=Math.Max(1,(v.parts.Count+15)/16);
                     for(int k=0;!found && k<v.parts.Count;k+=inc){
                         var part=v.parts[k];if(!part || !part.transform)continue;
-                        found=Probe(area,local,part.transform.position-span*.35f,span*1.4f,speed,energy,lite);
+                        // A separated panel or spinning wingtip should contact at
+                        // its own speed. Difference the two world velocities first
+                        // to cancel KSP's current floating-frame translation.
+                        var point=part.transform.position;
+                        var velocity=speed;
+                        var rigid=part.rb;
+                        var core=v.rootPart?v.rootPart.rb:null;
+                        if(rigid && core)velocity+=rigid.GetPointVelocity(point)-core.GetPointVelocity(centre);
+                        var step=velocity*Math.Min(.1f,Time.fixedDeltaTime);
+                        float share=Mathf.Clamp01(.095f+Mathf.Max(0,part.mass)/Mathf.Max(.001f,mass));
+                        float work=.5f*mass*share*velocity.sqrMagnitude;
+                        if(work>24 && work<float.PositiveInfinity)
+                            found=Probe(area,local,point-step*.35f,step*1.4f,velocity,work,lite);
                     }
                     if(found && ++impacts>=2)return;
                 }

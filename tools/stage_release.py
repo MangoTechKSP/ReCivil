@@ -43,33 +43,17 @@ def stage(version):
         raise FileExistsError(out)
     manifest = work / f"SHA256SUMS-{version}.txt"
     full = f"ReCivil-Sol-{version}.zip"
-    core = f"ReCivil-Core-{version}.zip"
-    packages = {}
-    for line in manifest.read_text(encoding="utf-8-sig").splitlines():
-        sha, name = line.split("  ")
-        if (not re.fullmatch("[a-fA-F0-9]{64}", sha) or name in packages or
-                not re.fullmatch(r"ReCivil-(?:Sol|Core|Cities-[A-Za-z-]+)-" +
-                                 re.escape(version) + r"\.zip", name)):
-            raise ValueError(f"Unexpected manifest line {line!r}")
-        packages[name] = sha.lower()
-    if len(packages) != 9 or core not in packages or full not in packages:
-        raise ValueError("Expected a full build, core and seven region packs")
+    entry = manifest.read_text(encoding="utf-8-sig").strip().split("  ")
+    if len(entry) != 2 or entry[1] != full or not re.fullmatch(r"[0-9a-f]{64}",entry[0]):
+        raise ValueError("Expected the whole Earth distribution and a single digest")
     with TemporaryDirectory(dir=out.parent) as tmp:
         folder = Path(tmp) / version
         folder.mkdir()
-        merged = {}
-        for name, sha in packages.items():
-            target = folder / name
-            shutil.copyfile(work / name, target)
-            if digest(target) != sha:
-                raise ValueError(f"Checksum mismatch in {name}")
-            if name != full:
-                contents = inventory(target)
-                if merged.keys() & contents.keys():
-                    raise ValueError(f"Overlapping pack {name}")
-                merged.update(contents)
-        if merged != inventory(folder / full):
-            raise ValueError("Core plus the region packs differs from the full release")
+        target = folder / full
+        shutil.copyfile(work / full, target)
+        if digest(target) != entry[0]:
+            raise ValueError("Full release checksum mismatch")
+        merged = inventory(target)
         with ZipFile(folder / full) as archive:
             for name in archive.namelist():
                 if name.endswith((".md", "/docs/CDLA-Permissive-2.0.txt", "/docs/aprons.tsv")):
@@ -80,14 +64,12 @@ def stage(version):
         shutil.copyfile(work / ("release" + version.replace(".", "") + ".md"),
                         folder / "Release-notes.md")
         summary = (f"ReCivil {version}\n\n"
-                   f"All nine ZIP files match SHA256SUMS.txt.\n"
-                   f"Core and seven regional archives restore all {len(merged):,} files "
-                   "of the full ZIP with identical paths and SHA-256 digests.\n"
+                   f"One complete installation, {len(merged):,} files. SHA-256 verified.\n"
                    "All entries passed ZIP integrity and path checks.\n"
                    "No in-game or GPU tests were performed.\n")
         (folder / "Verification.txt").write_bytes(summary.encode("utf-8"))
         folder.rename(out)
-        print(f"{out} | 9 verified ZIP files | {len(merged)} unique files")
+        print(f"{out} | 1 verified ZIP file | {len(merged)} unique files")
 
 
 if __name__ == "__main__":

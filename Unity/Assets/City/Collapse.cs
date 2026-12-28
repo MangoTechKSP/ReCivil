@@ -21,6 +21,17 @@ namespace ReCivil {
         readonly Grid grid;
         readonly Vector3 impact,impulse;
         readonly float force;
+        readonly StructureHealth.Impact contactInfo;
+        // A bounded release wave starts at the touched bay. Existing generic
+        // damage events keep their original top-down timing and spread.
+        public float DelayAt(Vector3 point){
+            if(!contactInfo.Valid)return 0;
+            Vector3 offset=point-impact;
+            float reach=Mathf.Max(0,-Vector3.Dot(offset,contactInfo.Normal));
+            float delay=offset.magnitude*.013f+reach*.012f;
+            delay-=Vector3.Dot(offset,contactInfo.Tangent)*.007f*(1-contactInfo.Alignment);
+            return Mathf.Clamp(delay,0,1.82f);
+        }
         readonly bool full;
         readonly int quality;
         Vector3 wind;
@@ -78,6 +89,8 @@ namespace ReCivil {
         public Collapse(Grid g,Lot building,Vector3 contact,Vector3 velocity,float energy,bool lite)
             :this(g,building,contact,velocity,energy,lite?0:2){}
         public Collapse(Grid g,Lot building,Vector3 contact,Vector3 velocity,float energy,int realism)
+            :this(g,building,contact,velocity,energy,realism,default(StructureHealth.Impact)){}
+        public Collapse(Grid g,Lot building,Vector3 contact,Vector3 velocity,float energy,int realism,StructureHealth.Impact response)
             :base(new Batch(),Vector3.zero){
             quality=Mathf.Clamp(realism,0,2);
             bool lite=quality==0;
@@ -87,7 +100,8 @@ namespace ReCivil {
             float capacity=StructureHealth.Capacity(lot);
             force=Mathf.Clamp(Mathf.Sqrt(energy/capacity),.32f,2.3f);
             full=energy>=capacity;
-            impulse=Vector3.ClampMagnitude(velocity*.09f,12)*force;
+            contactInfo=response;
+            impulse=Vector3.ClampMagnitude((response.Valid?response.Velocity:velocity)*.09f,12)*force;
             m.Seed=lot.Id;
             if(lot.Shell!=null)FractureLandmark();
             else FractureBuilding(lite);
@@ -317,7 +331,17 @@ namespace ReCivil {
                 for(int i=first+1;i<m.V.Count;i++)box.Encapsulate(m.V[i]);
                 float radius=(structure==2?1.2f:structure==1?1.9f:2.6f)+force*5.4f;
                 if(structure==0)radius*=.82f+.33f*Rand();
-                if(box.SqrDistance(impact)>radius*radius)return;
+                if(contactInfo.Valid){
+                    // Let a scrape trail across the skin, with a tighter inward
+                    // radius for posts and decks than for lightweight panels.
+                    float graze=1-contactInfo.Alignment;
+                    var end=impact+contactInfo.Tangent*(graze*radius*1.63f);
+                    float depth=structure==0?1:.41f+.59f*contactInfo.Bearing;
+                    radius*=depth*(1-.28f*graze);
+                    if(StructureHealth.Distance2(box,impact)>radius*radius &&
+                       (structure!=0 || (StructureHealth.Distance2(box,end)>radius*radius &&
+                        StructureHealth.Distance2(box,(end+impact)*.5f)>radius*radius)))return;
+                }else if(StructureHealth.Distance2(box,impact)>radius*radius)return;
             }
             var outward=(centre-Batch.P(lot.Centre,centre.y)).normalized;
             float influence=1/(1+dist*.16f);
@@ -345,6 +369,26 @@ namespace ReCivil {
                 if(structure==1 || structure==2)time+=structure==1?.38f:.21f;
                 if(structure==4)v*=.38f;
                 v.y=Mathf.Min(v.y,-.65f);
+            }
+            if(contactInfo.Valid){
+                if(!chip){
+                    // A direct loss of support propagates outwards first. The
+                    // remaining upper mass then follows with a persistent lean.
+                    float delay=DelayAt(centre);
+                    if(Progressive){
+                        float rise=Mathf.Clamp01((centre.y-impact.y)/Mathf.Max(1,lot.Top-impact.y));
+                        float front=.16f+delay+.5f*rise;
+                        if(structure==4)front+=1.14f;
+                        else if(heavy)front+=.33f;
+                        time=Mathf.Lerp(time,front,.32f+.52f*contactInfo.Bearing);
+                    }else time+=delay;
+                    float high=Mathf.InverseLerp(lot.Base,lot.Top,centre.y);
+                    float carry=full?(.18f+.53f*high)*(1-.53f*contactInfo.Elevation):.05f;
+                    v+=new Vector3(impulse.x,0,impulse.z)*carry*(heavy?.48f:1);
+                }else{
+                    v+=contactInfo.Tangent*(1-contactInfo.Alignment)*force*3.7f;
+                    v+=contactInfo.Normal*influence*force*2.5f;
+                }
             }
             var centreFloor=grid.H(Flat(centre));
             // Regular wall and deck cuts have a known broad face. Landmark sectors can

@@ -136,7 +136,7 @@ namespace ReCivil {
             mask.Dispose();
         }
         public static void Run() {
-            mat=new Material(Shader.Find("Hidden/CompareCityCoverage"));
+            mat=new Material(Shader.Find("Hidden/CompareUrbanCoverage"));
             Assert(mat.shader.isSupported&&!ShaderUtil.ShaderHasError(mat.shader),"GPU");
             LightFootprintCheck.Run();
             RemoteFocus();

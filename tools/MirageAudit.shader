@@ -1,4 +1,4 @@
-Shader "Hidden/CompareCityCoverage" {
+Shader "Hidden/CompareUrbanCoverage" {
  SubShader {
  Pass {
  ZTest Always ZWrite Off Cull Off

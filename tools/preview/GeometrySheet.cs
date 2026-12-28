@@ -7,7 +7,31 @@ using System.Drawing.Drawing2D;
 using System.Runtime.InteropServices;
 
 class GeometrySheet {
+#if MODEL_AUDIT
+    const int S=2,W=174*S,H=158*S;
+    internal static void Project(Graphics g,int x,int y,string id,double az,double el,double focus,double size,
+                                 ReCivil.Batch m,ReCivil.Batch glass){
+        for(int i=0;i<z.Length;i++){z[i]=float.MinValue;rgb[i]=0xe2e8e8;}
+        az*=Math.PI/180;el*=Math.PI/180;
+        double a=Math.Sin(az),b=Math.Cos(az),e=Math.Sin(el),f=Math.Cos(el),scale=H/size;
+        var tri=new V[3];
+        foreach(var part in new[]{m,glass}){
+            for(int i=0;i<part.Triangles*3;i+=3){
+                for(int k=0;k<3;k++){
+                    int index=part.Index(i+k);
+                    var p=part.V[index];
+                    double py=p.y-focus,d=p.x*a+p.z*b;
+                    tri[k]=new V(W*.5+(p.x*b-p.z*a)*scale,H*.5+(d*e-py*f)*scale,
+                        (d*f+py*e)*scale,part.Tint(index));
+                }
+                Triangle(tri[0],tri[1],tri[2]);
+            }
+        }
+        Blit(g,x,y);
+    }
+#else
     const int S=3,W=450*S,H=416*S;
+#endif
     static float[] z=new float[W*H];
     static int[] rgb=new int[W*H];
     struct V {
@@ -62,6 +86,10 @@ class GeometrySheet {
                 Triangle(tri[0],tri[1],tri[2]);
             }
         }
+        Blit(g,x,y);
+        return count;
+    }
+    static void Blit(Graphics g,int x,int y){
         // Contact darkening from nearby depth discontinuities, in supersampled screen space.
         int[] offsets={1,-1,W,-W,W+1,W-1,-W-1,-W+1};
         for(int j=12;j<H-12;j++)for(int i=12;i<W-12;i++){
@@ -80,7 +108,6 @@ class GeometrySheet {
             img.UnlockBits(data);
             g.DrawImage(img,x,y,W/S,H/S);
         }
-        return count;
     }
     static void Label(Graphics g,string text,int x,int y,int size,string color,bool bold){
         using(var font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))

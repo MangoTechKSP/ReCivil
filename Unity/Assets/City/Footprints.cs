@@ -16,11 +16,12 @@ namespace ReCivil
             readonly Vector2[] normals=new Vector2[Axes];
             readonly float[] left=new float[Axes],right=new float[Axes];
             readonly float disk;
+            readonly SurveyMark survey;
             Vector2 min,max;
 
-            public SitePlan(Vector2 p,float angle,float radius,Batch model,Vector2 box=default(Vector2))
+            public SitePlan(Vector2 p,float angle,float radius,Batch model,Vector2 box=default(Vector2),SurveyMark survey=null)
             {
-                centre=p;disk=radius;
+                centre=p;disk=radius;this.survey=survey;
                 min=p-Vector2.one*radius;max=p+Vector2.one*radius;
                 for(int i=0;i<Axes;i++) {
                     float a=angle+i*Mathf.PI/Axes;
@@ -44,6 +45,22 @@ namespace ReCivil
                 min-=Vector2.one*1.25f;max+=Vector2.one*1.25f;
             }
 
+            // Reject only actual overlaps for long, curved and concave surveyed plans.
+            static float Cross(Vector2 u,Vector2 v)=>u.x*v.y-u.y*v.x;
+            bool Footprint(Vector2 a,Vector2 b){
+                if(survey.Contains(a) || survey.Contains(b))return true;
+                Vector2 d=b-a,p=survey.Plan[survey.Plan.Length-1];
+                foreach(var q in survey.Plan){
+                    Vector2 v=q-p;
+                    float det=Cross(d,v);
+                    if(Math.Abs(det)>1e-6f){
+                        float along=Cross(p-a,v)/det,across=Cross(p-a,d)/det;
+                        if(along>0 && along<1 && across>0 && across<1)return true;
+                    }
+                    p=q;
+                }
+                return false;
+            }
             bool Crosses(Vector2 a,Vector2 b){
                 Vector2 d=b-a;
                 if(disk>0) {
@@ -62,12 +79,13 @@ namespace ReCivil
                     lo=Mathf.Max(lo,enter);hi=Mathf.Min(hi,exit);
                     if(lo>hi)return false;
                 }
-                return true;
+                return survey==null || Footprint(a,b);
             }
 
             public bool Hits(List<List<Vector2>> paths,int first,int end,Vector2 low,Vector2 high){
                 if(high.x<min.x || low.x>max.x || high.y<min.y || low.y>max.y)return false;
                 bool inside=false;
+                var test=survey==null?Vector2.zero:survey.Service;
                 for(int i=first;i<end;i++){
                     var ring=paths[i];
                     if(ring.Count<3)continue;
@@ -75,7 +93,7 @@ namespace ReCivil
                     foreach(var p in ring){
                         var b=p-centre;
                         if(Crosses(a,b))return true;
-                        if((a.y>0)!=(b.y>0) && (a.x-b.x)*a.y/(b.y-a.y)+a.x>0)inside=!inside;
+                        if((a.y>test.y)!=(b.y>test.y) && (a.x-b.x)*(a.y-test.y)/(b.y-a.y)+a.x>test.x)inside=!inside;
                         a=b;
                     }
                 }
@@ -95,8 +113,8 @@ namespace ReCivil
                 var part=new Structure();
                 if(l==Classic.Towers[0] || l==Classic.Towers[1])Classic.Tower(part.Far,anchor,l,true);
                 else new Landmark(part.Far,anchor,l,true).Build();
-                float radius=l.HalfSize.x>0 || l==Landmark.Brooklyn || l.Id=="Sands" || l.Id=="ESB" || l.Id=="Oculus"?0:l.Radius;
-                if(!ReserveBeijing(l,p,part.Far))reservations.Add(new SitePlan(p,l.Angle,radius,part.Far));
+                float radius=l is SurveyMark || l.HalfSize.x>0 || l==Landmark.Brooklyn || l.Id=="Sands" || l.Id=="ESB" || l.Id=="Oculus"?0:l.Radius;
+                if(!ReserveBeijing(l,p,part.Far))reservations.Add(new SitePlan(p,l.Angle,radius,part.Far,survey:l as SurveyMark));
                 if((int)Grid.TileX(l.Lon)==G.X && (int)Grid.TileY(l.Lat)==G.Y)prepared[i]=part;
             }
             var north=Classic.Towers[0];
@@ -115,18 +133,24 @@ namespace ReCivil
         }
 
         void BuildParcels(List<Feature> data){
-            List<Feature> upper=null;
+            List<Feature> upper=null,images=null;
             foreach(var f in data)if(f.Layer=="building"){
-                if(f.Min>0){
+                if(f.FromImage){
+                    // Mapped ground and upper volumes always own their footprint.
+                    // Preserve detector ranking between imagery candidates.
+                    if(images==null)images=new List<Feature>();
+                    images.Add(f);
+                }else if(f.Min>0){
                     if(upper==null)upper=new List<Feature>();
                     upper.Add(f);
                 }else Parcels(f);
             }
-            if(upper==null)return;
-            // The vector tile is not ordered by storey. Resolve podiums before checking
-            // whether an elevated volume has something to rest on.
-            upper.Sort((a,b)=>a.Min.CompareTo(b.Min));
-            foreach(var f in upper)Parcels(f);
+            if(upper!=null){
+                // Resolve podiums before testing elevated support.
+                upper.Sort((a,b)=>a.Min.CompareTo(b.Min));
+                foreach(var f in upper)Parcels(f);
+            }
+            if(images!=null)foreach(var f in images)Parcels(f);
         }
 
         void Parcels(Feature f){

@@ -138,7 +138,10 @@ namespace ReCivil
             // A telephoto ray through the upper floors may entirely miss the ground.
             // Intersect vertical landmark bounds, not just a plane at sea level.
             Mark best=null;
+            double observerLat=body.GetLatitude(o),observerLon=body.GetLongitude(o);
+            double lonWindow=.48/Math.Max(.001,Math.Cos((Math.Abs(observerLat)+.5)*Grid.Rad));
             foreach(var l in Targets){
+                if(Math.Abs(observerLat-l.Lat)>.48 || Math.Abs(Runway.Delta(observerLon-l.Lon))>lonWindow)continue;
                 Vector3d basePoint=body.GetWorldSurfacePosition(l.Lat,l.Lon,0);
                 if((basePoint-o).sqrMagnitude>51000d*51000d)continue;
                 Vector3d up=body.GetSurfaceNVector(l.Lat,l.Lon);

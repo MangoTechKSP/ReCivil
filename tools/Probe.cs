@@ -28,18 +28,9 @@ class Probe {
         string k=args[0];
         roots=new[]{k+@"\KSP_x64_Data\Managed",k+@"\GameData\ParallaxContinued\Plugins",k+@"\GameData\000_Harmony",args[1]};
         AppDomain.CurrentDomain.AssemblyResolve+=Resolve;
-        if(File.Exists(Path.Combine(roots[1],"ParallaxContinued.dll"))){
-        var asm=Assembly.LoadFrom(Path.Combine(roots[1],"ParallaxContinued.dll"));
-        foreach(var s in new[]{"ScatterData parent scatter outputScatterDataBuffer ComputeDispatchArgs Cleanup",
-                "ScatterSystemQuadData quad quadScatters Reinitialize DetermineScatters","Scatter scatterName",
-                "ScatterComponent scatterQuadData","PositionData Size localPos localScale rotation index"}) {
-            var n=s.Split(' ');Type t=asm.GetType("Parallax."+n[0],true);
-            foreach(var name in n.Skip(1))if(t.GetMember(name,flags).Length!=1)throw new Exception(t.Name+"."+name);
-        }
-        var size=(int)asm.GetType("Parallax.PositionData").GetMethod("Size",flags).Invoke(null,null);
-        if(size!=32)throw new Exception("GPU layout");
-        Console.WriteLine("Parallax API checks passed");
-        }else Console.WriteLine("Standalone vegetation profile. Parallax is absent.");
+        var scatters=Path.Combine(Path.GetDirectoryName(args[2]),"ZZ_SolScatters.cfg");
+        if(!File.Exists(scatters) || !File.ReadAllText(scatters).Contains("!Body[Earth],* {}"))
+            throw new Exception("Missing Earth scatter override");
         var plugin=Assembly.LoadFrom(Path.Combine(roots[3],"ReCivil.dll"));
         var positionApi=plugin.GetType("ReCivil.PositionApi",true);
         foreach(var name in new[]{"Open","Close","IsOpen"}){

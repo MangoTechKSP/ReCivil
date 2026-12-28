@@ -269,17 +269,76 @@ namespace ReCivil {
                 }
                 return m;
             }
+            void ServiceStair(float floor,int flight){
+                float sign=(flight&1)==0?1:-1;
+                float y=floor+.31f+flight*3.875f,x=sign>0?-5.82f:-4.18f;
+                float z=-32+sign*3;
+                for(int s=-1;s<=1;s+=2){
+                    float side=x+s*.72f;
+                    Beam(V(side,y-.13f,z),V(side,y+3.745f,z-6*sign),.11f,Frame,0,4);
+                    Beam(V(side,y+1,z),V(side,y+4.875f,z-6*sign),.053f,Ochre,0,4);
+                    for(int j=0;j<3;j++){
+                        var p=V(side,y+j*1.9375f,z-3*j*sign);
+                        Beam(p,p+Vector3.up,.044f,Ochre,0,4);
+                    }
+                }
+                // Horizontal treads, front risers and alternating switchback landings.
+                for(int j=0;j<20;j++){
+                    float h=y+(j+1)*.19375f,d=z-j*.3f*sign;
+                    var a=V(x-.71f*sign,h,d);
+                    var b=V(x+.71f*sign,h,d);
+                    var step=V(0,0,-.3f*sign);
+                    Quad(a,b,b+step,a+step,Steel);
+                    Quad(a-Vector3.up*.194f,b-Vector3.up*.194f,b,a,Frame);
+                }
+                Box(3.2f,1.29f,y+3.71f,y+3.875f,Steel,0,-5,z-6.64f*sign);
+            }
+            void LaunchHardware(){
+                // Segmented cooling plate, distribution headers and flood pipes.
+                Drum(24,5.9f,5.9f,.26f,.81f,Iron);
+                Drum(24,5.46f,5.46f,.8f,.87f,Steel);
+                for(int j=0;j<24;j++){
+                    float a=j*Mathf.PI/12,b=(j+1)*Mathf.PI/12;
+                    Beam(Polar(6.2f,.95f,a),Polar(6.2f,.95f,b),.32f,Frame,0,6);
+                    Beam(Polar(9.7f,11.73f,a),Polar(9.7f,11.73f,b),.17f,Steel,0,6);
+                    Beam(Polar(9.7f,13.74f,a),Polar(9.7f,13.74f,b),.19f,Iron,0,6);
+                    Beam(Polar(1.8f,.885f,a),Polar(5.44f,.885f,a),.026f,Iron,0,4);
+                    if(j%4==0)continue;
+                    var p=Polar(9.58f,0,a);
+                    Box(.83f,1.04f,11,14.5f,Iron,0,p.x,p.z,a);
+                    Beam(Polar(9.99f,12.92f,a),Polar(10.32f,12.92f,a),.32f,Ochre,0,8);
+                }
+                for(int s=-1;s<=1;s+=2){
+                    float x=s*3.21f;
+                    Beam(V(x,1.06f,5.13f),V(x,1.06f,17),.54f,Frame,0,10);
+                    Beam(V(x,1.06f,17),V(x,-2,17),.54f,Frame,0,10);
+                    for(int i=0;i<4;i++){
+                        float z=7+i*2.75f;
+                        Beam(V(x,1.06f,z-.11f),V(x,1.06f,z+.11f),.66f,Steel,0,10);
+                        Box(1.46f,.44f,.21f,.65f,Concrete,0,x,z);
+                    }
+                }
+            }
             public Batch Equipment(){
                 for(int i=0;i<9;i++){
                     float y=4+i*15.5f;
-                    Box(14,14,y,y+.31f,Steel,0,0,-31);
+                    // Continuous service deck around the stairwell.
+                    Box(10.25f,14,y,y+.31f,Steel,0,1.875f,-31);
+                    Box(3.75f,2.68f,y,y+.31f,Steel,0,-5.125f,-25.34f);
+                    Box(3.75f,1.7f,y,y+.31f,Steel,0,-5.125f,-37.15f);
+                    Box(2.46f,2.5f,y+.31f,y+2.8f,Frame,0,4.6f,-35);
+                    Box(2.23f,.14f,y+.46f,y+2.56f,Iron,0,4.6f,-33.75f);
+                    Box(.84f,.22f,y+2.13f,y+2.35f,0xffcc92,5,4.6f,-33.6f);
+                    for(int j=0;j<6;j++){
+                        float z=-37+2*j;
+                        Beam(V(9.3f,y+1,z),V(9.3f,y+1.24f,z),j%2==0?.61f:.33f,Frame,0,8);
+                    }
+                    Box(2.7f,11.8f,y+.35f,y+.63f,Frame,0,8.25f,-32);
                     Box(13,.085f,y+1.3f,y+1.39f,Ochre,0,0,-24);
                     for(int j=-6;j<=6;j+=2)Box(.067f,.067f,y,y+1.36f,Ochre,0,j,-24);
-                    for(int j=0;j<4;j++){
-                        int sign=(j&1)==0?1:-1;
-                        Beam(V(-5,y+j*3.875f,-32+3*sign),V(-5,y+(j+1)*3.875f,-32-3*sign),.8f,Steel,0,4);
-                    }
+                    for(int j=0;j<4;j++)ServiceStair(y,j);
                 }
+                LaunchHardware();
                 for(int i=0;i<6;i++){
                     float r=i%2==0?.49f:.23f;
                     Beam(V(9.3f,1,-37+2*i),V(9.3f,135,-37+2*i),r,Steel,0,8);

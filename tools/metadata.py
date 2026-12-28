@@ -14,7 +14,10 @@ import yaml
 import jsonschema
 
 root=Path(__file__).resolve().parents[1]
-version=ET.parse(root/'ReCivil.csproj').findtext('.//Version')
+project=ET.parse(root/'ReCivil.csproj')
+version=project.findtext('.//Version')
+tag_version=project.findtext('.//InformationalVersion') or version
+assert tag_version==version or tag_version.startswith(version+'-')
 pkg=root/f'ReCivil-Sol-{version}.zip'
 meta=yaml.safe_load((root/'Distribution/ReCivil.netkan').read_text(encoding='utf-8'))
 parser=argparse.ArgumentParser(description=__doc__)
@@ -29,7 +32,7 @@ with ZipFile(pkg) as z:
     for path in names:
         assert '..' not in path.split('/') and '\\' not in path
         assert sum(path.startswith(d['file']+'/') for d in meta['install'])==1, path
-        assert '/Cache/' not in path and not path.endswith(('.pdb','PhotoResult.txt','.tmp'))
+        assert '/Cache/' not in path and not path.endswith(('.pdb','.exe','.tmp'))
     for path in ['GameData/ReCivil/Plugins/ReCivil.dll','GameData/ReCivil/LICENSE',
                  'GameData/ReCivil/PluginData/recivil.bundle','GameData/ReCivil/PluginData/climate.rcc','GameData/ReCivil/PluginData/airports.tsv']:
         assert z.getinfo(path).file_size>0
@@ -39,16 +42,16 @@ with ZipFile(pkg) as z:
     payload='GameData/ReCivil/PluginData/'
     marks=list(csv.DictReader(z.read(payload+'landmarks.csv').decode('utf-8-sig').splitlines()))
     translated={line.split('\t')[0] for line in z.read(payload+'Names.tsv').decode('utf-8-sig').splitlines()}
-    assert len(marks)==len({row['id'] for row in marks})==190
+    assert len(marks)==len({row['id'] for row in marks})==len(tiles(".rcm"))>=926
     assert all(row['id'] in translated for row in marks)
     assert {'Sol-Configs','ReAtmo'} <= {entry['name'] for entry in meta['depends']}
     print(len(names),'files checked')
 digest=sha256(pkg.read_bytes()).hexdigest()
-meta.update(spec_version='v1.34',version=version,download_size=pkg.stat().st_size,
+meta.update(spec_version='v1.34',version=tag_version,download_size=pkg.stat().st_size,
             download_hash={'sha256':digest.upper()},download_content_type='application/zip',
-            download=f"https://github.com/MangoTechKSP/ReCivil/releases/download/v{version}/{pkg.name}")
+            download=f"https://github.com/MangoTechKSP/ReCivil/releases/download/v{tag_version}/{pkg.name}")
 schema=json.loads(args.schema.read_text(encoding='utf-8-sig'))
 jsonschema.Draft4Validator(schema).validate(meta)
-dest=root/'.work'/f'ReCivil-{version}.ckan'
+dest=root/'.work'/f'ReCivil-{tag_version}.ckan'
 dest.write_text(json.dumps(meta,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
 print(dest, digest)

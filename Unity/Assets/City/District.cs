@@ -50,7 +50,7 @@ namespace ReCivil
             oldBeijing=g.Lat>39.86 && g.Lat<39.97 && g.Lon>116.33 && g.Lon<116.45;
             if(oldBeijing)palaceOrigin=g.Local(39.915833,116.390830);
             if(!g.Distant)Mask=new byte[Pixels*Pixels];
-            foreach(var l in Landmark.All) {
+            foreach(var l in Landmark.Around(g)) {
                 if(l.ModernPlaza && g.Historic)continue;
                 var centre=g.Local(l.Lat,l.Lon);
                 var radius=Vector2.one*l.Radius;
@@ -68,6 +68,9 @@ namespace ReCivil
         public byte Zone(Vector2 p) {
             int x=(int)((p.x+half)*scale),y=(int)((p.y+half)*scale);
             if(x<0||y<0||x>=Pixels||y>=Pixels)return Block;
+            return ZoneAt(x,y);
+        }
+        byte ZoneAt(int x,int y){
             int pixel=y*Pixels+x;
             if(Mask!=null)return Mask[pixel];
             // Match the near grid's cover and orthophoto precedence without
@@ -262,18 +265,8 @@ namespace ReCivil
             if(PlacedSite.Cleared(G,min,max))return;
             if(G.Clearances!=null)foreach(var zone in G.Clearances)if(zone.Overlaps(min,max))return;
             if(f.FromImage && (Zone(ctr)&(Water|Block))!=0)return;
-            if(f.StreamedRoof){
-                if(r.Count!=4)return;
-                // Reject the entire proposal if any interior sample intersects an existing feature.
-                var axis=r[1]-r[0];
-                var across=r[r.Count-1]-r[0];
-                int nx=Mathf.Clamp(Mathf.CeilToInt(axis.magnitude/3),2,64);
-                int ny=Mathf.Clamp(Mathf.CeilToInt(across.magnitude/3),2,64);
-                for(int x=0;x<=nx;x++)for(int y=0;y<=ny;y++){
-                    var probe=r[0]+axis*(x/(float)nx)+across*(y/(float)ny);
-                    if((Zone(probe)&(Block|Water|Forest|Verge))!=0)return;
-                }
-            }
+            if(f.StreamedRoof && (r.Count!=4 || paths.Count!=1 ||
+                !RoofSpan(r,min,max,false)))return;
             bool ancientPlaza=false;
             foreach(var l in localMarks) {
                 if((l.Id=="Tikal" || l.Id=="TikalII") && (ctr-G.Local(l.Lat,l.Lon)).sqrMagnitude<160*160)ancientPlaza=true;
@@ -333,7 +326,15 @@ namespace ReCivil
             }
             int key=Housing.Add(paths,min,max,floor,top,high,area,c,roof,style);
             Buildings.Seed=Details.Seed=key;
-            float eaves=court?top-rise:top;
+            // Image-only residential proposals can share a short ridgeline.
+            // Keep the peak at the estimated height, identical across LODs.
+            float pitch=0;
+            if(f.StreamedRoof && !court && !palace && !ancientPlaza && height>=5 && height<=14 &&
+                !f.Survey && f.Min==0 && area<520){
+                float span=Mathf.Min((r[1]-r[0]).magnitude,(r[3]-r[0]).magnitude);
+                if(span>=5.2f && span<17.5f)pitch=Mathf.Min(1.95f,Mathf.Min(height*.19f,span*.16f));
+            }
+            float eaves=court?top-rise:top-pitch;
             foreach(var ring in paths) {
                 Vector2 a=ring[ring.Count-1];
                 foreach(var b in ring) {
@@ -344,7 +345,7 @@ namespace ReCivil
                             for(int j=0;j<=n;j++)Circle(Vector2.Lerp(a,b,(float)j/n),3.4f,Block);
                         }
                         Buildings.Face(P(a,floor),P(b,floor),P(b,eaves),P(a,eaves),c,style,len,eaves-floor,floor-high);
-                        if(!palace && !court && !G.Distant && !ancientPlaza && G.Complexity>0 && area>180 && len>4 && height>5)
+                        if(!palace && !court && pitch==0 && !G.Distant && !ancientPlaza && G.Complexity>0 && area>180 && len>4 && height>5)
                             Details.Face(P(a,top),P(b,top),P(b,top+.52f),P(a,top+.52f),roof);
                     }
                     a=b;
@@ -355,7 +356,11 @@ namespace ReCivil
                 Fill(paths,Block);
                 return;
             }
-            Fill(paths,Block,top,roof);
+            if(f.StreamedRoof){
+                RoofSpan(r,min,max,true);
+                if(pitch>0){Ridge(r,eaves,top,roof);return;}
+                if(!SimpleRoof(r,top,roof))Fill(paths,Block,top,roof);
+            }else Fill(paths,Block,top,roof);
             if(palace || G.Distant || ancientPlaza || G.Complexity<2 || area<=180 || paths.Count!=1 || height<=7)return;
             // The detail batch shares the parent lot ID, damage mask and culling distance.
             // Choose the longest uninterrupted bay and align the plant with the same wall.
@@ -399,6 +404,7 @@ namespace ReCivil
             var facade=new Equipment(Details,P(centre,ground),heading);
             facade.Entrance(style>=3,height,Mathf.Sqrt(width),c);
             entranceCount++;
+            if(!industrial && PhotoFront(f,r,centre,normal,heading,Mathf.Sqrt(width),top-ground,ground,apartments,stamp))return;
             // Restrict inferred residential details to unclassified low-rise parcels.
             // A stair landing needs a straight lower wall and no return wing in its way.
             if(industrial || (!apartments && (f.Class!="" && f.Class!="building" || f.Sub!="" ||
@@ -419,9 +425,11 @@ namespace ReCivil
             else {facade.Balconies(levels,stamp,c);BalconyStacks++;}
             StreetTriangles+=Details.Triangles-start;
         }
+        List<byte> heightSamples;
         float FromRaster(List<List<Vector2>> paths,Vector2 min,Vector2 max) {
             if(G.Lidar==null)return 0;
-            var samples=new List<byte>();
+            var samples=heightSamples??(heightSamples=new List<byte>(128));
+            samples.Clear();
             int n=Grid.LidarSize;
             int w=Mathf.Clamp((int)((min.x/G.Size+.5f)*n),0,n-1),e=Mathf.Clamp((int)((max.x/G.Size+.5f)*n),0,n-1);
             int s=Mathf.Clamp((int)((min.y/G.Size+.5f)*n),0,n-1),t=Mathf.Clamp((int)((max.y/G.Size+.5f)*n),0,n-1);
@@ -704,6 +712,7 @@ namespace ReCivil
             BeijingSquare();
             var prepared=PrepareSites();
             BuildParcels(data);
+            heightSamples=null;
             // No scatter pass follows a distant build. Retain only the lots and geometry.
             urbanBits=blockedBits=vergeBits=null;
             imageParcels=streamedParcels=false;
@@ -725,6 +734,10 @@ namespace ReCivil
                         for(int i=28;i<=75;i+=5)Circle(p+new Vector2(side*i,-1),10,Block);
                         Circle(p+new Vector2(side*85,-17),33,Block);
                     }
+                }else if(l is SurveyMark survey){
+                    var outline=new List<Vector2>(survey.Plan.Length);
+                    foreach(var v in survey.Plan)outline.Add(p+v);
+                    Fill(new List<List<Vector2>>{outline},Block);
                 }else if(l==Landmark.Brooklyn || l.Id=="Oculus"){
                     var axis=new Vector2(Mathf.Cos(l.Angle),Mathf.Sin(l.Angle));
                     int limit=l==Landmark.Brooklyn?524:43;

@@ -1,0 +1,1129 @@
+﻿city,id,name,latitude,longitude,height_m,height_source,floors,floor_source,facade,vertices,area_error_percent,osm_date,source
+London,OSM96937598,Heron Tower,51.51624321,-0.0809284,230.1,mapped,46,mapped,Curtain,30,-0.004,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/96937598
+London,OSM28815418,South Bank Tower,51.50765701,-0.10721192,155.0,mapped,41,mapped,Curtain,21,-0.006,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/28815418
+London,OSM166431059,Tower 42,51.51521568,-0.08390612,183.0,mapped,47,mapped,Curtain,26,0.0,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/166431059
+London,OSM389881291,One Blackfriars Tower,51.50786515,-0.10486363,163.0,mapped,52,mapped,Residential,12,-0.008,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/389881291
+London,OSM34038684,Cromwell Tower,51.52057433,-0.09278812,123.0,mapped,42,mapped,Residential,11,0.016,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/34038684
+London,OSM34038685,Lauderdale Tower,51.51988557,-0.09675021,123.0,mapped,42,mapped,Residential,11,0.007,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/34038685
+London,OSM534611893,Carrara Tower,51.5291545,-0.09621538,147.0,mapped,42,mapped,Residential,16,0.007,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/534611893
+London,OSM1187839962,Valencia Tower,51.5288972,-0.09520982,128.0,mapped,36,mapped,Residential,18,0.004,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/1187839962
+London,OSM46250966,Shell Centre,51.50377955,-0.11680741,107.0,mapped,27,mapped,Office,8,0.002,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/46250966
+London,OSM1448303785,3 Queen Victoria Street,51.51243085,-0.0912929,35.0,mapped,8,mapped,Office,17,-0.005,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/1448303785
+London,OSM531655892,One The Elephant,51.4934906,-0.10153393,124.0,mapped,37,mapped,Residential,4,0.002,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/531655892
+London,OSM160277268,The Heron,51.51981494,-0.09029613,112.0,mapped,35,mapped,Residential,4,0.027,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/160277268
+London,OSM705417791,Atlas Building,51.52744851,-0.08831111,134.0,mapped,40,mapped,Curtain,18,0.149,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/705417791
+London,OSM289721393,Chapter Spitalfields,51.51761411,-0.07673959,105.0,mapped,34,mapped,Residential,4,-0.578,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/289721393
+London,OSM556686921,70 St Mary Axe,51.5154219,-0.07938066,90.5,mapped,24,mapped,Office,4,-0.021,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/556686921
+London,OSM145631777,Adelaide House,51.50918866,-0.08674455,43.0,mapped,11,mapped,Brick,12,-0.087,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/145631777
+London,OSM1187839960,Siena House,51.52838702,-0.09587075,30.0,mapped,8,mapped,Residential,34,-1.358,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/1187839960
+London,OSM534611894,nhow Hotel,51.52911238,-0.0967098,30.0,mapped,9,mapped,Residential,5,-0.017,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/534611894
+London,OSM511760789,Two Fifty One,51.49708836,-0.09973926,125.0,mapped,41,mapped,Residential,4,-0.371,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/511760789
+London,OSM81413958,Mediacom,51.52001509,-0.11999786,41.0,estimated,10,mapped,Brick,10,0.212,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/81413958
+London,OSM390050381,Leman Locke,51.51449805,-0.0707862,90.79,estimated,23,mapped,Curtain,9,-1.054,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/390050381
+London,OSM204582171,The Relay Building,51.51533821,-0.07248452,68.43,estimated,21,mapped,Residential,6,-0.072,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/204582171
+London,OSM32704607,201 Bishopsgate,51.52095502,-0.07931684,52.49,estimated,13,mapped,Curtain,18,-0.024,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/32704607
+London,OSM535306894,Landmark Place,51.50844635,-0.08061636,29.0,mapped,8,mapped,Residential,12,0.003,2026-12-28T09:12:06Z,https://www.openstreetmap.org/way/535306894
+Paris,OSM67865482,Tour Nuages 2,48.88892146,2.22786469,105.0,mapped,39,mapped,Residential,36,-1.205,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/67865482
+Paris,OSM67865771,Tour Nuages 1,48.89036881,2.22732789,100.0,mapped,39,mapped,Residential,37,-1.29,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/67865771
+Paris,OSM82466977,Tour First,48.88882497,2.25161238,225.0,mapped,52,mapped,Curtain,29,-0.095,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82466977
+Paris,OSM82467041,Tour CB21,48.88890682,2.24989008,179.0,mapped,42,mapped,Curtain,28,-0.002,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82467041
+Paris,OSM82467015,D2 tower,48.8904979,2.24796192,175.0,mapped,40,mapped,Curtain,19,-0.318,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82467015
+Paris,OSM82486022,Tour Hopen,48.89519926,2.23658485,155.0,mapped,40,mapped,Curtain,9,-0.017,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82486022
+Paris,OSM82486329,Tour Engie T1,48.8954143,2.23978469,169.0,mapped,36,mapped,Curtain,19,-0.501,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82486329
+Paris,OSM19546127,Tour Légende,48.88979543,2.24152479,165.0,mapped,41,mapped,Curtain,20,-0.94,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/19546127
+Paris,OSM82323076,"Tour Les Poissons ""Ciel""",48.8945762,2.25167112,150.0,mapped,42,mapped,Curtain,15,-0.563,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82323076
+Paris,OSM68852619,Tour Défense 2000,48.88750288,2.23667615,134.0,mapped,47,mapped,Curtain,35,-0.551,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/68852619
+Paris,OSM82467028,Tour Dexia,48.89114857,2.24666184,142.0,mapped,36,mapped,Curtain,15,-0.591,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82467028
+Paris,OSM67865438,Tour Nuages 3,48.88993148,2.22935104,50.0,mapped,20,mapped,Residential,37,-1.362,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/67865438
+Paris,OSM64220590,Tour France,48.88302824,2.24762144,126.0,mapped,40,mapped,Residential,22,-0.437,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/64220590
+Paris,OSM68852986,Tour Séquoia,48.8941071,2.24012982,119.0,mapped,33,mapped,Curtain,19,-0.621,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/68852986
+Paris,OSM82468263,Europlaza,48.89167629,2.24506735,135.0,mapped,31,mapped,Curtain,14,-0.003,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82468263
+Paris,OSM64227095,Tour Michelet,48.88823421,2.24522352,117.0,mapped,34,mapped,Curtain,19,0.04,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/64227095
+Paris,OSM82467043,Tour Manhattan,48.88984061,2.24842878,110.0,mapped,26,mapped,Office,21,-0.054,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82467043
+Paris,OSM82486306,Tour Gambetta,48.89404838,2.24307567,101.0,mapped,37,mapped,Office,20,-0.032,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82486306
+Paris,OSM68851623,Tour Ève,48.88785219,2.24160654,109.0,mapped,37,mapped,Office,15,-0.091,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/68851623
+Paris,OSM82486366,Tour Emblem,48.89584336,2.23772251,103.0,mapped,28,mapped,Office,15,-0.197,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/82486366
+Paris,OSM64212582,Tour Franklin,48.88897429,2.24027389,120.0,mapped,33,mapped,Curtain,4,0.02,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/64212582
+Paris,OSM64226472,Tour Allianz One,48.88756313,2.24927479,100.0,mapped,25,mapped,Office,15,0.326,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/64226472
+Paris,OSM50006440,Tour W,48.88927128,2.23892625,119.0,mapped,31,mapped,Curtain,4,-0.039,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/50006440
+Paris,OSM758211633,Tour Trinity,48.89298116,2.24109326,151.0,mapped,33,mapped,Curtain,8,0.014,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/758211633
+Chicago,OSM153320986,353 North Clark,41.88892946,-87.63014836,182.0,mapped,44,mapped,Curtain,29,-0.009,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/153320986
+Chicago,OSM330879260,150 N Riverside,41.8852813,-87.6384542,229.0,mapped,54,mapped,Curtain,21,-0.006,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/330879260
+Chicago,OSM95486955,North Harbor Tower,41.88544357,-87.61547569,163.0,mapped,55,mapped,Residential,16,1.584,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/95486955
+Chicago,OSM95486952,Harbor Point,41.88497384,-87.61481814,160.0,mapped,54,mapped,Residential,31,-0.534,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/95486952
+Chicago,OSM95486940,The Buckingham,41.88481217,-87.61796423,119.0,mapped,44,mapped,Residential,20,-0.039,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/95486940
+Chicago,OSM1274706595,300 North LaSalle,41.88824987,-87.63315885,239.12,mapped,60,mapped,Curtain,16,0.005,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/1274706595
+Chicago,OSM230613007,Chase Tower,41.8816233,-87.63013833,260.0,mapped,60,mapped,Curtain,25,0.007,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/230613007
+Chicago,OSM330309437,River Point,41.88617691,-87.63945508,222.0,mapped,52,mapped,Curtain,23,-0.06,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/330309437
+Chicago,OSM509957160,Wolf Point East,41.88779459,-87.63677515,207.0,mapped,60,mapped,Residential,18,-0.029,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/509957160
+Chicago,OSM839664090,Salesforce Tower,41.88739319,-87.63765831,255.0,mapped,61,mapped,Curtain,28,-0.385,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/839664090
+Chicago,OSM95486959,The Parkshore,41.88566842,-87.61470393,169.0,mapped,56,mapped,Residential,34,-0.092,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/95486959
+Chicago,OSM64388609,Aon Center,41.88528139,-87.62154848,346.0,architectural,83,architectural,Curtain,20,-0.0,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/64388609
+Chicago,OSM118061326,321 North Clark,41.88825048,-87.6306274,155.0,mapped,35,mapped,Curtain,8,0.029,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/118061326
+Chicago,OSM64596068,330 North Wabash,41.88865457,-87.6275958,211.84,mapped,52,mapped,Curtain,4,0.001,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/64596068
+Chicago,OSM124865463,OneEleven,41.88651217,-87.63145309,192.0,mapped,60,mapped,Residential,10,-0.274,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/124865463
+Chicago,OSM95486951,The Chandler,41.88714444,-87.61539788,118.0,mapped,33,mapped,Residential,16,-0.149,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/95486951
+Chicago,OSM173328304,Time-Life Building,41.89221259,-87.61971824,123.14,mapped,30,mapped,Curtain,14,-0.002,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/173328304
+Chicago,OSM116017092,333 Wacker Drive,41.88609545,-87.63592452,148.0,mapped,36,mapped,Curtain,11,-0.048,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/116017092
+Chicago,OSM124865466,Florsheim Tower,41.88608647,-87.63310276,107.0,mapped,30,mapped,Curtain,20,-0.016,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/124865466
+Chicago,OSM124865458,181 West Madison,41.88158389,-87.63337834,207.0,mapped,50,mapped,Curtain,22,-0.01,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/124865458
+Chicago,OSM137127809,110 North Wacker,41.88370647,-87.63743724,249.0,mapped,57,mapped,Curtain,26,-0.238,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/137127809
+Chicago,OSM357501101,Optima Signature,41.89153533,-87.6216092,179.0,mapped,57,mapped,Residential,6,-0.094,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/357501101
+Chicago,OSM530011771,Essex on the Park,41.87148576,-87.62474092,189.0,mapped,56,mapped,Residential,6,-0.051,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/530011771
+Chicago,OSM144846547,Chicago Title & Trust Building,41.88490724,-87.63050886,230.0,mapped,50,mapped,Curtain,15,0.111,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/144846547
+Toronto,OSM25491342,Shangri-La,43.64915381,-79.38631323,214.0,mapped,65,mapped,Residential,19,0.085,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/25491342
+Toronto,OSM141693728,Toronto Dominion Bank Tower,43.64752798,-79.38107087,222.86,mapped,56,mapped,Curtain,4,-0.013,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/141693728
+Toronto,OSM27767637,Sun Life Financial,43.64811652,-79.38446673,125.0,mapped,28,mapped,Curtain,28,-0.004,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/27767637
+Toronto,OSM44076451,The Ritz-Carlton Hotel,43.64534087,-79.38708679,210.0,mapped,52,mapped,Residential,4,-0.128,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/44076451
+Toronto,OSM231284913,Southcore Financial Centre Delta Hotel,43.64307775,-79.38386805,160.0,mapped,47,mapped,Residential,5,0.019,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/231284913
+Toronto,OSM25108215,Bay Adelaide Centre West Tower,43.65032412,-79.38048858,218.0,mapped,51,mapped,Curtain,12,0.138,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/25108215
+Toronto,OSM990220834,YC Condos,43.66178722,-79.38364974,202.0,mapped,60,mapped,Residential,12,-0.318,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/990220834
+Toronto,OSM483341399,88 Scott,43.64833302,-79.37660734,204.0,mapped,58,mapped,Curtain,18,-0.159,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/483341399
+Toronto,OSM104934501,Massey Tower,43.65340612,-79.37921482,207.0,mapped,60,mapped,Curtain,15,0.018,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/104934501
+Toronto,OSM27767636,Exchange Tower,43.64841893,-79.38324419,146.0,mapped,36,mapped,Curtain,12,-0.103,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/27767636
+Toronto,OSM141693951,222 Bay,43.64776732,-79.3802525,133.2,mapped,31,mapped,Curtain,4,-0.044,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/141693951
+Toronto,OSM7969169,Festival Tower,43.64681774,-79.39023049,157.0,mapped,42,mapped,Residential,10,-0.078,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/7969169
+Toronto,OSM27767639,Oxford Tower,43.64964409,-79.3837487,137.0,mapped,33,mapped,Curtain,12,0.098,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/27767639
+Toronto,OSM149578979,Panorama,43.63744007,-79.39822624,96.0,mapped,28,mapped,Residential,24,-0.27,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/149578979
+Toronto,OSM13405217,Mowat Block,43.66319441,-79.38733603,106.0,mapped,24,mapped,Office,4,0.003,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/13405217
+Toronto,OSM257053580,Globe and Mail,43.6515812,-79.36474966,77.0,mapped,17,mapped,Curtain,18,0.063,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/257053580
+Toronto,OSM27767648,Dundee Place,43.65021587,-79.3778794,129.0,mapped,30,mapped,Brick,10,0.108,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/27767648
+Toronto,OSM686163960,TD Terrace,43.64530944,-79.38465734,239.87,mapped,62,estimated,Curtain,12,-0.035,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/686163960
+Toronto,OSM32742071,Citigroup Place,43.64489865,-79.38307235,63.0,mapped,19,mapped,Office,14,-0.007,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/32742071
+Toronto,OSM34587440,Simpson Tower,43.6517736,-79.381097,144.0,mapped,32,mapped,Curtain,4,0.012,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/34587440
+Toronto,OSM979832994,Hospital for Sick Children Patient Support Centre,43.65745754,-79.38572245,99.0,mapped,22,mapped,Curtain,9,0.173,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/979832994
+Toronto,OSM34614474,Balfour Building,43.64705925,-79.39521243,48.0,mapped,12,mapped,Brick,4,0.04,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/34614474
+Toronto,OSM209082415,The Met Condos,43.66111039,-79.38208638,131.5,mapped,43,mapped,Residential,14,-0.104,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/209082415
+Toronto,OSM43417401,Bank of Nova Scotia,43.64914519,-79.38000233,25.6,mapped,6,mapped,Brick,6,0.119,2026-12-28T09:13:07Z,https://www.openstreetmap.org/way/43417401
+Hong Kong,OSM26434768,The Henderson,22.28015922,114.16213386,190.0,mapped,36,mapped,Curtain,32,-0.641,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/26434768
+Hong Kong,OSM1323550598,New World Tower,22.28052296,114.1570808,151.0,mapped,41,mapped,Curtain,12,-0.008,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/1323550598
+Hong Kong,OSM27087037,Revenue Tower,22.2797738,114.171816,180.0,mapped,50,mapped,Curtain,8,0.011,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/27087037
+Hong Kong,OSM510722228,Immigration Tower,22.2797968,114.1729898,180.0,mapped,50,mapped,Curtain,8,-0.002,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/510722228
+Hong Kong,OSM107336263,Lippo Centre Tower 2,22.27948923,114.16331616,186.0,mapped,48,mapped,Curtain,8,0.0,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/107336263
+Hong Kong,OSM107336260,Lippo Centre Tower 1,22.2792036,114.16368819,172.0,mapped,45,mapped,Curtain,8,-0.01,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/107336260
+Hong Kong,OSM1381061198,Hopewell Centre,22.27459288,114.17160033,216.0,mapped,63,mapped,Curtain,18,-0.107,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/1381061198
+Hong Kong,OSM148228888,The Center,22.28461362,114.15472793,346.0,mapped,73,mapped,Curtain,16,0.004,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/148228888
+Hong Kong,OSM295407347,HSBC Main Building,22.28028488,114.15953676,178.8,mapped,43,mapped,Curtain,33,-0.25,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/295407347
+Hong Kong,OSM41498759,Conrad Hong Kong,22.27681761,114.16527547,198.0,mapped,62,mapped,Residential,23,-0.475,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/41498759
+Hong Kong,OSM668219664,K11 Atelier,22.29489166,114.1757475,274.0,mapped,66,mapped,Curtain,20,0.005,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/668219664
+Hong Kong,OSM41499014,JW Marriott Hotel Hong Kong,22.27749981,114.16633541,164.0,mapped,51,mapped,Residential,28,-0.037,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/41499014
+Hong Kong,OSM41498860,One Pacific Place,22.27771679,114.16543212,161.0,mapped,41,mapped,Curtain,28,0.004,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/41498860
+Hong Kong,OSM27087018,Central Plaza,22.27996339,114.17364281,309.0,mapped,78,mapped,Curtain,12,-0.014,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/27087018
+Hong Kong,OSM539895767,Aigburth,22.27346746,114.15304747,196.0,mapped,48,mapped,Residential,12,0.042,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/539895767
+Hong Kong,OSM148554945,One International Finance Centre,22.28511111,114.1569527,210.0,mapped,38,mapped,Curtain,32,0.005,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/148554945
+Hong Kong,OSM25589595,Two International Finance Centre,22.28529709,114.15927752,415.8,mapped,90,mapped,Curtain,24,0.009,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/25589595
+Hong Kong,OSM1272960455,Cheung Kong Center II,22.28107685,114.16258383,205.0,mapped,41,mapped,Curtain,8,-0.005,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/1272960455
+Hong Kong,OSM42293714,Jardine House,22.28300027,114.1591537,178.54,mapped,53,mapped,Curtain,8,0.029,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/42293714
+Hong Kong,OSM107336258,United Centre,22.27856436,114.16523866,140.0,mapped,37,mapped,Curtain,12,0.013,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/107336258
+Hong Kong,OSM27087041,Wanchai Tower,22.28018212,114.17240269,137.0,mapped,33,mapped,Curtain,12,0.001,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/27087041
+Hong Kong,OSM107358582,High Block,22.27877044,114.16796868,205.0,mapped,47,mapped,Curtain,17,0.004,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/107358582
+Hong Kong,OSM148554953,Two Exchange Square,22.28389291,114.15824001,188.0,mapped,52,mapped,Curtain,33,-0.347,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/148554953
+Hong Kong,OSM41498695,Two Pacific Place,22.27719199,114.16442878,213.0,mapped,57,mapped,Curtain,23,-0.002,2026-12-28T09:14:07Z,https://www.openstreetmap.org/way/41498695
+Singapore,OSM155988210,Centennial Tower,1.29342086,103.86028232,158.0,mapped,37,mapped,Curtain,34,-0.902,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/155988210
+Singapore,OSM126520582,Pickering Operation Complex,1.28517842,103.84818522,177.0,mapped,43,mapped,Curtain,32,-0.096,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/126520582
+Singapore,OSM172915350,NTUC Centre,1.28228222,103.85267328,163.0,mapped,31,mapped,Curtain,20,-0.004,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/172915350
+Singapore,OSM116905042,Marina Bay Financial Centre Tower 2,1.27958235,103.8538296,245.0,mapped,50,mapped,Curtain,4,0.007,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/116905042
+Singapore,OSM46595418,Singapore Land Tower,1.2847144,103.85201864,190.0,mapped,48,mapped,Curtain,4,0.003,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/46595418
+Singapore,OSM116905041,Marina Bay Financial Centre Tower 3,1.27896585,103.85446457,245.0,mapped,46,mapped,Curtain,8,0.001,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/116905041
+Singapore,OSM116905045,Marina Bay Residences,1.27965991,103.85518225,245.0,mapped,54,mapped,Residential,6,-0.008,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/116905045
+Singapore,OSM172307471,Marina Bay Sands Tower 3,1.28447423,103.86097471,193.0,mapped,55,mapped,Residential,6,-0.007,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/172307471
+Singapore,OSM46594821,One Raffles Link,1.29205079,103.85585093,40.0,mapped,7,mapped,Curtain,17,0.064,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/46594821
+Singapore,OSM44414539,National Library,1.29760739,103.8542536,90.0,mapped,16,mapped,Office,15,-0.001,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/44414539
+Singapore,OSM325793774,One Shenton Tower 1,1.27952231,103.85069844,214.0,mapped,50,mapped,Curtain,10,0.011,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/325793774
+Singapore,OSM172915345,One Raffles Quay North Tower,1.28149948,103.85212347,245.0,mapped,50,mapped,Curtain,8,-0.004,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/172915345
+Singapore,OSM699163979,Court Tower,1.28624966,103.84340139,178.0,mapped,35,mapped,Curtain,12,-0.004,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/699163979
+Singapore,OSM171999278,GSH Plaza,1.2830781,103.85047903,95.0,mapped,28,mapped,Office,21,-0.003,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/171999278
+Singapore,OSM325793771,Marina Bay Tower,1.28126474,103.85288077,245.0,mapped,70,mapped,Curtain,19,0.108,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/325793771
+Singapore,OSM47345004,6 Raffles Quay,1.28179555,103.8514145,112.0,mapped,27,mapped,Curtain,13,-0.033,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/47345004
+Singapore,OSM325793747,Central Park Tower,1.28075892,103.85293781,215.0,mapped,63,mapped,Curtain,14,-0.246,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/325793747
+Singapore,OSM325793778,One Shenton Tower 2,1.279174,103.85048686,178.0,mapped,50,mapped,Curtain,14,-0.372,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/325793778
+Singapore,OSM136853818,Lee Kong Chian School of Business,1.29522677,103.85054301,30.0,mapped,5,mapped,Office,14,0.005,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/136853818
+Singapore,OSM172915346,Ocean Financial Centre,1.28323473,103.85193043,242.0,mapped,62,estimated,Curtain,22,-0.132,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/172915346
+Singapore,OSM172775187,EF Singapore,1.28829414,103.84792806,16.0,mapped,5,mapped,Brick,4,0.014,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/172775187
+Singapore,OSM46522841,Li Ka Shing Library,1.29627571,103.85013006,30.0,mapped,5,mapped,Office,27,-0.058,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/46522841
+Singapore,OSM125836966,Chinatown Point,1.28520847,103.84493143,28.0,mapped,5,mapped,Office,36,-0.532,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/125836966
+Singapore,OSM699163978,Office Tower,1.28611043,103.84369936,178.0,mapped,35,mapped,Curtain,4,0.028,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/699163978
+Dubai,OSM1527545122,Mercedes Benz Places by Binghatti,25.18840253,55.27999471,341.0,mapped,71,mapped,Residential,17,-0.034,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/1527545122
+Dubai,OSM238284905,JW Marriott Marquis Hotel,25.18569709,55.25810649,330.0,mapped,77,mapped,Residential,23,-0.059,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/238284905
+Dubai,OSM341046659,DAMAC Paramount Hotel & Residence Towers,25.18593789,55.29171683,270.0,mapped,68,mapped,Residential,19,0.0,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/341046659
+Dubai,OSM238284900,AHS Tower,25.21640295,55.27977698,295.0,mapped,69,mapped,Residential,4,-0.019,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/238284900
+Dubai,OSM532828992,Park Lane Tower,25.18546116,55.26177517,150.0,mapped,34,mapped,Curtain,15,-0.168,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/532828992
+Dubai,OSM257414050,Latifa Tower,25.22168619,55.28099648,210.0,mapped,45,mapped,Curtain,12,-0.003,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/257414050
+Dubai,OSM106309509,Kempinski - Central Avenue,25.19965294,55.27757276,192.0,mapped,42,mapped,Curtain,21,-0.106,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/106309509
+Dubai,OSM1081542546,Central Park Residential Tower,25.20645505,55.27517218,215.7,mapped,47,mapped,Curtain,36,-0.054,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/1081542546
+Dubai,OSM257414052,Park Place,25.22450975,55.2831379,234.0,mapped,56,mapped,Curtain,16,0.01,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/257414052
+Dubai,OSM723558047,The Address - Sky View Tower 1,25.20120732,55.27027646,264.0,mapped,60,mapped,Curtain,28,-0.363,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/723558047
+Dubai,OSM723558400,The Address - Sky View Tower 2,25.20171488,55.27103334,236.0,mapped,55,mapped,Curtain,24,-0.249,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/723558400
+Dubai,OSM238284904,Blue Tower (HHHR Tower),25.22132386,55.28066987,317.0,mapped,72,mapped,Curtain,15,-0.003,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/238284904
+Dubai,OSM532833861,Burj Residences 7,25.19194678,55.27488619,170.0,mapped,40,mapped,Curtain,15,0.039,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/532833861
+Dubai,OSM532833866,Burj Residences 5,25.19220792,55.27396969,160.0,mapped,37,mapped,Curtain,16,-0.0,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/532833866
+Dubai,OSM496577125,Burj Residences 8,25.19147703,55.27444631,150.0,mapped,35,mapped,Residential,12,0.006,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/496577125
+Dubai,OSM1047612078,Opera Grand,25.19366362,55.27130346,288.0,mapped,71,mapped,Curtain,14,0.005,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/1047612078
+Dubai,OSM386163441,World Trade Centre Residence,25.22663255,55.28930355,158.0,mapped,41,mapped,Curtain,16,0.126,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/386163441
+Dubai,OSM39017904,Al Attar Business Tower,25.21391329,55.27813633,158.0,mapped,38,mapped,Curtain,18,-0.013,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/39017904
+Dubai,OSM326498602,The Maze Tower,25.21571476,55.27934457,210.0,mapped,56,mapped,Residential,8,0.003,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/326498602
+Dubai,OSM435305762,Sheraton Grand Hotel,25.2297333,55.28646332,237.0,mapped,58,mapped,Residential,8,0.003,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/435305762
+Dubai,OSM532833863,Burj Residences 9,25.19125216,55.27508594,125.0,mapped,30,mapped,Curtain,17,-0.145,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/532833863
+Dubai,OSM532833871,Burj Residences 3,25.19296615,55.27324134,120.0,mapped,26,mapped,Curtain,19,-0.053,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/532833871
+Dubai,OSM1146969101,Paramount Hotel Midtown,25.19333499,55.26532275,258.0,mapped,63,mapped,Residential,4,0.009,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/1146969101
+Dubai,OSM125848288,21st Century Tower,25.2109575,55.27613014,269.0,mapped,55,mapped,Curtain,9,-0.259,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/125848288
+Tokyo,OSM151481757,Shiodome City Center,35.66536897,139.76100233,215.75,mapped,43,mapped,Curtain,17,0.036,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/151481757
+Tokyo,OSM151481755,Dentsu Building,35.6643421,139.76233319,210.09,mapped,48,mapped,Curtain,15,0.004,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/151481755
+Tokyo,OSM232718232,Waterras Tower,35.69762024,139.76714405,164.9,mapped,41,mapped,Curtain,10,0.003,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/232718232
+Tokyo,OSM136050249,Hotel New Otani Garden Tower,35.67976489,139.7350043,144.5,mapped,40,mapped,Residential,30,-0.04,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/136050249
+Tokyo,OSM95274405,GranTokyo South Tower,35.67863745,139.76737386,204.9,mapped,42,mapped,Curtain,8,0.005,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/95274405
+Tokyo,OSM151481850,Nippon Television Tower,35.66436865,139.7598771,192.8,mapped,32,mapped,Curtain,8,-0.001,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/151481850
+Tokyo,OSM140005220,Sanno Park Tower,35.67310956,139.74068955,194.45,mapped,45,mapped,Curtain,18,-0.197,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/140005220
+Tokyo,OSM207150002,Akasaka Biz Tower,35.67310946,139.73625925,179.3,mapped,39,mapped,Curtain,38,-0.23,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/207150002
+Tokyo,OSM148781280,Shiroyama Trust Tower,35.6646155,139.74310262,158.0,mapped,37,mapped,Curtain,9,0.027,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/148781280
+Tokyo,OSM151481857,Shiodome Media Tower,35.66320451,139.75955314,172.6,mapped,36,mapped,Curtain,20,-0.054,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/151481857
+Tokyo,OSM1158726591,Toranomon Hills Station Tower,35.66750015,139.74694349,265.75,mapped,49,mapped,Curtain,6,0.001,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/1158726591
+Tokyo,OSM373635058,Tokyo Twin Parks,35.66082524,139.75980316,165.0,mapped,47,mapped,Residential,27,0.047,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/373635058
+Tokyo,OSM762814227,Kamiyacho Trust Tower,35.66508435,139.74533802,179.95,mapped,38,mapped,Curtain,18,-0.001,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/762814227
+Tokyo,OSM145397126,Mitsui & Co.,35.68779643,139.76245022,158.0,mapped,31,mapped,Curtain,8,-0.011,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/145397126
+Tokyo,OSM148683184,Toranomon Twin Building,35.66747938,139.7451514,80.05,mapped,20,mapped,Office,20,0.01,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/148683184
+Tokyo,OSM322358860,Bunkyo Civic Center,35.70803449,139.75223058,141.7,mapped,28,mapped,Curtain,9,-0.008,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/322358860
+Tokyo,OSM151481753,Tokyo Shiodome Building,35.66298881,139.76122743,174.0,mapped,37,mapped,Curtain,14,-0.007,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/151481753
+Tokyo,OSM145394391,JP Tower,35.67975002,139.7647911,200.0,mapped,38,mapped,Curtain,13,0.002,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/145394391
+Tokyo,OSM122343572,Hotel New Otani Tokyo,35.68080098,139.7340046,72.1,mapped,17,mapped,Residential,26,-0.018,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/122343572
+Tokyo,OSM151481820,Shiodome Tower,35.66425,139.7605421,172.0,mapped,40,mapped,Curtain,4,-0.015,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/151481820
+Tokyo,OSM145397142,Otemachi One Tower,35.6876639,139.76324964,200.0,mapped,40,mapped,Curtain,12,-0.005,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/145397142
+Tokyo,OSM145397107,Grand Cube,35.6884346,139.76477845,168.28,mapped,31,mapped,Curtain,12,-0.0,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/145397107
+Tokyo,OSM363563886,Marunouchi Park Building,35.67900397,139.76307662,170.0,mapped,35,mapped,Curtain,11,-0.017,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/363563886
+Tokyo,OSM145660847,Central Government Building No.7 West Wing,35.67177316,139.74801476,175.78,mapped,38,mapped,Curtain,10,-0.002,2026-12-28T09:15:07Z,https://www.openstreetmap.org/way/145660847
+Seattle,OSM232080287,1111 Third Avenue,47.60662616,-122.33540466,138.0,mapped,34,mapped,Curtain,16,-0.048,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/232080287
+Seattle,OSM333212849,F5 Tower,47.60521222,-122.33106536,201.0,mapped,44,mapped,Curtain,4,0.012,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/333212849
+Seattle,OSM331281879,One Union Square,47.60972467,-122.33214275,139.0,mapped,36,mapped,Curtain,8,0.003,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/331281879
+Seattle,OSM203321142,Amazon.com Blackfoot,47.6156582,-122.33592732,150.0,mapped,36,mapped,Curtain,20,0.0,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/203321142
+Seattle,OSM584763258,Amazon.com re:Invent,47.61644137,-122.33874438,158.0,mapped,38,mapped,Curtain,14,0.001,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/584763258
+Seattle,OSM44598313,Premiere on Pine,47.61318846,-122.33217708,130.0,mapped,42,mapped,Residential,6,-0.019,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/44598313
+Seattle,OSM240455074,Tower 12,47.6117547,-122.34240147,22.0,mapped,7,mapped,Residential,20,-0.073,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/240455074
+Seattle,OSM490586222,Stratus,47.61719593,-122.33766684,15.2,mapped,5,mapped,Residential,17,-0.148,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/490586222
+Seattle,OSM331309048,Escala,47.61301887,-122.33935665,100.0,mapped,30,mapped,Residential,38,-0.002,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/331309048
+Seattle,OSM331281876,Qwest Plaza,47.61323717,-122.33439976,152.0,mapped,32,mapped,Curtain,8,0.014,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/331281876
+Seattle,OSM363197077,Harbor Steps Southeast Tower,47.60635221,-122.33818777,74.4,mapped,26,mapped,Residential,18,-0.037,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/363197077
+Seattle,OSM52781661,Smith Tower,47.60197982,-122.33173009,75.0,mapped,22,mapped,Office,13,-0.006,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/52781661
+Seattle,OSM360389739,Arrivé,47.61441766,-122.34172085,19.3,mapped,4,mapped,Residential,9,0.081,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/360389739
+Seattle,OSM240736161,West Edge Tower,47.60916013,-122.33831572,26.0,mapped,7,mapped,Residential,8,-0.126,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/240736161
+Seattle,OSM232088570,Norton Building,47.60366673,-122.33453858,60.4,mapped,19,mapped,Curtain,4,-0.196,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/232088570
+Seattle,OSM206883222,Thompson Seattle,47.61062954,-122.34131225,38.1,mapped,11,mapped,Residential,6,-0.023,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/206883222
+Seattle,OSM110176004,Hoge Building,47.60302546,-122.33363945,62.9,mapped,17,mapped,Brick,8,-0.019,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/110176004
+Seattle,OSM37056442,Seattle Central Library,47.60668854,-122.33266274,60.0,mapped,11,mapped,Curtain,8,-0.009,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/37056442
+Seattle,OSM240457607,Kinects,47.61706743,-122.33151253,23.0,mapped,5,mapped,Residential,4,-0.133,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/240457607
+Seattle,OSM52782046,Pioneer Building,47.60219954,-122.33348767,28.0,mapped,6,mapped,Brick,15,0.002,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/52782046
+Seattle,OSM118979624,Elektra Condominiums,47.61221401,-122.32976443,59.0,mapped,16,mapped,Residential,21,0.002,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/118979624
+Seattle,OSM232079820,Diller Building,47.60680464,-122.33769916,15.0,mapped,4,mapped,Brick,6,-0.381,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/232079820
+Seattle,OSM110175996,Millennium Tower,47.60334975,-122.33393621,83.3,mapped,20,mapped,Curtain,8,0.013,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/110175996
+Seattle,OSM240874271,Alaska Building,47.60294638,-122.33263617,62.0,mapped,14,mapped,Brick,4,-0.011,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/240874271
+Sydney,OSM232513268,Deutsche Bank Plaza,-33.86683158,151.21166511,160.0,mapped,39,mapped,Curtain,10,-0.002,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/232513268
+Sydney,OSM26303621,Grosvenor Place,-33.86277939,151.20710842,180.0,mapped,44,mapped,Curtain,19,-0.34,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/26303621
+Sydney,OSM232511784,Governor Phillip Tower,-33.86402947,151.21132849,227.0,mapped,62,mapped,Curtain,8,-0.154,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/232511784
+Sydney,OSM232516678,Horizon Apartments,-33.87586947,151.21925731,144.0,mapped,43,mapped,Curtain,21,-0.041,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/232516678
+Sydney,OSM1116329930,Salesforce Tower,-33.86237223,151.20863972,263.0,mapped,55,mapped,Curtain,7,0.094,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/1116329930
+Sydney,OSM232507341,Century Tower,-33.8754676,151.20759984,183.0,mapped,52,mapped,Residential,7,-0.022,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/232507341
+Sydney,OSM232513270,Roden Cutler House,-33.87891054,151.20663599,108.0,mapped,30,mapped,Office,10,-0.116,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/232513270
+Sydney,OSM544269333,Chifley Tower,-33.86592012,151.21178046,31.0,mapped,5,mapped,Curtain,34,0.11,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/544269333
+Sydney,OSM544255597,One Circular Quay,-33.86178918,151.20845101,198.0,mapped,39,mapped,Residential,9,0.002,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/544255597
+Sydney,OSM335696957,AON Tower,-33.8636879,151.20364268,128.0,mapped,35,mapped,Curtain,8,0.002,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/335696957
+Sydney,OSM409035198,Angel Place,-33.86671082,151.20807296,152.0,mapped,35,mapped,Curtain,8,-0.297,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/409035198
+Sydney,OSM335687876,One Bligh Street,-33.86482439,151.21056003,109.94,estimated,28,mapped,Curtain,31,-0.334,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/335687876
+Sydney,OSM538117160,Miramar Apartments,-33.87858566,151.20767074,128.0,mapped,38,mapped,Residential,4,0.103,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/538117160
+Sydney,OSM978093249,The Arthouse,-33.88078086,151.19310508,21.0,mapped,7,mapped,Residential,29,-0.001,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/978093249
+Sydney,OSM1068760241,Tower 2,-33.86316611,151.20196621,230.0,mapped,73,estimated,Residential,5,-0.005,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/1068760241
+Sydney,OSM537523565,EY Centre,-33.86252442,151.20794218,144.41,estimated,37,mapped,Curtain,30,-0.16,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/537523565
+Sydney,OSM1068760240,Tower 1,-33.86280532,151.20176432,247.0,mapped,78,estimated,Residential,4,-0.016,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/1068760240
+Sydney,OSM335687879,Gateway Sydney,-33.86200286,151.20989241,182.71,estimated,47,mapped,Curtain,10,-0.05,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/335687879
+Sydney,OSM409035178,Chief Secretary's Building,-33.86353903,151.2123188,25.68,estimated,6,mapped,Brick,18,-0.057,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/409035178
+Sydney,OSM553717079,Pomeroy,-33.86891251,151.2259577,30.87,estimated,9,mapped,Residential,16,0.009,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/553717079
+Sydney,OSM337698575,Vicki Sara Building,-33.88300355,151.19995727,29.51,estimated,7,mapped,Office,26,-0.059,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/337698575
+Sydney,OSM553717101,Casa Del Sol,-33.86925516,151.22627675,24.61,estimated,7,mapped,Brick,19,0.346,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/553717101
+Sydney,OSM614461305,The Ribbon,-33.87353978,151.20171786,98.45,estimated,25,mapped,Curtain,16,0.0,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/614461305
+Sydney,OSM387742502,ANZ Bank Centre,-33.87234378,151.20850577,178.88,estimated,46,mapped,Curtain,12,-0.038,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/387742502
+New York,OSM266010399,Tower 49,40.75724321,-73.97700519,187.0,mapped,45,mapped,Curtain,16,0.001,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/266010399
+New York,OSM150520452,Trump International Hotel and Tower,40.76912355,-73.98155924,171.0,mapped,44,mapped,Curtain,16,-0.002,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/150520452
+New York,OSM137874157,Paramount Plaza,40.76208745,-73.98465903,202.8,mapped,48,mapped,Curtain,8,-0.003,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/137874157
+New York,OSM265150596,Burlington House,40.76299973,-73.97905351,191.0,mapped,50,mapped,Curtain,4,0.014,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/265150596
+New York,OSM144919878,299 Park Avenue,40.7560254,-73.97418262,175.0,mapped,42,mapped,Curtain,4,0.012,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/144919878
+New York,OSM264768930,45 East 22nd Street,40.73997431,-73.98733471,237.0,mapped,61,mapped,Residential,10,0.01,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/264768930
+New York,OSM272554339,50 United Nations Plaza,40.75171146,-73.96816708,162.5,mapped,44,mapped,Curtain,24,-0.019,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/272554339
+New York,OSM265320243,Film Center Building,40.75991544,-73.99115428,57.6,mapped,13,mapped,Brick,14,0.521,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/265320243
+New York,OSM738382684,Solow Tower,40.76543943,-73.96124104,144.0,mapped,46,mapped,Residential,14,-1.068,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/738382684
+New York,OSM636861359,One Manhattan West,40.75273056,-73.99768284,303.0,mapped,67,mapped,Curtain,9,-0.109,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/636861359
+New York,OSM159912554,Manhattan Plaza Apartments I,40.75901665,-73.99287358,121.0,mapped,46,mapped,Brick,35,-0.038,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/159912554
+New York,OSM159912559,Manhattan Plaza Apartments II,40.75984657,-73.99472829,121.0,mapped,46,mapped,Brick,35,0.004,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/159912559
+New York,OSM413056165,Two Manhattan West,40.75204345,-73.99809355,285.0,mapped,58,mapped,Curtain,16,-0.237,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/413056165
+New York,OSM265449451,River Court,40.75501266,-73.96364663,97.6,mapped,36,mapped,Brick,38,0.056,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/265449451
+New York,OSM266034080,3 Times Square,40.75657984,-73.98706661,169.2,mapped,32,mapped,Curtain,24,-0.213,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/266034080
+New York,OSM1021580375,The Spiral,40.75523485,-73.9995644,314.4,architectural,66,architectural,Curtain,4,0.001,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/1021580375
+New York,OSM1021580376,50 Hudson Yards,40.75451933,-74.00011881,308.2,mapped,58,mapped,Curtain,4,0.003,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/1021580376
+New York,OSM266170852,1166 Avenue of the Americas,40.75687785,-73.9820036,175.0,mapped,44,mapped,Curtain,4,0.003,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/266170852
+New York,OSM293868197,Hawthorn Park,40.77196193,-73.98607066,182.0,mapped,54,mapped,Brick,4,0.018,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/293868197
+New York,OSM265884399,780 Third Avenue,40.75503248,-73.97180524,174.0,mapped,50,mapped,Curtain,4,0.201,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/265884399
+New York,OSM264671928,Penn South Building 9,40.74894077,-73.9963522,65.0,mapped,22,mapped,Brick,20,0.019,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/264671928
+New York,OSM320664269,The Encore,40.77112721,-73.98669308,162.5,mapped,48,mapped,Brick,4,-0.009,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/320664269
+New York,OSM109284807,International Building,40.75913325,-73.97763508,156.0,mapped,39,mapped,Brick,13,0.077,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/109284807
+New York,OSM281273726,555Ten,40.75875993,-73.99650107,186.0,mapped,56,mapped,Residential,10,0.039,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/281273726
+Berlin,OSM658563176,Kollhoff-Tower,52.50900646,13.37484698,115.0,mapped,25,mapped,Brick,8,0.347,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/658563176
+Berlin,OSM1335157930,The Berlinian,52.52255525,13.41075647,146.0,mapped,33,mapped,Curtain,4,0.257,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/1335157930
+Berlin,OSM52085649,Reichsbahnbunker Friedrichstraße,52.52355431,13.38400146,18.0,mapped,6,mapped,Brick,36,0.003,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/52085649
+Berlin,OSM42162939,Trias,52.51339713,13.42302919,44.0,mapped,14,mapped,Office,33,-0.212,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/42162939
+Berlin,OSM24273222,Haus des Lehrers,52.52123529,13.41634355,54.0,mapped,12,mapped,Curtain,4,-0.308,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/24273222
+Berlin,OSM24273225,Haus des Reisens,52.52306678,13.41660673,67.0,mapped,17,mapped,Office,12,-0.003,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/24273225
+Berlin,OSM25780324,Schwedenhaus,52.51678297,13.34340675,31.0,mapped,10,mapped,Residential,21,-0.083,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/25780324
+Berlin,OSM1076147022,Haus der Werbung,52.50169981,13.34641878,39.0,mapped,13,mapped,Office,15,-0.007,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/1076147022
+Berlin,OSM624737072,Cube Berlin,52.5235536,13.36921795,43.8,mapped,11,mapped,Curtain,4,0.024,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/624737072
+Berlin,OSM106844935,VKU Forum,52.52840029,13.37696221,22.0,mapped,6,mapped,Office,14,-0.134,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/106844935
+Berlin,OSM237816189,Academy of Arts,52.51547722,13.37960639,22.0,mapped,4,mapped,Curtain,4,0.099,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/237816189
+Berlin,OSM237814708,Allianz Forum,52.5170915,13.37840771,18.0,mapped,5,mapped,Brick,4,-0.004,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/237814708
+Berlin,OSM159958500,Alea 101,52.52068703,13.41101872,30.0,mapped,6,mapped,Office,11,-0.008,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/159958500
+Berlin,OSM153772875,Königstadt-Carrée,52.52541524,13.42088346,80.0,mapped,21,mapped,Office,4,0.041,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/153772875
+Berlin,OSM47977095,Haus der Elektroindustrie,52.52381158,13.41453785,38.0,mapped,10,mapped,Office,8,0.438,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/47977095
+Berlin,OSM43025237,Former Clinic for Radiotherapy,52.52795054,13.37505488,18.0,mapped,5,mapped,Office,10,-0.555,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/43025237
+Berlin,OSM43031501,"Klinik für Dermatologie, Venerologie und Allergologie",52.52698158,13.37853548,20.0,mapped,5,mapped,Office,9,-0.517,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/43031501
+Berlin,OSM53492944,Living 108,52.53120104,13.38139696,28.0,mapped,7,mapped,Residential,29,-0.105,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/53492944
+Berlin,OSM610865491,Spreeturm,52.50800354,13.4380186,70.0,mapped,20,mapped,Office,8,0.021,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/610865491
+Berlin,OSM1193121998,Einz Tower,52.5273737,13.36937557,84.0,mapped,22,mapped,Office,4,0.195,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/1193121998
+Berlin,OSM1464134587,Kolping Jugendwohnen Berlin-Mitte,52.50687694,13.41294889,23.38,mapped,7,mapped,Residential,10,0.007,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/1464134587
+Berlin,OSM16112544,Amerika-Gedenkbibliothek (AGB),52.49656501,13.39256544,25.68,estimated,6,mapped,Brick,16,0.192,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/16112544
+Berlin,OSM93119867,Urbanis Berlin,52.49951896,13.37735617,25.0,mapped,8,mapped,Office,21,-0.156,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/93119867
+Berlin,OSM43101798,Landesarchiv Berlin,52.51543706,13.40481934,22.0,mapped,5,mapped,Office,23,-0.138,2026-12-28T09:17:13Z,https://www.openstreetmap.org/way/43101798
+Madrid,OSM49031978,Edificio España,40.42411962,-3.71095435,117.0,mapped,23,mapped,Brick,16,0.044,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/49031978
+Madrid,OSM98280725,Torre PwC,40.47669751,-3.68794548,236.0,mapped,52,mapped,Curtain,29,-2.06,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/98280725
+Madrid,OSM98280735,Torre Emperador Castellana,40.47910318,-3.68682116,230.0,mapped,56,mapped,Curtain,16,0.004,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/98280735
+Madrid,OSM30764292,Torre Mahou,40.44850958,-3.69411175,85.0,mapped,29,mapped,Curtain,26,-0.775,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/30764292
+Madrid,OSM280656476,Edificio Mapfre,40.47396206,-3.67465818,70.0,mapped,19,mapped,Curtain,20,-0.006,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/280656476
+Madrid,OSM188396764,Torre Moeve,40.47571633,-3.6877514,248.3,mapped,53,mapped,Curtain,12,0.19,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/188396764
+Madrid,OSM280656475,Edificio Génesis,40.47353219,-3.67484139,72.0,mapped,20,mapped,Residential,13,-0.171,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/280656475
+Madrid,OSM11089668,Torre Picasso,40.45029454,-3.69301705,157.0,mapped,47,mapped,Curtain,12,-0.006,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/11089668
+Madrid,OSM979555466,Torre de Cristal,40.47820742,-3.68750849,249.0,mapped,52,mapped,Curtain,8,0.015,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/979555466
+Madrid,OSM1112385141,Skyline Madrid,40.46777424,-3.70844195,100.0,mapped,26,mapped,Residential,38,-0.078,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/1112385141
+Madrid,OSM305592170,Cuzco IV,40.4598032,-3.69067576,78.0,mapped,20,mapped,Office,20,0.011,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/305592170
+Madrid,OSM321713859,Caleruega 50,40.48069888,-3.67122133,78.0,mapped,22,mapped,Residential,20,-0.002,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/321713859
+Madrid,OSM280656477,Edificio Bronce,40.47321195,-3.67522228,75.0,mapped,19,mapped,Brick,4,0.02,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/280656477
+Madrid,OSM392510051,Caleruega 18,40.47927798,-3.67051809,74.0,mapped,22,mapped,Residential,12,0.011,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/392510051
+Madrid,OSM11103227,Puerta de Europa Este,40.46671886,-3.68822698,114.7,mapped,27,mapped,Office,4,0.009,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/11103227
+Madrid,OSM965429323,Puerta de Europa Oeste,40.46700352,-3.68999776,114.7,mapped,27,mapped,Office,4,0.01,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/965429323
+Madrid,OSM11089756,Torre Europa,40.45162136,-3.691625,125.26,estimated,32,mapped,Curtain,37,-1.598,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/11089756
+Madrid,OSM11090048,Edificio BBVA,40.44760383,-3.69196334,108.0,mapped,27,estimated,Curtain,9,-0.525,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/11090048
+Madrid,OSM204976519,Torre 97,40.47815874,-3.6730725,48.0,mapped,15,mapped,Residential,17,-0.012,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/204976519
+Madrid,OSM204976525,Condado de Treviño 2,40.4770524,-3.6730232,83.0,mapped,26,mapped,Residential,12,-0.011,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/204976525
+Madrid,OSM321713857,Condado de Treviño 9,40.47935242,-3.67277547,79.0,mapped,24,mapped,Residential,12,0.001,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/321713857
+Madrid,OSM204976526,Torre 93,40.47743871,-3.67152773,48.0,mapped,15,mapped,Residential,12,-0.001,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/204976526
+Madrid,OSM204976527,Torre 95,40.47810638,-3.67198751,48.0,mapped,14,mapped,Residential,12,0.006,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/204976527
+Madrid,OSM351477189,Colegio Mayor Alcalá,40.44787315,-3.71902633,34.0,estimated,10,mapped,Brick,23,0.013,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/351477189
+Moscow,OSM52520573,Tower 2000,55.74630153,37.546173,104.0,mapped,34,mapped,Office,25,-0.026,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/52520573
+Moscow,OSM927808755,Action 44,55.76944996,37.55939619,73.9,mapped,15,mapped,Curtain,15,-0.269,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/927808755
+Moscow,OSM52929368,Mercury City Tower,55.75051554,37.5393739,338.0,mapped,75,mapped,Curtain,11,-0.093,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/52929368
+Moscow,OSM34869670,Na Begovoy,55.77460566,37.54595886,136.0,mapped,42,mapped,Residential,4,-0.007,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/34869670
+Moscow,OSM52929377,Imperia Tower,55.74815819,37.54022261,238.0,mapped,59,mapped,Curtain,4,-0.008,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/52929377
+Moscow,OSM77761987,Andante,55.74387336,37.51041114,143.0,mapped,42,mapped,Residential,20,-0.056,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/77761987
+Moscow,OSM243542014,Tower A,55.73726616,37.53453836,77.0,mapped,20,mapped,Office,13,0.016,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/243542014
+Moscow,OSM335226161,Tower C,55.73644667,37.53257838,55.0,mapped,13,mapped,Office,17,-0.013,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/335226161
+Moscow,OSM358226403,Tower B,55.73674157,37.53360267,55.0,mapped,13,mapped,Office,17,-0.013,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/358226403
+Moscow,OSM243542015,Tower D,55.73620324,37.53165222,55.0,mapped,13,mapped,Office,15,0.017,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/243542015
+Moscow,OSM902481368,Kutuzovsky 12,55.74891368,37.55723717,51.45,mapped,11,mapped,Residential,4,0.024,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/902481368
+Moscow,OSM35543227,North Tower,55.75174545,37.5326582,108.0,mapped,27,mapped,Office,6,-0.1,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/35543227
+Moscow,OSM1063646118,Adagio,55.74387447,37.51125713,105.0,mapped,31,mapped,Residential,16,-0.327,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/1063646118
+Moscow,OSM550161227,IQ-quarter,55.74769148,37.53495204,173.0,mapped,42,mapped,Curtain,11,0.021,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/550161227
+Moscow,OSM83407003,Famous,55.74209584,37.50956534,198.31,mapped,57,mapped,Residential,4,-0.001,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/83407003
+Moscow,OSM894780272,Moscow Towers,55.7509343,37.54081117,283.0,mapped,62,mapped,Curtain,4,0.001,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/894780272
+Moscow,OSM315745538,Tropicano Business Centre,55.76254185,37.57027468,48.66,estimated,12,mapped,Office,19,-0.207,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/315745538
+Moscow,OSM37645151,Narkomfin Building,55.7571125,37.58117154,21.48,estimated,6,mapped,Residential,4,-0.391,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/37645151
+Moscow,OSM292180531,Smolensky Passage 2,55.74824253,37.5813239,48.66,estimated,12,mapped,Office,6,0.004,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/292180531
+Moscow,OSM108880195,Federal Service for Intellectual Property,55.73143959,37.55122005,41.0,estimated,10,mapped,Office,16,-0.018,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/108880195
+Moscow,OSM809610199,OKO II,55.75045571,37.53645389,56.32,estimated,14,mapped,Office,32,-0.234,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/809610199
+Moscow,OSM45335081,Europa Building,55.74404485,37.56163431,56.32,estimated,14,mapped,Office,10,0.017,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/45335081
+Moscow,OSM146515662,Na Zvenigorodke Business Centre,55.76135538,37.55165689,48.66,estimated,12,mapped,Office,10,-0.038,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/146515662
+Moscow,OSM372759707,Novaya Presnya,55.76058515,37.51835049,30.87,estimated,9,mapped,Residential,11,0.013,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/372759707
+San Francisco,OSM431972186,Salesforce Tower,37.78977561,-122.39692705,326.0,mapped,61,mapped,Curtain,30,-0.487,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/431972186
+San Francisco,OSM72963089,Millennium Tower,37.79040924,-122.39618963,197.0,mapped,58,mapped,Curtain,12,0.003,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/72963089
+San Francisco,OSM1279505488,101 California,37.79286047,-122.39815559,183.0,mapped,48,mapped,Curtain,26,-0.135,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/1279505488
+San Francisco,OSM288716396,50 Fremont Center,37.79050967,-122.3972416,183.0,mapped,43,mapped,Curtain,36,0.003,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/288716396
+San Francisco,OSM32963370,44 Montgomery Street,37.78970161,-122.4018327,172.0,mapped,43,mapped,Curtain,12,0.082,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/32963370
+San Francisco,OSM288511106,555 California Street,37.79211332,-122.40371221,226.0,mapped,52,mapped,Curtain,31,-1.037,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/288511106
+San Francisco,OSM80296761,555 Mission Street,37.78853605,-122.39855668,148.0,mapped,34,mapped,Curtain,14,-0.015,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/80296761
+San Francisco,OSM616812910,Embarcadero Center 4,37.79529743,-122.39620511,174.0,mapped,45,mapped,Curtain,20,0.029,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/616812910
+San Francisco,OSM32612608,Embarcadero Center 1,37.79448392,-122.3996369,173.0,mapped,45,mapped,Curtain,22,0.017,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/32612608
+San Francisco,OSM32946526,425 Market,37.7912036,-122.398153,156.0,mapped,38,mapped,Curtain,4,0.007,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/32946526
+San Francisco,OSM260291405,Pacific Gas & Electric Building,37.79178233,-122.39575492,154.0,mapped,34,mapped,Curtain,12,-0.015,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/260291405
+San Francisco,OSM260922316,Hilton San Francisco Financial District,37.79515068,-122.40427079,111.0,mapped,32,mapped,Residential,26,0.003,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/260922316
+San Francisco,OSM256029743,Intercontinental San Francisco,37.78207526,-122.40477898,103.63,mapped,32,mapped,Residential,22,-0.003,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/256029743
+San Francisco,OSM32946671,McKesson Plaza,37.78878158,-122.40265974,161.0,mapped,38,mapped,Curtain,8,0.014,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/32946671
+San Francisco,OSM32612484,50 California Street,37.79407355,-122.39740215,159.0,mapped,37,mapped,Curtain,8,-0.055,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/32612484
+San Francisco,OSM611390934,Park Tower at Transbay,37.79041186,-122.3942907,183.0,mapped,43,mapped,Curtain,6,-0.018,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/611390934
+San Francisco,OSM32612520,Embarcadero Center 2,37.7949967,-122.39849482,130.0,mapped,31,mapped,Curtain,16,-0.018,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/32612520
+San Francisco,OSM148716020,One Montgomery Tower,37.7891917,-122.40333696,152.0,mapped,38,mapped,Curtain,8,0.004,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/148716020
+San Francisco,OSM32612538,Embarcadero Center 3,37.79512463,-122.39737258,130.0,mapped,31,mapped,Curtain,14,0.004,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/32612538
+San Francisco,OSM35176305,Phillip Burton Federal Building & United States Courthouse,37.7819468,-122.4180883,95.0,mapped,21,mapped,Office,4,0.002,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/35176305
+San Francisco,OSM944025918,100 Pine Center,37.79264545,-122.39901754,145.0,mapped,32,mapped,Curtain,12,0.022,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/944025918
+San Francisco,OSM132125167,333 Bush,37.79059493,-122.40305472,151.0,mapped,43,mapped,Curtain,10,-0.01,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/132125167
+San Francisco,OSM32862919,Providian Financial Building,37.79115872,-122.39492894,138.0,mapped,30,mapped,Curtain,11,-0.01,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/32862919
+San Francisco,OSM421816061,The Infinity II,37.78942271,-122.39064875,132.0,mapped,41,mapped,Residential,28,-0.023,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/421816061
+Los Angeles,OSM428021714,Aon Center,34.04923209,-118.25698972,262.8,mapped,67,mapped,Curtain,28,0.083,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/428021714
+Los Angeles,OSM27475230,One California Plaza,34.0522605,-118.25140546,176.0,mapped,42,mapped,Curtain,18,0.082,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/27475230
+Los Angeles,OSM48847807,Two California Plaza,34.05144653,-118.25165171,228.5,mapped,52,mapped,Curtain,22,-0.147,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/48847807
+Los Angeles,OSM428021816,One Wilshire,34.04789231,-118.25554585,120.0,mapped,30,mapped,Curtain,12,0.006,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/428021816
+Los Angeles,OSM285886057,Citigroup Center,34.0516122,-118.2551042,179.2,mapped,48,mapped,Curtain,4,-0.03,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/285886057
+Los Angeles,OSM427532202,Wells Fargo Tower,34.05293649,-118.25186795,222.4,mapped,54,mapped,Curtain,4,0.046,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/427532202
+Los Angeles,OSM428021711,777 Tower,34.04846992,-118.26142617,219.4,mapped,55,mapped,Curtain,17,0.299,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/428021711
+Los Angeles,OSM23973401,U.S. Bank Tower,34.05106554,-118.25442202,309.9,mapped,73,mapped,Curtain,28,-0.519,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/23973401
+Los Angeles,OSM428021708,611 Place,34.04930125,-118.25539255,189.0,mapped,42,mapped,Curtain,12,0.033,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/428021708
+Los Angeles,OSM496246723,Wilshire Grand Building,34.05015813,-118.26042469,335.3,mapped,73,mapped,Residential,14,0.094,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/496246723
+Los Angeles,OSM496246728,The Beaudry Apartments,34.0491626,-118.26214118,211.7,mapped,64,mapped,Residential,14,-0.061,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/496246728
+Los Angeles,OSM427532194,KPMG Tower,34.05215527,-118.25278319,186.6,mapped,45,mapped,Curtain,4,0.006,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/427532194
+Los Angeles,OSM582055211,Atelier,34.0449706,-118.2575968,107.3,mapped,33,mapped,Residential,10,-0.001,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/582055211
+Los Angeles,OSM427532199,Union Bank Plaza,34.05312644,-118.25735045,157.0,mapped,40,mapped,Curtain,4,0.018,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/427532199
+Los Angeles,OSM427532192,Gas Company Tower,34.05011091,-118.25313079,228.0,mapped,52,mapped,Curtain,14,-0.019,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/427532192
+Los Angeles,OSM428021781,Level,34.04376879,-118.25737396,114.0,mapped,33,mapped,Residential,20,0.003,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/428021781
+Los Angeles,OSM449567378,Bank of America,34.05361789,-118.25327261,205.7,mapped,55,mapped,Curtain,8,-0.0,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/449567378
+Los Angeles,OSM428021719,City National Tower,34.05080888,-118.25764121,212.2,mapped,52,mapped,Curtain,4,0.007,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/428021719
+Los Angeles,OSM428021736,Phoenix Construction & Management,34.05154623,-118.25695159,212.7,mapped,52,mapped,Curtain,4,0.002,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/428021736
+Los Angeles,OSM428021771,Giannini Place,34.04697577,-118.25558288,52.4,mapped,12,mapped,Brick,12,-0.015,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/428021771
+Los Angeles,OSM442468344,Figueroa at Wilshire,34.0507929,-118.2592891,219.0,mapped,53,mapped,Curtain,6,0.013,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/442468344
+Los Angeles,OSM428017457,Stay on Main,34.04420703,-118.25057403,43.9,mapped,14,mapped,Brick,12,-0.003,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/428017457
+Los Angeles,OSM426371989,Arco Tower,34.05079778,-118.26305696,141.2,mapped,33,mapped,Curtain,9,0.112,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/426371989
+Los Angeles,OSM428021753,Biltmore Tower,34.0498152,-118.25388869,106.0,mapped,25,mapped,Office,12,0.01,2026-12-28T09:18:18Z,https://www.openstreetmap.org/way/428021753
+Kuala Lumpur,OSM544348327,Vortex Tower,3.15473158,101.70730728,235.0,mapped,58,mapped,Residential,18,0.003,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/544348327
+Kuala Lumpur,OSM524812840,Four Seasons Place Kuala Lumpur,3.15807978,101.71386544,342.5,mapped,74,mapped,Residential,12,-0.012,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/524812840
+Kuala Lumpur,OSM364875390,Wisma Goldhill,3.15009903,101.70835492,168.0,mapped,36,mapped,Curtain,22,-0.21,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/364875390
+Kuala Lumpur,OSM370519334,Ilham Tower,3.15887733,101.71883914,274.0,mapped,60,mapped,Curtain,10,0.001,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/370519334
+Kuala Lumpur,OSM370519335,G Tower,3.1590012,101.71975553,122.0,mapped,30,mapped,Curtain,20,0.004,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/370519335
+Kuala Lumpur,OSM1410134107,Permata Sapura Tower,3.15325116,101.71369026,252.0,mapped,53,mapped,Curtain,9,0.029,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/1410134107
+Kuala Lumpur,OSM23034555,Citibank Tower,3.15987964,101.71737559,190.0,mapped,50,mapped,Curtain,8,-0.0,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/23034555
+Kuala Lumpur,OSM163592990,Tower B,3.15835595,101.7180088,177.0,mapped,44,mapped,Residential,26,0.137,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/163592990
+Kuala Lumpur,OSM467974084,The FACE Platinum Suites,3.15860454,101.70386011,231.3,mapped,57,mapped,Curtain,16,-0.009,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/467974084
+Kuala Lumpur,OSM469717874,Petronas Tower 3,3.15656472,101.71132708,267.0,mapped,60,mapped,Curtain,6,-0.004,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/469717874
+Kuala Lumpur,OSM589110051,Crest Residences,3.15884405,101.70559208,178.0,mapped,44,mapped,Residential,28,-0.484,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/589110051
+Kuala Lumpur,OSM589156147,Tower A,3.1476046,101.70488096,175.0,mapped,43,mapped,Residential,28,0.001,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/589156147
+Kuala Lumpur,OSM244434936,AmBank Tower,3.16121513,101.71099707,210.0,mapped,50,mapped,Curtain,4,-0.003,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/244434936
+Kuala Lumpur,OSM189336134,Menara Generali,3.1515747,101.70954855,155.0,mapped,37,mapped,Curtain,38,-0.042,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/189336134
+Kuala Lumpur,OSM546904095,Menara Kerja Raya,3.15291575,101.69105448,175.0,mapped,37,mapped,Curtain,13,-0.005,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/546904095
+Kuala Lumpur,OSM364882150,Lanson Place,3.14764871,101.70412408,175.0,mapped,43,mapped,Residential,12,0.005,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/364882150
+Kuala Lumpur,OSM469717851,Tower C,3.15838013,101.71761668,204.0,mapped,50,mapped,Curtain,33,-0.055,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/469717851
+Kuala Lumpur,OSM800763103,TSLAW Tower,3.14419573,101.71978851,235.0,mapped,48,mapped,Curtain,11,-0.015,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/800763103
+Kuala Lumpur,OSM588310172,Tower D,3.16836427,101.7109282,137.0,mapped,40,mapped,Residential,14,-0.007,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/588310172
+Kuala Lumpur,OSM325467660,AIA Cap Square Tower,3.15430376,101.69895046,198.0,mapped,41,mapped,Curtain,4,-0.012,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/325467660
+Kuala Lumpur,OSM337567328,Multi Purpose Tower,3.1552316,101.6994363,199.0,mapped,40,mapped,Curtain,4,0.029,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/337567328
+Kuala Lumpur,OSM475657773,St Mary Residences,3.15192107,101.70818475,114.0,mapped,28,mapped,Residential,36,-0.54,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/475657773
+Kuala Lumpur,OSM23034444,ExxonMobil Tower,3.15414154,101.71557818,126.0,mapped,30,mapped,Curtain,4,-0.009,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/23034444
+Kuala Lumpur,OSM310047952,Menara TA One,3.15675354,101.70965445,151.0,mapped,37,mapped,Curtain,28,-0.14,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/310047952
+Bangkok,OSM25829358,Interchange 21 Building,13.73660598,100.56201222,165.0,mapped,38,mapped,Curtain,12,-0.002,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/25829358
+Bangkok,OSM526474706,The Lumpini 24,13.72276945,100.56607463,188.0,mapped,47,mapped,Residential,12,0.015,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/526474706
+Bangkok,OSM176191026,Mahogany Tower,13.7225709,100.56662027,140.0,mapped,37,mapped,Residential,14,-0.012,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/176191026
+Bangkok,OSM76510931,Hilton Sukhumvit Bangkok,13.72839733,100.56932375,91.0,mapped,24,mapped,Residential,6,0.001,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/76510931
+Bangkok,OSM231405197,Pullman Bangkok Hotel G,13.72601358,100.52582792,149.0,mapped,24,mapped,Curtain,4,-0.02,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/231405197
+Bangkok,OSM747343257,Kimpton Maa-Lai,13.73765995,100.5435282,156.0,mapped,42,mapped,Residential,8,0.004,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/747343257
+Bangkok,OSM157285099,Mahamakut Building,13.73593783,100.53045855,68.0,mapped,20,mapped,Office,4,-0.002,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/157285099
+Bangkok,OSM1222766567,OCC - One City Centre,13.74191156,100.54624178,275.76,mapped,61,mapped,Curtain,4,-0.01,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/1222766567
+Bangkok,OSM521687098,Marque Sukhumvit,13.73037127,100.57111667,222.0,mapped,52,mapped,Residential,4,-0.027,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/521687098
+Bangkok,OSM443486177,Zen World Tower,13.74515849,100.53932873,64.0,mapped,17,mapped,Office,20,-0.183,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/443486177
+Bangkok,OSM329919861,Supalai Premier Place Asoke,13.74442353,100.56309239,90.0,mapped,30,mapped,Residential,12,0.207,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/329919861
+Bangkok,OSM1311693664,Two Pacific Place,13.74081253,100.55442455,125.0,mapped,33,mapped,Curtain,8,0.001,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/1311693664
+Bangkok,OSM332658494,Athenee Residence,13.7414433,100.54938931,147.0,mapped,41,mapped,Residential,4,-0.003,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/332658494
+Bangkok,OSM157522264,CIMB Thai Bank Headquarter,13.74058509,100.54276949,110.0,mapped,22,mapped,Office,8,0.013,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/157522264
+Bangkok,OSM157522274,Nawatboriban Building,13.73391412,100.53452737,57.0,mapped,14,mapped,Office,14,-0.018,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/157522274
+Bangkok,OSM330488068,The Address Sukhumvit 28,13.7279357,100.57233208,117.0,mapped,31,mapped,Residential,7,-0.002,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/330488068
+Bangkok,OSM253416405,The Madison,13.72980115,100.57166165,140.0,mapped,36,mapped,Residential,4,0.029,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/253416405
+Bangkok,OSM330253694,Domus 18,13.73339775,100.56230581,45.0,mapped,16,mapped,Residential,14,0.01,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/330253694
+Bangkok,OSM25053979,Pine Tower,13.72210722,100.56506509,120.0,mapped,45,mapped,Curtain,10,0.003,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/25053979
+Bangkok,OSM176191025,"Marriott Executive Apartments Sukhumvit Park, Bangkok",13.72430936,100.56667938,128.0,mapped,34,mapped,Residential,4,0.012,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/176191025
+Bangkok,OSM380940565,Ocean Tower 1,13.7303936,100.5603191,125.0,mapped,33,mapped,Curtain,4,0.012,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/380940565
+Bangkok,OSM208693094,Condo One X,13.72518374,100.56851092,106.0,mapped,28,mapped,Residential,6,0.001,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/208693094
+Bangkok,OSM329745934,Professor Dr. Saroj Buasri SWU Innovation Building,13.74525157,100.56373251,69.0,mapped,23,mapped,Office,10,-0.038,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/329745934
+Bangkok,OSM330253778,Siri Residence,13.72820105,100.56827317,121.0,mapped,32,mapped,Residential,4,0.011,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/330253778
+Taipei,OSM328519343,Hua Nan Commercial Bank Corporate Plaza,25.03430584,121.56913183,154.3,mapped,27,mapped,Curtain,34,0.269,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/328519343
+Taipei,OSM228938184,Uni-President International Building,25.03970937,121.56540543,153.8,mapped,33,mapped,Curtain,34,-0.082,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/228938184
+Taipei,OSM312729918,Taipei City Hall Bus Station,25.04053283,121.56516401,145.4,mapped,32,mapped,Curtain,38,-0.031,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/312729918
+Taipei,OSM293325133,Taishin Tower,25.03736139,121.54988825,124.0,mapped,25,mapped,Curtain,24,-0.672,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/293325133
+Taipei,OSM383731055,Tao Zhu Yin Yuan,25.03853889,121.57036081,93.2,mapped,21,mapped,Residential,36,-0.231,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/383731055
+Taipei,OSM197560886,Tuntex Tower,25.02884208,121.54945474,143.0,mapped,38,mapped,Curtain,10,0.005,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/197560886
+Taipei,OSM137077760,Grand Hyatt Taipei,25.03526521,121.56261842,85.0,mapped,25,mapped,Office,30,-0.006,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/137077760
+Taipei,OSM298601637,Songshan Station Building B,25.04922644,121.58073913,84.8,mapped,21,mapped,Office,16,-0.018,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/298601637
+Taipei,OSM442195155,InterContinental Taipei,25.04271725,121.56140111,100.0,mapped,20,mapped,Residential,14,-0.005,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/442195155
+Taipei,OSM564768013,One Park Taipei South Tower,25.03141033,121.53852283,145.0,mapped,35,mapped,Residential,30,0.481,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/564768013
+Taipei,OSM1010525370,Fubon Xinyi A25 Headquarters,25.03962902,121.57057723,266.0,mapped,52,mapped,Curtain,12,0.004,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/1010525370
+Taipei,OSM564768012,One Park Taipei North Tower,25.03184979,121.53831549,130.0,mapped,31,mapped,Residential,28,-0.059,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/564768012
+Taipei,OSM197560887,Continental Engineering Corporation Tower,25.0292756,121.54951568,144.0,mapped,31,mapped,Curtain,4,0.004,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/197560887
+Taipei,OSM557235323,Qinmei Puzhen,25.03391462,121.53626706,115.0,mapped,29,mapped,Residential,28,-0.107,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/557235323
+Taipei,OSM309542856,Cathay Life Insurance,25.03726492,121.55370037,111.2,mapped,27,mapped,Office,17,-0.003,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/309542856
+Taipei,OSM333764673,Yunding A,25.02774742,121.57047947,109.0,mapped,30,mapped,Residential,27,-0.004,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/333764673
+Taipei,OSM289834528,Farglory Financial Center,25.03963483,121.5642032,208.0,mapped,54,estimated,Curtain,20,-0.006,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/289834528
+Taipei,OSM383731054,Nan Shan Plaza,25.03440175,121.56738989,273.0,mapped,71,estimated,Curtain,21,0.001,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/383731054
+Taipei,OSM284933524,Fubon Financial Center Building,25.03822667,121.55219056,113.0,mapped,22,mapped,Office,14,-0.028,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/284933524
+Taipei,OSM197560888,Lingyun Commercial Tower,25.02833013,121.54926924,93.0,mapped,27,mapped,Office,18,0.004,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/197560888
+Taipei,OSM359844720,Dunnan Commercial Tower,25.02204862,121.54931448,92.0,mapped,27,mapped,Office,15,0.001,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/359844720
+Taipei,OSM815912863,MGH Mitsui Garden Hotel,25.04178916,121.53415622,68.4,mapped,17,mapped,Residential,6,-0.013,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/815912863
+Taipei,OSM137077756,International Trade Building,25.03442269,121.56120981,142.65,mapped,37,estimated,Curtain,16,-0.002,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/137077756
+Taipei,OSM228938182,Walsin Xinyi Building,25.03866232,121.56612076,134.6,mapped,34,estimated,Curtain,19,-0.102,2026-12-28T09:19:20Z,https://www.openstreetmap.org/way/228938182
+Seoul,OSM216477743,Seoul Square,37.55552312,126.97373275,91.06,mapped,23,mapped,Office,18,-0.152,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/216477743
+Seoul,OSM615838648,Ssangyong Namsan Platinum Apt.,37.55942745,126.98329683,110.0,mapped,33,mapped,Residential,24,0.007,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/615838648
+Seoul,OSM554305273,Sigeuna Tower,37.57207349,126.97996518,104.0,mapped,23,mapped,Office,21,0.007,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/554305273
+Seoul,OSM443520736,Yonsei Severance Building,37.5570336,126.97356223,105.0,mapped,24,mapped,Office,14,0.01,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/443520736
+Seoul,OSM233592424,Lotte Department Store,37.56497811,126.98173847,147.0,mapped,35,mapped,Curtain,14,-0.203,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/233592424
+Seoul,OSM233593622,Hanwha Building,37.56416169,126.97852748,85.0,mapped,19,mapped,Office,16,-0.033,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/233593622
+Seoul,OSM328442815,Gateway Tower,37.55348897,126.97363322,99.0,mapped,24,mapped,Office,14,-0.369,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/328442815
+Seoul,OSM268851642,The Shilla Seoul,37.55590063,127.0051482,78.5,mapped,20,mapped,Residential,16,0.0,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/268851642
+Seoul,OSM273025568,Migliore,37.56102637,126.98447968,78.0,mapped,16,mapped,Office,17,-0.479,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/273025568
+Seoul,OSM377289798,Hotel Koreana,37.56823056,126.9766528,84.0,mapped,23,mapped,Residential,4,0.012,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/377289798
+Seoul,OSM525629947,KT Gwanghwamun Building East,37.57199365,126.97885926,110.0,mapped,25,mapped,Office,20,0.011,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/525629947
+Seoul,OSM604565066,NH Art Hall,37.56580613,126.96755504,89.0,mapped,20,mapped,Office,13,0.009,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/604565066
+Seoul,OSM223166193,Dong-a ilbo,37.56952398,126.97795702,103.0,mapped,20,mapped,Office,16,0.198,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/223166193
+Seoul,OSM768482852,Westin® Chosun Seoul,37.56442364,126.98004678,56.0,mapped,18,mapped,Residential,23,0.312,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/768482852
+Seoul,OSM141957167,Young Poong Building,37.56967367,126.98219331,88.0,mapped,23,mapped,Office,12,-0.016,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/141957167
+Seoul,OSM512604966,Gyeonghuigungeui Achim 2-danji,37.57393016,126.97120079,50.0,mapped,16,mapped,Residential,16,0.01,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/512604966
+Seoul,OSM328442729,Seoul City Tower,37.55431948,126.97403599,91.06,mapped,23,mapped,Office,18,-0.031,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/328442729
+Seoul,OSM223158459,Korea First Bank Building,37.57097093,126.98231688,99.0,mapped,22,mapped,Office,10,-0.044,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/223158459
+Seoul,OSM264399344,Doosan Weve Papilion Studio Apartment,37.57255686,126.9818084,45.0,mapped,13,mapped,Residential,37,0.3,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/264399344
+Seoul,OSM772209894,Nine Tree Premier Hotel Insadong,37.57447773,126.98353726,45.0,mapped,14,mapped,Residential,16,0.002,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/772209894
+Seoul,OSM332565592,Seoul Finance Center,37.56841369,126.97830517,124.0,mapped,28,mapped,Curtain,12,0.007,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/332565592
+Seoul,OSM358285451,Time Castle Officetel,37.56600955,127.00631711,55.0,mapped,15,mapped,Residential,6,-0.051,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/358285451
+Seoul,OSM708858343,Aloft Seoul Myeongdong,37.56223419,126.98188304,88.0,mapped,20,mapped,Office,26,-0.389,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/708858343
+Seoul,OSM358295175,SKT Tower,37.56649292,126.98511232,149.0,mapped,33,mapped,Curtain,4,-0.005,2026-12-28T09:20:21Z,https://www.openstreetmap.org/way/358295175
+Vancouver,OSM91998136,Hyatt Vancouver Downtown Alberni,49.2857164,-123.12376912,201.0,mapped,59,mapped,Residential,19,0.0,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/91998136
+Vancouver,OSM114505107,TD Tower,49.2826863,-123.11915748,126.0,mapped,30,mapped,Curtain,8,-0.022,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/114505107
+Vancouver,OSM749615076,Aquilini Centre South,49.27711144,-123.10888241,96.9,mapped,29,mapped,Residential,24,-0.386,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/749615076
+Vancouver,OSM587346695,Deloitte Summit,49.28051503,-123.11589576,91.7,mapped,25,mapped,Curtain,20,-0.107,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/587346695
+Vancouver,OSM361463297,MNP Tower,49.28762093,-123.11759188,144.0,mapped,36,mapped,Curtain,18,-0.219,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/361463297
+Vancouver,OSM51185380,Scotia Tower,49.28182297,-123.11781217,138.0,mapped,35,mapped,Curtain,16,-0.011,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/51185380
+Vancouver,OSM139571592,Rogers Building,49.28468594,-123.11433236,37.0,mapped,11,mapped,Brick,8,0.012,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/139571592
+Vancouver,OSM238647500,Sterling,49.28326375,-123.12564066,67.97,mapped,21,mapped,Residential,14,-0.007,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/238647500
+Vancouver,OSM401708837,Aquilini Centre West,49.27783106,-123.10980223,101.5,mapped,25,mapped,Curtain,13,-0.279,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/401708837
+Vancouver,OSM684219118,The 501,49.27417416,-123.12737078,97.0,mapped,33,mapped,Residential,18,-0.034,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/684219118
+Vancouver,OSM362303292,Vancouver Block,49.28184324,-123.11854683,53.0,mapped,13,mapped,Office,12,0.012,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/362303292
+Vancouver,OSM313908264,Azura One,49.27329249,-123.12762763,94.0,mapped,33,mapped,Residential,19,-0.164,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/313908264
+Vancouver,OSM684219117,498 Drake,49.27441669,-123.12596307,122.0,mapped,43,mapped,Residential,4,0.001,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/684219117
+Vancouver,OSM136258926,Malkin Building,49.28398114,-123.10535359,21.0,mapped,6,mapped,Brick,4,-0.018,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/136258926
+Vancouver,OSM299783476,Flack Block,49.28259292,-123.10915786,16.57,mapped,5,mapped,Brick,13,0.074,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/299783476
+Vancouver,OSM238793100,The Victoria,49.27881451,-123.12509086,36.3,mapped,10,mapped,Brick,12,-0.011,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/238793100
+Vancouver,OSM143682560,Oceanic Plaza,49.28742269,-123.11904205,94.0,mapped,23,mapped,Curtain,4,-0.007,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/143682560
+Vancouver,OSM143682506,Bentall 1,49.28660205,-123.11853232,90.0,mapped,22,mapped,Curtain,4,0.002,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/143682506
+Vancouver,OSM305208142,1188 Howe Street,49.27780482,-123.12665362,82.6,mapped,28,mapped,Residential,4,0.002,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/305208142
+Vancouver,OSM311569755,Alberni Place Condos,49.28818823,-123.1287935,83.25,mapped,28,mapped,Residential,13,0.032,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/311569755
+Vancouver,OSM311211968,1710 Bayshore Drive,49.2921096,-123.13215322,67.06,mapped,23,mapped,Residential,14,-0.004,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/311211968
+Vancouver,OSM312883223,1680 Bayshore Drive,49.29171643,-123.13151218,66.34,mapped,24,mapped,Residential,14,-0.007,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/312883223
+Vancouver,OSM288000226,Yaletown Mews,49.27492755,-123.12013883,26.5,mapped,8,mapped,Residential,8,0.063,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/288000226
+Vancouver,OSM143683955,Bentall 4 - Deloitte Building,49.28648575,-123.1212975,138.0,mapped,33,mapped,Curtain,4,0.007,2026-12-28T09:21:21Z,https://www.openstreetmap.org/way/143683955
+Boston,OSM29864884,One Beacon Street,42.35844906,-71.06083316,154.0,mapped,34,mapped,Curtain,8,-0.003,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29864884
+Boston,OSM240478021,State Street Financial Center,42.35275162,-71.0584559,155.0,mapped,36,mapped,Curtain,15,-0.078,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/240478021
+Boston,OSM405843558,200 Clarendon,42.34921056,-71.07520616,240.8,mapped,60,mapped,Curtain,10,0.14,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/405843558
+Boston,OSM29614632,One Financial Center,42.35234422,-71.05635956,180.0,mapped,46,mapped,Curtain,11,0.159,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29614632
+Boston,OSM29719177,Custom House Tower,42.35904521,-71.05356734,151.0,mapped,32,mapped,Brick,12,-0.005,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29719177
+Boston,OSM241186243,Keystone Building,42.35415687,-71.05473996,122.0,mapped,32,mapped,Curtain,24,-0.353,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/241186243
+Boston,OSM240478028,33 Arch Street,42.35612689,-71.0582285,106.68,mapped,33,mapped,Office,17,-0.372,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/240478028
+Boston,OSM241176918,One International Place,42.35569453,-71.05216285,183.0,mapped,46,mapped,Curtain,25,-0.047,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/241176918
+Boston,OSM29742432,Two International Place,42.35632074,-71.05192491,164.0,mapped,35,mapped,Curtain,29,-0.56,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29742432
+Boston,OSM442975177,Avalon North Station,42.3659684,-71.06323561,137.0,mapped,38,mapped,Residential,10,-0.113,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/442975177
+Boston,OSM29559536,Exchange Place,42.3583808,-71.05613232,156.0,mapped,40,estimated,Curtain,31,-0.262,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29559536
+Boston,OSM29611456,One Federal,42.35608094,-71.05698125,159.0,mapped,38,mapped,Curtain,6,-0.048,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29611456
+Boston,OSM95035761,Millenium Tower,42.35572831,-71.05950636,209.0,mapped,54,mapped,Residential,12,-0.202,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/95035761
+Boston,OSM29626135,One Post Office Square,42.35681476,-71.05510281,160.0,mapped,41,mapped,Curtain,10,0.004,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29626135
+Boston,OSM139980427,225 Franklin Street,42.35612781,-71.05393595,145.39,mapped,33,mapped,Curtain,12,0.007,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/139980427
+Boston,OSM29613002,Four Longfellow Place,42.36315883,-71.06441041,115.0,mapped,32,mapped,Residential,16,0.025,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29613002
+Boston,OSM240561161,Suffolk County Courthouse,42.35984718,-71.06110137,101.0,mapped,17,mapped,Office,12,0.008,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/240561161
+Boston,OSM29650639,Massachusetts Eye and Ear,42.36276445,-71.07012695,70.0,mapped,13,mapped,Office,10,0.007,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29650639
+Boston,OSM1008160593,One Congress,42.36265181,-71.06002538,182.0,mapped,43,mapped,Curtain,31,-0.195,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/1008160593
+Boston,OSM1253315804,South Station Tower,42.35154393,-71.054942,210.0,mapped,51,mapped,Residential,15,-0.047,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/1253315804
+Boston,OSM29650695,100 Summer Street,42.35387442,-71.05737909,115.0,mapped,32,mapped,Office,11,0.003,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29650695
+Boston,OSM29737814,Bank of America Building,42.35506233,-71.05595857,180.0,mapped,37,mapped,Curtain,4,0.067,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/29737814
+Boston,OSM816922979,One Boston Place,42.35852847,-71.05837566,183.0,mapped,41,mapped,Curtain,4,-0.008,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/816922979
+Boston,OSM660623142,Hub50House,42.36546581,-71.06222615,151.0,mapped,38,mapped,Residential,5,-0.037,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/660623142
+Miami,OSM300211766,Plaza on Brickell Tower I,25.76502291,-80.19016753,190.5,mapped,56,mapped,Residential,26,-0.233,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/300211766
+Miami,OSM319427738,900 Biscayne Bay,25.78339119,-80.19016033,200.0,mapped,63,mapped,Residential,16,-0.083,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/319427738
+Miami,OSM676817045,Panorama Tower,25.7630427,-80.19036194,265.0,mapped,85,mapped,Residential,17,-0.056,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/676817045
+Miami,OSM995059089,Epic Residences & Hotel,25.77049124,-80.1894729,183.0,mapped,54,mapped,Residential,19,0.067,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/995059089
+Miami,OSM319427739,MarinaBlue,25.78240296,-80.19010996,187.0,mapped,57,mapped,Residential,15,-0.087,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/319427739
+Miami,OSM301776791,Santa Maria,25.75543716,-80.19495604,159.7,mapped,51,mapped,Residential,30,-0.286,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/301776791
+Miami,OSM117631366,Asia,25.76925564,-80.18578542,147.0,mapped,36,mapped,Residential,20,-0.128,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/117631366
+Miami,OSM300211767,Plaza on Brickell Tower II,25.76462365,-80.19073808,143.0,mapped,48,mapped,Residential,15,0.193,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/300211767
+Miami,OSM398246359,Southeast Financial Center,25.77217313,-80.18771424,233.0,mapped,55,mapped,Curtain,18,0.04,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/398246359
+Miami,OSM300247847,Sabadell Financial Center,25.76227931,-80.1901373,131.0,mapped,31,mapped,Curtain,21,-0.044,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/300247847
+Miami,OSM995059976,Wind,25.77053718,-80.19415094,125.7,mapped,41,mapped,Residential,21,-0.001,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/995059976
+Miami,OSM483321194,One Broadway,25.75920963,-80.19359369,125.1,mapped,40,mapped,Residential,23,-0.002,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/483321194
+Miami,OSM300486578,Brickell World Plaza,25.76750413,-80.19100335,160.0,mapped,40,mapped,Curtain,12,-0.019,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/300486578
+Miami,OSM300232867,Miami Tower,25.77228367,-80.19154927,191.0,mapped,47,mapped,Curtain,10,-0.317,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/300232867
+Miami,OSM995060605,830 Brickell,25.76598039,-80.19245883,220.0,mapped,55,mapped,Curtain,10,0.005,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/995060605
+Miami,OSM117631352,Carbonell Condominium,25.76923964,-80.18691766,120.0,mapped,40,mapped,Residential,30,-0.353,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/117631352
+Miami,OSM995059087,Aston Martin Residences,25.77066977,-80.18836304,249.0,mapped,66,mapped,Residential,9,-0.027,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/995059087
+Miami,OSM475872803,1221 Brickell,25.76122763,-80.19109684,111.0,mapped,27,mapped,Office,20,0.01,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/475872803
+Miami,OSM996951351,Melody Tower,25.78856056,-80.19006262,142.0,mapped,36,mapped,Residential,12,-0.015,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/996951351
+Miami,OSM237435619,Ten Museum Park,25.78460056,-80.19016285,178.3,mapped,50,mapped,Residential,8,0.006,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/237435619
+Miami,OSM587693106,50 Biscayne,25.77480944,-80.18825423,168.9,mapped,55,mapped,Residential,8,0.001,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/587693106
+Miami,OSM300193839,701 Brickell Avenue,25.76707806,-80.18970081,150.0,mapped,34,mapped,Curtain,9,-0.206,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/300193839
+Miami,OSM296968438,Icon Brickell North Tower,25.76903452,-80.18858307,179.0,mapped,58,mapped,Residential,6,-0.022,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/296968438
+Miami,OSM463472235,The Loft 2,25.7759765,-80.18995115,132.0,mapped,35,mapped,Curtain,16,-0.083,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/463472235
+Melbourne,OSM390215549,Victoria One,-37.8078669,144.96062856,246.8,mapped,76,mapped,Residential,4,-0.016,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/390215549
+Melbourne,OSM48530800,Voco,-37.81201423,144.96114501,217.5,mapped,67,mapped,Residential,12,-0.002,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/48530800
+Melbourne,OSM46188389,Orica House,-37.80902106,144.9735765,81.0,mapped,20,mapped,Curtain,12,0.021,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/46188389
+Melbourne,OSM46652486,Nauru House,-37.81345338,144.97073362,182.0,mapped,54,mapped,Curtain,8,-0.004,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/46652486
+Melbourne,OSM296368687,Victoria Point,-37.81825022,144.94704141,128.0,mapped,42,mapped,Residential,13,-0.294,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/296368687
+Melbourne,OSM11914778,The Langham,-37.82058247,144.96568097,81.0,mapped,20,mapped,Residential,27,-0.16,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/11914778
+Melbourne,OSM52054832,1 Spring Street,-37.81515181,144.97409525,122.0,mapped,29,mapped,Curtain,23,-0.09,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/52054832
+Melbourne,OSM168069183,Premier Tower,-37.81740644,144.95377024,246.0,mapped,78,mapped,Residential,4,0.013,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/168069183
+Melbourne,OSM24530656,ANZ Tower,-37.81424404,144.97205973,188.0,mapped,46,mapped,Curtain,4,0.012,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/24530656
+Melbourne,OSM265763101,Light House Melbourne,-37.80830991,144.96085179,218.0,mapped,69,mapped,Residential,4,-0.017,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/265763101
+Melbourne,OSM429997931,MY80,-37.8089521,144.96113867,173.0,mapped,55,mapped,Residential,4,-0.003,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/429997931
+Melbourne,OSM847489696,MQ East Tower,-37.82118378,144.95353185,138.0,mapped,43,mapped,Residential,24,-0.714,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/847489696
+Melbourne,OSM1058416313,Tower 2,-37.82598752,144.96340016,179.0,mapped,59,mapped,Curtain,20,-1.829,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/1058416313
+Melbourne,OSM281016645,Upper West Side: Hudson Tower,-37.81571054,144.95303162,145.0,mapped,45,mapped,Residential,13,-0.067,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/281016645
+Melbourne,OSM140834631,101 Collins Street,-37.81489567,144.97063971,260.0,mapped,57,mapped,Curtain,4,-0.015,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/140834631
+Melbourne,OSM326172387,Vision Apartments,-37.80727496,144.96036059,229.0,mapped,70,mapped,Curtain,4,0.193,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/326172387
+Melbourne,OSM22870778,Alan Gilbert Building (104),-37.8002131,144.95924634,42.0,mapped,8,mapped,Office,14,0.013,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/22870778
+Melbourne,OSM332358301,720 Bourke,-37.81800392,144.94903495,109.0,mapped,20,mapped,Office,19,-0.388,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/332358301
+Melbourne,OSM565147195,Queens Place,-37.81007226,144.9591955,253.0,mapped,79,mapped,Residential,8,0.01,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/565147195
+Melbourne,OSM23717106,Chemistry Building (West Wing),-37.79795973,144.96211174,15.0,mapped,5,mapped,Office,17,-0.181,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/23717106
+Melbourne,OSM48207810,405 Bourke Street,-37.81511547,144.96220896,173.0,mapped,39,mapped,Curtain,8,-0.158,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/48207810
+Melbourne,OSM217711687,Experience Platinum Hotel Apartments,-37.82685821,144.95953666,173.0,mapped,52,mapped,Residential,7,0.016,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/217711687
+Melbourne,OSM1235184328,1000 La Trobe,-37.81430796,144.9461704,93.0,mapped,21,mapped,Office,19,-0.069,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/1235184328
+Melbourne,OSM838064453,Victoria Police Headquarters,-37.81430031,144.95119947,170.0,mapped,37,mapped,Curtain,7,0.001,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/838064453
+Frankfurt,OSM11527118,Trianon,50.11272624,8.66667062,170.0,mapped,45,mapped,Curtain,22,0.154,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/11527118
+Frankfurt,OSM117615942,OpernTurm,50.11613155,8.67012856,170.0,mapped,42,mapped,Brick,22,0.021,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/117615942
+Frankfurt,OSM11527403,Silver Tower,50.10966882,8.66913012,166.0,mapped,32,mapped,Curtain,38,-0.462,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/11527403
+Frankfurt,OSM174435268,Skyper,50.11038191,8.66942322,154.0,mapped,39,mapped,Curtain,15,-0.171,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/174435268
+Frankfurt,OSM33175111,Westhafen Tower,50.10126446,8.66441163,109.0,mapped,28,mapped,Curtain,30,-0.298,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/33175111
+Frankfurt,OSM183069536,Westend Tower,50.11057384,8.66237575,198.0,mapped,53,mapped,Curtain,20,-0.204,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/183069536
+Frankfurt,OSM86762038,Tower 185,50.11014969,8.65587476,200.0,mapped,55,mapped,Curtain,21,1.652,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/86762038
+Frankfurt,OSM375714704,Grand Tower,50.1085042,8.65444332,172.0,mapped,48,mapped,Residential,28,-0.415,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/375714704
+Frankfurt,OSM11017114,Pollux,50.11086873,8.65506478,130.0,mapped,33,mapped,Curtain,16,-0.326,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/11017114
+Frankfurt,OSM598133203,Omniturm,50.11156649,8.67308658,183.0,mapped,45,mapped,Curtain,9,-0.006,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/598133203
+Frankfurt,OSM11527233,FBC Hochhaus,50.11156226,8.66453383,142.0,mapped,40,mapped,Curtain,14,0.021,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/11527233
+Frankfurt,OSM11527276,City Haus I,50.11035181,8.65985279,142.0,mapped,42,mapped,Curtain,12,-0.026,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/11527276
+Frankfurt,OSM680629309,One Forty West,50.116015,8.65139528,145.0,mapped,41,mapped,Residential,11,-0.098,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/680629309
+Frankfurt,OSM183060777,Commerzbank Tower,50.11117692,8.67436159,259.0,mapped,62,mapped,Curtain,26,-0.421,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/183060777
+Frankfurt,OSM833790116,Eden,50.10762861,8.65359449,98.0,mapped,29,mapped,Residential,23,-1.21,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/833790116
+Frankfurt,OSM23916228,WestendGate,50.11458687,8.65036484,159.3,mapped,44,mapped,Residential,23,-0.312,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/23916228
+Frankfurt,OSM11017083,Kastor,50.11154137,8.65423688,95.0,mapped,22,mapped,Office,14,0.041,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/11017083
+Frankfurt,OSM1215964081,The Spin,50.1076668,8.65492765,128.0,mapped,31,mapped,Curtain,5,-0.009,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/1215964081
+Frankfurt,OSM258189879,Winx,50.1085263,8.67626114,110.0,mapped,29,mapped,Curtain,15,-0.189,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/258189879
+Frankfurt,OSM400466121,Marienturm,50.11226726,8.66855369,155.0,mapped,38,mapped,Curtain,6,-0.119,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/400466121
+Frankfurt,OSM24256368,Commerzbank DLZ 5,50.10642136,8.65643956,93.0,mapped,21,mapped,Office,4,0.004,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/24256368
+Frankfurt,OSM1594758994,Central Business Tower,50.11296191,8.67085639,205.0,mapped,52,mapped,Curtain,8,-0.234,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/1594758994
+Frankfurt,OSM86526220,FAZ Tower,50.10858048,8.63576685,60.0,mapped,18,mapped,Office,23,0.224,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/86526220
+Frankfurt,OSM11527438,Gallileo Hochhaus,50.10947099,8.67101406,136.0,mapped,35,estimated,Curtain,24,0.147,2026-12-28T09:22:25Z,https://www.openstreetmap.org/way/11527438
+Warsaw,OSM1149651966,The Bridge,52.23313418,20.98354749,174.0,mapped,41,mapped,Curtain,12,0.254,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/1149651966
+Warsaw,OSM773852220,Warsaw Unit,52.23020078,20.9860046,202.0,mapped,46,mapped,Curtain,18,-0.032,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/773852220
+Warsaw,OSM924778878,Central Point,52.23543429,21.00750798,92.0,mapped,22,mapped,Curtain,16,-0.139,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/924778878
+Warsaw,OSM33068248,Złota 44,52.23121489,21.00245076,192.0,mapped,55,mapped,Residential,13,0.021,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/33068248
+Warsaw,OSM770821048,Skyliner,52.22940074,20.983619,195.0,mapped,45,mapped,Curtain,13,-0.074,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/770821048
+Warsaw,OSM30611691,InterContinental,52.23235021,21.0024712,164.0,mapped,45,mapped,Curtain,4,0.072,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/30611691
+Warsaw,OSM774857072,Widok Towers,52.23064132,21.01289321,95.0,mapped,29,mapped,Office,22,-0.036,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/774857072
+Warsaw,OSM239250320,Centrum Systemów Telekomunikacyjnych,52.22743156,21.00901375,73.0,mapped,22,mapped,Curtain,16,0.235,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/239250320
+Warsaw,OSM367491791,Cosmopolitan,52.23549227,21.00162291,160.0,mapped,44,mapped,Residential,5,0.015,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/367491791
+Warsaw,OSM448650389,West Station II,52.21944505,20.96773232,64.0,mapped,14,mapped,Curtain,31,0.036,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/448650389
+Warsaw,OSM697649358,Hotel Warszawa,52.2356452,21.01231683,66.0,mapped,17,mapped,Brick,14,-0.049,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/697649358
+Warsaw,OSM167194464,WUT Faculty of Mathematics and Information Science,52.22212569,21.00694594,24.0,mapped,6,mapped,Curtain,10,-0.129,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/167194464
+Warsaw,OSM947219677,Prosta Tower,52.23149194,20.98818775,70.0,mapped,19,mapped,Office,14,-0.041,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/947219677
+Warsaw,OSM239051055,Spektrum Tower,52.23467645,20.99931749,128.0,mapped,32,mapped,Curtain,20,0.003,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/239051055
+Warsaw,OSM25911058,Novotel Warszawa Centrum,52.22935521,21.0130633,95.0,mapped,33,mapped,Residential,11,0.128,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/25911058
+Warsaw,OSM713430685,Varso II,52.22811924,20.99801636,30.0,mapped,7,mapped,Curtain,31,0.054,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/713430685
+Warsaw,OSM140367961,Ilmet,52.23218255,20.99774761,103.0,mapped,22,mapped,Office,23,0.021,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/140367961
+Warsaw,OSM23485610,DS Riviera,52.21626516,21.01626789,80.0,mapped,21,mapped,Residential,14,0.386,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/23485610
+Warsaw,OSM30818215,Central Tower,52.22700185,21.00164651,115.0,mapped,27,mapped,Office,10,0.092,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/30818215
+Warsaw,OSM239134346,Zebra Tower,52.2178153,21.01587926,60.0,mapped,16,mapped,Office,30,-1.086,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/239134346
+Warsaw,OSM736337272,Generation Park Y,52.23107279,20.98522526,140.0,mapped,38,mapped,Curtain,22,-0.037,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/736337272
+Warsaw,OSM1596724340,Upper One,52.236285,20.99623119,131.0,mapped,36,mapped,Curtain,19,-0.491,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/1596724340
+Warsaw,OSM118254296,Hampton by Hilton Warsaw City Centre,52.22531873,21.00429001,58.0,mapped,18,mapped,Residential,4,0.012,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/118254296
+Warsaw,OSM25742823,LIM Center,52.2275816,21.00427467,140.0,mapped,42,mapped,Curtain,4,-0.011,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/25742823
+Amsterdam,OSM52156815,The Rock,52.3376154,4.87012101,85.0,mapped,22,mapped,Office,10,-0.018,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/52156815
+Amsterdam,OSM37804729,Baker & McKenzie House,52.33771161,4.8710832,30.0,mapped,8,mapped,Office,28,0.013,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/37804729
+Amsterdam,OSM276422249,Zocherstraat 23-25,52.35750208,4.85830621,19.7,mapped,4,mapped,Brick,15,0.209,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/276422249
+Amsterdam,OSM277276339,12-verdiepingenhuis,52.345922,4.90263135,47.4,mapped,12,mapped,Brick,30,-0.154,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/277276339
+Amsterdam,OSM274860972,Ringpark,52.35958554,4.84438843,42.0,mapped,11,mapped,Office,29,0.467,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/274860972
+Amsterdam,OSM481265615,900 Mahler,52.33629599,4.8701947,77.0,mapped,21,mapped,Residential,9,0.157,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/481265615
+Amsterdam,OSM268999016,Weesperflat,52.36580143,4.90554085,31.7,mapped,7,mapped,Residential,14,-0.018,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/268999016
+Amsterdam,OSM152508198,Reade (RCA),52.3601055,4.86719585,21.8,mapped,5,mapped,Office,36,0.73,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/152508198
+Amsterdam,OSM57856716,Vondelstede,52.36027899,4.86964035,20.6,mapped,6,mapped,Office,16,-0.625,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/57856716
+Amsterdam,OSM276830987,Nieuw Vredenburgh,52.36387486,4.85120376,20.2,mapped,5,mapped,Brick,37,0.036,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/276830987
+Amsterdam,OSM276402682,Stek West,52.36417128,4.87298342,19.6,mapped,4,mapped,Residential,16,0.0,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/276402682
+Amsterdam,OSM276328387,Auroragebouw,52.36335831,4.87874625,35.5,mapped,8,mapped,Office,12,-0.651,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/276328387
+Amsterdam,OSM276402674,Ketelhuisplein,52.3640964,4.87006568,16.9,mapped,5,mapped,Residential,14,-0.002,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/276402674
+Amsterdam,OSM114542356,De Bazel,52.36457993,4.89222937,37.5,mapped,10,mapped,Brick,10,-0.416,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/114542356
+Amsterdam,OSM701418634,State,52.34093816,4.92152105,72.0,mapped,22,mapped,Residential,19,-0.052,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/701418634
+Amsterdam,OSM457006345,Xavier,52.33637066,4.87553813,70.0,mapped,21,mapped,Residential,27,0.898,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/457006345
+Amsterdam,OSM277373204,UN Studio,52.33701475,4.86947431,82.5,mapped,21,mapped,Office,4,0.008,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/277373204
+Amsterdam,OSM27653880,Two Amsterdam,52.33993556,4.87100832,64.0,mapped,17,mapped,Office,21,0.266,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/27653880
+Amsterdam,OSM108894129,New Amsterdam,52.33711114,4.87119194,92.0,mapped,25,mapped,Office,6,0.091,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/108894129
+Amsterdam,OSM277330726,Anadolubank Nederland N.V.,52.33437678,4.88639904,40.4,mapped,10,mapped,Office,17,-0.006,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/277330726
+Amsterdam,OSM277399499,Menno Simonshuis,52.32700042,4.86643199,23.8,mapped,7,mapped,Residential,21,-0.009,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/277399499
+Amsterdam,OSM277348336,Pieter Post,52.32462915,4.8818874,23.6,mapped,7,mapped,Residential,18,-0.02,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/277348336
+Amsterdam,OSM277358701,Teilingen Residence,52.32745451,4.87202596,53.0,mapped,15,mapped,Residential,12,-0.002,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/277358701
+Amsterdam,OSM899954185,Zuid Oever,52.33798927,4.89489918,16.1,mapped,4,mapped,Residential,16,-0.007,2026-12-28T09:23:28Z,https://www.openstreetmap.org/way/899954185
+Jakarta,OSM850317449,Trinity Tower,-6.22493192,106.83362762,246.0,mapped,50,mapped,Curtain,8,-0.006,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/850317449
+Jakarta,OSM334982528,Wisma 46,-6.20365664,106.82037862,261.9,mapped,46,mapped,Curtain,27,-0.007,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/334982528
+Jakarta,OSM492250605,Menara BCA,-6.19665249,106.82244743,230.0,mapped,56,mapped,Curtain,14,0.006,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/492250605
+Jakarta,OSM121129239,Bakrie Tower,-6.21919208,106.83457891,214.0,mapped,50,mapped,Curtain,27,-0.132,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/121129239
+Jakarta,OSM657098275,World Capital Tower,-6.2294854,106.82668918,244.3,mapped,54,mapped,Curtain,11,0.01,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/657098275
+Jakarta,OSM156830023,Telkom Landmark Tower (TLT),-6.2304547,106.81795056,220.0,mapped,52,mapped,Curtain,8,0.003,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/156830023
+Jakarta,OSM1098419496,Jakarta Mori Tower,-6.21649287,106.81519404,266.0,mapped,57,mapped,Curtain,19,-0.064,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/1098419496
+Jakarta,OSM227442906,Equity Tower,-6.22630499,106.80848192,220.0,mapped,44,mapped,Curtain,20,0.003,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/227442906
+Jakarta,OSM655783618,Tower 2/3,-6.20780114,106.82011254,176.4,mapped,44,mapped,Residential,22,-0.017,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/655783618
+Jakarta,OSM116712464,World Trade Center 2,-6.21548413,106.82143835,160.0,mapped,30,mapped,Curtain,20,0.005,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/116712464
+Jakarta,OSM120827509,UOB Plaza Thamrin Nine,-6.19897997,106.82235273,194.0,mapped,42,mapped,Curtain,4,-0.005,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/120827509
+Jakarta,OSM496543972,Casa Domaine Privé,-6.20224036,106.81663436,210.0,mapped,57,mapped,Residential,14,-0.007,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/496543972
+Jakarta,OSM496543973,Casa Domaine One,-6.20191658,106.81630781,230.0,mapped,61,mapped,Residential,14,0.006,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/496543973
+Jakarta,OSM885931583,Rajawali Place,-6.20665664,106.82845645,132.0,mapped,30,mapped,Curtain,9,0.074,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/885931583
+Jakarta,OSM655780514,Ayana Midplaza Jakarta Hotel,-6.2090127,106.81963324,155.0,mapped,37,mapped,Residential,26,-0.064,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/655780514
+Jakarta,OSM120691263,The City Tower ICBC,-6.19914457,106.82359447,150.0,mapped,33,mapped,Curtain,16,-0.154,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/120691263
+Jakarta,OSM849812138,Alamanda Tower,-6.19677673,106.81659235,146.0,mapped,39,mapped,Residential,16,0.007,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/849812138
+Jakarta,OSM849812139,Crysant Tower,-6.1977263,106.81656639,146.0,mapped,39,mapped,Residential,16,-0.021,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/849812139
+Jakarta,OSM849812140,Bougenville Tower,-6.19725084,106.81658123,146.0,mapped,39,mapped,Residential,16,0.021,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/849812140
+Jakarta,OSM849812141,Daisy Tower,-6.19750047,106.8170728,146.0,mapped,39,mapped,Residential,16,0.004,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/849812141
+Jakarta,OSM849812142,Edelweiss Tower,-6.19702815,106.81708612,146.0,mapped,39,mapped,Residential,16,-0.002,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/849812142
+Jakarta,OSM488154258,Autumn Tower,-6.2066166,106.8255715,145.6,mapped,35,mapped,Residential,34,1.056,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/488154258
+Jakarta,OSM488154259,Winter Tower,-6.20677576,106.82673625,145.6,mapped,35,mapped,Residential,34,1.056,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/488154259
+Jakarta,OSM488154260,Spring Tower,-6.20627663,106.82649096,145.6,mapped,35,mapped,Residential,32,1.173,2026-12-28T09:24:33Z,https://www.openstreetmap.org/way/488154260
+Rio de Janeiro,OSM460247061,Caixa Econômica Federal,-22.90849024,-43.18100752,135.0,architectural,30,architectural,Curtain,18,0.006,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/460247061
+Rio de Janeiro,OSM262402785,Cine Odeon,-22.91156976,-43.17593545,50.06,mapped,13,mapped,Office,11,0.03,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/262402785
+Rio de Janeiro,OSM30988647,Edifício Sede da Petrobras,-22.90960031,-43.17935163,110.0,architectural,26,architectural,Office,4,0.009,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/30988647
+Rio de Janeiro,OSM169404587,Edifício A Noite,-22.8972671,-43.18110917,102.0,mapped,22,mapped,Office,4,-0.002,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/169404587
+Rio de Janeiro,OSM181375555,Edifício Torre Almirante,-22.90734421,-43.17533862,120.0,architectural,36,architectural,Curtain,10,-0.407,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/181375555
+Rio de Janeiro,OSM30775735,BNDES,-22.9085234,-43.17997365,128.9,architectural,29,architectural,Office,4,0.002,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/30775735
+Rio de Janeiro,OSM284156332,Torre A1,-22.9101371,-43.18633139,89.0,mapped,19,mapped,Office,11,0.009,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/284156332
+Rio de Janeiro,OSM1228864045,Pagadoria dos Inativos e Pensionistas da Aeronáutica,-22.90855119,-43.17041968,43.24,mapped,13,mapped,Office,26,0.009,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/1228864045
+Rio de Janeiro,OSM40558314,Edifício Rodolpho de Paoli,-22.90615319,-43.17765967,120.0,mapped,40,mapped,Curtain,6,0.023,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/40558314
+Rio de Janeiro,OSM284156331,Torre B2,-22.91034573,-43.18567217,74.0,mapped,15,mapped,Office,11,0.0,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/284156331
+Rio de Janeiro,OSM254262296,Edifício Municipal,-22.90951899,-43.17700271,89.18,mapped,25,mapped,Office,9,-0.005,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/254262296
+Rio de Janeiro,OSM1228853764,Edifício Palácio Austregésilo de Athayde,-22.91026371,-43.17269661,115.14,mapped,29,mapped,Curtain,4,-0.091,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/1228853764
+Rio de Janeiro,OSM460245139,Polícia Civil,-22.91022889,-43.1843717,48.5,mapped,12,mapped,Office,20,0.002,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/460245139
+Rio de Janeiro,OSM1228864050,Ministério Público do Trabalho,-22.90800693,-43.17039667,38.73,mapped,12,mapped,Office,16,-0.149,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/1228864050
+Rio de Janeiro,OSM432965150,Edifício Conde de Rezende,-22.91407295,-43.1892588,39.32,mapped,14,mapped,Residential,10,0.002,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/432965150
+Rio de Janeiro,OSM433273588,Universidade Estácio - Campus Centro I,-22.90170647,-43.18192163,75.15,mapped,20,mapped,Office,10,-0.086,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/433273588
+Rio de Janeiro,OSM432949440,Tribunal de Contas do Estado do Rio de Janeiro,-22.90684698,-43.18657961,51.2,mapped,16,mapped,Office,4,-0.008,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/432949440
+Rio de Janeiro,OSM432949015,TCE-RJ - Palácio Ministro Luiz Gama Filho,-22.90616036,-43.18693015,50.04,mapped,12,mapped,Office,4,0.001,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/432949015
+Rio de Janeiro,OSM1189899034,Hotel Gloria Rentals,-22.92278348,-43.17304705,30.0,mapped,10,mapped,Residential,4,-0.014,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/1189899034
+Rio de Janeiro,OSM51051978,Câmara Municipal do Rio de Janeiro,-22.91008715,-43.17666493,18.27,mapped,4,estimated,Office,14,-0.003,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/51051978
+Rio de Janeiro,OSM281119191,Garagem do Ventura Corporate Towers,-22.9087289,-43.18181123,24.5,mapped,5,mapped,Office,4,0.014,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/281119191
+Rio de Janeiro,OSM30775655,Rede Ferroviária Federal S/A,-22.90434415,-43.19220014,50.0,mapped,12,mapped,Office,6,0.028,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/30775655
+Rio de Janeiro,OSM1229035013,National Library,-22.90968835,-43.17542669,42.0,architectural,5,architectural,Office,34,-0.376,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/1229035013
+Rio de Janeiro,OSM432970303,Instituto Histórico e Geográfico Brasileiro (IHGB),-22.91463834,-43.17665309,46.32,mapped,11,estimated,Office,7,0.019,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/432970303
+Shenzhen,OSM612997286,Dabaihui Plaza,22.53914699,114.0586599,375.6,mapped,77,mapped,Curtain,16,-0.004,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/612997286
+Shenzhen,OSM64896107,SEG Plaza,22.5440557,114.08233804,291.6,mapped,74,mapped,Curtain,12,0.002,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/64896107
+Shenzhen,OSM270044025,Anlian Tower,22.5449759,114.05854303,162.0,mapped,31,mapped,Curtain,8,0.008,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/270044025
+Shenzhen,OSM1418227037,Huanggang Port Office Tower,22.52518178,114.06999722,247.0,mapped,50,mapped,Curtain,38,-0.002,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/1418227037
+Shenzhen,OSM779037722,Wenbo Tower,22.55610323,114.04278081,208.0,mapped,48,mapped,Curtain,32,0.001,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/779037722
+Shenzhen,OSM925221216,Shenzhen Special Zone Press Tower,22.5434244,114.04040483,260.0,mapped,47,mapped,Curtain,21,-0.035,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/925221216
+Shenzhen,OSM160902163,Noble Center,22.54596697,114.05854092,193.2,mapped,38,mapped,Curtain,4,0.004,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/160902163
+Shenzhen,OSM529086137,Southern Bosera Building,22.54378655,114.05032415,208.0,mapped,42,mapped,Curtain,4,-0.005,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/529086137
+Shenzhen,OSM616351219,Bank of Communications Building,22.54406846,114.07841505,254.0,mapped,52,mapped,Curtain,4,0.002,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/616351219
+Shenzhen,OSM684494959,Shum Yip Upperhills Tower 2,22.5589037,114.06588323,299.3,mapped,62,mapped,Curtain,4,0.001,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/684494959
+Shenzhen,OSM684494961,Shum Yip Upperhills Tower 1,22.55954273,114.06675735,388.1,mapped,80,mapped,Curtain,4,-0.003,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/684494961
+Shenzhen,OSM773719240,Ping An Finance Center South Tower,22.5347342,114.05061586,286.0,mapped,51,mapped,Curtain,4,0.011,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/773719240
+Shenzhen,OSM488896097,Huaqiang Plaza Hotel,22.54658485,114.08086861,157.0,mapped,36,mapped,Curtain,20,-0.002,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/488896097
+Shenzhen,OSM241491633,Shenzhen International Chamber of Commerce,22.5358985,114.05205386,216.0,mapped,58,mapped,Curtain,6,0.016,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/241491633
+Shenzhen,OSM269895573,Taiping Finance Building,22.544849,114.0504327,228.0,mapped,48,mapped,Curtain,4,0.008,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/269895573
+Shenzhen,OSM776897365,North Tower,22.53307325,114.05874045,219.1,mapped,43,mapped,Curtain,4,0.006,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/776897365
+Shenzhen,OSM1275990755,Shenzhen Radio & TV Cultural Creative Center,22.56115524,114.06162345,100.0,mapped,23,mapped,Curtain,12,-0.003,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/1275990755
+Shenzhen,OSM345406920,Galaxy Century,22.5416117,114.06218406,170.0,mapped,39,mapped,Curtain,4,-0.022,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/345406920
+Shenzhen,OSM776141685,Golden Land Center,22.54145836,114.05873152,168.9,mapped,33,mapped,Curtain,4,0.002,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/776141685
+Shenzhen,OSM304053218,"Rongchao Commercial Center, Block B",22.54687021,114.05037557,132.0,mapped,31,mapped,Curtain,4,0.007,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/304053218
+Shenzhen,OSM776897366,South Tower,22.53229468,114.05877666,111.3,mapped,20,mapped,Curtain,4,0.017,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/776897366
+Shenzhen,OSM241492962,Times Square Excellence I,22.53686776,114.05200732,218.0,mapped,52,mapped,Curtain,6,-0.062,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/241492962
+Shenzhen,OSM1445336381,Block A,22.54726075,114.0339887,100.0,mapped,22,mapped,Curtain,4,-0.009,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/1445336381
+Shenzhen,OSM616351250,AVIC Center,22.54599522,114.07683774,216.4,mapped,41,mapped,Curtain,4,-0.023,2026-12-28T09:25:35Z,https://www.openstreetmap.org/way/616351250
+Guangzhou,OSM295928085,Pearl River Tower,23.12676725,113.31756012,309.6,mapped,71,mapped,Curtain,14,-0.035,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/295928085
+Guangzhou,OSM809962212,Guangfa Securities Headquarters,23.12376246,113.33872148,308.0,mapped,58,mapped,Curtain,4,-0.003,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/809962212
+Guangzhou,OSM1069604896,International Metropolitan Plaza,23.12064763,113.32179991,318.0,mapped,67,mapped,Curtain,8,-0.006,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/1069604896
+Guangzhou,OSM302414846,Sinopec Tower,23.14282575,113.31537332,180.0,mapped,46,estimated,Curtain,20,-0.0,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/302414846
+Guangzhou,OSM312876742,R&F Centre,23.11990368,113.3164319,243.0,mapped,63,estimated,Curtain,8,0.0,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/312876742
+Guangzhou,OSM312888942,The Pinnacle,23.12767313,113.3180687,360.0,mapped,93,estimated,Curtain,8,-0.011,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/312888942
+Guangzhou,OSM302414944,City Development Plaza,23.14179554,113.31535645,114.0,mapped,29,estimated,Office,17,-0.007,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/302414944
+Guangzhou,OSM545631696,Onelink Center,23.13538677,113.32370287,218.0,mapped,56,estimated,Curtain,8,-0.005,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/545631696
+Guangzhou,OSM194339717,Teem Tower,23.1353128,113.31774002,215.0,mapped,55,estimated,Curtain,6,0.015,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/194339717
+Guangzhou,OSM507573200,Agile Center,23.1269056,113.31652474,152.07,estimated,39,mapped,Curtain,20,-0.001,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/507573200
+Guangzhou,OSM513793179,Guangzhou Marriott Hotel Tianhe,23.13525606,113.32078954,188.8,mapped,49,estimated,Curtain,5,-0.015,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/513793179
+Guangzhou,OSM942947462,Vanburgh Hotel,23.12808734,113.33648194,90.79,estimated,23,mapped,Office,25,0.093,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/942947462
+Guangzhou,OSM547065945,Guangsheng International Building,23.1252705,113.32336961,156.07,estimated,49,mapped,Residential,8,0.019,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/547065945
+Guangzhou,OSM240896441,Guangzhou Library,23.11890927,113.3206608,29.51,estimated,7,mapped,Office,25,0.038,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/240896441
+Guangzhou,OSM306349109,Victory Plaza,23.13759394,113.31546281,29.51,estimated,7,mapped,Office,11,0.006,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/306349109
+Guangzhou,OSM503962045,Central Tower,23.11971355,113.32183216,205.69,estimated,53,mapped,Curtain,4,-0.081,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/503962045
+Guangzhou,OSM299812756,Pearl River Investment Building,23.12468601,113.32036641,67.81,estimated,17,mapped,Office,16,-0.082,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/299812756
+Guangzhou,OSM513110254,Hotel Sofitel Guangzhou,23.14071663,113.3105118,65.3,estimated,20,mapped,Residential,20,0.008,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/513110254
+Guangzhou,OSM157418082,CITIC Plaza International Apartment,23.14509484,113.31896777,148.24,estimated,38,mapped,Curtain,11,0.002,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/157418082
+Guangzhou,OSM540253911,talk old days seafood,23.14110922,113.3273915,59.04,estimated,18,mapped,Residential,36,0.011,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/540253911
+Guangzhou,OSM312565413,Guangzhou Book Centre,23.13700462,113.31520941,25.68,estimated,6,mapped,Office,9,0.001,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/312565413
+Guangzhou,OSM334134790,La Perle Hotel,23.13941795,113.33374067,84.08,estimated,26,mapped,Residential,10,0.009,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/334134790
+Guangzhou,OSM427320212,Lam Bing Yim Teaching Buiding,23.12230787,113.29329425,25.68,estimated,6,mapped,Office,22,0.014,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/427320212
+Guangzhou,OSM312876744,International Finance Place,23.11914578,113.31651855,25.68,estimated,6,mapped,Office,7,-0.009,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/312876744
+Mumbai,OSM507222815,World One,19.00231341,72.82645888,280.0,mapped,76,mapped,Residential,30,0.018,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/507222815
+Mumbai,OSM48743709,Antilia,18.9680796,72.80959875,170.0,mapped,27,mapped,Residential,10,-0.008,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/48743709
+Mumbai,OSM794831496,Lodha Trump Tower,19.00513968,72.82857049,268.0,mapped,79,mapped,Residential,9,-0.008,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/794831496
+Mumbai,OSM923901186,Lodha Marquise,19.00461321,72.82828856,268.0,mapped,76,mapped,Residential,9,-0.005,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/923901186
+Mumbai,OSM354448282,World Crest,19.00240982,72.82749032,222.5,mapped,57,mapped,Residential,18,0.156,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/354448282
+Mumbai,OSM507476383,World View,19.00325826,72.8266206,277.6,mapped,73,mapped,Residential,23,0.142,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/507476383
+Mumbai,OSM1289053391,Arav,18.97737236,72.84098161,282.0,mapped,82,mapped,Residential,12,0.025,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/1289053391
+Mumbai,OSM1289053392,Ahan,18.978043,72.84077137,206.6,mapped,60,mapped,Residential,12,0.003,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/1289053392
+Mumbai,OSM794831498,Lodha Kiara,19.00487475,72.82967469,267.0,mapped,78,mapped,Residential,12,0.001,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/794831498
+Mumbai,OSM410893125,Planet Godrej,18.98087718,72.83060685,181.0,mapped,51,mapped,Curtain,30,-0.001,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/410893125
+Mumbai,OSM1289053388,Avyan,18.97897267,72.84052151,193.0,mapped,50,mapped,Residential,8,-0.018,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/1289053388
+Mumbai,OSM1467124198,four seasons private residences,18.99561345,72.8207955,250.0,mapped,64,mapped,Residential,4,0.017,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/1467124198
+Mumbai,OSM924125632,One ICC,19.0114168,72.8499843,197.6,mapped,60,mapped,Residential,4,0.003,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/924125632
+Mumbai,OSM354459696,Mahalakshmi SRA,19.00723461,72.82365193,60.0,mapped,24,mapped,Residential,38,-0.55,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/354459696
+Mumbai,OSM354262914,Motilal Oswal Towers,19.01071835,72.83135509,98.45,estimated,25,mapped,Office,12,-0.443,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/354262914
+Mumbai,OSM353206248,Silverene Terraces,19.00805099,72.81505237,74.68,mapped,24,mapped,Residential,4,0.013,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/353206248
+Mumbai,OSM714721855,Urmi Apartments,19.00779511,72.81491481,41.15,mapped,12,mapped,Residential,7,-0.002,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/714721855
+Mumbai,OSM1586848559,crystal tower,18.96309584,72.82300002,45.0,mapped,15,mapped,Residential,5,-0.025,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/1586848559
+Mumbai,OSM354278854,Gomati,19.01019718,72.81615389,25.91,mapped,8,mapped,Office,12,0.017,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/354278854
+Mumbai,OSM1438325722,Nishika Terrace,19.00932813,72.81549569,50.29,mapped,16,mapped,Residential,4,-0.002,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/1438325722
+Mumbai,OSM357448138,Orchid Enclave,18.96748182,72.82366773,174.85,estimated,55,mapped,Residential,15,0.008,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/357448138
+Mumbai,OSM353751182,Halim munzil,18.9716486,72.8255892,18.9,mapped,4,mapped,Office,10,-0.017,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/353751182
+Mumbai,OSM981951742,jangam house,19.0070483,72.82989035,23.0,mapped,6,mapped,Residential,4,-0.006,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/981951742
+Mumbai,OSM113693373,Tehmi Terrace,19.0183771,72.84880595,34.0,estimated,10,mapped,Residential,16,0.006,2026-12-28T09:26:38Z,https://www.openstreetmap.org/way/113693373
+Houston,OSM44821987,Wells Fargo Plaza,29.75843566,-95.36830161,302.0,mapped,71,mapped,Curtain,21,-0.402,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/44821987
+Houston,OSM1511789579,811 Main,29.75794374,-95.36349957,192.0,mapped,46,mapped,Curtain,23,-0.093,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/1511789579
+Houston,OSM44530808,Fulbright Tower,29.75551334,-95.36161475,221.0,mapped,51,mapped,Curtain,12,0.005,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/44530808
+Houston,OSM510322328,Bank of America Tower,29.75973376,-95.36465891,176.0,mapped,35,mapped,Curtain,12,-0.261,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/510322328
+Houston,OSM54370011,KBR Tower,29.75325274,-95.37233787,167.6,mapped,40,mapped,Curtain,5,0.0,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/54370011
+Houston,OSM260514261,CenterPoint Energy Plaza,29.75712745,-95.36798849,219.8,mapped,47,mapped,Curtain,4,-0.01,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/260514261
+Houston,OSM44530797,1 Houston Center,29.75606049,-95.36233225,207.0,mapped,40,mapped,Curtain,4,0.121,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/44530797
+Houston,OSM44821986,One Shell Plaza,29.75915093,-95.36766385,218.0,mapped,50,mapped,Curtain,4,-0.007,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/44821986
+Houston,OSM54358539,First City Tower,29.75579493,-95.36392488,202.0,mapped,49,mapped,Curtain,4,0.006,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/54358539
+Houston,OSM260523422,Calpine Center,29.76159487,-95.3642568,138.0,mapped,34,mapped,Curtain,13,-0.009,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/260523422
+Houston,OSM1277932053,Thompson Houston Hotel & Residences at The Allen,29.76059456,-95.38207516,131.0,mapped,35,mapped,Curtain,8,0.051,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/1277932053
+Houston,OSM260371857,1500 Louisiana Street,29.75458446,-95.37123133,183.0,mapped,47,estimated,Curtain,23,-0.005,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/260371857
+Houston,OSM54370018,1400 Smith Street,29.75556257,-95.37181438,211.0,mapped,54,estimated,Curtain,19,-0.082,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/54370018
+Houston,OSM44821975,Kinder Morgan Building,29.75788925,-95.36738682,153.0,mapped,32,mapped,Curtain,4,0.002,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/44821975
+Houston,OSM463949971,Market Square Tower,29.76303618,-95.36330901,152.0,mapped,40,mapped,Residential,4,0.002,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/463949971
+Houston,OSM510322923,Niels Esperson Building,29.75889836,-95.36508457,124.0,mapped,32,mapped,Curtain,10,-0.003,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/510322923
+Houston,OSM44530801,2 Houston Center,29.75632055,-95.36333186,176.0,mapped,40,mapped,Curtain,4,0.006,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/44530801
+Houston,OSM44130644,JPMorgan Chase Tower,29.76039907,-95.36400516,305.0,mapped,75,mapped,Curtain,8,-0.001,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/44130644
+Houston,OSM45591845,Total Plaza,29.75655936,-95.36844847,158.0,mapped,36,mapped,Curtain,4,0.0,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/45591845
+Houston,OSM54370013,Mickey Leland Federal Building,29.75192494,-95.37363228,73.0,mapped,22,mapped,Office,16,-0.005,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/54370013
+Houston,OSM44130233,5 Houston Center,29.75484557,-95.36088159,115.0,mapped,27,mapped,Office,20,0.059,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/44130233
+Houston,OSM54358538,One City Centre,29.7561596,-95.36490545,125.0,mapped,32,mapped,Curtain,4,0.003,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/54358538
+Houston,OSM260786295,Harris County Criminal Justice Center,29.76203196,-95.35775462,99.0,mapped,21,mapped,Office,16,-0.005,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/260786295
+Houston,OSM260511514,One Park Place,29.75408728,-95.36115943,152.7,mapped,37,mapped,Residential,4,-0.007,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/260511514
+Dallas,OSM138670474,Bank of America Plaza,32.78001487,-96.8039011,280.72,mapped,74,mapped,Curtain,28,0.001,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/138670474
+Dallas,OSM28781114,Chase Tower,32.78795302,-96.79664061,225.0,mapped,55,mapped,Curtain,20,0.088,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/28781114
+Dallas,OSM28182729,Renaissance Tower,32.78129672,-96.80183501,270.0,mapped,56,mapped,Curtain,4,0.001,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/28182729
+Dallas,OSM179232104,Harwood Center,32.7848138,-96.79718064,147.0,mapped,36,mapped,Curtain,22,0.024,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/179232104
+Dallas,OSM1456582963,2100 Ross Ave Tower,32.78753018,-96.79763324,138.9,mapped,33,mapped,Curtain,20,0.188,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/1456582963
+Dallas,OSM179914923,Santander Tower,32.78203926,-96.798123,197.0,mapped,50,mapped,Curtain,28,0.003,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/179914923
+Dallas,OSM28545030,Ross Tower,32.784403,-96.8002162,176.0,mapped,45,mapped,Curtain,34,-0.89,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/28545030
+Dallas,OSM179232110,One Dallas Center,32.78399613,-96.79681805,137.0,mapped,30,mapped,Curtain,10,0.024,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/179232110
+Dallas,OSM204950659,Energy Plaza,32.78316,-96.79914864,192.0,mapped,49,mapped,Curtain,4,-0.0,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/204950659
+Dallas,OSM73213058,Fountain Place,32.7847969,-96.80254402,219.5,mapped,63,mapped,Curtain,4,-0.001,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/73213058
+Dallas,OSM28781045,Bryan Tower,32.78530684,-96.79645249,156.0,mapped,42,mapped,Curtain,4,-0.156,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/28781045
+Dallas,OSM30924363,717 Harwood,32.78559241,-96.79811253,147.0,mapped,34,mapped,Curtain,4,-0.067,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/30924363
+Dallas,OSM28015918,The Westin Dallas Downtown,32.78044639,-96.80184638,136.0,mapped,33,mapped,Curtain,10,0.004,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/28015918
+Dallas,OSM1348307400,23Springs,32.79577085,-96.80598445,121.6,mapped,26,mapped,Curtain,4,0.011,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/1348307400
+Dallas,OSM1088933748,Bank of America Tower at Parkside,32.78957803,-96.80276712,132.0,mapped,30,mapped,Curtain,9,-0.006,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/1088933748
+Dallas,OSM450893329,AMLI Fountain Place,32.785496,-96.80338537,171.3,mapped,45,mapped,Residential,4,-0.052,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/450893329
+Dallas,OSM31265682,The Link,32.79060903,-96.80612493,115.8,mapped,25,mapped,Curtain,9,0.013,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/31265682
+Dallas,OSM1532767606,2323 N Field St - Goldman Sachs,32.78821714,-96.80714694,62.0,mapped,14,mapped,Office,13,-0.037,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/1532767606
+Dallas,OSM31265461,Trammell Crow Center,32.78761616,-96.79924565,194.2,estimated,50,mapped,Curtain,26,1.525,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/31265461
+Dallas,OSM28015930,Bank of America Plaza Parking,32.77910114,-96.80462891,53.34,mapped,13,mapped,Office,16,0.038,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/28015930
+Dallas,OSM450904417,Plaza of the Americas - South Tower,32.78667536,-96.79495218,101.0,mapped,25,mapped,Office,5,0.004,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/450904417
+Dallas,OSM450893391,400 Record,32.77649689,-96.8057101,74.0,mapped,18,mapped,Office,8,0.004,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/450893391
+Dallas,OSM450904416,Plaza of the Americas - North Tower,32.78750691,-96.79597459,101.0,mapped,25,mapped,Office,4,0.006,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/450904416
+Dallas,OSM28015874,Comerica Bank,32.78161058,-96.7965282,239.88,mapped,62,estimated,Curtain,4,0.009,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/28015874
+Atlanta,OSM41390676,Truist Plaza Building,33.76269908,-84.38655364,265.0,mapped,46,mapped,Curtain,33,0.739,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/41390676
+Atlanta,OSM26800371,Tower Square,33.77274812,-84.3865713,206.0,mapped,47,mapped,Curtain,12,0.005,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/26800371
+Atlanta,OSM39449002,Peachtree Summit Building,33.7654289,-84.38713195,125.0,mapped,30,mapped,Curtain,14,-0.001,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/39449002
+Atlanta,OSM261043963,191 Peachtree Tower,33.75900785,-84.38690326,234.7,mapped,50,mapped,Curtain,12,-0.019,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/261043963
+Atlanta,OSM536698625,AmericasMart Building 1,33.7605039,-84.38842213,91.5,mapped,20,mapped,Office,12,-0.024,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/536698625
+Atlanta,OSM39447200,Richard B. Russell Federal Building & US Courthouse,33.75331755,-84.39589696,116.7,mapped,26,mapped,Curtain,28,0.001,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/39447200
+Atlanta,OSM270470096,Twelve Centennial Park Tower I,33.76503416,-84.38807907,150.0,mapped,39,mapped,Residential,11,-0.099,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/270470096
+Atlanta,OSM234734230,Manor Building,33.77720688,-84.38477375,18.66,mapped,6,mapped,Brick,24,-0.0,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/234734230
+Atlanta,OSM536670474,ViewPoint,33.77789744,-84.38391502,150.0,mapped,36,mapped,Residential,9,0.15,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/536670474
+Atlanta,OSM536691261,Peachtree Center International Tower,33.75991718,-84.38645824,115.0,mapped,30,mapped,Office,14,0.029,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/536691261
+Atlanta,OSM789980819,Nine15 Midtown,33.77975853,-84.38670439,94.44,mapped,21,mapped,Residential,36,-0.112,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/789980819
+Atlanta,OSM24232553,Hurt Building,33.75425896,-84.3871886,82.0,mapped,18,mapped,Office,16,-0.22,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/24232553
+Atlanta,OSM252608921,Trust Company of Georgia Building,33.75497931,-84.38783898,115.0,mapped,28,mapped,Office,12,-0.02,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/252608921
+Atlanta,OSM536692422,Marquis Two Tower,33.76200769,-84.38561542,115.2,mapped,30,mapped,Curtain,12,-0.002,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/536692422
+Atlanta,OSM234733557,Metropolis Condominium,33.78012428,-84.38369785,75.6,mapped,21,mapped,Residential,18,-0.047,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/234733557
+Atlanta,OSM39448232,Hilton Atlanta,33.76152936,-84.38348631,116.7,mapped,30,mapped,Curtain,17,0.153,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/39448232
+Atlanta,OSM262879645,Centennial Tower,33.75689673,-84.39215424,164.0,mapped,36,mapped,Curtain,4,0.017,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/262879645
+Atlanta,OSM536776767,Five Points Plaza,33.75508761,-84.39116727,72.8,mapped,17,mapped,Office,14,-0.055,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/536776767
+Atlanta,OSM536736942,270 Peachtree Building,33.76192218,-84.38814289,97.0,mapped,22,mapped,Office,12,0.005,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/536736942
+Atlanta,OSM886036475,999 Peachtree,33.78111061,-84.38372456,120.4,mapped,28,mapped,Curtain,8,-0.042,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/886036475
+Atlanta,OSM345615605,State of Georgia Building,33.7541168,-84.39054405,169.0,mapped,44,mapped,Curtain,5,0.009,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/345615605
+Atlanta,OSM113041909,Atlanta City Hall,33.74863178,-84.3905474,66.6,mapped,17,mapped,Office,36,-0.114,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/113041909
+Atlanta,OSM42706834,Scheller College of Business,33.77623484,-84.38797325,18.66,mapped,4,mapped,Office,38,-0.257,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/42706834
+Atlanta,OSM270880829,Candler Building,33.75687702,-84.38785161,73.2,mapped,17,mapped,Residential,9,0.071,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/270880829
+Philadelphia,OSM748885496,FMC Tower,39.95205061,-75.18352533,222.5,mapped,49,mapped,Curtain,14,-0.412,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/748885496
+Philadelphia,OSM333367697,Cira Centre,39.9573321,-75.18243212,133.0,mapped,29,mapped,Curtain,9,-0.005,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/333367697
+Philadelphia,OSM332801460,1818 Market Street,39.95292508,-75.1710221,152.4,mapped,40,mapped,Curtain,4,-0.109,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/332801460
+Philadelphia,OSM286323263,The Philadelphia Bourse,39.94975697,-75.14818271,34.9,mapped,9,mapped,Brick,16,-0.006,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/286323263
+Philadelphia,OSM558318912,Roberts Center for Pediatric Research,39.94563818,-75.18658909,114.3,mapped,23,mapped,Curtain,17,-0.007,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/558318912
+Philadelphia,OSM299285081,Hopkinson House,39.94596404,-75.15231421,107.0,mapped,35,mapped,Residential,30,-0.003,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/299285081
+Philadelphia,OSM332974969,Municipal Services Building,39.95413511,-75.16440483,80.77,mapped,16,mapped,Office,12,-0.002,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/332974969
+Philadelphia,OSM42784724,Loews Philadelphia Hotel,39.9514153,-75.16032316,150.0,mapped,36,mapped,Curtain,12,0.067,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/42784724
+Philadelphia,OSM234846252,"Parke Towne Place, North Tower",39.96108109,-75.17669562,73.6,mapped,19,mapped,Residential,20,-0.025,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/234846252
+Philadelphia,OSM234846256,"Parke Towne Place, South Tower",39.96052334,-75.17772901,73.6,mapped,19,mapped,Residential,28,0.016,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/234846256
+Philadelphia,OSM338306644,"Parke Towne Place, East Tower",39.96032773,-75.17613941,73.6,mapped,19,mapped,Residential,20,-0.005,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/338306644
+Philadelphia,OSM338306645,"Parke Towne Place, West Tower",39.96169575,-75.17777146,73.6,mapped,19,mapped,Residential,20,0.016,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/338306645
+Philadelphia,OSM332974966,Eight Penn Center,39.95371582,-75.16796068,86.5,mapped,23,mapped,Curtain,13,-0.213,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/332974966
+Philadelphia,OSM332801482,Five Penn Center,39.9531359,-75.16734407,149.0,mapped,36,mapped,Curtain,4,-0.028,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/332801482
+Philadelphia,OSM336760045,The Touraine,39.94695971,-75.16765807,50.41,mapped,13,mapped,Residential,15,0.408,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/336760045
+Philadelphia,OSM297254260,Academy House Condominiums,39.94794058,-75.16588444,114.91,mapped,37,mapped,Residential,18,0.093,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/297254260
+Philadelphia,OSM335903168,Metro Club Apartments,39.95575545,-75.15223185,34.9,mapped,9,mapped,Residential,31,-0.976,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/335903168
+Philadelphia,OSM334057569,Evo Cira Centre South,39.95308909,-75.1832846,128.0,mapped,33,mapped,Residential,4,0.059,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/334057569
+Philadelphia,OSM203586434,Kennedy House,39.95473977,-75.17209489,125.0,mapped,29,mapped,Residential,14,-0.007,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/203586434
+Philadelphia,OSM334239483,Witherspoon Building,39.94961713,-75.16322358,50.5,mapped,11,mapped,Office,12,0.012,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/334239483
+Philadelphia,OSM435981433,Divine Lorraine Hotel,39.96675045,-75.16008559,44.8,mapped,11,mapped,Office,24,-0.013,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/435981433
+Philadelphia,OSM333316167,W Hotel & Element by Westin Philadelphia,39.95122421,-75.1650093,189.0,mapped,51,mapped,Residential,6,0.005,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/333316167
+Philadelphia,OSM334239462,Sun Oil Building,39.94955595,-75.16813436,70.0,mapped,19,mapped,Office,8,0.01,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/334239462
+Philadelphia,OSM333316082,Rittenhouse Plaza,39.95066109,-75.17254527,85.32,mapped,22,mapped,Residential,24,0.01,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/333316082
+Montreal,OSM19896201,Place Victoria,45.500442,-73.56197851,190.0,mapped,48,mapped,Curtain,12,-0.011,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/19896201
+Montreal,OSM225615171,Tour Deloitte,45.49641732,-73.56804218,135.0,mapped,26,mapped,Curtain,22,-0.03,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/225615171
+Montreal,OSM114875723,1000 de la Gauchetière,45.49819655,-73.5662515,26.0,mapped,4,mapped,Brick,22,0.126,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/114875723
+Montreal,OSM19911116,Le 1250 Boulevard René-Lévesque,45.49719767,-73.57046263,199.0,mapped,47,mapped,Curtain,37,-0.184,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/19911116
+Montreal,OSM664694208,Tour des Canadiens 3,45.49511232,-73.5685282,168.0,mapped,52,mapped,Residential,16,-0.018,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/664694208
+Montreal,OSM19910886,Tour CIBC,45.49859593,-73.57106511,184.0,mapped,45,mapped,Curtain,5,-0.271,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/19910886
+Montreal,OSM664694207,Tour des Canadiens 2,45.49579377,-73.56768226,168.0,mapped,53,mapped,Residential,14,0.254,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/664694207
+Montreal,OSM272436799,Les Bassins du Havre - Quai 4,45.48995534,-73.56050922,57.9,mapped,21,mapped,Residential,12,0.183,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/272436799
+Montreal,OSM272436796,Les Bassins du Havre - Quai 3,45.48952298,-73.56036674,24.4,mapped,8,mapped,Brick,14,-0.092,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/272436796
+Montreal,OSM19898460,Édifice Sun Life,45.50020019,-73.57018778,122.0,mapped,31,estimated,Brick,9,-0.126,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/19898460
+Montreal,OSM19906743,Tour KPMG,45.50417631,-73.57097706,146.0,mapped,35,mapped,Curtain,6,-0.193,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/19906743
+Montreal,OSM199238749,Les Bassins du Havre - Quai 2,45.48949474,-73.56115629,24.4,mapped,8,mapped,Brick,10,-0.013,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/199238749
+Montreal,OSM1488991745,Finale,45.49787124,-73.56504465,93.0,mapped,26,mapped,Residential,11,0.004,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/1488991745
+Montreal,OSM201017547,Les Bassins du Havre - Quai 1,45.48910442,-73.56160072,24.4,mapped,8,mapped,Brick,8,-0.015,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/201017547
+Montreal,OSM115224956,Telus,45.5019824,-73.56650446,134.0,mapped,34,mapped,Curtain,4,0.008,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/115224956
+Montreal,OSM81100456,Tour Bell Média,45.50222808,-73.57265597,125.0,mapped,30,mapped,Curtain,4,0.199,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/81100456
+Montreal,OSM26500290,ÉTS - Pavillon B,45.49491326,-73.56388196,24.0,mapped,4,mapped,Office,22,-0.19,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/26500290
+Montreal,OSM35927753,Résidences 2 - ÉTS,45.49443731,-73.55934824,21.0,mapped,6,mapped,Residential,24,0.011,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/35927753
+Montreal,OSM430173857,Le Roccabella,45.49676065,-73.57146618,147.0,mapped,46,estimated,Residential,9,0.022,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/430173857
+Montreal,OSM806954151,Wellington sur le Bassin,45.49162939,-73.55720741,74.0,mapped,25,mapped,Residential,7,-0.004,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/806954151
+Montreal,OSM21343735,Tour BNP,45.50334027,-73.5726887,69.0,mapped,16,mapped,Office,16,0.148,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/21343735
+Montreal,OSM19897701,BMO Nesbitt Burns Wealth Management,45.50252472,-73.5712912,158.0,mapped,41,estimated,Curtain,13,0.021,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/19897701
+Montreal,OSM264540705,Place Mercantile,45.50381987,-73.57361315,92.0,mapped,24,mapped,Office,32,0.01,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/264540705
+Montreal,OSM19894607,Tour 700 de la Gauchetière,45.50102221,-73.56449032,109.94,estimated,28,mapped,Office,18,0.003,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/19894607
+Brisbane,OSM683336940,Brisbane Skytower,-27.47184842,153.02874104,269.7,mapped,90,mapped,Residential,21,-0.0,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/683336940
+Brisbane,OSM521115344,One William Street,-27.47515959,153.02583665,179.1,mapped,46,mapped,Curtain,21,-0.264,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/521115344
+Brisbane,OSM44173034,Aurora Tower,-27.46524388,153.03038213,207.0,mapped,69,mapped,Residential,12,0.0,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/44173034
+Brisbane,OSM140804995,Waterfront Place,-27.47029514,153.03052413,138.0,mapped,40,mapped,Curtain,37,-0.198,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/140804995
+Brisbane,OSM481145058,Abian,-27.47344229,153.02845765,136.0,mapped,41,mapped,Residential,32,-0.405,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/481145058
+Brisbane,OSM24317212,AMP Place,-27.46919292,153.0298418,135.0,mapped,35,mapped,Curtain,22,0.01,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/24317212
+Brisbane,OSM134816031,Riverside Centre,-27.46717384,153.03038818,142.0,mapped,40,mapped,Curtain,15,-0.0,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/134816031
+Brisbane,OSM128686875,Oaks Charlotte Towers,-27.4703172,153.02731471,138.0,mapped,44,mapped,Residential,5,-0.011,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/128686875
+Brisbane,OSM144179730,275 George St,-27.46974751,153.02281738,142.0,mapped,32,mapped,Curtain,12,0.0,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/144179730
+Brisbane,OSM140808831,Riparian Plaza,-27.46821521,153.03039564,188.0,mapped,53,mapped,Curtain,20,-0.001,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/140808831
+Brisbane,OSM236155564,Skyline Apartments,-27.46272966,153.03280762,150.0,mapped,47,mapped,Curtain,12,-0.094,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/236155564
+Brisbane,OSM481491826,Mantra Midtown,-27.47079455,153.02772163,95.0,mapped,28,mapped,Residential,10,-0.012,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/481491826
+Brisbane,OSM26386543,Admiralty Towers II,-27.46395863,153.03203607,126.0,mapped,38,mapped,Residential,27,0.232,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/26386543
+Brisbane,OSM243870312,180 Brisbane,-27.46683571,153.02440694,152.0,mapped,34,mapped,Curtain,12,0.009,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/243870312
+Brisbane,OSM141295842,State Law Building,-27.469019,153.02206002,128.0,mapped,30,mapped,Curtain,4,0.013,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/141295842
+Brisbane,OSM140798228,Mineral House,-27.47353465,153.02658831,110.0,mapped,30,mapped,Office,16,-0.214,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/140798228
+Brisbane,OSM141453900,Brisbane Club Tower,-27.46695983,153.0274933,93.0,mapped,20,mapped,Office,6,0.145,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/141453900
+Brisbane,OSM26386571,Admiralty Towers I,-27.46329412,153.03259467,87.0,mapped,28,mapped,Residential,19,-0.346,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/26386571
+Brisbane,OSM140794397,Festival Towers,-27.47164281,153.02664678,135.0,mapped,42,mapped,Residential,10,-0.003,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/140794397
+Brisbane,OSM141195067,River Park Central,-27.47123718,153.02785453,99.0,mapped,29,mapped,Residential,4,-0.506,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/141195067
+Brisbane,OSM49748161,Stamford Plaza,-27.47129817,153.03063655,77.0,mapped,22,mapped,Residential,37,-0.107,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/49748161
+Brisbane,OSM568836537,Mantra on Queen,-27.46224985,153.03088712,118.0,mapped,30,mapped,Residential,10,0.009,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/568836537
+Brisbane,OSM140792852,Education House,-27.47251334,153.02622304,130.0,mapped,30,mapped,Curtain,8,-0.152,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/140792852
+Brisbane,OSM26325671,Amora Hotel Brisbane,-27.46357384,153.02710489,65.0,mapped,14,mapped,Residential,15,0.001,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/26325671
+Auckland,OSM810172303,The Pacifica,-36.84562708,174.76801179,178.7,mapped,57,mapped,Residential,4,-0.007,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/810172303
+Auckland,OSM23904068,ANZ Centre,-36.84564103,174.7643539,143.0,mapped,35,mapped,Curtain,19,-0.407,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/23904068
+Auckland,OSM24009995,1 Albert Street,-36.84445552,174.76482767,74.0,mapped,18,mapped,Office,13,-0.547,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/24009995
+Auckland,OSM154089909,Tower Centre,-36.84488666,174.76614736,62.8,mapped,18,mapped,Curtain,8,0.015,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/154089909
+Auckland,OSM329837103,Auckland House,-36.84992239,174.76246071,116.0,mapped,29,mapped,Curtain,28,-0.004,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/329837103
+Auckland,OSM24252772,The CAB,-36.8528227,174.7619756,71.0,mapped,20,mapped,Residential,4,-0.003,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/24252772
+Auckland,OSM396305467,Westwater,-36.84470327,174.74134731,52.0,mapped,17,mapped,Residential,18,-1.861,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/396305467
+Auckland,OSM293020892,Quest,-36.85488192,174.76241503,50.0,mapped,14,mapped,Residential,16,-0.73,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/293020892
+Auckland,OSM839991359,Holiday Inn Express,-36.84686287,174.76471671,140.0,mapped,38,mapped,Residential,4,-0.01,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/839991359
+Auckland,OSM28898677,Deloitte Tower,-36.84617338,174.76660963,100.0,mapped,23,mapped,Office,8,-0.233,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/28898677
+Auckland,OSM28737272,Auckland Transport,-36.84578263,174.75697447,29.0,mapped,6,mapped,Curtain,19,-0.615,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/28737272
+Auckland,OSM243876091,Volt Apartments,-36.85441672,174.76354931,60.0,mapped,17,mapped,Residential,12,-0.014,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/243876091
+Auckland,OSM23906678,Auckland War Memorial Museum,-36.86070693,174.77781214,14.0,mapped,5,mapped,Office,36,0.01,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/23906678
+Auckland,OSM147113567,Endeans Building,-36.84363635,174.76748397,29.0,mapped,7,mapped,Brick,4,0.57,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/147113567
+Auckland,OSM924174732,Precinct Apartments,-36.84981449,174.76615343,115.0,mapped,33,mapped,Residential,4,-0.169,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/924174732
+Auckland,OSM331750515,Crowne Plaza Auckland,-36.84980015,174.76320791,110.0,mapped,29,mapped,Office,8,0.399,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/331750515
+Auckland,OSM147110864,Club Tower,-36.8465395,174.76777073,64.0,mapped,16,mapped,Office,13,0.051,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/147110864
+Auckland,OSM911415559,Shortland & Fort,-36.8464989,174.76973837,97.0,mapped,29,mapped,Curtain,4,0.008,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/911415559
+Auckland,OSM128370279,Viaduct Events Centre,-36.84057764,174.75941711,15.0,mapped,6,mapped,Office,9,0.147,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/128370279
+Auckland,OSM292861379,Crombie Lockwood Tower,-36.84849088,174.76511925,92.0,mapped,24,mapped,Office,4,-0.005,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/292861379
+Auckland,OSM147113560,Union House,-36.84399163,174.76883251,46.5,mapped,13,mapped,Curtain,4,-0.004,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/147113560
+Auckland,OSM293128251,Hotel Grand Chancellor,-36.8449485,174.76260894,60.0,mapped,15,mapped,Office,11,-0.007,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/293128251
+Auckland,OSM332103867,101 Carlton Gore Road,-36.86499942,174.77381423,16.0,mapped,4,mapped,Office,10,-0.099,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/332103867
+Auckland,OSM23906749,The Civic,-36.85109219,174.76382723,24.0,mapped,6,mapped,Office,14,-0.268,2026-12-28T09:27:43Z,https://www.openstreetmap.org/way/23906749
+Doha,OSM152653058,Tornado Tower,25.31929447,51.52797681,195.0,mapped,51,mapped,Curtain,38,-0.171,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/152653058
+Doha,OSM539720306,North Oil Qatar,25.31803465,51.52550185,190.0,mapped,50,mapped,Curtain,17,0.107,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/539720306
+Doha,OSM153463293,Al Bidda Tower,25.31639483,51.52624076,215.0,mapped,43,mapped,Curtain,22,-0.271,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/153463293
+Doha,OSM299890762,Aamal Tower,25.32765614,51.52521037,133.0,mapped,32,mapped,Curtain,10,0.003,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/299890762
+Doha,OSM150370229,W Doha Hotel & Residences,25.32876324,51.53011222,115.0,mapped,29,mapped,Curtain,27,-0.675,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/150370229
+Doha,OSM767331865,Samrya Twin Towers West,25.33006406,51.52459188,196.0,mapped,41,mapped,Curtain,4,0.018,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/767331865
+Doha,OSM767331866,Samrya Twin Towers East,25.33008166,51.5250388,196.0,mapped,41,mapped,Curtain,4,-0.017,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/767331866
+Doha,OSM158470174,Qtel - Ooredoo Tower,25.32326812,51.53760426,158.0,mapped,29,mapped,Curtain,4,0.003,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/158470174
+Doha,OSM490566049,Ministry of Municipality & Environment,25.32706639,51.52826532,105.0,mapped,25,mapped,Curtain,15,0.011,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/490566049
+Doha,OSM153463373,Navigation Tower,25.32148779,51.52706434,209.0,mapped,53,mapped,Curtain,16,-0.005,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/153463373
+Doha,OSM492067011,World Trade Center,25.31688849,51.52719077,241.0,mapped,50,mapped,Curtain,23,0.016,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/492067011
+Doha,OSM299400108,The Curve,25.32601783,51.53867668,113.0,mapped,27,mapped,Office,12,0.004,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/299400108
+Doha,OSM299539656,Melia,25.32826523,51.53308288,175.0,mapped,42,mapped,Residential,9,0.002,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/299539656
+Doha,OSM769010418,Public prosecution,25.31821237,51.52923351,150.0,mapped,38,mapped,Curtain,19,-0.001,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/769010418
+Doha,OSM150370159,Dolphin Energy,25.32701686,51.53048925,104.0,mapped,25,mapped,Office,16,-0.005,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/150370159
+Doha,OSM165487296,Al Jazeera Tower,25.3244185,51.53579055,163.0,mapped,39,mapped,Curtain,4,-0.021,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/165487296
+Doha,OSM150370160,Forty Four West Bay,25.33002646,51.53376885,180.0,mapped,49,mapped,Curtain,12,0.006,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/150370160
+Doha,OSM150370164,Qabila Westbay Hotel,25.32529608,51.53797517,105.0,mapped,25,mapped,Curtain,10,-0.015,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/150370164
+Doha,OSM299539652,Ministry of Transport & Communications,25.32701496,51.52998263,109.0,mapped,26,mapped,Office,4,0.01,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/299539652
+Doha,OSM767600389,Al Darwish Tower,25.32601804,51.53719546,134.0,mapped,38,mapped,Curtain,20,0.002,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/767600389
+Doha,OSM153463375,Palm Tower 1,25.31830182,51.52614013,245.0,mapped,58,mapped,Curtain,6,-0.017,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/153463375
+Doha,OSM153463378,Palm Tower 2,25.31830261,51.52738198,245.0,mapped,58,mapped,Curtain,6,-0.004,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/153463378
+Doha,OSM153463379,Woqod Tower,25.32087567,51.53010458,172.0,mapped,32,mapped,Curtain,6,-0.008,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/153463379
+Doha,OSM299539657,Ministry of Foreign Affairs,25.32741501,51.52762398,100.0,mapped,24,mapped,Office,9,-0.007,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/299539657
+Abu Dhabi,OSM88383166,Abu Dhabi Investment Authority (ADIA),24.48604915,54.35155028,185.0,mapped,40,mapped,Curtain,23,0.003,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/88383166
+Abu Dhabi,OSM284811564,The Landmark,24.48483248,54.35064825,324.0,mapped,72,mapped,Curtain,10,0.013,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/284811564
+Abu Dhabi,OSM464072869,Addax office tower,24.49906287,54.40314337,266.0,mapped,60,mapped,Curtain,19,-0.064,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/464072869
+Abu Dhabi,OSM489862346,Omega Tower,24.49898007,54.40496807,167.0,mapped,40,mapped,Residential,21,0.003,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/489862346
+Abu Dhabi,OSM218681127,Al Khatem Tower,24.50173822,54.38956491,155.0,mapped,37,mapped,Curtain,12,0.009,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/218681127
+Abu Dhabi,OSM223575411,Al Maqam Tower,24.50052221,54.38939727,155.0,mapped,37,mapped,Curtain,12,0.008,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/223575411
+Abu Dhabi,OSM728124910,Horizon Towers E1,24.49392322,54.40346097,205.0,mapped,57,mapped,Residential,12,-0.07,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/728124910
+Abu Dhabi,OSM219107791,Al Sarab Tower,24.50212907,54.38873118,131.0,mapped,31,mapped,Curtain,12,-0.015,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/219107791
+Abu Dhabi,OSM223575412,Al Sila Tower,24.50031484,54.3884342,131.0,mapped,31,mapped,Curtain,12,0.002,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/223575412
+Abu Dhabi,OSM276485154,MAG 5,24.48978256,54.39451593,165.0,mapped,42,mapped,Residential,12,-0.007,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/276485154
+Abu Dhabi,OSM399039290,Durrah Tower,24.48904512,54.39443342,165.0,mapped,42,mapped,Residential,12,-0.008,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/399039290
+Abu Dhabi,OSM728124908,Horizon Towers E2,24.49399295,54.40411468,150.0,mapped,44,mapped,Residential,12,-0.059,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/728124908
+Abu Dhabi,OSM169549599,Grand Millennium Al Wahda,24.47121283,54.37382776,150.0,mapped,30,mapped,Curtain,34,-0.049,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/169549599
+Abu Dhabi,OSM489862345,Sigma 1 Tower,24.49912198,54.40421911,106.0,mapped,34,mapped,Residential,18,-0.006,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/489862345
+Abu Dhabi,OSM1099865090,Rosewood Maryah Island,24.49975671,54.38728455,140.0,mapped,33,mapped,Curtain,20,-0.097,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1099865090
+Abu Dhabi,OSM489862344,Sigma Tower 2,24.49824897,54.40525522,106.0,mapped,34,mapped,Residential,13,0.11,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/489862344
+Abu Dhabi,OSM121820504,Department of Finance Military Pension,24.49241356,54.35882993,120.0,mapped,25,mapped,Curtain,28,-0.003,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/121820504
+Abu Dhabi,OSM168463217,Al Maha Tower,24.49204417,54.39461451,154.0,mapped,42,mapped,Curtain,12,-0.007,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/168463217
+Abu Dhabi,OSM92192169,Al Jazeera Towers,24.49171317,54.36520741,115.0,mapped,23,mapped,Office,21,-0.001,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/92192169
+Abu Dhabi,OSM105440767,Sama Tower,24.4833953,54.36057902,215.0,mapped,42,mapped,Residential,4,-0.005,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/105440767
+Abu Dhabi,OSM168463216,RAK Tower,24.48734935,54.39509105,147.0,mapped,43,mapped,Curtain,11,-0.005,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/168463216
+Abu Dhabi,OSM315641536,Nayel & Bin Harmal Tower,24.48039935,54.35721177,125.0,mapped,25,mapped,Curtain,8,-0.004,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/315641536
+Abu Dhabi,OSM119210264,Al Wahda Office Tower,24.47199178,54.37399753,160.0,mapped,35,mapped,Curtain,9,0.011,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/119210264
+Abu Dhabi,OSM1099865086,Four Seasons,24.50318462,54.38778038,144.0,mapped,34,mapped,Curtain,10,-0.004,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1099865086
+Istanbul,OSM602773595,Nurol Tower,41.06774399,28.98613229,152.0,mapped,32,mapped,Curtain,8,-0.002,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/602773595
+Istanbul,OSM728793800,Torun Center,41.06508279,29.00091371,160.0,mapped,42,mapped,Curtain,12,-0.017,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/728793800
+Istanbul,OSM729362051,Gayret Apartmanı,41.06558401,28.99583761,21.0,mapped,6,mapped,Residential,4,0.038,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/729362051
+Istanbul,OSM655903058,Levent 199,41.08054098,29.01030701,170.0,mapped,40,mapped,Curtain,4,-0.014,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/655903058
+Istanbul,OSM207104745,soyak,41.06495953,28.99465107,27.0,mapped,7,mapped,Office,4,0.013,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/207104745
+Istanbul,OSM761269718,Marriott,41.06389388,28.98799705,135.0,mapped,34,mapped,Curtain,10,0.009,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/761269718
+Istanbul,OSM897382879,Kocatepe İlkokulu,41.07628832,28.99992478,28.0,mapped,7,mapped,Office,16,-0.006,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/897382879
+Istanbul,OSM698103728,Nef 09 B Blok,41.09191795,29.00301406,50.0,mapped,12,mapped,Office,7,-0.017,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/698103728
+Istanbul,OSM463251163,Selenium Residence,41.05765628,29.00043881,75.0,mapped,25,mapped,Residential,4,0.006,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/463251163
+Istanbul,OSM729362053,Onur Apartmanı,41.06562703,28.9951953,30.0,mapped,9,mapped,Office,4,-0.032,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/729362053
+Istanbul,OSM698103729,Nef 09 A Blok1,41.09195622,29.00385981,50.0,mapped,12,mapped,Office,6,0.014,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/698103729
+Istanbul,OSM1007474828,İstanbloom,41.07320515,29.01168428,152.07,estimated,39,mapped,Curtain,10,0.006,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1007474828
+Istanbul,OSM653934669,Şişik Apartmanı A Blok,41.05674633,29.00859604,25.0,mapped,7,mapped,Residential,4,-0.01,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/653934669
+Istanbul,OSM1164608689,Çiftçi Towers,41.06855579,29.01622932,175.05,estimated,45,mapped,Curtain,16,-0.011,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1164608689
+Istanbul,OSM207104748,Mudo,41.06526707,28.99519635,18.0,mapped,5,mapped,Office,6,0.014,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/207104748
+Istanbul,OSM728378179,thr craton hotel,41.06469868,28.99429822,27.0,mapped,8,mapped,Office,4,-0.017,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/728378179
+Istanbul,OSM847891927,Büyükhanlı Rezidans,41.05235148,29.007244,98.45,estimated,25,mapped,Office,14,-0.01,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/847891927
+Istanbul,OSM712257465,Şekerbank Genel Müdürlük Binası,41.08566806,29.00589579,106.11,estimated,27,mapped,Office,13,-0.01,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/712257465
+Istanbul,OSM1414338799,İstanbul Adalet Sarayı Ek Bina - İcra Daireleri,41.06875491,28.98879339,67.81,estimated,17,mapped,Office,16,-0.038,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1414338799
+Istanbul,OSM570366232,Nidakule Levent,41.07978874,29.00817397,163.56,estimated,42,mapped,Curtain,4,0.002,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/570366232
+Istanbul,OSM730274546,Axis AVM,41.08636079,28.98210257,30.0,mapped,7,estimated,Office,19,-0.001,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/730274546
+Istanbul,OSM1164608683,Medicana Zincirlikuyu Hospital,41.07147781,29.01507217,121.43,estimated,31,mapped,Curtain,8,0.015,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1164608683
+Istanbul,OSM1306590124,Özsezen İş Merkezi B Blok,41.06893711,29.0130481,48.66,estimated,12,mapped,Office,29,-0.312,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1306590124
+Istanbul,OSM1306590125,Özsezen İş Merkezi A Blok,41.06921732,29.01261234,48.66,estimated,12,mapped,Office,31,-0.618,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1306590125
+Panama City,OSM146655142,P.H. White Tower,8.97335502,-79.52949174,218.0,mapped,62,mapped,Residential,6,-0.085,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/146655142
+Panama City,OSM146688650,Destiny Tower,8.96775023,-79.53311605,182.0,mapped,52,mapped,Residential,6,0.014,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/146688650
+Panama City,OSM146641906,P.H. Yacht Club,8.97175047,-79.53035493,196.0,mapped,57,mapped,Residential,4,-0.005,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/146641906
+Panama City,OSM383703904,F&F Tower,8.98286305,-79.51839902,243.0,mapped,52,mapped,Curtain,4,0.008,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/383703904
+Panama City,OSM336197255,PH The Point,8.97114287,-79.51784059,266.0,mapped,67,mapped,Residential,12,-0.005,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/336197255
+Panama City,OSM146803177,Le Méridien Panama,8.975899,-79.52534637,159.0,mapped,48,mapped,Curtain,8,0.001,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/146803177
+Panama City,OSM596653801,Ocean Drive,8.98182738,-79.50771317,150.0,mapped,45,mapped,Curtain,18,-0.0,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/596653801
+Panama City,OSM886544488,JW Marriott Panama,8.97545495,-79.50695606,284.0,mapped,70,mapped,Curtain,12,0.042,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/886544488
+Panama City,OSM146809911,P.H. Rivage,8.96730274,-79.5337388,233.0,mapped,70,mapped,Residential,4,-0.01,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/146809911
+Panama City,OSM844316664,PH Waters on the Bay,8.97633714,-79.52307782,232.0,mapped,69,mapped,Residential,4,-0.002,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/844316664
+Panama City,OSM384903890,Bahia Pacifica,8.97413257,-79.50751664,185.0,mapped,58,estimated,Residential,10,0.025,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/384903890
+Panama City,OSM383697946,Rio Mar,8.97783668,-79.51935915,34.0,mapped,11,mapped,Residential,16,-0.037,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/383697946
+Panama City,OSM366748212,Megapolis Hotel Panama,8.97744633,-79.51774997,230.0,mapped,63,mapped,Curtain,4,-0.012,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/366748212
+Panama City,OSM383697949,Vista Bella Plaza,8.97723087,-79.51996083,51.0,mapped,17,mapped,Residential,13,-0.009,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/383697949
+Panama City,OSM157402109,Edificio de la Lotería Nacional de Beneficencia,8.96838167,-79.53723899,90.0,mapped,25,mapped,Office,7,-0.117,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/157402109
+Panama City,OSM1237090401,PH Colores de Bella Vista,8.97451531,-79.52957036,127.9,estimated,40,mapped,Residential,10,-0.015,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1237090401
+Panama City,OSM1160082368,ph Coral Towes,9.00726751,-79.50750221,100.0,mapped,27,mapped,Residential,5,0.009,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1160082368
+Panama City,OSM146803724,Ph Versalles,8.9769967,-79.52671706,69.0,mapped,23,mapped,Residential,8,0.002,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/146803724
+Panama City,OSM1278237421,A19 Cincuentenario,8.9985717,-79.498202,100.0,mapped,26,mapped,Residential,4,-0.009,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1278237421
+Panama City,OSM1568097260,PH Azurre 42,8.97475886,-79.53211015,92.48,mapped,32,mapped,Residential,4,0.01,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1568097260
+Panama City,OSM146803165,Contraloría General de la República,8.97574597,-79.52611554,61.25,mapped,18,mapped,Office,12,-0.003,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/146803165
+Panama City,OSM384903892,Venetian Tower,8.97449321,-79.5066104,192.0,mapped,60,estimated,Residential,12,-0.005,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/384903892
+Panama City,OSM894389293,Global Bank Tower,8.98406669,-79.51668623,176.0,mapped,45,estimated,Curtain,15,-0.244,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/894389293
+Panama City,OSM382503812,Fortune Plaza,8.98787744,-79.51686289,125.26,estimated,32,mapped,Curtain,4,0.002,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/382503812
+Santiago,OSM40519640,Edificio Titanium La Portada,-33.41311094,-70.60373267,200.0,mapped,56,mapped,Curtain,16,-0.286,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/40519640
+Santiago,OSM1174293203,Torre de La Costanera,-33.41517879,-70.60516709,74.8,mapped,22,mapped,Curtain,7,-0.407,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1174293203
+Santiago,OSM25450198,Edificio del Pacífico,-33.41559189,-70.60563116,62.0,mapped,18,mapped,Office,8,0.005,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/25450198
+Santiago,OSM38618797,Torre Santa María,-33.42308123,-70.62226569,110.0,mapped,33,mapped,Office,4,0.018,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/38618797
+Santiago,OSM267041888,Torre 4 Costanera,-33.41842479,-70.60584103,109.0,mapped,25,mapped,Curtain,4,0.215,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/267041888
+Santiago,OSM25107425,Torres Carlos Antúnez,-33.42708977,-70.61574509,74.0,mapped,24,mapped,Residential,12,0.48,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/25107425
+Santiago,OSM159707316,Torre 3 Costanera,-33.41739526,-70.60566862,50.0,mapped,9,mapped,Curtain,4,-0.023,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/159707316
+Santiago,OSM159707317,Torre 1 Costanera,-33.41779345,-70.60745341,45.0,mapped,9,mapped,Curtain,4,-0.003,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/159707317
+Santiago,OSM27241563,Edificio CCU,-33.41595059,-70.60480261,85.0,mapped,25,mapped,Curtain,4,0.017,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/27241563
+Santiago,OSM966338861,Torre 2 MUT,-33.41727765,-70.60148219,64.6,mapped,19,mapped,Office,6,0.007,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/966338861
+Santiago,OSM966338859,Torre 1 MUT,-33.41752026,-70.60101053,61.2,mapped,18,mapped,Office,6,0.001,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/966338859
+Santiago,OSM966338860,Torre 3 MUT,-33.41704114,-70.60080337,57.8,mapped,17,mapped,Office,6,-0.003,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/966338860
+Santiago,OSM38889765,Edificio Consorcio Santiago,-33.41909599,-70.59914671,60.15,estimated,15,mapped,Curtain,9,0.002,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/38889765
+Santiago,OSM96762574,Edificio El Bosque 500,-33.41431727,-70.60323933,79.3,estimated,20,mapped,Curtain,8,-0.005,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/96762574
+Santiago,OSM183218328,Edificio Metropolis,-33.41628374,-70.59209471,79.3,estimated,20,mapped,Curtain,4,0.025,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/183218328
+Santiago,OSM538397732,Cerro Colorado 4700,-33.40593162,-70.58442891,59.04,estimated,18,mapped,Residential,22,-0.01,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/538397732
+Santiago,OSM246292079,Edificio Millenium,-33.4111079,-70.60224598,98.45,estimated,25,mapped,Office,11,0.019,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/246292079
+Santiago,OSM126509189,Edificio Rotonda,-33.40715096,-70.60018306,52.78,estimated,16,mapped,Residential,20,-0.025,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/126509189
+Santiago,OSM155050832,Edificio Charleston,-33.41790771,-70.59326684,52.78,estimated,16,mapped,Residential,26,-0.004,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/155050832
+Santiago,OSM83229865,Edificio Plaza,-33.42514875,-70.58809707,52.78,estimated,16,mapped,Residential,36,0.007,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/83229865
+Santiago,OSM272561316,Edificio Metro Park,-33.43533462,-70.60333542,49.65,estimated,15,mapped,Residential,23,-0.321,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/272561316
+Santiago,OSM1107064240,Edificio Nueva Córdova,-33.40602362,-70.57557498,75.47,estimated,19,mapped,Office,13,0.019,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/1107064240
+Santiago,OSM299950886,Edificio Metro Plaza,-33.43515541,-70.60271769,46.52,estimated,14,mapped,Residential,30,-0.403,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/299950886
+Santiago,OSM402206584,Torre 1 Nueva Apoquindo,-33.41119314,-70.57924045,44.83,estimated,11,mapped,Office,16,0.01,2026-12-28T09:28:48Z,https://www.openstreetmap.org/way/402206584
+Buenos Aires,OSM1328390507,Odeon,-34.60378834,-58.37775487,135.0,mapped,40,mapped,Curtain,10,0.227,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/1328390507
+Buenos Aires,OSM325930016,Torre Galicia Central,-34.6058634,-58.3726299,155.0,mapped,33,mapped,Curtain,4,-0.006,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/325930016
+Buenos Aires,OSM492673244,Torre BBVA,-34.59790965,-58.37014095,155.0,mapped,33,mapped,Curtain,4,-0.028,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/492673244
+Buenos Aires,OSM23633890,Ministerios de Salud y Desarrollo Social,-34.61218944,-58.38153346,93.0,mapped,24,mapped,Office,25,-0.038,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/23633890
+Buenos Aires,OSM123416487,Madero Office,-34.59859563,-58.36458613,120.0,mapped,27,mapped,Curtain,6,0.142,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/123416487
+Buenos Aires,OSM53947024,Torre BankBoston,-34.59473209,-58.37149949,137.0,mapped,27,mapped,Curtain,4,-0.016,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/53947024
+Buenos Aires,OSM473091091,955 Belgrano Office,-34.61265805,-58.37981234,135.0,mapped,35,mapped,Curtain,12,0.002,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/473091091
+Buenos Aires,OSM252281267,Intercontinental Plaza,-34.61140048,-58.37874699,117.0,mapped,26,mapped,Curtain,4,-0.009,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/252281267
+Buenos Aires,OSM53857432,Torre Prourban,-34.58992892,-58.38069338,107.0,mapped,30,mapped,Office,20,0.013,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/53857432
+Buenos Aires,OSM53949718,Torre Catalinas Plaza,-34.59740949,-58.37047171,115.0,mapped,29,mapped,Curtain,4,-0.446,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/53949718
+Buenos Aires,OSM202358169,Torre Bouchard,-34.6015294,-58.36881255,110.0,mapped,30,mapped,Curtain,4,-0.027,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/202358169
+Buenos Aires,OSM476182407,Hotel Las Naciones,-34.60372903,-58.37824707,100.0,mapped,30,mapped,Residential,4,0.109,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/476182407
+Buenos Aires,OSM670374316,Bellini Esmeralda,-34.59743785,-58.37883591,132.0,mapped,46,mapped,Curtain,4,0.016,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/670374316
+Buenos Aires,OSM442224026,Torre Renoir 2,-34.6105157,-58.36093156,175.0,mapped,50,mapped,Residential,13,-0.372,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/442224026
+Buenos Aires,OSM123417773,Torres El Faro,-34.61214162,-58.35941072,160.0,mapped,46,mapped,Residential,4,0.005,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/123417773
+Buenos Aires,OSM53950024,Torre Alem Plaza,-34.59762095,-58.37098732,115.0,mapped,32,mapped,Curtain,4,0.001,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/53950024
+Buenos Aires,OSM611221580,Torre Banco Macro,-34.59413449,-58.3717808,130.0,mapped,33,estimated,Curtain,17,-0.059,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/611221580
+Buenos Aires,OSM149548230,Sheraton Hotel & Convention Center,-34.59339281,-58.37266018,91.0,mapped,24,mapped,Office,17,0.32,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/149548230
+Buenos Aires,OSM53949709,Edificio Laminar Plaza,-34.59686573,-58.37104836,73.0,mapped,20,mapped,Curtain,8,-0.014,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/53949709
+Buenos Aires,OSM53648173,Edificio Telecom,-34.59870335,-58.36689209,70.0,mapped,14,mapped,Curtain,8,-0.516,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/53648173
+Buenos Aires,OSM262327258,Edificio Alas,-34.59916942,-58.37034524,141.0,mapped,41,mapped,Curtain,4,-0.006,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/262327258
+Buenos Aires,OSM1327536272,Jockey Club,-34.59087038,-58.38354227,21.0,mapped,5,mapped,Office,23,-0.051,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/1327536272
+Buenos Aires,OSM442224024,Torre Renoir 1,-34.61011441,-58.36170797,135.4,mapped,41,mapped,Residential,13,-0.363,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/442224024
+Buenos Aires,OSM150884965,Edificio CHACOFI,-34.60134449,-58.37089678,113.0,mapped,26,mapped,Office,4,0.025,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/150884965
+Manila,OSM29018268,Tower One & Exchange Plaza,14.5565611,121.02247091,160.0,mapped,35,mapped,Curtain,19,-0.001,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/29018268
+Manila,OSM914505605,Ayala Triangle Gardens Tower 2,14.55764398,121.02548549,194.6,mapped,40,mapped,Curtain,21,0.008,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/914505605
+Manila,OSM24547895,Rizal Tower,14.56434608,121.035105,161.0,mapped,47,mapped,Residential,24,0.002,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/24547895
+Manila,OSM35893548,Tower 6789,14.55795383,121.02007095,169.7,mapped,33,mapped,Curtain,4,-0.016,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/35893548
+Manila,OSM538341464,East Gallery Place,14.54854436,121.05227466,168.7,mapped,51,mapped,Residential,14,-0.039,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/538341464
+Manila,OSM36987506,Pacific Plaza Condominium,14.55233147,121.02812598,150.0,mapped,52,mapped,Residential,28,-0.145,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/36987506
+Manila,OSM37075972,One McKinley Place,14.54913074,121.0454074,149.0,mapped,43,mapped,Residential,22,0.161,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/37075972
+Manila,OSM538347432,Uptown Ritz Residences,14.55767015,121.05329137,170.0,mapped,45,mapped,Residential,12,-0.004,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/538347432
+Manila,OSM35893546,BPI-Philam Life Makati,14.55979462,121.01730704,123.4,mapped,33,mapped,Curtain,24,-0.002,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/35893546
+Manila,OSM119300655,The Gramercy Residences,14.565627,121.02837785,250.0,mapped,73,mapped,Residential,10,0.01,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/119300655
+Manila,OSM35982644,The Shang Grand Tower,14.55474252,121.02143668,180.0,mapped,46,mapped,Residential,8,0.001,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/35982644
+Manila,OSM532115277,Edades Tower and Garden Villas,14.56636956,121.03636496,205.0,mapped,54,mapped,Residential,8,-0.01,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/532115277
+Manila,OSM69685415,Eco Tower,14.55284645,121.05180315,118.3,mapped,31,mapped,Curtain,4,0.016,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/69685415
+Manila,OSM60198084,GA Tower 2,14.5743196,121.048027,147.9,mapped,30,mapped,Residential,10,-0.004,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/60198084
+Manila,OSM35982725,Prince Plaza II,14.55414081,121.02250673,89.8,mapped,24,mapped,Residential,21,-0.127,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/35982725
+Manila,OSM27442841,Pacific Plaza North Tower,14.54815698,121.04509487,179.0,mapped,52,mapped,Residential,18,0.175,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/27442841
+Manila,OSM448966904,Kirov Tower,14.56675759,121.03803488,184.5,mapped,52,mapped,Residential,21,0.005,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/448966904
+Manila,OSM448966905,Sakura Tower,14.56699304,121.03889694,190.7,mapped,51,mapped,Residential,35,-0.283,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/448966905
+Manila,OSM532010558,Milano Residences,14.56706687,121.02729315,196.0,mapped,53,mapped,Residential,17,0.017,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/532010558
+Manila,OSM538171378,The Proscenium Residences,14.56561709,121.03915649,195.4,mapped,57,mapped,Residential,18,0.002,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/538171378
+Manila,OSM846365706,The Sequoia,14.5460925,121.05240261,202.5,mapped,53,mapped,Residential,20,0.017,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/846365706
+Manila,OSM448966907,Lincoln Tower,14.56626675,121.03900646,175.8,mapped,47,mapped,Residential,20,-0.008,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/448966907
+Manila,OSM24547892,Hidalgo Place,14.56376838,121.03533232,87.6,mapped,24,mapped,Residential,23,-0.009,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/24547892
+Manila,OSM783121691,"Park Triangle Corporate Plaza, North Tower",14.55295382,121.05369707,127.8,mapped,30,mapped,Curtain,11,-0.156,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/783121691
+Johannesburg,OSM562495537,Standard Bank Centre,-26.20662199,28.03951396,139.0,mapped,30,mapped,Curtain,20,0.004,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/562495537
+Johannesburg,OSM540452153,Carlton Center,-26.20540445,28.04702395,222.5,mapped,50,mapped,Curtain,4,0.009,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/540452153
+Johannesburg,OSM58722155,Braamfontein Gate,-26.1942927,28.0398756,120.0,mapped,30,mapped,Residential,4,-0.016,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/58722155
+Johannesburg,OSM762952045,Schlesinger Building,-26.19490085,28.04117985,70.0,mapped,21,mapped,Office,8,-0.006,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/762952045
+Johannesburg,OSM126230942,ABSA Tower,-26.20626805,28.04996939,120.0,mapped,32,mapped,Curtain,4,-0.085,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/126230942
+Johannesburg,OSM628499644,Franklyn Court,-26.1907536,28.04855623,24.0,mapped,8,mapped,Residential,8,-0.008,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/628499644
+Johannesburg,OSM61234293,Standard Bank,-26.20969745,28.040444,26.0,mapped,5,mapped,Office,16,0.006,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/61234293
+Johannesburg,OSM61236002,Majestic Towers,-26.18663594,28.04533173,62.0,mapped,21,mapped,Office,16,0.013,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/61236002
+Johannesburg,OSM544879796,City Lodge Hotel Newtown,-26.2002858,28.03262415,22.0,mapped,7,mapped,Residential,4,0.009,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/544879796
+Johannesburg,OSM336081328,Absa Bank,-26.2066677,28.04904702,35.0,mapped,8,mapped,Office,15,0.016,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/336081328
+Johannesburg,OSM843231723,Florence Nightingale Maternity Hospital,-26.19043457,28.04445865,25.0,mapped,8,mapped,Office,6,-0.027,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/843231723
+Johannesburg,OSM759680542,The Metropolitan,-26.18566379,28.05491545,60.0,mapped,20,mapped,Office,12,-0.002,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/759680542
+Johannesburg,OSM762243968,Wits Technikon,-26.19962071,28.04266051,22.0,mapped,4,mapped,Office,20,-0.008,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/762243968
+Johannesburg,OSM61652830,Johannesburger Hotel,-26.19422201,28.04827171,32.0,mapped,11,mapped,Office,14,0.057,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/61652830
+Johannesburg,OSM61652917,Highrise,-26.19092256,28.05227294,58.0,mapped,19,mapped,Office,10,0.018,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/61652917
+Johannesburg,OSM845770224,Algarve,-26.18374744,28.04944433,26.0,mapped,8,mapped,Residential,8,-0.001,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/845770224
+Johannesburg,OSM761660836,Vuselela Place,-26.20125428,28.04040555,58.0,mapped,17,mapped,Office,8,-0.02,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/761660836
+Johannesburg,OSM707599308,Johannesburg Roads Agency,-26.2024882,28.03791252,52.0,mapped,13,estimated,Curtain,15,0.021,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/707599308
+Johannesburg,OSM760950575,Ricci's Place,-26.20520458,28.04292815,35.0,mapped,11,mapped,Office,8,-0.035,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/760950575
+Johannesburg,OSM760752413,The Markade,-26.20382502,28.04518947,34.0,mapped,10,mapped,Office,8,-0.08,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/760752413
+Johannesburg,OSM58741857,Dudley House,-26.19326273,28.04357317,48.0,mapped,16,mapped,Office,6,-0.052,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/58741857
+Johannesburg,OSM58849198,Gautrain Parking,-26.19479372,28.04214016,19.0,mapped,6,mapped,Office,4,-0.001,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/58849198
+Johannesburg,OSM416141248,Rennie House,-26.19047889,28.03726246,69.0,mapped,17,estimated,Office,20,0.005,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/416141248
+Johannesburg,OSM759858680,Kine Centre,-26.20456686,28.04630209,128.0,mapped,33,estimated,Curtain,4,0.002,2026-12-28T09:29:51Z,https://www.openstreetmap.org/way/759858680

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <LangVersion>7.3</LangVersion>
+    <NuGetAudit>false</NuGetAudit>
+    <Managed Condition="'$(Managed)' == ''">E:\SteamLibrary\steamapps\common\Kerbal Space Program\KSP_x64_Data\Managed</Managed>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(Managed)\UnityEngine.CoreModule.dll"/>
+    <Compile Include="../../src/Runway.cs;../../src/Places/Coordinates.cs;../../Unity/Assets/City/Geometry.cs;../../Unity/Assets/City/AirfieldArt.cs;../../Unity/Assets/City/ApronJet.cs"/>
+  </ItemGroup>
+</Project>

@@ -145,8 +145,9 @@ namespace ReCivil {
             SpireAt(0,0,623,l.Height,1.45f);
         }
         void ChicagoTubes(){
-            // Nine 75 ft modules terminate independently to form the bundled silhouette.
-            float[] tower={203,355,267,442,442,267,267,355,203};
+            // West to east, south row first. NW/SE stop at 50, NE/SW at 66,
+            // N/E/S at 90. The centre and west tubes carry the two aerials.
+            float[] tower={267,355,203,442,442,355,203,355,267};
             int charcoal=0x353939;
             Box(86,86,-5,9,charcoal,15);
             for(int k=0;k<9;k++){
@@ -159,16 +160,20 @@ namespace ReCivil {
                     float y=exposed?9:tower[other];
                     if(y>=h)continue;
                     Vector3 a=corners[i],b=corners[(i+1)%4],v=Vector3.up*(h-9),u=Vector3.up*(y-9);
+                    var face=Vector3.Cross(b-a,Vector3.up).normalized;
                     Quad(a+u,b+u,b+v,a+v,0x344149,4,y);
+                    // The dark service belts continue around the re-entrant
+                    // corners above a setback even in the distant mesh.
+                    foreach(int floor in new[]{110,205,275,360,431}){
+                        if(floor<=y || floor>=h-6)continue;
+                        var band=face*.12f+Vector3.up*(floor-9);
+                        Quad(a+band,b+band,b+band+Vector3.up*6,a+band+Vector3.up*6,charcoal);
+                    }
                     if(!far){
                         for(int j=0;j<5;j++){
                             var r=Vector3.Lerp(a,b,j/5f);
                             Beam(r+u,r+v,.43f,charcoal,0,4);
                         }
-                        var face=Vector3.Cross(b-a,Vector3.up).normalized*.12f;
-                        foreach(int floor in new[]{110,205,275,360,431})
-                            if(floor>y && floor<h-1)Quad(a+face+Vector3.up*(floor-9),b+face+Vector3.up*(floor-9),
-                                b+face+Vector3.up*(floor-3),a+face+Vector3.up*(floor-3),charcoal);
                     }
                 }
                 Box(22.86f,22.86f,h-.75f,h,charcoal,0,cx,cz);

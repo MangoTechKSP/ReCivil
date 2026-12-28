@@ -36,9 +36,9 @@ namespace ReCivil
         internal void SyncClouds(Mesh target){
             target.SetVertices(V);target.SetNormals(Normals);target.SetUVs(1,paramsUV);target.SetColors(colours);
         }
-        internal int Index(int i)=>indices[i];
+        public int Index(int i)=>indices[i];
         internal int Surface(int vertex)=>(int)paramsUV[vertex].x;
-        internal int Tint(int vertex){
+        public int Tint(int vertex){
             var colour=colours[vertex];
             return colour.r<<16 | colour.g<<8 | colour.b;
         }

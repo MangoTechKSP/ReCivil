@@ -1,27 +1,23 @@
 using System;
-using System.Diagnostics;
 using System.Globalization;
-using System.IO;
 using System.Linq;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace ReCivil {
     public sealed partial class Flight {
         string languageChoice;
         bool languages;
-        string[] tabs,modeNames,groups;
+        string[] tabs,groups;
         static string LocalName(Mark m)=>Texts.Name(m.Id,m.Name);
         void Localize(string code){
             languageChoice=code;
             string language=code=="auto"?KSP.Localization.Localizer.CurrentLanguage:code;
             Texts.Load(Folder,language);
-            tabs=new[]{Texts.T("City"),Texts.T("Nature"),Texts.T("Cache"),Texts.T("Sites"),Texts.T("Vision"),Texts.T("Site editor")};
-            modeNames=new[]{Texts.T("Avoid buildings"),Texts.T("Urban areas"),Texts.T("All areas")};
+            tabs=new[]{Texts.T("City"),Texts.T("Nature"),Texts.T("Cache"),Texts.T("Sites"),Texts.T("launch.imagery"),Texts.T("Site editor"),
+                       Texts.T("Position"),Texts.T("launch.title")};
             qualityLabels=new[]{Texts.T("Simple"),Texts.T("Standard"),Texts.T("Maximum")};
             groups=new[]{Texts.T("Buildings"),Texts.T("Waterfalls")};
-            photoNote=Texts.T("Pick a photo or screenshot. It stays on this device.");
-            results.Clear();quotaNote="";lastError="";
+            quotaNote="";lastError="";
         }
         void LanguagePanel(){
             if(GUILayout.Button("KSP   ·   Auto"))ChangeLanguage("auto");
@@ -79,17 +75,19 @@ namespace ReCivil {
         }
         long cap;
         string input,quotaNote="",filter="";
+        int modelDetail=100,guideStart;
+        float DetailFraction=>modelDetail*.01f;
+        string lastGuideFilter,guideLanguage;
+        Mark[] lastGuideGroup;
+        readonly System.Collections.Generic.List<Mark> matches=new System.Collections.Generic.List<Mark>();
+        const int GuidePage=16;
         int page,group;
         Mark picked=Landmark.All[0];
-        Process photo;
-        DateTime previousResult;
-        string photoNote=Texts.T("Pick a photo or screenshot. It stays on this device.");
-        static string ResultFile=>Path.Combine(Folder,"PhotoResult.txt");
-        readonly List<KeyValuePair<Mark,string>> results=new List<KeyValuePair<Mark,string>>();
         void LoadPanel(){
             Localize(PlayerPrefs.GetString(Preference+"language","en-us"));
             satellite=Read("satellite",1)==1;
-            complexity=Mathf.Clamp(Read("complexity",2),0,2);
+            modelDetail=Mathf.Clamp(Read("modelDetail",100),0,100);
+            complexity=2;
             solidBuildings=Read("solidBuildings",0)==1;
             damageQuality=Mathf.Clamp(Read("damageQuality",2),0,2);
             animals=Read("animals",1)==1;
@@ -105,7 +103,7 @@ namespace ReCivil {
         }
         void SavePanel(){
             PlayerPrefs.SetInt(Preference+"solidBuildings",solidBuildings?1:0);
-            PlayerPrefs.SetInt(Preference+"complexity",complexity);
+            PlayerPrefs.SetInt(Preference+"modelDetail",modelDetail);
             PlayerPrefs.SetInt(Preference+"satellite",satellite?1:0);
             PlayerPrefs.SetInt(Preference+"damageQuality",damageQuality);
             PlayerPrefs.SetInt(Preference+"animals",animals?1:0);
@@ -115,52 +113,15 @@ namespace ReCivil {
             PlayerPrefs.SetInt(Preference+"vision",imagery?1:0);PlayerPrefs.SetInt(Preference+"reflections",reflections?1:0);
             PlayerPrefs.SetString(Preference+"quotaMiB",cap.ToString(Inv));
         }
-        void StartPhoto(){
-            try {
-                string dir=Path.Combine(KSPUtil.ApplicationRootPath,"ReCivilPhoto"),exe=Path.Combine(dir,"ReCivilPhoto.exe");
-                if(!File.Exists(exe)){photoNote=Texts.T("ReCivilPhoto missing from KSP root folder.");return;}
-                previousResult=File.GetLastWriteTimeUtc(ResultFile);
-                photo=Process.Start(new ProcessStartInfo(exe,"--language "+Texts.Language+" --quiet --output \""+ResultFile+"\""){WorkingDirectory=dir,UseShellExecute=false,CreateNoWindow=true});
-                results.Clear();photoNote=Texts.T("Waiting for image or local match…");
-            } catch(Exception e){photoNote=e.Message;}
-        }
-        void CheckPhoto(){
-            if(photo==null)return;
-            try{
-                if(!photo.HasExited)return;
-                int exit=photo.ExitCode;photo.Dispose();photo=null;
-                if(exit!=0)photoNote=Texts.T("No match. Try another photo.");
-                else if(previousResult==File.GetLastWriteTimeUtc(ResultFile))photoNote=Texts.T("Canceled. Previous results kept.");
-                else LoadResult();
-            }catch(Exception e){photo?.Dispose();photo=null;photoNote=e.Message;}
-        }
-        void LoadResult(){
-            results.Clear();
-            try{
-                if(!File.Exists(ResultFile)){photoNote=Texts.T("No local results yet.");return;}
-                bool weak=false;
-                foreach(var row in File.ReadLines(ResultFile).Take(128)){
-                    var fields=row.Split('\t');
-                    if(fields.Length<3 || !double.TryParse(fields[1],NumberStyles.Float,Inv,out var score) || !(score>=0 && score<=1))continue;
-                    var m=fields[0]=="WTCClassic"?Classic.Towers[0]:Landmark.All.Concat(waterSites).FirstOrDefault(l=>l.Id==fields[0]);
-                    if(m==null)continue;
-                    if(results.Count==0)weak=fields[2].StartsWith("weak");
-                    results.Add(new KeyValuePair<Mark,string>(m,score.ToString("0.000",Inv)));
-                    if(results.Count==5)break;
-                }
-                photoNote=results.Count==0?Texts.T("No candidates in the index."):(weak?Texts.T("Weak match. Check carefully. "):"")+Texts.T("Scores are relative. Click to confirm.");
-            }catch(Exception e){photoNote=e.Message;}
-        }
         void Window(int id){
             GUILayout.BeginHorizontal();
             GUILayout.Label(status+"     "+areas.Count+Texts.T(" tiles    ")+jobs.Count+Texts.T(" loading    ")+areas.Sum(a=>a.Buildings)+Texts.T(" buildings"));
             GUILayout.FlexibleSpace();
-            if(GUILayout.Button(Texts.T("Position"))){languages=false;groundPick=false;page=6;scroll=Vector2.zero;RangeLock(false);}
             if(GUILayout.Button((languages?"×  ":"")+Texts.Labels[Array.IndexOf(Texts.Codes,Texts.Language)]))languages=!languages;
             GUILayout.EndHorizontal();
             if(languages){LanguagePanel();GUI.DragWindow(new Rect(0,0,640,25));return;}
-            int next=GUILayout.SelectionGrid(page==6?-1:page,tabs,3,GUILayout.Height(56));
-            if(next>=0 && next!=page){groundPick=false;page=next;scroll=Vector2.zero;}
+            int next=GUILayout.SelectionGrid(page,tabs,4,GUILayout.Height(60));
+            if(next>=0 && next!=page){groundPick=false;page=next;scroll=Vector2.zero;GUI.FocusControl(null);RangeLock(false);}
             scroll=GUILayout.BeginScrollView(scroll,GUILayout.ExpandHeight(true));
             if(page==0)CityPanel();
             if(page==1)NaturePanel();
@@ -169,6 +130,7 @@ namespace ReCivil {
             if(page==4)VisionPanel();
             if(page==5)SitePanel();
             if(page==6)PositionPanel();
+            if(page==7)LaunchPanel();
             if(!string.IsNullOrEmpty(lastError))GUILayout.Label(lastError.Substring(0,Math.Min(lastError.Length,92)));
             GUILayout.EndScrollView();
             GUILayout.Label("OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors");
@@ -230,19 +192,19 @@ namespace ReCivil {
             GUILayout.Label(Texts.T("Landmarks ")+areas.Sum(a=>a.Landmarks)+Texts.T("    Road segments ")+areas.Sum(a=>a.Routes)+Texts.T("    From images ")+areas.Sum(a=>a.Inferred));
             GUILayout.Label(Texts.T("Survey ")+areas.Sum(a=>a.Survey)+Texts.T("    LiDAR ")+areas.Sum(a=>a.Laser)+Texts.T("    Estimated ")+areas.Sum(a=>a.Estimated));
             GUILayout.BeginHorizontal();
+            bool wasEnabled=show;
             show=GUILayout.Toggle(show,Texts.T("Enable"));blocks=GUILayout.Toggle(blocks,Texts.T("Ordinary buildings"));roads=GUILayout.Toggle(roads,Texts.T("Roads"));
             GUILayout.EndHorizontal();
+            if(wasEnabled!=show){PlayerPrefs.SetInt(Preference+"enabled",show?1:0);PlayerPrefs.Save();}
             DistanceControls();
+            int previousDetail=modelDetail;
             GUILayout.BeginHorizontal();
             GUILayout.Label(Texts.T("Building complexity"));
-            int selectedDetail=GUILayout.Toolbar(complexity,qualityLabels);
+            modelDetail=Mathf.Clamp(Mathf.RoundToInt(GUILayout.HorizontalSlider(modelDetail,0,100,GUILayout.MinWidth(108))),0,100);
+            GUILayout.Label(modelDetail+"%",GUILayout.Width(54));
+            if(GUILayout.Button(Texts.T("Maximum"),GUILayout.Width(103)))modelDetail=100;
+            if(modelDetail!=previousDetail)PlayerPrefs.SetInt(Preference+"modelDetail",modelDetail);
             GUILayout.EndHorizontal();
-            if(selectedDetail!=complexity){
-                complexity=selectedDetail;
-                PlayerPrefs.SetInt(Preference+"complexity",complexity);
-                PlayerPrefs.Save();
-                Reload();
-            }
             GUILayout.Label(Texts.T("Model detail does not affect building loading distance."));
             StreamingToggle();
             GUILayout.BeginHorizontal();
@@ -259,8 +221,8 @@ namespace ReCivil {
             GUILayout.Label(Texts.T("Streetlights")+"  "+areas.Sum(area=>area.Lamps));
             GUILayout.BeginHorizontal();
             bool reduce=GUILayout.Toggle(lite,Texts.T("Performance mode"));
-            if(lite!=reduce){lite=reduce;if(wilderness && !online)Reload();}
-            GUILayout.Label(Texts.T("Plants & traffic ")+(cars.Triangles+pedestrians.Triangles+(mode>0 && bridge.CanPlant && active?grove.Faces:0))+Texts.T(" triangles"));GUILayout.EndHorizontal();
+            if(lite!=reduce){lite=reduce;if(wilderness)Reload();}
+            GUILayout.Label(Texts.T("Plants & traffic ")+(cars.Triangles+pedestrians.Triangles+(mode>0 && active?grove.Faces:0))+Texts.T(" triangles"));GUILayout.EndHorizontal();
             if(lens.Installed){
                 direct=GUILayout.Toggle(direct,Texts.T("Follow ReCam   ")+(aimed?Texts.T("Target ")+(lens.Range/1000).ToString("0.00")+" km":Texts.T("Near camera")));
                 if(aimed)GUILayout.Label(lens.Millimetres.ToString("0.#")+" mm    "+lens.Lat.ToString("F5")+"    "+lens.Lon.ToString("F5")+Texts.T("    Detail ×")+view.Zoom.ToString("0.0"));
@@ -314,27 +276,31 @@ namespace ReCivil {
             if(osm)GUILayout.Label(Texts.T("OSMRoads detected. Alt+O hides its buildings and roads if duplicated."));
         }
         void NaturePanel(){
+            bool oldAir=airVisible,oldDeck=airDeck,oldTaxi=taxiDeck,oldInsects=insects,oldFill=wilderness;
+            int oldMode=mode;
             bool airports=GUILayout.Toggle(airVisible,Texts.T("air.scenery"));
             if(airVisible!=airports){airVisible=airports;Reload();}
             if(airVisible)airDeck=GUILayout.Toggle(airDeck,Texts.T("air.contact"));
             if(airVisible && airDeck)taxiDeck=GUILayout.Toggle(taxiDeck,Texts.T("air.taxi"));
             starbase.Panel();
+            GeologyControls();
             GUILayout.Space(8);
-            if(bridge.Ready || !bridge.CanPlant)GUILayout.Label(bridge.Ready?Texts.T("Parallax terrain · GPU filters ")+bridge.Passes+Texts.T("   Pending ")+bridge.Waiting:Texts.T("No Parallax scatter · Override off"));
-            GUI.enabled=bridge.CanPlant;
-            int next=bridge.Ready?GUILayout.Toolbar(mode,modeNames):(GUILayout.Toggle(mode>0,Texts.T("nature.solo"))?1:0);GUI.enabled=true;
+            int next=GUILayout.Toggle(mode>0,Texts.T("nature.solo"))?1:0;
             if(next!=mode){
-                mode=next;bridge.Mode=mode;
-                if(!online && wilderness)Reload();
-                else foreach(var a in areas)bridge.Changed(a);
+                mode=next;
+                if(wilderness)Reload();
             }
-            if(mode>0 && bridge.CanPlant){
+            if(mode>0){
+                insects=GUILayout.Toggle(insects,Texts.T("nature.insects"));
                 bool fill=GUILayout.Toggle(wilderness,Texts.T("nature.offline"));
-                if(fill!=wilderness){wilderness=fill;if(!online)Reload();}
-                if(wilderness && !online)GUILayout.Label(Texts.T("nature.local")+" "+areas.Count(a=>a.G.Climate!=0),dim);
+                if(fill!=wilderness){wilderness=fill;Reload();}
+                if(wilderness)GUILayout.Label(Texts.T("nature.local")+" "+areas.Count(a=>a.G.Climate!=0),dim);
             }
-            if(bridge.Ready)GUILayout.Label(mode==0?Texts.T("Keep native plants clear of buildings and roads."):mode==1?Texts.T("Replace vegetation in mapped towns, woods and grasslands."):Texts.T("Replace plants and small rocks in loaded tiles."));
-            if(mode>0 && bridge.CanPlant && active)GUILayout.Label(Texts.T("Trees ")+grove.Trees+Texts.T("    Near ")+grove.Near+Texts.T("    Grass & rocks ")+grove.Grass+Texts.T("    Batches ")+grove.DrawCalls);
+            if(oldAir!=airVisible || oldDeck!=airDeck || oldTaxi!=taxiDeck ||
+                oldInsects!=insects || oldFill!=wilderness || oldMode!=mode){
+                StoreNature();PlayerPrefs.Save();
+            }
+            if(mode>0 && active)GUILayout.Label(Texts.T("Trees ")+grove.Trees+Texts.T("    Near ")+grove.Near+Texts.T("    Grass & rocks ")+grove.Grass+Texts.T("    Batches ")+grove.DrawCalls);
             GUILayout.Space(8);
             waterfalls=GUILayout.Toggle(waterfalls,Texts.T("Waterfalls & mist ·   ")+falls.Status);
             GUILayout.Label(Texts.T("status.snowTitle")+"   ·   "+Texts.T(snow.Status));
@@ -394,9 +360,26 @@ namespace ReCivil {
             group=GUILayout.Toolbar(group,groups);
             GUILayout.BeginHorizontal();GUILayout.Label(Texts.T("Filter"),GUILayout.Width(75));filter=GUILayout.TextField(filter);
             if(GUILayout.Button(Texts.T("Clear"),GUILayout.Width(88)))filter="";GUILayout.EndHorizontal();
-            foreach(var l in group==0?lens.Targets:waterSites){
-                if(filter!="" && LocalName(l).IndexOf(filter,StringComparison.OrdinalIgnoreCase)<0 && l.Id.IndexOf(filter,StringComparison.OrdinalIgnoreCase)<0)continue;
-                if(GUILayout.Button(LocalName(l)+"     "+l.Height.ToString("0.#")+" m")){picked=l;scroll=Vector2.zero;}
+            var listing=group==0?lens.Targets:waterSites;
+            if(lastGuideGroup!=listing || filter!=lastGuideFilter || guideLanguage!=Texts.Language){
+                lastGuideGroup=listing;lastGuideFilter=filter;guideLanguage=Texts.Language;
+                matches.Clear();guideStart=0;
+                foreach(var l in listing){
+                    if(filter!="" && LocalName(l).IndexOf(filter,StringComparison.OrdinalIgnoreCase)<0 &&
+                       l.Name.IndexOf(filter,StringComparison.OrdinalIgnoreCase)<0 && l.Id.IndexOf(filter,StringComparison.OrdinalIgnoreCase)<0 &&
+                       (!(l is SurveyMark survey) || survey.City.IndexOf(filter,StringComparison.OrdinalIgnoreCase)<0))continue;
+                    matches.Add(l);
+                }
+            }
+            GUILayout.BeginHorizontal();
+            if(GUILayout.Button("<",GUILayout.Width(60)))guideStart=Math.Max(0,guideStart-GuidePage);
+            GUILayout.Label((matches.Count==0?0:guideStart+1)+" – "+Math.Min(guideStart+GuidePage,matches.Count)+"  /  "+matches.Count);
+            if(GUILayout.Button(">",GUILayout.Width(60)) && guideStart+GuidePage<matches.Count)guideStart+=GuidePage;
+            GUILayout.EndHorizontal();
+            for(int i=guideStart;i<Math.Min(guideStart+GuidePage,matches.Count);i++){
+                var l=matches[i];
+                var city=l is SurveyMark site?site.City+"  ·  ":"";
+                if(GUILayout.Button(city+LocalName(l)+"     "+l.Height.ToString("0.#")+" m")){picked=l;scroll=Vector2.zero;}
             }
         }
         void VisionPanel(){
@@ -417,17 +400,6 @@ namespace ReCivil {
                 GUILayout.Label(Texts.T("Detected buildings")+"  "+areas.Sum(area=>area.StreamedBuildings)+
                     (roofsJob==null?"":"    "+Texts.T("Loading imagery")));
                 if(source.ImageryService.Length>0)GUILayout.Label(Texts.T("Imagery source")+"   "+source.ImageryService);
-            }
-            GUILayout.Label(Texts.T("Survey outlines take priority. Photo matching stays on this device. Confirm a site to cache nearby maps."));
-            GUILayout.BeginHorizontal();GUI.enabled=photo==null;
-            if(GUILayout.Button(Texts.T("Pick photo or screenshot")))StartPhoto();
-            if(GUILayout.Button(Texts.T("Last results")))LoadResult();
-            GUI.enabled=true;GUILayout.EndHorizontal();
-            GUILayout.Label(photoNote);
-            foreach(var result in results){
-                if(GUILayout.Button(LocalName(result.Key)+"      "+result.Value)){
-                    picked=result.Key;page=3;group=waterSites.Contains(picked)?1:0;scroll=Vector2.zero;filter="";
-                }
             }
         }
     }

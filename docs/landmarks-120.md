@@ -4,9 +4,9 @@ Unity triangle counts include separate near glass. Follow links for simplified t
 
 | Landmark | Coordinates | Height | Near | Distant |
 | --- | --- | ---: | ---: | ---: |
-| [Empire State Building](https://github.com/MangoTechKSP/ReCity/blob/1.2.0/Checks/ESB-east-day.png) | 40.74844, −73.98566 | 443.2 m | 13,082 | 1,762 |
-| [Pentagon](https://github.com/MangoTechKSP/ReCity/blob/1.2.0/Checks/Pentagon-day.png) | 38.87100, −77.055962 | 23.5 m | 14,203 | 1,795 |
-| [Sydney Opera House](https://github.com/MangoTechKSP/ReCity/blob/1.2.0/Checks/Opera-day.png) | −33.85679, 151.21530 | 65 m | 15,183 | 1,705 |
+| Empire State Building | 40.74844, −73.98566 | 443.2 m | 13,082 | 1,762 |
+| Pentagon | 38.87100, −77.055962 | 23.5 m | 14,203 | 1,795 |
+| Sydney Opera House | −33.85679, 151.21530 | 65 m | 15,183 | 1,705 |
 
 ## New York
 

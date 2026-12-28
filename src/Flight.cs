@@ -9,7 +9,7 @@ using UnityEngine;
 using Debug=UnityEngine.Debug;
 using Object=UnityEngine.Object;
 
-[assembly: KSPAssembly("ReCivil", 1, 3)]
+[assembly: KSPAssembly("ReCivil", 1, 4)]
 namespace ReCivil
 {
     [KSPAddon(KSPAddon.Startup.Flight,false)]
@@ -59,7 +59,7 @@ namespace ReCivil
         double coverageLat,coverageLon;
         Source source;
         Lazy<ClimateMap> climate;
-        bool wilderness;
+        bool wilderness,insects;
         CelestialBody earth;
         Rect rect=new Rect(36,84,618,542);
         bool panel,show=true,roads=true,blocks=true,online=true,active,osm,hidden,showButton=true;
@@ -75,13 +75,19 @@ namespace ReCivil
         readonly Stopwatch sampleWatch=new Stopwatch();
         const string Preference="ReCivil-0.1-";
         int Read(string key,int fallback)=>PlayerPrefs.GetInt(Preference+key,fallback);
-        void Save() {
-            SavePanel();
+        // Editor starts can be registered immediately on a scene change.
+        // Keep their surface settings in sync even when the panel stays open.
+        void StoreNature(){
             PlayerPrefs.SetInt(Preference+"airfields",airVisible?1:0);
             PlayerPrefs.SetInt(Preference+"wilderness",wilderness?1:0);
+            PlayerPrefs.SetInt(Preference+"insects",insects?1:0);
             PlayerPrefs.SetInt(Preference+"runwayContact",airDeck?1:0);
             PlayerPrefs.SetInt(Preference+"taxiContact",taxiDeck?1:0);
-            PlayerPrefs.SetInt(Preference+"vegetation",mode);PlayerPrefs.SetInt(Preference+"online",online?1:0);
+            PlayerPrefs.SetInt(Preference+"vegetation",mode);
+        }
+        void Save() {
+            SavePanel();SaveGeology();StoreNature();
+            PlayerPrefs.SetInt(Preference+"online",online?1:0);
             PlayerPrefs.SetInt(Preference+"enabled",show?1:0);PlayerPrefs.SetInt(Preference+"roads",roads?1:0);
             PlayerPrefs.SetInt(Preference+"buildings",blocks?1:0);PlayerPrefs.SetInt(Preference+"button",showButton?1:0);
             PlayerPrefs.SetInt(Preference+"traffic",traffic?1:0);PlayerPrefs.SetInt(Preference+"camera",direct?1:0);
@@ -97,7 +103,7 @@ namespace ReCivil
                 Debug.Log("[ReCivil] Only full-scale Sol Earth is supported. No scenery loaded.");enabled=false;return;
             }
             try {
-                mode=Mathf.Clamp(Read("vegetation",1),0,2);online=Read("online",1)==1;show=Read("enabled",1)==1;
+                mode=Read("vegetation",1)==0?0:1;online=Read("online",1)==1;show=Read("enabled",1)==1;
                 roads=Read("roads",1)==1;blocks=Read("buildings",1)==1;showButton=Read("button",1)==1;
                 traffic=Read("traffic",1)==1;direct=Read("camera",1)==1;
                 lite=Read("lite",0)==1;
@@ -107,12 +113,13 @@ namespace ReCivil
                 osm=AssemblyLoader.loadedAssemblies.Any(a=>a.name=="OSMRoads");
                 LoadPanel();StartFields();
                 wilderness=Read("wilderness",1)!=0;
+                insects=Read("insects",1)!=0;
                 var climateFile=Path.Combine(Folder,"climate.rcc");
                 climate=new Lazy<ClimateMap>(()=>File.Exists(climateFile)?new ClimateMap(climateFile):null);
                 source=new Source(Folder){CapacityMiB=cap,Online=online,EnableRoofs=satellite && imagery};
                 LoadSites();
-                bundle=AssetBundle.LoadFromFile(Path.Combine(Folder,"recivil.bundle"));
-                if(!bundle)throw new InvalidDataException("Missing recivil.bundle");
+                bundle=AssetBundle.LoadFromFile(Path.Combine(Folder,DesktopBundle.Name));
+                if(!bundle)throw new InvalidDataException("Missing "+DesktopBundle.Name);
                 var shaders=bundle.LoadAllAssets<Shader>();
                 var shader=shaders.First(s=>s.name=="ReCivil/City");
                 if(!shader.isSupported)throw new InvalidDataException("Unsupported shader");
@@ -130,6 +137,8 @@ namespace ReCivil
                 }
                 snow=new AtmoSnow();
                 falls=new AtmoFalls(shaders.First(s=>s.name=="ReCivil/Cascade"));
+                StartGeology(shaders.FirstOrDefault(s=>s.name=="ReCivil/Geology"));
+                try{wall.Load(Folder);}catch(Exception ex){wallFault=true;Debug.LogWarning("[ReCivil] Wall: "+ex.Message);}
                 destruction=new Destruction(shaders.First(s=>s.name=="ReCivil/Dust"),material,earth,areas);
                 scene=new SceneReader();
                 cloudMirror=new SkyHistory(shaders.First(s=>s.name=="ReCivil/SkyHistory"),material,glass);
@@ -137,7 +146,7 @@ namespace ReCivil
                 grove=new Grove(leaf);cars=new MotorPool(fleet);pedestrians=new WalkerPool(fleet);
                 wildlife=new Wildlife(fleet);flyways=new Flyways(fleet);
                 destruction.Disturbance=(point,total)=>{if(animals)wildlife.Disturb(point,total);};
-                bridge=new VegetationBridge(bundle.LoadAllAssets<ComputeShader>().FirstOrDefault(),areas){Mode=mode};
+                bridge=new VegetationBridge();
                 GameEvents.onHideUI.Add(Hide);GameEvents.onShowUI.Add(Unhide);
                 if(AssemblyLoader.loadedAssemblies.Any(a=>string.Equals(a.name,"Mirage",StringComparison.OrdinalIgnoreCase))
                     && SystemInfo.SupportsTextureFormat(TextureFormat.R8)){
@@ -161,8 +170,8 @@ namespace ReCivil
             StopToolbar();
             GameEvents.onHideUI.Remove(Hide);GameEvents.onShowUI.Remove(Unhide);
             fields?.Dispose();starbase.Dispose();flyways?.Dispose();wildlife?.Dispose();
-            source?.Dispose();falls?.Dispose();scene?.Dispose();photo?.Dispose();
-            cloudMirror?.Dispose();mirror?.Dispose();destruction?.Dispose();bridge?.Dispose();
+            source?.Dispose();falls?.Dispose();scene?.Dispose();geology?.Dispose();wall.Dispose();spaceports.Dispose();
+            cloudMirror?.Dispose();mirror?.Dispose();destruction?.Dispose();
             foreach(var a in areas)a.Dispose();
             grove?.Dispose();if(material)Object.Destroy(material);
             pedestrians?.Dispose();cars?.Dispose();if(leaf)Object.Destroy(leaf);
@@ -171,9 +180,12 @@ namespace ReCivil
             if(bundle)bundle.Unload(true);
         }
         void Remove(int i) {
-            Area a=areas[i];resident.Remove(Key(a.G));areas.RemoveAt(i);solids.Detach(a);destruction.Detach(a);bridge.Changed(a);a.Dispose();
+            Area a=areas[i];resident.Remove(Key(a.G));areas.RemoveAt(i);solids.Detach(a);destruction.Detach(a);a.Dispose();
         }
         Destruction destruction;
+        readonly GreatWallScene wall=new GreatWallScene();
+        readonly SpaceportScene spaceports=new SpaceportScene();
+        bool wallFault,padFault;
         AtmoFalls falls;
         AtmoSnow snow;
         SceneReader scene;
@@ -224,7 +236,7 @@ namespace ReCivil
                 transfer.Physics(MoveAllowed);
                 if(placing)return;
             }
-            if(!active || MapView.MapIsEnabled || TimeWarp.CurrentRate>4 || destruction==null){
+            if(!active || TimeWarp.CurrentRate>4 || destruction==null){
                 if(solids.Count>0)solids.Clear();
                 return;
             }
@@ -241,7 +253,8 @@ namespace ReCivil
                     Debug.LogError("[ReCivil] Building contacts disabled: "+ex);
                 }
             }
-            if(mode>0 && bridge.CanPlant || savedSites.Count>0 || previewSite!=null)treeContacts.Sweep(areas,earth,bridge.Ksc,lite,mode==0 || !bridge.CanPlant);
+            if(MapView.MapIsEnabled)return;
+            if(mode>0 || savedSites.Count>0 || previewSite!=null)treeContacts.Sweep(areas,earth,bridge.Ksc,lite,mode==0,geology);
             if(animals)wildlife.Sweep(areas,earth);
             if(roads && traffic && !transfer.Busy)roadContacts.Sweep(areas,earth,walk,lite);
             if(!damage)return;
@@ -255,9 +268,8 @@ namespace ReCivil
         }
         void Update() {
             PositionTick();
-            if(rangeLocked && (!panel || hidden || page!=0 || languages || MapView.MapIsEnabled || !Application.isFocused))RangeLock(false);
+            if(rangeLocked && (!panel || hidden || (page!=0 && page!=7) || languages || MapView.MapIsEnabled || !Application.isFocused))RangeLock(false);
             UpdateStreaming();
-            CheckPhoto();
             if(panel && page==5 && !hidden && !MapView.MapIsEnabled && !FlightDriver.Pause)PickSitePoint();
             if((Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt)) && Input.GetKeyDown(KeyCode.Y))SetPanel(!panel);
             var v=FlightGlobals.ActiveVessel;
@@ -274,11 +286,15 @@ namespace ReCivil
                 // A remote camera or map view must not remove physical ground under the craft.
                 bool localDeck=airDeck && flight && Math.Abs(v.latitude)<85 && v.heightFromTerrain<14000;
                 fields?.Tick(earth,material,localDeck?v.latitude:centreLat,localDeck?v.longitude:centreLon,
-                    (localScene || localDeck) && airVisible,lite,localDeck,taxiDeck);
+                    (localScene || localDeck) && airVisible,lite,localDeck,taxiDeck,DetailFraction);
             }catch(Exception ex){
                 fields?.Dispose();airVisible=false;lastError=ex.Message;
                 Debug.LogWarning("[ReCivil] Airfields suspended: "+ex.Message);
             }
+            if(!padFault)try{spaceports.Tick(earth,material,centreLat,centreLon,localScene,lite,DetailFraction);}
+            catch(Exception ex){padFault=true;spaceports.Dispose();lastError=ex.Message;Debug.LogWarning("[ReCivil] Launch pads suspended: "+ex.Message);}
+            if(!wallFault)try{wall.Tick(earth,material,centreLat,centreLon,localScene,lite,DetailFraction);}
+            catch(Exception ex){wallFault=true;wall.Dispose();lastError=ex.Message;Debug.LogWarning("[ReCivil] Wall suspended: "+ex.Message);}
             if(!towerFault)try{starbase.Tick(earth,material,centreLat,centreLon,localScene,lite);}
             catch(Exception ex){
                 towerFault=true;starbase.Dispose();lastError=ex.Message;
@@ -322,6 +338,7 @@ namespace ReCivil
             float light=Mathf.Max(0,nightLight);
             snow.Tick(earth,active && render && areas.Count!=0,material,leaf);
             falls.Draw(earth,view,active && render && waterfalls,lite,light);
+            geology?.Draw(earth,view,active && render,lite || modelDetail<48,light);
             cloudMirror.Tick(render?FlightCamera.fetch.mainCamera:null,areas.Count==0?Quaternion.identity:areas[0].Root.transform.rotation,
                 active && render && reflections && !lite && areas.Count!=0,light);
             cityLights?.Tick(areas,active && render && show,blocks,coverageLat,coverageLon);
@@ -335,7 +352,7 @@ namespace ReCivil
             cars.Clear();pedestrians.Clear();
             foreach(var a in areas){
                 a.Rebase(earth);
-                a.Visible(render,roads,blocks,view,lite);
+                a.Visible(render,roads,blocks,view,lite,DetailFraction);
                 a.TrafficActive=a.WalkingActive=false;
                 if(!moving || a.G.Distant)continue;
                 var tr=a.Root.transform;
@@ -358,7 +375,7 @@ namespace ReCivil
                 wildlife.Draw(areas,view,lite,FlightDriver.Pause?0:Time.deltaTime,light,bridge.Ksc,earth);
                 flyways?.Draw(earth,view,lite,flightLat,flightLon,v);
             }
-            if(render && (mode>0 && bridge.CanPlant || savedSites.Count>0 || previewSite!=null))grove.Draw(areas,view,lite,lightDirection,bridge.Ksc,earth,mode==0 || !bridge.CanPlant);
+            if(render && (mode>0 || savedSites.Count>0 || previewSite!=null))grove.Draw(areas,view,lite,lightDirection,bridge.Ksc,earth,mode==0,DetailFraction,insects,geology);
         }
         Grid Candidate(int x,int y,bool far=false){
             x=(x%Grid.N+Grid.N)%Grid.N;
@@ -373,6 +390,8 @@ namespace ReCivil
             grid.Sites=SitesFor(grid);
             if(airVisible)fields?.Protect(grid);
             Starbase.Reserve(grid,starbaseVab);
+            if(!padFault)SpaceportScene.Protect(grid,enabledPads);
+            if(!wallFault)wall.Protect(grid);
             return grid;
         }
         // Fetch imagery independently so a slow orthophoto never delays the first city mesh.
@@ -503,7 +522,7 @@ namespace ReCivil
         bool InWanted(Grid g)=>desired.Contains(Key(g));
         void Request(Grid g,Area replace){
             bool live=online && source.Online;var data=source;
-            bool fill=wilderness && !online && !g.Distant && replace==null && mode>0 && bridge.CanPlant;
+            bool fill=wilderness && !g.Distant && replace==null && mode>0;
             if(!fill){
                 jobs.Add(new Job{G=g,Replace=replace,Input=Task.Run(()=>data.Read(g,live))});
                 return;
@@ -511,14 +530,17 @@ namespace ReCivil
             g.SparseHabitat=lite;
             var lookup=climate;
             jobs.Add(new Job{G=g,Replace=replace,Input=Task.Run(async ()=>{
-                var map=data.Read(g,live);
-                if(map!=null)return map;
+                List<Feature> map;
+                try{map=data.Read(g,live);}
+                catch(System.Net.WebException ex) when(ex.Status!=System.Net.WebExceptionStatus.RequestCanceled){map=null;}
+                catch(System.IO.IOException){map=null;}
+                if(map!=null && map.Count>0)return map;
                 var code=lookup.Value?.Zone(g.X,g.Y)??0;
-                if(code==0 || code==30)return null;
-                // Reserve the centers of known towns even when the city pack is absent.
+                if(code==0 || code==30)return map;
+                // Reserve the centers of known towns even outside the offline map coverage.
                 // This is deliberately approximate, not an urban boundary database.
                 var book=await PlaceBook.Offline.Value.ConfigureAwait(false);
-                if(!Habitats.Rural(g,book))return null;
+                if(!Habitats.Rural(g,book))return map;
                 g.Climate=code;
                 return new List<Feature>();
             })});
@@ -564,7 +586,7 @@ namespace ReCivil
                             Remove(areas.IndexOf(j.Replace));
                             refresh=0;
                         }
-                        areas.Add(a);resident[Key(a.G)]=a;bridge.Changed(a);destruction.Attach(a);
+                        areas.Add(a);resident[Key(a.G)]=a;destruction.Attach(a);
                         if(!string.IsNullOrEmpty(j.Build.Result.SiteError))siteNote=j.Build.Result.SiteError;
                         Debug.Log("[ReCivil] "+a.G.Id+" buildings="+a.Buildings+" roads="+a.Routes+" landmarks="+a.Landmarks+" trees="+a.Canopy.Count);
                     } catch(Exception e){Failed(j,e);}
@@ -601,7 +623,7 @@ namespace ReCivil
         void OnGUI() {
             if(hidden || !enabled || !material || MapView.MapIsEnabled)return;
             if(panel) {
-                rect=GUILayout.Window(GetInstanceID(),rect,Window,"ReCivil   /   Sol Earth   ·   Alt + Y",GUILayout.Width(Mathf.Min(618,Screen.width)),GUILayout.Height(Mathf.Min(page==6 && !languages?772:542,Screen.height)));
+                rect=GUILayout.Window(GetInstanceID(),rect,Window,"ReCivil   /   Sol Earth   ·   Alt + Y",GUILayout.Width(Mathf.Min(618,Screen.width)),GUILayout.Height(Mathf.Min((page==6 || page==7) && !languages?772:542,Screen.height)));
                 rect.x=Mathf.Clamp(rect.x,0,Mathf.Max(0,Screen.width-rect.width));
                 rect.y=Mathf.Clamp(rect.y,0,Mathf.Max(0,Screen.height-rect.height));
             }
