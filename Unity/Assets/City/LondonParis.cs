@@ -191,6 +191,69 @@ namespace ReCivil {
             }
             Box(143,1.6f,17.5f,18.36f,Pale,0,0,28.41f);
         }
+        // Build the reveal as a folded stone ribbon. The glass and central
+        // mullion sit behind the outer arris on any wall orientation.
+        void LPLancet(Vector3 basePoint,Vector3 outwards,float r,float h,bool bell){
+            var across=V(outwards.z,0,-outwards.x);
+            Vector3 P(float x,float y,float depth)=>basePoint+across*x+Vector3.up*y+outwards*depth;
+            int tint=bell?0x303039:0x3b5367;
+            float rise=1.68f*r, spring=h-rise;
+            Quad(P(-r,0,0),P(r,0,0),P(r,spring,0),P(-r,spring,0),tint);
+            int n=far?2:6;
+            // A pair of arcs meeting at a cusp.
+            Vector3 Tip(int i,float extra,float d){
+                float u=i*2f/n-1;
+                return P(u*(r+extra),spring+(rise+extra)*(1-.56f*Mathf.Abs(u)-.44f*u*u),d);
+            }
+            for(int i=0;i<n;i++){
+                var a=Tip(i,0,0);var b=Tip(i+1,0,0);
+                m.Tri(World(P(0,spring-.01f,0)),World(b),World(a),tint);
+                if(far)continue;
+                Quad(a,b,Tip(i+1,.17f,.34f),Tip(i,.17f,.34f),Pale);
+                if(bell)Beam(Tip(i,.17f,.34f),Tip(i+1,.17f,.34f),.12f,White,0,4);
+            }
+            if(far)return;
+            for(int side=-1;side<=1;side+=2){
+                float x=side*r;
+                if(side>0)Quad(P(x,0,0),P(x+.17f,0,.34f),P(x+.17f,spring,.34f),P(x,spring,0),LPStone);
+                else Quad(P(x-.17f,0,.34f),P(x,0,0),P(x,spring,0),P(x-.17f,spring,.34f),LPStone);
+                Beam(P(x,.01f,.29f),P(x,spring,.29f),.15f,Pale,0,4);
+                Beam(P(0,spring-.52f*r,.11f),P(x*.8f,spring+.41f*r,.11f),.084f,Pale,0,4);
+            }
+            Beam(P(0,0,.11f),P(0,spring-.47f*r,.11f),.115f,Pale,0,4);
+            if(bell){
+                for(int i=1;i<8;i++){
+                    float y=spring*i/8;
+                    Quad(P(-r,y,.055f),P(r,y,.055f),P(r,y+.27f,.018f),P(-r,y+.27f,.018f),LPLead);
+                }
+            }else{
+                Beam(P(-r,spring*.54f,.08f),P(r,spring*.54f,.08f),.07f,Steel,0,4);
+            }
+        }
+
+        void LPApse(){
+            var centre=V(0,0,-41);
+            // Radiating chapels and stepped, double-tier flying buttresses.
+            for(int j=0;j<9;j++){
+                float a=-(j+.5f)*Mathf.PI/9;
+                var ray=Polar(1,0,a);
+                var p=centre+ray*17;
+                Drum(6,3.18f,3.18f,-2,12,LPStone,0,p.x,p.z);
+                Drum(6,3.33f,.26f,12,16.2f,LPLead,0,p.x,p.z);
+                LPLancet(centre+ray*10.09f+Vector3.up*20,ray,1.22f,12,false);
+                if(!far)LPLancet(centre+ray*20.23f+Vector3.up*2,ray,1.26f,9,false);
+                if(j==8)continue;
+                Vector3 Wall(float r,float y)=>centre+Polar(r,y,-(j+1)*Mathf.PI/9);
+                var foot=Wall(22,0);
+                Drum(6,1.13f,.95f,-1,18,LPStone,0,foot.x,foot.z);
+                Beam(Wall(22,16),Wall(10,31),.71f,Pale,0,5);
+                if(far)continue;
+                Beam(Wall(22,14),Wall(13,23),.43f,LPStone,0,4);
+                Drum(6,1.23f,.08f,18,23,Pale,0,foot.x,foot.z);
+                Beam(Wall(11,35),Wall(.17f,46),.16f,Steel,0,4);
+            }
+        }
+
         void LPCathedral(){
             Box(38,102,-3,16,LPStone,15,0,10);
             Box(18,102,16,35,LPStone,15,0,10);
@@ -200,6 +263,7 @@ namespace ReCivil {
             Drum(16,19,19,-3,17,LPStone,15,0,-41);
             Drum(16,10,10,17,35,LPStone,15,0,-41);
             Drum(16,11,.17f,35,46,LPLead,0,0,-41);
+            LPApse();
             Box(43,14,-3,45,LPStone,15,0,56);
             LPWindow(0,30,63.35f,5.3f,false);
             for(int j=-1;j<=1;j++){
@@ -215,12 +279,31 @@ namespace ReCivil {
                 float x=s*14;
                 Box(14.5f,17,44,68,LPStone,15,x,55);
                 Box(15.4f,18,67.3f,69,Pale,0,x,55);
+                Box(15.3f,17.7f,45,46,Pale,0,x,55);
                 for(int k=-1;k<=1;k+=2){
-                    float u=x+k*3;
-                    Box(4,.57f,47,62,LPShadow,0,u,63.4f);
-                    Loft(Rect(4,.57f,62,u,63.4f),Rect(.1f,.57f,66,u,63.4f),LPShadow);
-                    Box(.62f,5,47,65,LPShadow,0,x+s*7.12f,55+3.4f*k);
-                    if(!far)Box(.31f,.52f,47,63,Pale,0,u,63.7f);
+                    LPLancet(V(x+k*3,47,63.59f),V(0,0,1),2.02f,19,true);
+                    LPLancet(V(x+k*3,47,46.41f),V(0,0,-1),2.02f,19,true);
+                    for(int side=-1;side<=1;side+=2)
+                        LPLancet(V(x+side*7.34f,47,55+k*3.55f),V(side,0,0),2.17f,19,true);
+                    if(far)continue;
+                    for(int side=-1;side<=1;side+=2){
+                        float u=x+side*6.94f,z=55+k*8.19f;
+                        Box(1.45f,1.6f,43.8f,67.7f,LPStone,0,u,z);
+                        Drum(6,.89f,.73f,65.6f,69.7f,Pale,0,u,z);
+                        Drum(6,.77f,.07f,69.7f,72.6f,LPStone,0,u,z);
+                    }
+                    for(int i=-3;i<=3;i++){
+                        Box(.46f,.53f,68.8f,69.6f,Pale,0,x+i*2,55+k*8.71f);
+                        Box(.53f,.46f,68.8f,69.6f,Pale,0,x+k*7.39f,55+i*2.28f);
+                    }
+                    LPLancet(V(s*21.61f,23,56+k*3.23f),V(s,0,0),2.04f,14,false);
+                }
+                if(!far){
+                    Box(15.6f,18.2f,66.4f,66.84f,LPStone,0,x,55);
+                    Box(1.16f,15,20,21,Pale,0,s*21.55f,56);
+                    Box(.96f,15,37,37.84f,Pale,0,s*21.55f,56);
+                    for(int j=-2;j<=2;j++)
+                        LPLancet(V(s*24.08f,18,-8+j*3.17f),V(s,0,0),1.16f,14,false);
                 }
                 for(int j=0;j<13;j++){
                     float z=45-j*7;
@@ -230,8 +313,11 @@ namespace ReCivil {
                     if(far)continue;
                     Drum(6,1.3f,.08f,20,26,Pale,0,24*s,z);
                     Beam(V(24*s,13,z),V(15*s,25,z),.49f,LPStone);
-                    Box(.36f,3.6f,20,32,LPTint,18,9*s,z);
-                    Box(.58f,.24f,20,32,White,0,9*s,z);
+                    float bay=z-3.5f;
+                    if(Mathf.Abs(bay+8)>10){
+                        LPLancet(V(9.08f*s,19,bay),V(s,0,0),1.92f,14,false);
+                        LPLancet(V(19.08f*s,2,bay),V(s,0,0),1.78f,11,false);
+                    }
                 }
             }
             if(!far)for(int j=-13;j<=13;j++){
@@ -239,6 +325,14 @@ namespace ReCivil {
                 Drum(6,.31f,.13f,17,20,White,0,j*1.56f,63.51f);
             }
             Box(44,1.9f,20,21,Pale,0,0,63);
+            if(!far)for(int j=0;j<8;j++){
+                float a=j*Mathf.PI/4;
+                var root=V(0,0,-8);
+                Beam(root+Polar(5,42,a),root+Polar(3.5f,61,a),.18f,Steel,0,4);
+                Beam(root+Polar(4,61,a),root+Polar(.21f,94,a),.15f,Steel,0,4);
+                var cap=root+Polar(4.45f,59,a);
+                Drum(5,.55f,.06f,56,66,LPLead,0,cap.x,cap.z);
+            }
             Drum(8,5,3.5f,42,61,LPLead,0,0,-8);
             Drum(8,4,.21f,61,94,LPLead,0,0,-8);
             Drum(6,.19f,.14f,93,96,Gold,0,0,-8);
@@ -262,6 +356,26 @@ namespace ReCivil {
                         var p=Polar(.96f,4,k*Mathf.PI/4);
                         Beam(V(x+p.x,4,z+p.z),V(x+p.x*.89f,22,z+p.z*.89f),.07f,Pale,0,4);
                     }
+                }
+            }
+            // Recessed side panels, engaged pilasters and a projecting entablature.
+            for(int side=-1;side<=1;side+=2){
+                Box(1.35f,38,22.2f,23.2f,Pale,0,41*side);
+                Box(1.6f,38.5f,24.35f,25.1f,White,0,41*side);
+                for(int i=-3;i<=3;i++){
+                    float z=i*5;
+                    Box(.7f,1.45f,2,22.2f,White,0,side*41.24f,z);
+                    if(far || i==3)continue;
+                    Box(.94f,1.93f,20.85f,22.12f,Pale,0,side*41.32f,z);
+                    Box(.21f,2.86f,5,17,0x9f9381,0,side*41.04f,z+2.5f);
+                    Box(.33f,2.39f,5.37f,16.64f,LPStone,0,side*41.12f,z+2.5f);
+                    Box(.51f,3.05f,17,17.47f,White,0,side*41.22f,z+2.5f);
+                }
+                if(far)continue;
+                for(int j=0;j<6;j++){
+                    float z=-46+j*4.86f;
+                    Box(1.32f,1.32f,2,23,Pale,0,20.51f*side,z);
+                    Box(1.8f,1.86f,21.55f,23,White,0,20.54f*side,z);
                 }
             }
             Box(43,17,23,26,LPStone,0,0,41);

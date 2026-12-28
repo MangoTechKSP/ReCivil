@@ -32,3 +32,7 @@ Look for bison in open Yellowstone and northern Great Plains meadows, moose in b
 The new animals have distinct meshes and gaits. Bison have a shoulder hump, thick limbs, broad muzzle and beard. Moose have long legs, a hanging throat bell, palm-shaped antlers and a high step. Oryx have facial stripes, long tapered horns and a quicker diagonal trot.
 
 Approach on EVA. A startled animal warns calm companions from its own group within 36 m once. Indirect alerts last 2.6 seconds and cannot chain. Compare the bison’s longer pause and glance toward the source with the oryx’s rapid escape. Move away and check that normal grazing resumes. The original 24-animal draw limit (eight in performance mode) remains in effect.
+
+## Coat and head detail
+
+Zebra stripes now share the barrel and neck surfaces. A raised crest, tapered tail brush, dark muzzle, ears and nostrils move with the existing rig. Gemsbok flank markings are part of the coat mesh, with ridged horns and visible eyes. Bison have curved horn tips and ears. Moose have nostrils and brow highlights. Impala rump markings now appear on both sides. Duplicate caribou shoulder geometry was removed. The animation and instancing APIs are unchanged.

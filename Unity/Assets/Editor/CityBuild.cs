@@ -106,6 +106,7 @@ public static class CityBuild
         Require(hole.Zone(Vector2.zero)==0 && hole.Zone(new Vector2(30,0))==District.Block,"Courtyard");
         Debug.Log("ReCivil worker, local rules and courtyard tests passed");
         BeijingChecks();
+        int escapes=0,balconies=0,solar=0,streetPeak=0;
         int count=0,buildings=0,roads=0,landmarks=0,plants=0,measured=0,estimates=0,max=0;
         int lidar=0,pins=0,registered=0,covered=0,imageCount=0,ortho=0,extras=0;
         var csv=new List<string>{"tile,buildings,nyc_heights,estimated,roads,landmarks,trees,triangles,lidar,tree_inventory,registered_drawable,imagery"};
@@ -131,6 +132,9 @@ public static class CityBuild
             int tris=d.Buildings.Triangles+d.Roads.Triangles+d.Icons.Triangles+d.Details.Triangles+d.Glazing.Triangles+d.Structures.Sum(t=>t.Near.Triangles+t.Glass.Triangles);
             tileStats[index]=string.Join(",",g.Id,d.Count,d.Measured,d.Estimated,d.Routes,d.Special,d.Plants.Count,tris,d.Laser,points,d.Registered,d.Inferred);
             lock(tileStats){
+                Require(d.StreetTriangles<=District.StreetBudget,"Street detail budget "+g.Id);
+                escapes+=d.FireEscapes;balconies+=d.BalconyStacks;solar+=d.SolarArrays;
+                streetPeak=Math.Max(streetPeak,d.StreetTriangles);
                 if(hasOrtho)ortho++;
                 if(hasVision)extras++;
                 if(hasCover)covered++;
@@ -177,6 +181,7 @@ public static class CityBuild
         summary+=" lidar="+lidar+" worldCover="+covered+" treeInventory="+pins+" registeredDrawn="+registered;
         summary+=" imageryTiles="+extras+" inferredBuildings="+imageCount+" orthophotos="+ortho;
         Require(imageCount>1200 && count>=535,"Missing extended region data");
+        summary+=" fireEscapes="+escapes+" balconyStacks="+balconies+" solarArrays="+solar+" peakStreetTriangles="+streetPeak;
         File.WriteAllText(Path.Combine(output,"summary.txt"),summary);
         Debug.Log("ReCivil "+summary);
     }
@@ -468,6 +473,27 @@ public static class CityBuild
                 }
             }
         }
+        var jet=new Batch();new ApronJet(jet,0,1).Build();
+        Require(jet.Triangles>400 && jet.Triangles<1900 && jet.V.All(v=>v.y>=-.01f && v.y<=13 &&
+            v.x>165 && v.x<212 && Mathf.Abs(v.z)<19),"Apron jet geometry "+jet.Triangles);
+        for(int j=0;j<5;j++){
+            float slope=Mathf.Tan((2.4f+.3f*j)*Mathf.Deg2Rad);
+            Require(Enumerable.Range(0,4).Count(i=>slope>AirfieldArt.Cutoff(i))==j,"Approach light transition");
+        }
+        District Frontage(bool nyc,bool industry,int quality,bool distant=false){
+            var grid=nyc?new Grid(4825,6158):new Grid(8200,8200);
+            grid.Complexity=quality;grid.Distant=distant;
+            var lot=new Feature{Layer="building",Class=industry?"industrial":"apartments",H=industry?14:22};
+            lot.Paths.Add(new List<Vector2>{new Vector2(-12,-15),new Vector2(-12,15),
+                new Vector2(12,15),new Vector2(12,-15),new Vector2(-12,-15)});
+            var district=new District(grid);district.Build(new List<Feature>{lot});return district;
+        }
+        var manhattan=Frontage(true,false,2);var residential=Frontage(false,false,2);var factory=Frontage(false,true,2);
+        Require(manhattan.FireEscapes==1 && residential.BalconyStacks==1 && factory.SolarArrays==1 &&
+            factory.BalconyStacks==0 && Frontage(false,false,1).StreetTriangles==0 &&
+            Frontage(true,false,2,true).StreetTriangles==0,"Street detail selection");
+        Debug.Log("ReCivil facade checks passed, escape "+manhattan.StreetTriangles+", balconies "+residential.StreetTriangles+
+            ", solar "+factory.StreetTriangles+", aircraft "+jet.Triangles);
         var strip=new Grid.Clearance(new Vector2(-700,-700),new Vector2(700,700),60);
         Require(strip.Overlaps(new Vector2(100,120),new Vector2(150,140)),"Runway crossing");
         Require(!strip.Overlaps(new Vector2(-400,400),new Vector2(-380,420)),"Off-runway building");

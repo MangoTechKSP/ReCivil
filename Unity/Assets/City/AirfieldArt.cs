@@ -4,7 +4,7 @@ namespace ReCivil
 {
     // Local +Z runs from the low-numbered threshold to the high-numbered one.
     // Paint and lamps share one vertex-coloured mesh with the structures.
-    public sealed class AirfieldArt : Form
+    public sealed partial class AirfieldArt : Form
     {
         const int Asphalt=0x45484b, Concrete=0x898c8b, Yellow=0xeeb733;
         readonly bool near;
@@ -15,6 +15,7 @@ namespace ReCivil
         {
             var art=new AirfieldArt(b,detail);
             art.Strip(length,width,low,high,lighted);
+            if(lighted)art.Approach(length,width);
             if(primary)art.Concourse(length,width,ident);
         }
 
@@ -602,6 +603,8 @@ namespace ReCivil
                     Quad(V(292.08f,9.4f,p),V(292.08f,15.9f,p),V(293,15.9f,p+.72f),V(293,9.4f,p+.72f),Pale);
                 }
                 RampEquipment(i+1,z);
+                if(i==1 || (bays>=6 && i==bays-2))
+                    new ApronJet(m,z,(key+i)%4).Build();
                 // A telescoping bridge, support bogie and docking hood at each stand.
                 Box(16,4,4,7.7f,Steel,0,228,z+9);
                 Box(12,3.5f,4.2f,7.4f,Glass,3,215,z+9);

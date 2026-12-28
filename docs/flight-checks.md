@@ -22,3 +22,10 @@ Inspect the clock faces of Elizabeth Tower, the Petronas bridge and facade, the 
 ## Performance
 
 Use the same save, camera, field of view and time of day. Record frame time, main-thread time, peak memory, draw calls, visible objects and pauses when crossing tile boundaries. Compare normal and performance modes at the same range. Repeat with streaming disabled. A lower triangle count alone does not demonstrate a higher frame rate.
+
+## Close detail checks
+
+- Approach an equipped runway from both ends in daylight and darkness. At the same distance from the lamps, raise the camera from well below to well above the nominal three-degree approach. Check all five red and white patterns and compare the cockpit and external views.
+- Inspect a parked jet from the stand and from above. Check the wheels, engine clearance and bridge connection. Fly away and confirm the aircraft is absent from the distant mesh.
+- At maximum complexity, inspect a Manhattan low-rise block and a residential street outside New York. Look for landing braces, awning stripes and rooftop rack clearance. Lower complexity and reload the same parcels. Confirm the extras disappear.
+- Inspect Paris from the front and the apse of Notre-Dame, then circle the Pantheon. Watch for flicker on overlapping arches or trim. Check that stripes stay on the moving zebra at close range.

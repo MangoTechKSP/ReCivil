@@ -54,7 +54,7 @@ class GeometrySheet {
             double scale=H/size;
             for(int i=0;i<count;i++){
                 for(int k=0;k<3;k++){
-                    double px=reader.ReadSingle()-(airport?244:0),py=reader.ReadSingle()-focus,pz=reader.ReadSingle();
+                    double px=reader.ReadSingle()-(airport?244:(id=="Escape" || id=="Balcony")?-12:0),py=reader.ReadSingle()-focus,pz=reader.ReadSingle();
                     int color=reader.ReadInt32();
                     double range=px*a+pz*b;
                     tri[k]=new V(W*.5+(px*b-pz*a)*scale,H*.5+(range*e-py*f)*scale,(range*f+py*e)*scale,color);
@@ -86,9 +86,9 @@ class GeometrySheet {
         using(var font=new Font("Segoe UI",size,bold?FontStyle.Bold:FontStyle.Regular,GraphicsUnit.Pixel))
         using(var brush=new SolidBrush(ColorTranslator.FromHtml("#"+color)))g.DrawString(text,font,brush,x,y);
     }
-    static void View(Graphics g,int n,string id,string name,string note,double az,double elevation,double focus,double height){
+    static void View(Graphics g,int n,string id,string name,string note,double az,double elevation,double focus,double height,bool? runway=null){
         int x=36+n%4*466,y=123+n/4*512;
-        Draw(g,x,y,id,az,elevation,focus,height,n>=4);
+        Draw(g,x,y,id,az,elevation,focus,height,runway??(n>=4));
         Label(g,(n+1).ToString("00")+"   "+name,x-2,y+426,22,"132934",true);
         Label(g,note,x-1,y+458,17,"456069",false);
     }
@@ -156,7 +156,30 @@ class GeometrySheet {
             using(var small=new Bitmap(img,960,1054))small.Save("field-proof.png",ImageFormat.Png);
         }
     }
+    static void Details(){
+        using(var img=new Bitmap(1920,1190))
+        using(var g=Graphics.FromImage(img)){
+            g.Clear(ColorTranslator.FromHtml("#F8F8F4"));
+            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+            Label(g,"ReCivil   /   Close approaches",32,17,40,"132934",true);
+            Label(g,"PARIS    /    RESIDENTIAL STREETS    /    APRON    /    GRASSLAND",36,77,16,"186964",true);
+            Label(g,"MESH REVIEW    /    1.3.5",1654,76,16,"186964",true);
+            View(g,0,"NotreDameParis","Notre-Dame de Paris","Paris   /   Nave, towers and flying buttresses",-30,21,38,172,false);
+            View(g,1,"PantheonParis","Pantheon","Paris   /   Drum, portico and transept",-47,22,32,150,false);
+            View(g,2,"Escape","Fire escape","Manhattan   /   Sample residential parcel",-68,9,12,22,false);
+            View(g,3,"Balcony","Balconies and awnings","Residential parcel   /   Street elevation",-114,10,12,22,false);
+            View(g,4,"Jet","Twin-engine airliner","Stand detail   /   Boarding position",37,24,5,48,false);
+            View(g,5,"KJFK","New York   /   KJFK","Near terminal   /   Gate arrangement",-69,28,16,420,true);
+            View(g,6,"Zebra","Zebra","Coat pattern   /   Raised mane",66,8,.9,2.26,false);
+            View(g,7,"Oryx","Gemsbok","Ridged horns   /   Flank markings",55,8,1.12,2.94,false);
+            Label(g,"CPU rendering of near meshes at independent scales. Vertex colors only. Terrain, materials and in-game lighting are omitted.",35,1142,19,"456069",false);
+            img.Save("ReCivil-Details.png",ImageFormat.Png);
+            using(var small=new Bitmap(img,960,595))small.Save("details-proof.png",ImageFormat.Png);
+        }
+    }
     static void Main(){
+        Details();
         Collection();
         Cities();
         using(var img=new Bitmap(1920,1190))
