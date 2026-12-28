@@ -18,6 +18,13 @@ class Probe {
     }
     const BindingFlags flags=BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance|BindingFlags.Static;
     static void Main(string[] args) {
+        try{Run(args);}
+        catch(Exception ex){
+            Console.Error.WriteLine(ex.GetBaseException().Message);
+            Environment.ExitCode=1;
+        }
+    }
+    static void Run(string[] args) {
         string k=args[0];
         roots=new[]{k+@"\KSP_x64_Data\Managed",k+@"\GameData\ParallaxContinued\Plugins",k+@"\GameData\000_Harmony",args[1]};
         AppDomain.CurrentDomain.AssemblyResolve+=Resolve;
@@ -257,6 +264,72 @@ class Probe {
         if(error!=2.5 || (bool)safe.Invoke(null,new object[]{error,false}) ||
             !(bool)safe.Invoke(null,new object[]{error,true}) || (bool)safe.Invoke(null,new object[]{double.NaN,true}))
             throw new Exception("Tower predicted approach");
+        var rail=tower.DeclaringType;
+        var spring=(Func<double,double,double>)Delegate.CreateDelegate(typeof(Func<double,double,double>),rail.GetMethod("Compression",flags));
+        var guide=(Func<double,double,double>)Delegate.CreateDelegate(typeof(Func<double,double,double>),rail.GetMethod("Centering",flags));
+        var liftStep=(Func<double,double,double,double>)Delegate.CreateDelegate(typeof(Func<double,double,double,double>),rail.GetMethod("LiftStep",flags));
+        var touch=(Func<bool,double,double,double,double,double,bool>)Delegate.CreateDelegate(
+            typeof(Func<bool,double,double,double,double,double,bool>),rail.GetMethod("Contact",flags));
+        if(touch(false,.76,0,0,0,1) || touch(false,0,0,.81,0,1) || touch(false,0,.36,0,0,1) ||
+            touch(false,0,0,.5,.36,1) || touch(false,0,0,0,0,.96) || touch(true,2.01,0,0,0,1) ||
+            touch(true,0,0,2,1.21,1) || touch(true,0,.66,0,0,1) || touch(true,0,0,0,0,.9) ||
+            touch(true,double.NaN,0,0,0,1) || spring(.3,1)!=0 || spring(-1,-1)!=22 ||
+            spring(double.NaN,0)!=0 || guide(0,double.PositiveInfinity)!=0)
+            throw new Exception("Rail release or force bounds");
+        int scenarios=0;
+        foreach(double dt in new[]{.01,.02,.04,.05})
+        foreach(double start in new[]{-.7,0,.3})
+        foreach(double cx in new[]{-.7,0,.7})
+        foreach(double thrust in new[]{0d,4d,8d}){
+            double y=0,vy=start,x=cx,vx=.1;
+            if(!touch(false,Math.Abs(x),y,Math.Sqrt(vx*vx+vy*vy),vy,1))throw new Exception("Rail engagement");
+            for(int tick=0;tick<(int)Math.Round(6/dt);tick++){
+                if(!touch(true,Math.Abs(x),y,Math.Sqrt(vx*vx+vy*vy),vy,1)){
+                    Console.WriteLine("Contact lost at step {0}, dt {1}, height {2}, speed {3}, thrust {4}",tick,dt,y,vy,thrust);
+                    throw new Exception("Lost rail contact");
+                }
+                double lift=spring(y,vy),ax=guide(x,vx);
+                if(!(lift>=0 && lift<=22 && Math.Abs(ax)<=3))throw new Exception("Exceeded rail force");
+                vy+=dt*(lift+thrust-9.81);vx+=dt*ax;
+                y+=dt*vy;x+=dt*vx;
+            }
+            if(Math.Abs(x)>.002 || Math.Abs(vx)>.002 || Math.Abs(vy)>.002 ||
+                Math.Abs(y+(9.81-thrust)/36)>.001)
+                throw new Exception("Unstable rail load");
+            for(int tick=0;tick<100 && touch(true,Math.Abs(x),y,Math.Abs(vy),vy,1);tick++){
+                vy+=dt*(spring(y,vy)+4);y+=dt*vy;
+            }
+            if(touch(true,Math.Abs(x),y,Math.Abs(vy),vy,1))throw new Exception("Failed to release on ascent");
+            scenarios++;
+        }
+        int lifts=0;
+        foreach(double dt in new[]{.01,.02,.04,.05}){
+            // Balanced thrust with positive velocity must leave the rail without restraint.
+            double free=0;
+            while(free<.7){
+                if(spring(free,.3)!=0)throw new Exception("Rail pulled on departing craft");
+                free+=dt*.3;
+            }
+            if(touch(true,0,free,.3,.3,1))throw new Exception("No passive separation");
+            foreach(double move in new[]{-1d,1d}){
+                double height=86,y=height-9.81/36,vy=0;
+                for(int tick=0;tick<(int)Math.Round(6/dt);tick++){
+                    double travel=liftStep(height,86+move,dt);
+                    if(Math.Abs(travel)>.300001*dt)throw new Exception("Excessive hoist speed");
+                    height+=travel;
+                    vy+=dt*(spring(y-height,vy-travel/dt)-9.81);
+                    y+=dt*vy;
+                    if(!touch(true,0,y-height,Math.Abs(vy),vy,1))throw new Exception("Lost moving support");
+                }
+                if(Math.Abs(height-86-move)>.0001 || Math.Abs(y-height+9.81/36)>.001 || Math.Abs(vy)>.002)
+                    throw new Exception("Hoist failed to settle");
+                lifts++;
+            }
+        }
+        if(liftStep(24,23,.02)!=0 || liftStep(132,133,.02)!=0 || liftStep(85,86,.1)!=0 ||
+            liftStep(85,double.NaN,.02)!=0)throw new Exception("Hoist safety limit");
+        Console.WriteLine("Rail support passed "+scenarios+" simulated approaches, steady loads and departures, "+
+            lifts+" hoist movements and four passive separations");
         var idxType=plugin.GetType("ReCivil.RunwayIndex",true);
         var idx=Activator.CreateInstance(idxType,new object[]{rows});
         var nearby=(IList)Activator.CreateInstance(rows.GetType());

@@ -5,9 +5,8 @@ using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
 namespace ReCivil {
-    // A visual reconstruction of the original orbital tower. The origin is the mount.
-    // Deliberately isolated from vessel dynamics, collisions and launch-site registration.
-    internal sealed class Starbase : IDisposable {
+    // The origin is the mount. Optional rail support is evaluated in FixedUpdate.
+    internal sealed partial class Starbase : IDisposable {
         public const double Lat=25.997,Lon=-97.156;
         const float Park=86, Open=32;
         readonly List<Mesh> meshes=new List<Mesh>(8);
@@ -59,6 +58,7 @@ namespace ReCivil {
             return centered && slow && level?"star.hold":"star.align";
         }
         void ResetGuidance(){
+            ReleaseSupport();
             service=armed=serviceReady=telemetry=false;
             alignedTime=0;pinHeight=0;state="star.park";observed=null;
         }
@@ -79,10 +79,25 @@ namespace ReCivil {
                 if(GUILayout.Button(Texts.T("star.zero")))pinHeight=0;
                 GUI.enabled=enabled;
             }
+            if(Supporting){
+                GUILayout.Label(Texts.T("star.loaded")+"    "+load.ToString("F1")+" m/s²");
+                GUILayout.Label(Texts.T("star.height")+"   "+height.ToString("F1")+" → "+requestedLift.ToString("F1")+" m");
+                GUILayout.BeginHorizontal();
+                if(GUILayout.Button("−1 m"))requestedLift=Mathf.Max(24,height-1);
+                if(GUILayout.Button(Texts.T("star.stopLift")))requestedLift=height;
+                if(GUILayout.Button("+1 m"))requestedLift=Mathf.Min(132,height+1);
+                GUILayout.EndHorizontal();
+                GUILayout.Label(Texts.T("star.caution"));
+                if(GUILayout.Button(Texts.T("star.release")))ReleaseSupport();
+                return;
+            }
             tracking=GUILayout.Toggle(tracking,Texts.T("star.auto"));
             if(!tracking){armed=false;alignedTime=0;}
             GUI.enabled=enabled && tracking && telemetry && !service && state!="star.launch";
             armed=GUILayout.Toggle(armed,Texts.T("star.arm"));
+            if(!armed)requestSupport=false;
+            GUI.enabled=enabled && armed && TimeWarp.CurrentRate==1;
+            requestSupport=GUILayout.Toggle(requestSupport,Texts.T("star.support"));
             GUI.enabled=enabled && serviceReady && !armed;
             service=GUILayout.Toggle(service,Texts.T("star.service"));
             GUI.enabled=enabled;
@@ -93,12 +108,14 @@ namespace ReCivil {
             targetAngle=GUILayout.HorizontalSlider(targetAngle,0,Open);
             GUI.enabled=enabled;
             if(GUILayout.Button(Texts.T("star.stow"))){
-                tracking=armed=service=false;targetHeight=Park;targetAngle=Open;
+                requestSupport=tracking=armed=service=false;targetHeight=Park;targetAngle=Open;
             }
-            GUILayout.Label(Texts.T("star.safety"));
+            GUILayout.Label(Texts.T(requestSupport?"star.caution":"star.safety"));
         }
 
         public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite){
+            // A map or remote camera must not silently remove the rail force.
+            if(Supporting && earth && material){lat=Lat;lon=Lon;active=true;}
             double x=(lon-Lon)*100120,z=(lat-Lat)*111195;
             double d2=x*x+z*z;
             if(!active || !earth || !material || !(d2<25000000)){
@@ -160,7 +177,9 @@ namespace ReCivil {
                 if(state=="star.hold" && !InCorridor(forecastError,held))state="star.align";
                 if(telemetry && radius<15 && vertical>1.5)state="star.launch";
                 if(state=="star.launch"){armed=service=false;tracking=true;}
-                if(tracking){
+                if(Supporting){
+                    targetHeight=height;targetAngle=0;
+                }else if(tracking){
                     targetHeight=armed?Mathf.Clamp(pin-Rail,24,132):Park;
                     targetAngle=Open;
                     if(state=="star.hold"){
@@ -169,6 +188,7 @@ namespace ReCivil {
                     }else alignedTime=0;
                 }else alignedTime=0;
             }
+            if(!armed || TimeWarp.CurrentRate!=1)requestSupport=false;
             if(!FlightDriver.Pause && TimeWarp.CurrentRate<=4){
                 float dt=Mathf.Min(Time.deltaTime,.1f);
                 if(!telemetry && tracking){targetHeight=Park;targetAngle=Open;}

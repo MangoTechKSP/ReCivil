@@ -150,7 +150,7 @@ namespace ReCivil
         }
         void Hide(){hidden=true;}
         void Unhide(){hidden=false;}
-        void OnDisable(){ClosePosition();RangeLock(false);cityLights?.Clear();if(destruction!=null)destruction.Burns.Enabled=false;}
+        void OnDisable(){starbase.ReleaseSupport();ClosePosition();RangeLock(false);cityLights?.Clear();if(destruction!=null)destruction.Burns.Enabled=false;}
         void OnDestroy() {
             armory?.Dispose();
             PositionApi.Unbind(this);
@@ -208,6 +208,13 @@ namespace ReCivil
         }
         readonly BuildingContacts solids=new BuildingContacts();
         void FixedUpdate(){
+            if(!FlightDriver.Pause && starbase.SupportRequested){
+                try{starbase.Physics(earth,transfer.Busy);}
+                catch(Exception ex){
+                    starbase.ReleaseSupport();
+                    Debug.LogWarning("[ReCivil] Rail support released: "+ex.Message);
+                }
+            }
             if(transfer.Busy){
                 // Do not use the departure district or its swept contacts at the destination.
                 bool placing=!transfer.Landing;

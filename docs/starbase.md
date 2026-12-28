@@ -1,6 +1,6 @@
 # Starbase tower
 
-The tower is an original, approximate reconstruction of the original orbital pad at [Starbase, Texas](https://liftoffwatch.com/rockets/starship?fleetStage=stacked). The mount is centered at 25.997° N, 97.156° W. It is visual scenery. The model never applies forces, captures a booster, transfers resources or modifies a craft.
+The tower is an original, approximate reconstruction of the original orbital pad at [Starbase, Texas](https://liftoffwatch.com/rockets/starship?fleetStage=stacked). The mount is centered at 25.997° N, 97.156° W. By default the arms only follow the craft. An experimental mode can support its weight at normal speed. The tower has no docking port or resource connection.
 
 ## Operate the tower
 
@@ -13,6 +13,18 @@ For a visual approach, use the active vessel and enable **Track nearby vessel**.
 - An ascent faster than 1.5 m/s within 15 m of center triggers launch clearance. Tracking returns to park. Changing vessels, leaving the local view, packing or exceeding 4× warp clears the requests.
 
 Test the timing and alignment with your own vehicle before relying on the visual cues. Flight control remains entirely with the pilot.
+
+## Experimental rail support
+
+**Use a disposable save.** After engagement the tower applies forces to the active vessel. A vessel that loses support can fall. Do not save or reload while suspended. Check vehicle clearance and keep attitude control and engines available. No in-game stability or structural test has been performed.
+
+1. Set the pin offset before arming. Use a vertical control point and hover at normal speed. Select **Arm visual catch**, then **Enable rail forces (experimental)**. Both switches start off. The visual setting alone has no effect on vessel physics.
+2. Hold while the arms close. Rail engagement requires the arms within 0.1° of closed, horizontal error at most 0.75 m, pin error within 0.35 m, speed at most 0.8 m/s, rise at most 0.35 m/s and a control axis within about 10° of vertical. A grounded or packed vessel and an EVA kerbal are ineligible.
+3. Wait for **Rails engaged**. Gradually reduce thrust while watching the acceleration readout. At rest without thrust the spring should compress by about 0.27 m on Earth. Maintain attitude control. If the readout disappears, restore thrust immediately.
+4. Use **+1 m** or **−1 m** to move the hoist at up to 0.3 m/s. **Stop hoist** holds the current carriage height. Watch for ground and tower intersections. The simulation infers a contact point from the configured offset and has no collision model for pins, engines or other hardware.
+5. Restore thrust before pressing **Release rail support now**. The rails cannot pull down on an ascending vessel. Changing craft, accelerating time, leaving flight or exceeding the support envelope releases the craft. Opening the map alone preserves a supported craft. Position transfers are unavailable while supported.
+
+The fixed-step controller gives each distinct dynamic rigid body the same acceleration. The compressive spring is capped at 22 m/s² and lateral centering at 3 m/s² per horizontal axis. The system does not command attitude, change velocity directly or alter a craft file. Support releases beyond a 2 m radius, above 3 m/s speed, above 1.2 m/s climb or outside the permitted height and tilt limits. Tracking and forecast interlocks may release earlier. The numerical tests exercise a point mass with gravity and constant thrust. Part flex, engine transients, staging and the KSP physics integrator require a flight test.
 
 ## Experimental VAB entry
 
