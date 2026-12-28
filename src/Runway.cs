@@ -92,6 +92,12 @@ namespace ReCivil {
         public void At(double fraction,out double lat,out double lon){
             lat=A+(C-A)*fraction;lon=Delta(B+Delta(D-B)*fraction);
         }
+        // The collider is a single plane tangent at the runway midpoint. Its
+        // radial altitude increases toward both thresholds and the apron.
+        public double DeckAltitude(double radius,double datum,double lat,double lon){
+            double angle=Coordinates.Distance(Lat,Lon,lat,lon,1);
+            return (radius+datum)/Math.Cos(angle)-radius;
+        }
         public double Range2(double lat,double lon){
             double y=(lat-Lat)*111195,x=Delta(lon-Lon)*111195*Math.Cos(Lat*Rad);
             return x*x+y*y;

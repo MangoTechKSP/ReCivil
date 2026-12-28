@@ -78,7 +78,7 @@ namespace ReCivil {
             try{
                 var saved=CachedRoofs(g);
                 if(saved!=null)return saved.Count;
-                if(!EnableRoofs)return 0;
+                if(!EnableRoofs || Environment.OSVersion.Platform!=PlatformID.Win32NT)return 0;
                 imageryService=service;
                 byte[] rgb;
                 int size;

@@ -22,8 +22,10 @@ namespace ReCivil
                 foreach(string line in File.ReadLines(file))
                 {
                     var f=line.Split(',');
-                    if(f.Length<5 || !Coordinates.Number(f[2],out var lat) || !Coordinates.Number(f[3],out var lon) ||
-                       !Coordinates.Valid(lat,lon) || !Coordinates.Number(f[4],out var height) || height<=0 || height>2000)continue;
+                    // Six trailing numeric fields are independent of quoted commas in the site name.
+                    int i=f.Length-6;
+                    if(i<2 || !Coordinates.Number(f[i],out var lat) || !Coordinates.Number(f[i+1],out var lon) ||
+                       !Coordinates.Valid(lat,lon) || !Coordinates.Number(f[i+2],out var height) || height<=0 || height>2000)continue;
                     roofs.Add(new Roof{Lat=lat,Lon=lon,Height=height});
                     if(roofs.Count==10000)break;
                 }

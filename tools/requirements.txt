@@ -6,8 +6,6 @@ rasterio>=1.4
 numpy
 opencv-python-headless
 Pillow
-onnxruntime
-tokenizers
 PyYAML
 jsonschema
 pyshp>=3.2,<4

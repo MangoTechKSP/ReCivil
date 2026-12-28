@@ -10,7 +10,6 @@ namespace ReCivil
     {
         public readonly Grid G;
         public readonly GameObject Root;
-        public readonly Texture2D Mask;
         public readonly Canopy Canopy;
         public readonly Traffic Flow;
         public readonly Walkers Walkers;
@@ -72,7 +71,10 @@ namespace ReCivil
         }
         readonly List<Mesh> meshes=new List<Mesh>();
         readonly MeshRenderer roads,boxes,detail,marks,farMarks,windows;
-        bool closeUp;
+        bool closeUp,mapHidden;
+        // This list is a scratch buffer on the Unity main thread. A map switch
+        // affects renderers only, so no platform or building loses its collider.
+        static readonly List<Renderer> visibility=new List<Renderer>();
         readonly Material mat;
         public Area(District d,Material shared,Material glass,CelestialBody body) {
             G=d.G;Buildings=d.Count;Routes=d.Routes;Landmarks=d.Special;Canopy=d.Canopy;Flow=d.Flow;Walkers=d.Walkers;Estimated=d.Estimated;Survey=d.Measured;
@@ -89,10 +91,6 @@ namespace ReCivil
             Root.layer=15;
             Rebase(body);
             try {
-                if(Flags!=null){
-                    Mask=new Texture2D(District.Pixels,District.Pixels,TextureFormat.R8,false,true){name="ReCivil zones "+G.Id,filterMode=FilterMode.Point};
-                    Mask.LoadRawTextureData(Flags);Mask.Apply(false,true);
-                }
                 if(d.Pads.Triangles>0){
                     var pad=Create(d.Pads,"Site surface");
                     pad.shadowCastingMode=ShadowCastingMode.Off;
@@ -192,8 +190,13 @@ namespace ReCivil
                 Quaternion.LookRotation((Vector3)north.normalized,(Vector3)up));
         }
         float DetailScale=>G.Complexity==0?0:G.Complexity==1?.44f:1;
-        public void Visible(bool show,bool showRoads,bool showBlocks,ViewCone view,bool lite) {
-            if(Root.activeSelf!=show)Root.SetActive(show);
+        public void Visible(bool show,bool showRoads,bool showBlocks,ViewCone view,bool lite,float precision=1) {
+            if(mapHidden==show){
+                mapHidden=!show;
+                Root.GetComponentsInChildren<Renderer>(true,visibility);
+                foreach(var r in visibility)r.forceRenderingOff=mapHidden;
+                visibility.Clear();
+            }
             if(!show)return;
             if(ruins && ruins.activeSelf!=showBlocks)ruins.SetActive(showBlocks);
             float dist=(view.Focus-Root.transform.position).magnitude;
@@ -204,7 +207,7 @@ namespace ReCivil
                 if(boxes.shadowCastingMode!=cast)boxes.shadowCastingMode=cast;
             }
             if(marks) {
-                float limit=(closeUp?2280f:2150f)*view.Zoom*DetailScale;
+                float limit=(closeUp?2280f:2150f)*view.Zoom*DetailScale*precision;
                 bool near=closeUp=!farMarks || marks.bounds.SqrDistance(view.Origin)<limit*limit;
                 if(marks.enabled!=near)marks.enabled=near;
                 if(farMarks && farMarks.enabled==near)farMarks.enabled=!near;
@@ -212,7 +215,7 @@ namespace ReCivil
             }
             if(structures!=null)foreach(var part in structures.Values){
                 if(part.Damaged || (!part.Near && !part.Glass))continue;
-                float limit=(part.Close?2280f:2150f)*view.Zoom*DetailScale;
+                float limit=(part.Close?2280f:2150f)*view.Zoom*DetailScale*precision;
                 var bounds=part.Near?part.Near.bounds:part.Glass.bounds;
                 bool near=!part.Far || bounds.SqrDistance(view.Origin)<limit*limit;
                 if(part.Glass && part.Glass.enabled!=near)part.Glass.enabled=near;
@@ -220,19 +223,18 @@ namespace ReCivil
                 if(part.Far && part.Far.enabled==near)part.Far.enabled=!near;
                 part.Close=near;
             }
-            if(detail)detail.enabled=showBlocks && dist<(lite?900:1900);
+            if(detail)detail.enabled=showBlocks && precision>.01f && detail.bounds.SqrDistance(view.Origin)<Mathf.Pow((lite?900:1900)*precision,2);
         }
         public void Dispose() {
             RemoveBurns();Repair();
             if(Root){Root.SetActive(false);Object.Destroy(Root);}
             foreach(var mesh in meshes)Object.Destroy(mesh);
-            if(Mask)Object.Destroy(Mask);
         }
     }
     internal sealed class Grove:IDisposable
     {
         readonly Material mat;
-        const int ModelCount=Foliage.Scree+1;
+        const int ModelCount=Pollinators.ButterflyWing+1;
         readonly Mesh[] models=new Mesh[ModelCount];
         readonly Matrix4x4[][] draws=new Matrix4x4[ModelCount][];
         readonly int[] counts=new int[ModelCount];
@@ -252,7 +254,8 @@ namespace ReCivil
             mat=material;
             for(int i=0;i<models.Length;i++){
                 var b=i<10 || i>=14?new Batch():Timber.Model(i-10);
-                if(i<10 || i>=14)new Foliage(b).Model(i);
+                if(i>=Pollinators.Bloom)new Pollinators(b).Model(i);
+                else if(i<10 || i>=14)new Foliage(b).Model(i);
                 triangles[i]=b.Triangles;
                 models[i]=b.Upload("ReCivil plant "+i);draws[i]=new Matrix4x4[Limit];
             }
@@ -283,14 +286,42 @@ namespace ReCivil
             if(d>=distances[worst]){Queue(id,model);return;}
             Queue(types[worst],crowns[worst]);types[worst]=id;crowns[worst]=model;distances[worst]=d;
         }
-        public void Draw(List<Area> areas,ViewCone view,bool lite,Vector3 sun,VegetationBridge.Site site,CelestialBody earth,bool placedOnly=false) {
+        int insectsDrawn;
+        void Visit(int id,Vector3 point,uint seed,float scale,Matrix4x4 world){
+            bool bee=((seed>>19)&3)!=0;
+            float time=Time.time*(bee?.49f:.29f)+((seed>>6)&63);
+            int turn=Mathf.FloorToInt(time),count=id==Pollinators.Bloom?9:7;
+            int first=(int)(seed%((uint)count))+turn*2;
+            var a=Pollinators.Destination(id,first%count);
+            var b=Pollinators.Destination(id,(first+2)%count);
+            float travel=Mathf.SmoothStep(0,1,Mathf.Clamp01((time-turn-.25f)/.75f));
+            float air=Mathf.Sin(travel*Mathf.PI);
+            var direction=b-a;
+            direction.y=0;
+            var path=Vector3.Lerp(a,b,travel)+air*(Vector3.up*(bee?.19f:.32f)
+                +new Vector3(-direction.z,0,direction.x)*(.28f+.12f*Mathf.Sin(time*7)));
+            var yaw=Quaternion.AngleAxis(seed%360,Vector3.up);
+            var body=world*Matrix4x4.TRS(point+yaw*(path*scale)+Vector3.up*(.007f+.017f*scale),
+                yaw*Quaternion.LookRotation(direction,Vector3.up),Vector3.one);
+            Queue(bee?Pollinators.Bee:Pollinators.Butterfly,body);
+            float flap=bee?12+air*36*Mathf.Sin(time*191):58+air*(40*Mathf.Sin(time*32)-28);
+            for(int side=-1;side<=1;side+=2){
+                var pose=Matrix4x4.TRS(new Vector3(0,bee?.0032f:.001f,bee?.003f:0),
+                    Quaternion.AngleAxis(side*flap,Vector3.forward),new Vector3(side,1,1));
+                Queue(bee?Pollinators.BeeWing:Pollinators.ButterflyWing,body*pose);
+            }
+            insectsDrawn++;
+        }
+        public void Draw(List<Area> areas,ViewCone view,bool lite,Vector3 sun,VegetationBridge.Site site,CelestialBody earth,
+                         bool placedOnly=false,float precision=1,bool insects=true,GeologyScene geology=null) {
+            insectsDrawn=0;
             Trees=Grass=Near=GroupsSkipped=DrawCalls=Faces=0;
             selected=ShadowTrees=0;
             int shadowBudget=lite?12:60;
-            float specimen=(lite?15:30)*view.Zoom;
+            float specimen=(lite?15:30)*view.Zoom*precision;
             float shadowRange=lite?78:205;
             if(!SystemInfo.supportsInstancing || !view.Near(view.Focus,5300))return;
-            float limit=lite?920:1640,tuft=lite?32:55;
+            float limit=(lite?920:1640)*(.45f+.55f*precision),tuft=(lite?32:55)*precision;
             int reach=lite?12:19;
             foreach(var a in areas) {
                 if(a.G.Distant)continue;
@@ -299,6 +330,7 @@ namespace ReCivil
                 var g=a.G;float half=g.Size*.5f;
                 if(Mathf.Max(Mathf.Abs(cam.x),Mathf.Abs(cam.z))>half+limit+20)continue;
                 var world=root.localToWorldMatrix;
+                var exclusions=new SurfaceExclusions(g,geology);
                 var light=root.InverseTransformDirection(sun);
                 bool edgeLight=light.y>.045f;
                 var slope=new Vector3(-light.x,0,-light.z)/Mathf.Max(.15f,light.y);
@@ -311,7 +343,7 @@ namespace ReCivil
                     bool cast=edgeLight && ShadowTrees<shadowBudget && d2<(shadowRange+cluster.Radius)*(shadowRange+cluster.Radius);
                     if(!view.Contains(world.MultiplyPoint3x4(cluster.Centre),cluster.Radius+(cast?78:0))){GroupsSkipped++;continue;}
                     foreach(var tree in cluster.Items){
-                        if(placedOnly && !tree.Placed)continue;
+                        if(!tree.Placed && (placedOnly || exclusions.Hides(tree.Centre)))continue;
                         if(nearKsc && site.Excludes(ksc,tree.Centre,tree.Local.m11*(tree.Type==0?10:6)))continue;
                         if(cluster.Broken!=null && cluster.Broken.TryGetValue(tree.Centre,out var snap)){
                             float radius=TreeContacts.Range(lite);
@@ -360,7 +392,7 @@ namespace ReCivil
                     float h=g.H(p);
                     if(h<=0)continue;
                     var point=Batch.P(p,h-.055f);
-                    float d=(cam-point).sqrMagnitude;if(d>tuft*tuft || !view.Contains(world.MultiplyPoint3x4(point),2))continue;
+                    float d=(cam-point).sqrMagnitude;if(d>tuft*tuft || exclusions.Hides(point) || !view.Contains(world.MultiplyPoint3x4(point),2))continue;
                     float fade=Mathf.Clamp01((tuft-Mathf.Sqrt(d))/14);
                     int id=n%41==0?4:3;
                     if(Wilderness.Arid(g.Climate)){
@@ -373,15 +405,20 @@ namespace ReCivil
                     }else if(!lite && id==3){
                         uint patch=Mix(unchecked((uint)((x>>2)*53197+(z>>2)*7907+g.Y)));
                         if(h>1850 && n%7==0)id=24;
+                        else if(n%13==0 && h<2450)id=Pollinators.Bloom;
                         else if((f&District.Forest)!=0 && n%5==0)id=21;
                         else if((f&District.Meadow)!=0 && patch%5==1 && n%3==0)id=22+(int)(patch%2);
                     }
-                    if((id==3 || id>=21 && id<=23 || id==Foliage.Tussock || id==Foliage.Thorn) && a.Burns!=null){
+                    if((id==3 || id==Pollinators.Bloom || id>=21 && id<=23 || id==Foliage.Tussock || id==Foliage.Thorn) && a.Burns!=null){
                         float burn=a.CharAt(p,now);
                         if(burn>.25f+.26f*((n>>16)&255)/255f)id=14;
                     }
                     Grass++;
-                    Put(id,point,n%360,fade*(.7f+((n>>16)&255)*.0035f),world);
+                    float scale=fade*(.7f+((n>>16)&255)*.0035f);
+                    Put(id,point,n%360,scale,world);
+                    if(insects && edgeLight && !lite && d<225*precision*precision && insectsDrawn<10 &&
+                        scale>.6f && (id==Pollinators.Bloom || id==22 || id==23))
+                        Visit(id,point,n,scale,world);
                 }
             }
             for(int i=0;i<selected;i++)Queue(types[i]+8,crowns[i]);

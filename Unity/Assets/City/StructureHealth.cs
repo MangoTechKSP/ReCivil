@@ -21,6 +21,105 @@ namespace ReCivil {
         public bool NeedsMesh(float hp)=>Spent>Drawn && (Spent>=hp ||
             (Drawn==0?Spent>=hp*.04f:Spent-Drawn>=hp*.15f));
 
+        // Flight gameplay weights, in the tile's local frame. Keep the weapon
+        // damage API in HP and the vessel contact model entirely separate.
+        public struct Impact {
+            public Vector3 Normal,Tangent,Velocity;
+            public float Alignment,Elevation,Bearing,Damage;
+            public bool Valid=>Normal.sqrMagnitude>.5f;
+        }
+        // Managed bounds math also runs in a stand-alone CPU geometry check.
+        internal static float Distance2(Bounds box,Vector3 point){
+            return (point-Vector3.Max(box.min,Vector3.Min(point,box.max))).sqrMagnitude;
+        }
+        static Vector3 ContactNormal(Lot lot,Vector3 point,Vector3 direction){
+            if(lot.Shell!=null){
+                if(lot.Shell.NearestFace(point,.3f,out var normal))
+                    return Vector3.Dot(normal,direction)>0?-normal:normal;
+                return -direction;
+            }
+            float bottom=Mathf.Max(lot.Floor,lot.Base-.25f);
+            float d=Mathf.Min(Mathf.Abs(point.y-lot.Top),Mathf.Abs(point.y-bottom));
+            float closest=d*d;
+            Vector3 n=Vector3.up;
+            Vector2 p=new Vector2(point.x,point.z);
+            foreach(var loop in lot.Rings){
+                var a=loop[loop.Length-1];
+                foreach(var b in loop){
+                    var e=b-a;
+                    if(e.sqrMagnitude>.000001f){
+                        var q=a+e*Mathf.Clamp01(Vector2.Dot(p-a,e)/e.sqrMagnitude);
+                        float dist=(p-q).sqrMagnitude;
+                        if(dist<=closest+.00001f){
+                            var candidate=new Vector3(-e.y,0,e.x).normalized;
+                            if(dist<closest-.00001f || Mathf.Abs(Vector3.Dot(candidate,direction))>Mathf.Abs(Vector3.Dot(n,direction))){
+                                closest=dist;n=candidate;
+                            }
+                        }
+                    }
+                    a=b;
+                }
+            }
+            return Vector3.Dot(n,direction)>0?-n:n;
+        }
+        public static Impact Resolve(Lot lot,Vector3 point,Vector3 velocity,float energy){
+            float speed=velocity.magnitude;
+            if(!(speed>.001f && speed<float.PositiveInfinity && energy>0 && energy<float.PositiveInfinity))return default(Impact);
+            var normal=ContactNormal(lot,point,velocity/speed);
+            float closing=Mathf.Max(0,-Vector3.Dot(velocity,normal));
+            float incidence=Mathf.Clamp01(closing/speed);
+            var slip=velocity+normal*closing;
+            var relative=new Vector2(point.x,point.z)-lot.Centre;
+            var extent=(lot.Max-lot.Min)*.5f;
+            var axis=new Vector2(normal.z,-normal.x);
+            float lever=axis.sqrMagnitude>.05f
+                ?Mathf.Abs(Vector2.Dot(relative,axis))/Mathf.Max(.25f,Mathf.Abs(axis.x)*extent.x+Mathf.Abs(axis.y)*extent.y)
+                :relative.magnitude/Mathf.Max(.25f,extent.magnitude);
+            float level=Mathf.InverseLerp(lot.Base,lot.Top,point.y);
+            float central=1-Mathf.Clamp01(lever);
+            float density=Mathf.Clamp01(lot.Area/Mathf.Max(1,4*extent.x*extent.y));
+            float spread=Mathf.InverseLerp(55,3200,lot.Area);
+            float bearing=(.53f+.47f*central)*(.55f+.45f*(1-level))*(.62f+.38f*density)*(1-.28f*spread);
+            float coupled=energy*(.009f+.991f*incidence*incidence)*bearing;
+            // A grazing swipe can peel a local strip. Its tangential motion
+            // must not credit the building with all of the vessel's energy.
+            float cap=Capacity(lot)*Mathf.Lerp(.18f,6,Mathf.SmoothStep(0,1,Mathf.InverseLerp(.12f,.82f,incidence)));
+            return new Impact{
+                Normal=normal,Tangent=slip.normalized,Alignment=incidence,Elevation=level,Bearing=bearing,
+                Velocity=-normal*closing+slip*.18f,Damage=Mathf.Min(coupled,cap)
+            };
+        }
+        public static void CheckImpacts(){
+            var lot=new Lot{Id=1,Base=0,Floor=-1,Top=32,Area=600,Min=new Vector2(-15,-10),Max=new Vector2(15,10),
+                Rings=new[]{new[]{new Vector2(-15,-10),new Vector2(-15,10),new Vector2(15,10),new Vector2(15,-10)}}};
+            var p=new Vector3(0,6,-10);
+            var v=Vector3.forward*38;
+            float hp=Capacity(lot);
+            var frontal=Resolve(lot,p,v,hp*2);
+            var scrape=Resolve(lot,p,new Vector3(37,0,3),hp*2);
+            var upper=Resolve(lot,new Vector3(0,29,-10),v,hp*2);
+            var corner=Resolve(lot,new Vector3(14.7f,6,-10),v,hp*2);
+            var roof=Resolve(lot,new Vector3(0,32,0),Vector3.down*36,hp);
+            if(frontal.Normal.z>-.99f || roof.Normal.y<.99f || !(frontal.Damage>=hp && scrape.Damage<hp*.1f &&
+               upper.Damage<frontal.Damage && corner.Damage<frontal.Damage && scrape.Tangent.x>.99f))
+                throw new System.Exception("Contact geometry");
+            if(Resolve(lot,p,Vector3.zero,hp).Valid || Resolve(lot,p,v,float.NaN).Valid)
+                throw new System.Exception("Non-finite contact");
+            var grid=new Grid(4900,6160);
+            var partial=Resolve(lot,p,v,hp*.61f);
+            var local=new Collapse(grid,lot,p,v,partial.Damage,2,partial);
+            var total=new Collapse(grid,lot,p,v,frontal.Damage,2,frontal);
+            if(local.Total || !total.Total || local.Pieces>=total.Pieces || local.Pieces<=32 ||
+               total.DelayAt(p)>=total.DelayAt(new Vector3(0,6,10)))
+                throw new System.Exception("Fracture propagation");
+            var tri=new Batch();
+            tri.Tri(new Vector3(-1,0,-1),new Vector3(1,0,-1),new Vector3(0,2,1),0);
+            lot.Shell=new LandmarkShell("Tilted face",tri,tri,new Batch());
+            var slope=Resolve(lot,new Vector3(0,1,0),Vector3.down*30,hp);
+            if(Mathf.Abs(slope.Alignment-.707107f)>.002f)throw new System.Exception("Triangle contact normal");
+        }
+
+
         // Find the surface reached by a game explosion, including inner courts
         // and concave blocks. A pure bounding-box distance damages empty space.
         public static float Exposure(Lot lot,Vector3 origin,float range,out Vector3 contact){

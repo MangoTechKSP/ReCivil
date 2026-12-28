@@ -1,7 +1,9 @@
-"""Compare the full ZIP with the local build and sign off a set of split archives."""
+"""Verify the single complete distribution against the local build and model inventory."""
 import argparse
 import csv
 import re
+import hashlib
+import math
 from zipfile import ZipFile
 from stage_release import ROOT, digest, inventory
 
@@ -12,18 +14,8 @@ def verify(version):
     if not re.fullmatch(r"\d+\.\d+\.\d+", version):
         raise ValueError("Expected a three-part release number")
     full = WORK / f"ReCivil-Sol-{version}.zip"
-    packages = sorted(WORK.glob(f"ReCivil-*-{version}.zip"))
-    if len(packages) != 9 or not full.is_file():
-        raise ValueError("Run the release build and the city pack splitter first")
-    combined = {}
-    for item in packages:
-        if item != full:
-            entries = inventory(item)
-            if combined.keys() & entries.keys():
-                raise ValueError(f"Duplicate content in {item.name}")
-            combined.update(entries)
-    if inventory(full) != combined:
-        raise ValueError("Split files do not restore the complete installation")
+    packages = [full]
+    inventory(full)
     prefix = "GameData/ReCivil/"
     with ZipFile(full) as source:
         files = source.namelist()
@@ -31,10 +23,10 @@ def verify(version):
                    prefix + "Plugins/ReCivil.dll": ROOT / "bin/Release/net472/ReCivil.dll"}
         if any(name not in files for name in aliases):
             raise ValueError("Missing executable plugin or README")
-        if sum(n.endswith(".rcz") for n in files) != 734 or sum(n.endswith(".rcm") for n in files) != 190:
+        if sum(n.endswith(".rcz") for n in files) != 734 or sum(n.endswith(".rcm") for n in files) < 926:
             raise ValueError("Tile or model inventory is incomplete")
         for name in files:
-            if "/Cache/" in name or name.endswith((".exe", ".tmp", ".pdb")):
+            if not name.startswith(prefix) or "/Cache/" in name or name.lower().endswith((".exe", ".tmp", ".pdb", ".msi", ".bat", ".cmd", ".ps1")):
                 raise ValueError(name)
             if name.endswith(".dll") and name not in aliases:
                 raise ValueError(name)
@@ -47,12 +39,41 @@ def verify(version):
         if readme.splitlines()[0] != "# ReCivil " + version:
             raise ValueError("Incorrect README version")
         inventory_csv = source.read(prefix + "PluginData/landmarks.csv").decode("utf-8-sig")
-        if len({row["id"] for row in csv.DictReader(inventory_csv.splitlines())}) != 190:
+        models = list(csv.DictReader(inventory_csv.splitlines()))
+        expected = set()
+        for row in models:
+            lat, lon = float(row["latitude"]), float(row["longitude"])
+            x = int((lon + 180) / 360 * 16384)
+            y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) * 8192)
+            name = prefix + f'PluginData/Models/{x}-{y}-{row["id"]}.rcm'
+            blob = source.read(name)
+            ident = row["id"].encode("ascii")
+            if (not blob.startswith(b"RCM1" + bytes([len(ident)]) + ident)
+                    or hashlib.sha256(blob[:-32]).digest() != blob[-32:]):
+                raise ValueError(f"Wrong or corrupt model {name}")
+            expected.add(name)
+        if (expected != {n for n in files if n.endswith(".rcm")} or len(models)!=len(expected)
+                or len({row["id"] for row in models})!=len(expected)):
             raise ValueError("Landmark inventory mismatch")
+        unique = {"BeijingNest","Wembley","Allianz","Bernabeu","Maracana"}
+        if len({r["near"] for r in models if r["id"] in unique}) != len(unique):
+            raise ValueError("Missing or repeated stadium geometry")
+        override = source.read(prefix+"ZZ_SolScatters.cfg").decode("utf-8-sig")
+        if "!Body[Earth],*" not in override or "@ParallaxScatters" not in override or "ParallaxTerrain" in override:
+            raise ValueError("Incorrect Earth scatter override")
+        for bundle in ["recivil", "recivil-macos", "recivil-linux"]:
+            if not source.read(prefix + "PluginData/" + bundle + ".bundle").startswith(b"UnityFS"):
+                raise ValueError(f"Invalid platform bundle {bundle}")
+        for required in ["great-wall.tsv","airport-names.tsv","climate.rcc","airports.tsv","UI.tsv","Names.tsv"]:
+            if source.getinfo(prefix+"PluginData/"+required).file_size < 1000:
+                raise ValueError(f"Unexpected {required} size")
+        layers = {name.rsplit("/",1)[-1][:-4] for name in files if name.endswith(".rcz")}
+        if layers != {name.rsplit("/",1)[-1][:-3] for name in files if name.endswith(".wc")}:
+            raise ValueError("Land cover and atlas tile IDs differ")
     summary = "".join(f"{digest(item)}  {item.name}\n" for item in packages)
     for suffix in ("", "-" + version):
         (WORK / f"SHA256SUMS{suffix}.txt").write_bytes(summary.encode("ascii"))
-    print(f"Checked {len(files)} full build files and all nine archives")
+    print(f"Checked {len(files)} files in one complete archive")
     print(summary.splitlines()[-1])
 
 

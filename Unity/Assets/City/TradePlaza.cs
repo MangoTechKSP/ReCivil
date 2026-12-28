@@ -64,47 +64,55 @@ namespace ReCivil
         {
             var basePlan=new[]{V(-50,0,27.5f),V(-12,0,27.5f),V(41,0,29.5f),V(45,0,16),
                                V(45,0,-16),V(41,0,-30),V(-39,0,-29)};
-            var tower=Rect(61,48,0,-1.5f);
-            TradeSkin(basePlan,-7,12,0x566c79,9, .973f,true,false);
-            TradeSkin(basePlan,12,55,0x7795a5,4,1,true,false);
-            TradeSkin(basePlan,55,65,0x536773,16,1,false,false);
-            TradeSkin(basePlan,65,68,0x95a7ac,0);
-            TradeSkin(basePlan,68,68.62f,0xffdeae,5,1.002f,false,false);
-            TradeSkin(tower,68,280,0x638698,3,1,true);
-            var pent=Rect(50,42,0,-2);
-            TradeSkin(pent,280,300,0x7f9aa9,4,1,true);
-            var top=Rect(43,36,0,-2);
-            TradeSkin(top,300,l.Height-9.2f,0x7192a3,3,1,true,false);
-            TradeCrown(top,l.Height,0x6d8390);
+            // RSHP's three parallel planes. The two shoulders end at different
+            // levels on the Cortlandt (south) and Dey Street (north) sides.
+            const float podium=62.48f,south=218.85f,north=284.99f,cx=-1.5f;
+            const int steel=0xc7d1d4;
+            TradeSkin(basePlan,-7,18.29f,0x506e80,9,.973f,true,false);
+            TradeSkin(basePlan,18.29f,54,0x7795a5,4,1,true,false);
+            TradeSkin(basePlan,54,podium-.92f,0x536773,16,1,false,false);
+            TradeSkin(basePlan,podium-.92f,podium,0xaab9be,0);
+            var middle=Rect(64,36.4f,0,cx);
+            TradeSkin(middle,podium,l.Height-9.2f,0x7192a3,3,1,true,false);
+            TradeCrown(middle,l.Height,0x6d8390);
             for(int s=-1;s<=1;s+=2){
-                float z=24.69f*s;
-                // The exposed stainless-steel load path on the two long faces.
-                for(int i=0;i<4;i++){
-                    float y=68+i*53;
-                    var bottom=V(-1.5f,y,z);var peak=V(-1.5f,y+53,z);
-                    for(int k=-1;k<=1;k+=2){
-                        var knee=V(-1.5f+29.9f*k,y+26.5f,z);
-                        Beam(bottom,knee,.79f,0xbfc9cd,0,4);
-                        Beam(knee,peak,.79f,0xe0e3dc,0,4);
-                        if(!far)Box(1.95f,1.56f,y+25.47f,y+27.53f,0x9faeb3,0,knee.x,z);
-                    }
-                    if(!far)Box(60.9f,.81f,y+.28f,y+1.4f,0xb0c0c5,0,-1.5f,z);
-                }
+                float roof=s<0?south:north,z=26.95f*s;
+                var shoulder=Rect(60,8.45f,0,cx,22.175f*s);
+                TradeSkin(shoulder,podium,roof-3.4f,0x638698,3,1,true,false);
+                TradeSkin(shoulder,roof-3.4f,roof-.64f,0x536976,16,1,false,false);
+                TradeSkin(shoulder,roof-.64f,roof,0xb4c2c5,0);
+                // A K at each end of each shoulder. Keep the middle bays open
+                // and return the steel frame around the sides of the corner.
                 for(int k=-1;k<=1;k+=2){
-                    float x=-1.5f+k*30;
-                    Box(1.43f,1.61f,68,282,0xc6d1d2,0,x,z);
-                    if(far)continue;
-                    Box(1.65f,2.7f,68,280,0x435967,16,x+k*.24f,s*21.3f);
-                    Box(.75f,1.1f,280,300.65f,0xd3d9d6,0,-2+k*24.55f,s*20.86f);
-                    Box(.87f,.92f,300,l.Height,0xc7cfd0,0,-2+k*21.15f,s*17.86f);
+                    float post=cx+k*15.8f,edge=cx+k*30.4f;
+                    Box(1.03f,.96f,podium,roof,steel,0,post,z);
+                    Box(.88f,.97f,podium,l.Height,steel,0,cx+k*31.88f,s*18.26f);
+                    int count=s<0?4:6;
+                    for(int j=0;j<count;j++){
+                        float lo=Mathf.Lerp(podium,roof,(float)j/count);
+                        float hi=Mathf.Lerp(podium,roof,(j+1f)/count);
+                        float mid=(lo+hi)*.5f;
+                        var knee=V(post,mid,z);
+                        Beam(knee,V(edge,lo+.5f,z),.62f,steel,0,4);
+                        Beam(knee,V(edge,hi-.5f,z),.62f,0xe0e5e4,0,4);
+                        Beam(V(edge,lo+.5f,z),V(edge,mid,s*18.35f),.49f,steel,0,4);
+                        Beam(V(edge,hi-.5f,z),V(edge,mid,s*18.35f),.49f,steel,0,4);
+                        if(far)continue;
+                        Box(1.66f,1.27f,mid-.86f,mid+.86f,0xadbcc2,0,post,z);
+                        Box(14.8f,.77f,lo+.11f,lo+.91f,steel,0,cx+23.1f*k,z);
+                    }
                 }
+                // Planted edges on the trading floor roof and on each setback.
+                Box(4.65f,34,podium,podium+.48f,0x526b47,0,cx+s*36.35f);
+                Box(52,2.4f,roof,roof+.46f,0x637955,0,cx,s*24.46f);
                 if(far)continue;
-                // Mechanical fins and planted setback above the trading floors.
-                for(int j=-4;j<=4;j++)
-                    Box(.74f,.43f,68.55f,279.7f,0xb5c2c7,0,-1.5f+s*30.65f,j*4);
-                Box(5.7f,32,68,68.52f,0x536749,0,s*36);
-                Box(5.6f,30,280,280.48f,0x687c60,0,-1.5f+s*27.8f);
-                Box(49,2.4f,300,300.41f,0x859093,0,-2,s*19.5f);
+                for(int j=-5;j<=5;j++){
+                    Box(.64f,.31f,podium,l.Height-9.2f,0xb5c2c7,0,cx+s*32.23f,j*3.12f);
+                    Drum(6,1.21f,.74f,roof+.4f,roof+1.43f+.28f*(j&1),0x698650,0,cx+4.66f*j,s*24.43f);
+                }
+                for(int j=-6;j<=6;j++)
+                    Box(1.36f,1.71f,podium+.47f,podium+1.35f,0x698657,0,cx+s*36.54f,j*2.56f);
+                Box(59.7f,.24f,roof+.96f,roof+1.12f,steel,0,cx,s*26.51f);
             }
         }
         void TradeFour()

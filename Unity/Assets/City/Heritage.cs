@@ -97,18 +97,136 @@ namespace ReCivil
             ChryslerTower();
         }
         void Hangar() {
-            Box(158,135,-4,160,0xc5c6c3);
-            Box(132,76,-4,64,0xbcbdbc,0,0,-103);
-            for(int s=-1;s<=1;s+=2) {
-                for(int j=-1;j<=1;j+=2) {
-                    Box(1,43,0,42,Dark,0,s*79,j*34);
-                    Box(1,24,42,143,0x7e858b,0,s*79,j*34);
-                    for(int y=45;y<143;y+=14)Box(1.6f,24,y,y+1,White,0,s*79,j*34);
+            // NASA's nominal dimensions in feet: 518 x 442 high bay and 716
+            // overall, with a low bay 210 ft high. Local +Z is the north face.
+            const int cladding=0xcacac5,edge=0x9ca2a1,shade=0x60696b;
+            Box(158,135,-4,159.3f,cladding);
+            Box(158.5f,135.5f,158.9f,160,edge);
+            Box(134,79,-4,61.8f,0xbcbfba,0,0,-107);
+            Box(135,79.5f,61.8f,62.6f,cladding,0,0,-107);
+            Box(65,84,-4,64,cladding,0,0,-109);
+            Box(33,1,64,93,0x8b9e9d,3,0,-67.6f);
+            Box(31,1,-1,31,edge,0,0,67.8f);
+            Box(17,1,31,41,shade,0,0,67.8f);
+            Box(35,3,41,42,Pale,0,0,68.7f);
+            for(int s=-1;s<=1;s+=2){
+                for(int j=-1;j<=1;j+=2){
+                    // Each inverted T has four horizontal leaves below seven
+                    // independently framed, telescoping lift panels.
+                    float z=j*33.75f,x=s*79;
+                    Box(.7f,47,0,35.2f,shade,0,x,z);
+                    Box(.7f,24,35,139.6f,shade,0,x,z);
+                    for(int i=0;i<4;i++){
+                        float c=z+(i-1.5f)*11.58f;
+                        Box(.45f,11.3f,0,34.76f,edge,0,x+.44f*s,c);
+                        if(!far)for(int k=0;k<4;k++)Box(.24f,11.1f,4+8*k,4.46f+8*k,cladding,0,x+.7f*s,c);
+                    }
+                    for(int i=0;i<7;i++){
+                        float h=34.78f+i*14.89f;
+                        Box(.54f,23.16f,h,h+14.51f,0xb0b5b5,0,x+s*.44f,z);
+                        Box(.24f,21,h+3,h+4.38f,Dark,0,x+.76f*s,z);
+                        if(!far)for(int k=-4;k<=4;k++)
+                            Box(.2f,.17f,h+.07f,h+14.45f,cladding,0,x+.92f*s,z+2.45f*k);
+                    }
+                    for(int t=-1;t<=1;t+=2){
+                        Box(1.45f,1.15f,35,140,Pale,0,x+s*.6f,z+t*12.23f);
+                        Box(1.6f,1.44f,0,35.85f,cladding,0,x+s*.58f,z+t*24);
+                    }
+                    Box(2,49,34.72f,35.36f,Pale,0,x+s*.58f,z);
+                    Box(2,27,139,140.4f,edge,0,x+s*.63f,z);
+                    Box(1,17,145,153,shade,0,x,z);
+                    if(!far)for(int k=0;k<10;k++)Box(.7f,17,145.3f+.76f*k,145.56f+.76f*k,edge,0,x+s*.62f,z);
                 }
-                for(int y=15;y<155;y+=15)Box(156,1,y,y+.7f,Steel,0,0,s*67.6f);
+                Box(136,1.1f,61,62.2f,edge,0,0,s*67.75f);
+                for(int i=-3;i<=3;i++){
+                    // The south mural and clerestory must be clear of louvers.
+                    float y=148;
+                    Box(13,.45f,y,y+6,shade,0,20*i,s*67.55f);
+                    if(!far)for(int j=0;j<8;j++)
+                        Box(13,.29f,y+.32f+.71f*j,y+.57f+.71f*j,edge,0,20*i,s*67.85f);
+                }
+                if(far)continue;
+                for(int j=-8;j<=8;j++){
+                    float z=-107+j*4.5f;
+                    Box(.37f,.3f,0,61,edge,0,67*s,z);
+                    Box(.36f,2.95f,19,21,Dark,0,67*s,z);
+                    Box(.36f,2.95f,44,46,Dark,0,67*s,z);
+                }
+                for(int j=-7;j<=7;j++){
+                    float x=10*j;
+                    Box(.21f,.28f,s<0?64:42,147,0xb4b8b7,0,x,s*67.55f);
+                    for(int k=0;k<6;k++){
+                        float y=74+k*12;
+                        Box(9.94f,.2f,y,y+.15f,edge,0,x,s*67.52f);
+                    }
+                }
+                for(int i=-1;i<=1;i++){
+                    float z=60*i;
+                    Box(.42f,12,75,82,shade,0,s*79,z);
+                    for(int j=0;j<9;j++)Box(.4f,12,75.32f+.74f*j,75.64f+.74f*j,edge,0,s*79.3f,z);
+                }
+                for(int j=0;j<5;j++){
+                    float z=-78-j*14;
+                    Box(9,6,62.6f,63.85f,Steel,0,47*s,z);
+                    Drum(12,2.1f,2.1f,63.85f,64.33f,shade,0,47*s,z);
+                }
+                Box(.5f,1.45f,0,41,shade,0,s*15,68.42f);
             }
-            for(int i=0;i<13;i++)Box(61,1,74+2.5f*i,76.5f+2.5f*i,i%2==0?0x9f3a38:White,0,-26,68);
-            Box(25,1,89,106.5f,0x314771,0,-44,68.6f);
+            if(!far){
+                for(int i=-4;i<=4;i++)Box(.31f,.54f,64,93,cladding,0,3.7f*i,-68.1f);
+                for(int j=0;j<7;j++)Box(33,.55f,65+j*4,65.3f+j*4,cladding,0,0,-68.1f);
+                for(int j=-5;j<=5;j++)Box(.18f,.65f,0,31,cladding,0,2.6f*j,68.41f);
+            }
+            HangarMurals();
+        }
+        void HangarMurals(){
+            // Flat paint, offset by centimetres to clear the metal siding.
+            const int navy=0x173e77,red=0xb63135;
+            Vector3 F(float x,float y,float layer=0)=>V(x,y,-67.92f-layer*.046f);
+            void Paint(float x,float y,float w,float h,int col,float layer=0){
+                Quad(F(x,y,layer),F(x,y+h,layer),F(x+w,y+h,layer),F(x+w,y,layer),col);
+            }
+            for(int j=0;j<13;j++)Paint(-55+j*2.58f,78,2.58f,63.7f,j%2==0?red:White);
+            Paint(-55,116.22f,18.06f,25.48f,navy,1);
+            if(!far)for(int row=0;row<9;row++)for(int k=0;k<6-row%2;k++){
+                float x=-53.48f+k*3+1.5f*(row%2),y=140.2f-row*2.8f;
+                Vector3 Point(int j){
+                    float a=Mathf.PI*.2f*j,r=(j&1)==0?.91f:.42f;
+                    return World(F(x+r*Mathf.Sin(a),y+r*Mathf.Cos(a),2));
+                }
+                for(int j=0;j<10;j++)m.Tri(World(F(x,y,2)),Point(j),Point(j+1),White);
+            }
+            // The circular agency mural as viewed from the south.
+            const float cx=38,cy=110;
+            Vector3 C(float x,float y,float layer)=>F(cx+x,cy+y,layer);
+            int n=far?20:48;
+            for(int i=0;i<n;i++){
+                float a=i*2*Mathf.PI/n,b=(i+1)*2*Mathf.PI/n;
+                m.Tri(World(C(0,0,0)),World(C(16.76f*Mathf.Sin(a),16.76f*Mathf.Cos(a),0)),
+                    World(C(16.76f*Mathf.Sin(b),16.76f*Mathf.Cos(b),0)),0x174c91);
+            }
+            void Stroke(float x,float y,float u,float v,float r,int c,float layer){
+                var a=C(x,y,layer);var b=C(u,v,layer);
+                var d=V(y-v,u-x,0).normalized*r;
+                Quad(a-d,a+d,b+d,b-d,c);
+            }
+            if(!far)for(int i=0;i<40;i++){
+                Vector2 Orbit(int j){
+                    float u=j*Mathf.PI/20;
+                    return new Vector2(9*Mathf.Cos(u)+4.8f*Mathf.Sin(u),-12*Mathf.Cos(u)+3.6f*Mathf.Sin(u));
+                }
+                var a=Orbit(i);var b=Orbit(i+1);
+                Stroke(a.x,a.y,b.x,b.y,.15f,White,1);
+            }
+            Stroke(-18,-6,9,5,.92f,red,2);Stroke(9,5,21,14,.7f,red,2);
+            Stroke(-11,-15,21,14,.42f,red,2);
+            void Ink(float x,float y,float u,float v)=>Stroke(x,y,u,v,.55f,White,3);
+            Ink(-13,-3,-13,3);Ink(-13,3,-9,-3);Ink(-9,-3,-9,3);
+            for(int i=0;i<2;i++){
+                float x=-5+14*i;
+                Ink(x-2.5f,-3,x,3);Ink(x,3,x+2.5f,-3);Ink(x-1.9f,-.7f,x+1.9f,-.7f);
+            }
+            Ink(5,2.7f,1,2.7f);Ink(1,2.7f,1,1);Ink(1,1,5,-1);Ink(5,-1,5,-2.7f);Ink(5,-2.7f,1,-2.7f);
         }
         void Clock() {
             Box(12,12,-3,55,0xb59165,2);Box(13,13,55,69,0xc4a479);

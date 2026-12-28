@@ -40,13 +40,19 @@ public static class CityBuild
         src.Dispose();dst.Dispose();count.Dispose();Object.DestroyImmediate(mask);
     }
     static void ValidateLandmarks() {
-        var normal=new Grid(4823,6160);
         var folder=Path.Combine(data,"Models");
         Directory.CreateDirectory(folder);
-        Require(Landmark.All.Length==190,"Landmark inventory");
-        var inventory=new List<string>{"id,name,latitude,longitude,height,near,transparent,far"};
+        Require(Landmark.All.Length>=926,"Landmark inventory");
+        var inventory=new string[Landmark.All.Length+1];
+        inventory[0]="id,name,latitude,longitude,height,near,transparent,far";
+        var stadiums=new[]{"BeijingNest","Wembley","Allianz","Bernabeu","Maracana"};
+        var bowls=new int[stadiums.Length];
         Require(Landmark.All.Select(t=>t.Id).Distinct().Count()==Landmark.All.Length,"Duplicate landmark ID");
-        foreach(var l in Landmark.All) {
+        // Each check owns its grid, damage simulation, meshes and file.
+        // Index the report by catalog position for reproducible output.
+        System.Threading.Tasks.Parallel.For(0,Landmark.All.Length,new System.Threading.Tasks.ParallelOptions{MaxDegreeOfParallelism=4},index=>{
+            var l=Landmark.All[index];
+            var normal=new Grid(4823,6160);
             var b=new Batch();var pane=new Batch();var far=new Batch();
             new Landmark(b,Vector3.zero,l,false,pane).Build();
             new Landmark(far,Vector3.zero,l,true).Build();
@@ -77,12 +83,15 @@ public static class CityBuild
                 Require(b.Triangles+pane.Triangles<=16000,"Near mesh budget "+l.Id+" "+(b.Triangles+pane.Triangles));
                 Require(Math.Abs(far.V.Max(v=>v.y)-l.Height)<1f,"Far height mismatch "+l.Id);
             }
-            inventory.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+            int stadium=Array.IndexOf(stadiums,l.Id);
+            if(stadium>=0)bowls[stadium]=b.Triangles+pane.Triangles;
+            inventory[index+1]=string.Format(System.Globalization.CultureInfo.InvariantCulture,
                 "{0},\"{1}\",{2},{3},{4},{5},{6},{7}",l.Id,l.Name.Replace("\"","\"\""),l.Lat,l.Lon,l.Height,
-                b.Triangles+pane.Triangles,pane.Triangles,far.Triangles));
+                b.Triangles+pane.Triangles,pane.Triangles,far.Triangles);
             Require(Math.Abs(h-l.Height)<1f,"Height mismatch: "+l.Id+" "+h);
-        }
-        File.WriteAllLines(Path.Combine(output,"landmarks.csv"),inventory.ToArray(),System.Text.Encoding.UTF8);
+        });
+        Require(bowls.All(n=>n>0) && bowls.Distinct().Count()==stadiums.Length,"Repeated venue geometry");
+        File.WriteAllLines(Path.Combine(output,"landmarks.csv"),inventory,System.Text.Encoding.UTF8);
         Debug.Log("ReCivil verified "+Landmark.All.Length+" packed models");
     }
     static void Validate() {
@@ -172,6 +181,16 @@ public static class CityBuild
             Require(historic.Length==destroyed.Count,"Historical towers must have distinct damage records");
             Debug.Log("ReCivil WTC historical="+retro+" marks "+zone.Special);
         }
+        int independent=0;
+        foreach(var group in Landmark.All.GroupBy(l=>new { X=(int)Grid.TileX(l.Lon), Y=(int)Grid.TileY(l.Lat) })){
+            var g=new Grid(group.Key.X,group.Key.Y){ModelDirectory=Path.Combine(data,"Models")};
+            if(File.Exists(Path.Combine(data,"Atlas",g.Id+".rcz")))continue;
+            Require(Landmark.HasModel(g,g.ModelDirectory),"No installed site "+g.Id);
+            var d=new District(g);d.Build(new List<Feature>());
+            Require(d.LoadedModels==group.Count() && d.LoadedModels==d.Special,"Standalone model tile "+g.Id);
+            independent++;landmarks+=d.Special;
+        }
+        Debug.Log("ReCivil verified "+independent+" additional model tiles");
         Require(landmarks==Landmark.All.Length,"Missing landmark tile "+landmarks);
         Require(lidar>1000,"Missing London raster heights");
         Require(buildings>25000 && roads>10000 && plants>1000,"Missing street geometry");
@@ -434,6 +453,10 @@ public static class CityBuild
     public static void RecheckCanopy(){Build(true);}
     public static void ReleaseChecks(){Build(false,true);}
     static void CivilChecks(){
+        Geology.Check();
+        PhotoDistrict.Check();Pollinators.Check();
+        StructureHealth.CheckImpacts();
+        GreatWall.Validate(Path.Combine(data,"great-wall.tsv"));
         Flyway.Check();
         Foliage.CheckRegionalModels();
         var climate=new ClimateMap(Path.Combine(data,"climate.rcc"));
@@ -553,13 +576,25 @@ public static class CityBuild
             imp.wrapMode=p.Contains("Tree")?TextureWrapMode.Clamp:TextureWrapMode.Repeat;
             imp.alphaIsTransparency=p.Contains("Tree") || p.Contains("Twigs");imp.SaveAndReimport();
         }
-        var config=new AssetBundleBuild{assetBundleName="recivil.bundle",assetNames=new[]{"Assets/City.shader","Assets/Probe.shader","Assets/SkyHistory.shader","Assets/Glass.shader","Assets/Foliage.shader","Assets/Transport.shader","Assets/Filter.compute","Assets/Dust.shader","Assets/Cascade.shader"}.Concat(images).ToArray()};
+        var config=new AssetBundleBuild{assetBundleName="recivil.bundle",assetNames=new[]{"Assets/City.shader","Assets/Probe.shader","Assets/SkyHistory.shader","Assets/Glass.shader","Assets/Foliage.shader","Assets/Transport.shader","Assets/Filter.compute","Assets/Dust.shader","Assets/Cascade.shader","Assets/Geology.shader"}.Concat(images).ToArray()};
         foreach(string p in config.assetNames.Where(s=>s.EndsWith(".shader"))){
             var source=AssetDatabase.LoadAssetAtPath<Shader>(p);
             foreach(var msg in ShaderUtil.GetShaderMessages(source)) Debug.Log("ReCivil diagnostic "+p+" "+msg.message);
             bool hasError=ShaderUtil.ShaderHasError(source);
             if(hasError)foreach(var msg in ShaderUtil.GetShaderMessages(source)) Debug.LogError(p+" "+msg.line+" "+msg.message);
             Require(!hasError,"Shader error "+p);
+        }
+        foreach(var platform in new[]{BuildTarget.StandaloneLinux64,BuildTarget.StandaloneOSX}){
+            string id=platform==BuildTarget.StandaloneLinux64?"linux":"macos";
+            Require(BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Standalone,platform),"Install Unity "+id+" build support");
+            var other=config;
+            other.assetBundleName="recivil-"+id+".bundle";
+            string targetDir="Build/"+id;
+            Directory.CreateDirectory(targetDir);
+            Require(BuildPipeline.BuildAssetBundles(targetDir,new[]{other},BuildAssetBundleOptions.ForceRebuildAssetBundle|
+                BuildAssetBundleOptions.ChunkBasedCompression|BuildAssetBundleOptions.StrictMode,platform)!=null,"Bundle build "+id);
+            File.Copy(Path.Combine(targetDir,other.assetBundleName),Path.Combine(data,other.assetBundleName),true);
+            Debug.Log("ReCivil built "+other.assetBundleName);
         }
         Require(BuildPipeline.BuildAssetBundles("Build",new[]{config},BuildAssetBundleOptions.ForceRebuildAssetBundle|BuildAssetBundleOptions.ChunkBasedCompression|BuildAssetBundleOptions.StrictMode,BuildTarget.StandaloneWindows64)!=null,"Bundle build");
         if(headless){

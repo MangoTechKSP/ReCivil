@@ -1,6 +1,6 @@
 # Offline wilderness
 
-1. Disable **Allow streaming**. Keep vegetation and **Generate wilderness in unmapped areas while offline** enabled in Nature. Enable **Local wildlife** in City to see herds.
+1. Disable **Allow streaming**. Keep vegetation and **Fill unmapped areas with wilderness** enabled in Nature. Enable **Local wildlife** in City to see herds.
 2. Open **Position → Wilderness viewpoints**. A selection fills in coordinates and a height of 180 m, with automatic descent off. Check terrain, orientation and clearance before confirming any move. A transfer resets surface velocity.
 3. Watch the climate-based tile count in Nature. Zero is normal inside the mapped atlas or offshore.
 
@@ -9,15 +9,25 @@
 | Yellowstone meadows, Colorado plains | Bison and pronghorn in clearings |
 | Interior Alaska, Swedish woodland | Caribou and moose in open areas |
 | Amazon rainforest, Borneo rainforest | Dense tropical stands with scattered palms |
-| Mara grassland, Nara Park | Mapped habitat in the Africa or Japan pack |
+| Mara grassland, Nara Park | Mapped habitat in the bundled atlas |
 | Kalahari, Central Sahara | Sparse dry tussocks, thorn scrub and stones |
 | New South Wales, Olympic Peninsula | Eucalyptus and mixed evergreen crowns |
 
 These points are viewing suggestions. They do not guarantee nearby wildlife or safe landing ground.
 
+## Flowering shrubs and insects
+
+Choose **Nature → Bees and butterflies near flowering shrubs** to turn pollinators on or off. The switch starts on. Daylight, full vegetation and normal performance mode are required. Up to ten insects visit individual flower heads within 15 m at full detail. Their bodies and hinged wings share the vegetation renderer. Disabling them leaves the shrubs in place.
+
+## Sol Earth and Parallax Continued
+
+The bundled ModuleManager patch removes the Earth body from the scatter configuration before [Parallax Continued loads ordinary and shared scatter](https://github.com/Gameslinx/Parallax-Continued/blob/master/Mod%20Source/Parallax/ConfigLoader.cs). Terrain, materials and other planets remain intact. No compute-buffer filtering is required. Check the final ModuleManager configuration if another patch adds Earth scatter during the same pass. The in-flight vegetation switch controls ReCivil alone. Removing ReCivil and restarting restores the underlying configuration.
+
+The loaded rock face, escarpment, hot spring and geyser have local exclusion areas. The renderer and tree contact checks share their boundaries. Hand-placed trees keep their editor placement.
+
 ## Coverage and cost
 
-The atlas and local cache take priority. A failed online request cannot activate this layer. Switching streaming back on reloads districts. The climate grid has 4,096 × 4,096 Web Mercator cells, each spanning four by four scenery tiles. Climate describes a broad area. It cannot identify individual trees, surveyed forest boundaries, roads, inland water or urban limits.
+The atlas and local cache take priority. The climate layer can fill an unmapped rural tile when a network request fails or returns no features. Switching streaming back on reloads districts. The climate grid has 4,096 × 4,096 Web Mercator cells, each spanning four by four scenery tiles. Climate describes a broad area. It cannot identify individual trees, surveyed forest boundaries, roads, inland water or urban limits.
 
 The terrain sampler rejects steep slopes for tree placement, sea level, ice and elevations above an estimated tree line. The catalog's settlement centers and independent sights have an approximate 12 km buffer. Airfield and tower exclusions still apply. Unmapped structures and inland lakes above sea level can conflict with vegetation.
 
@@ -29,7 +39,7 @@ Beck, H. E., McVicar, T. R., Vergopolan, N., Berg, A., Lutsko, N. J., Dufour, A.
 
 ReCivil repacks the 1991–2020 historical classification from the [dropbop/koppen Web Mercator conversion](https://github.com/dropbop/koppen) of the 0.1° raster. It encodes the projected classes as row runs. The resulting table remains under CC BY 4.0. The vegetation rules are original artistic interpretations.
 
-Save the [source GeoTIFF](https://raw.githubusercontent.com/dropbop/koppen/main/public/data/cogs/1991-2020.tif) locally. Run the following command with Python and Pillow. The converter checks the source SHA-256. The release splitter checks the 773,068-byte output. The game never contacts a climate server.
+Save the [source GeoTIFF](https://raw.githubusercontent.com/dropbop/koppen/main/public/data/cogs/1991-2020.tif) locally. Run the following command with Python and Pillow. The converter checks the source SHA-256. The release verifier checks the 773,068-byte output. The game never contacts a climate server.
 
 ~~~sh
 python tools/climate.py /path/to/1991-2020.tif

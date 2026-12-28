@@ -472,8 +472,38 @@ namespace ReCivil
         }
         void BankManhattan(){
             const int brick=0xb9a992,cream=0xd9d0be,patina=0x4e8977;
-            NYTier(39.1f,52,-4,28,cream,9,-1,-1);
-            NYTier(38.7f,38.1f,28,87,brick,7,-1,-4);
+            // NYC polygon 77845, already in the mark's -37 degree frame.
+            // Pine Street is the long north edge. Split the roof at the
+            // re-entrant corner so the light court stays open at both LODs.
+            void BankWing(Vector3[] ring,float low,float high,int wall){
+                for(int i=0;i<6;i++){
+                    var a=ring[i];var b=ring[(i+1)%6];
+                    var tangent=(b-a).normalized;
+                    var outwards=Vector3.Cross(tangent,Vector3.up);
+                    float span=(b-a).magnitude;
+                    float angle=Mathf.Atan2(tangent.z,tangent.x);
+                    Quad(a+Vector3.up*low,b+Vector3.up*low,b+Vector3.up*high,a+Vector3.up*high,wall,2);
+                    var lip=(a+b)*.5f+outwards*.11f;
+                    Box(span+.35f,.54f,high-.89f,high,cream,0,lip.x,lip.z,angle);
+                    if(far)continue;
+                    int count=Mathf.RoundToInt(span/4.15f);
+                    for(int j=0;j<count;j++){
+                        var p=Vector3.Lerp(a,b,j/(float)count)+outwards*.09f;
+                        float w=j==0?.91f:.51f;
+                        Box(w,.51f,low,high-.84f,wall,0,p.x,p.z,angle);
+                        Box(w+.31f,.72f,high-1.97f,high-.85f,cream,0,p.x,p.z,angle);
+                    }
+                }
+                Vector3 Top(int i)=>World(ring[i]+Vector3.up*high);
+                m.Tri(Top(0),Top(1),Top(2),LimeStone);
+                m.Tri(Top(0),Top(2),Top(3),LimeStone);
+                m.Tri(Top(0),Top(3),Top(5),LimeStone);
+                m.Tri(Top(3),Top(4),Top(5),LimeStone);
+            }
+            BankWing(new[]{V(18,0,30),V(23,0,-30),V(-22,0,-28),
+                           V(-24,0,10),V(-45,0,9),V(-46,0,31)},-4,28,cream);
+            BankWing(new[]{V(16.8f,0,27),V(20,0,-24),V(-20,0,-23),
+                           V(-21,0,12),V(-42,0,11),V(-43,0,28)},28,87,brick);
             NYTier(36.7f,31,87,129,brick,7,0,-5);
             NYTier(32,28,129,148,brick,7,0,-2);
             NYTier(26.2f,26.2f,148,225,brick,6);

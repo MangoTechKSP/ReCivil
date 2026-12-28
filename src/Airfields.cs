@@ -117,7 +117,7 @@ namespace ReCivil {
             item.Root.GetComponent<MeshRenderer>().sharedMaterial=material;
             item.Detail=detail;
         }
-        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces,bool taxi){
+        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces,bool taxi,float precision=1){
             if(!active){Dispose();return;}
             if(Time.unscaledTime>=scan || Math.Abs(lat-lastLat)>.025 || Math.Abs(Runway.Delta(lon-lastLon))>.025){
                 lastLat=lat;lastLon=lon;
@@ -138,7 +138,7 @@ namespace ReCivil {
                 Strip item=null;
                 foreach(var s in live)if(s.Row==r){item=s;break;}
                 double d=r.Range2(lat,lon);
-                double cutoff=(lite?1900:4100)+(item!=null && item.Detail?550:0);
+                double cutoff=((lite?1900:4100)+(item!=null && item.Detail?550:0))*(.18+.82*precision);
                 bool detail=d<cutoff*cutoff;
                 if(item==null){
                     if(built)continue;
@@ -163,121 +163,40 @@ namespace ReCivil {
     public sealed partial class Flight {
         Airfields fields;
         readonly Starbase starbase=new Starbase();
-        bool airVisible,airDeck,taxiDeck,airMenu,stockDepartures,starbaseVab;
-        readonly Dictionary<string,string> ends=new Dictionary<string,string>();
-        string airQuery="";
-        int airPage;
-        readonly List<Runway> matches=new List<Runway>();
-        readonly HashSet<string> launch=new HashSet<string>(StringComparer.Ordinal);
+        bool airVisible,airDeck,taxiDeck,starbaseVab;
+        bool airMenu=>page==7;
         void StartFields(){
             airVisible=Read("airfields",1)!=0;
-            stockDepartures=Read("sph",0)!=0;
-            starbaseVab=Read("starbaseVab",0)!=0;
             airDeck=Read("runwayContact",0)!=0;
             taxiDeck=Read("taxiContact",0)!=0;
-            foreach(string key in PlayerPrefs.GetString(Preference+"departures","").Split(','))
-                if(key.Length>0){
-                    launch.Add(key);ends[key]=PlayerPrefs.GetString(Preference+"end."+key,"");
-                }
-            try{fields=new Airfields(Folder);FindFields();}
+            enabledPads=LaunchSettings.Pads();
+            enabledAirports=LaunchSettings.Airports();
+            starbaseVab=enabledPads.Contains(LaunchSettings.Starbase);
+            try{fields=new Airfields(Folder);}
             catch(Exception e){Debug.LogWarning("[ReCivil] Airport data unavailable: "+e.Message);}
         }
-        void FindFields(){
-            matches.Clear();airPage=0;
-            string query=airQuery.Trim();
-            int exact=0;
-            foreach(var row in fields.Rows){
-                if(query.Length==0){
-                    if(launch.Contains(row.Code))matches.Add(row);
-                    continue;
-                }
-                int rank=row.SearchRank(query);
-                if(rank==0)matches.Insert(exact++,row);
-                else if(rank>0)matches.Add(row);
-            }
+        void OpenDeparture(double lat,double lon,double heading,double height,bool descend){
+            SetCoords(lat,lon);
+            positionInitialized=true;
+            headingText=heading.ToString("0.##",Inv);
+            heightText=Math.Ceiling(height).ToString(Inv);
+            pitchText=descend?"0":"90";easeDown=descend;
+            RangeLock(false);scroll=Vector2.zero;page=6;
         }
         void Departure(Runway r,bool reverse,int apronSide=0){
             double lat,lon,bearing;
             if(apronSide!=0)bearing=r.ApronSpawn(apronSide,out lat,out lon);
             else{r.Spawn(reverse,out lat,out lon);bearing=r.Bearing(reverse);}
-            SetCoords(lat,lon);
-            headingText=bearing.ToString("0.##",Inv);
             double height=18;
             if(airVisible && airDeck){
-                height+=Math.Max(0,Airfields.Datum(earth,r)-Math.Max(0,earth.TerrainAltitude(lat,lon,true)));
+                double deck=r.DeckAltitude(earth.Radius,Airfields.Datum(earth,r),lat,lon);
+                height+=Math.Max(0,deck-Math.Max(0,earth.TerrainAltitude(lat,lon,true)));
             }
-            heightText=Math.Ceiling(height).ToString(Inv);pitchText="0";easeDown=true;
-            airMenu=false;scroll=Vector2.zero;
+            OpenDeparture(lat,lon,bearing,height,true);
         }
         void Departures(){
-            if(fields==null)return;
-            if(GUILayout.Button((airMenu?"−  ":"+  ")+Texts.T("air.departures")+"  ·  "+launch.Count))airMenu=!airMenu;
-            if(!airMenu)return;
-            bool stock=GUILayout.Toggle(stockDepartures,Texts.T("air.sph"));
-            if(stock!=stockDepartures){
-                stockDepartures=stock;
-                PlayerPrefs.SetInt(Preference+"sph",stock?1:0);
-                PlayerPrefs.Save();
-            }
-            bool vab=GUILayout.Toggle(starbaseVab,Texts.T("star.vab"));
-            if(vab!=starbaseVab){
-                starbaseVab=vab;PlayerPrefs.SetInt(Preference+"starbaseVab",vab?1:0);PlayerPrefs.Save();Reload();
-            }
-            GUILayout.Label(Texts.T("air.find"),dim);
-            GUI.SetNextControlName("recivil-place-airport");
-            string next=GUILayout.TextField(airQuery,64);
-            if(next!=airQuery){airQuery=next;FindFields();}
-            const int pageSize=8;
-            if(matches.Count>pageSize){
-                int pages=(matches.Count+pageSize-1)/pageSize;
-                GUILayout.BeginHorizontal();
-                if(GUILayout.Button("◀",GUILayout.Width(62)))airPage=(airPage+pages-1)%pages;
-                GUILayout.FlexibleSpace();GUILayout.Label((airPage+1)+" / "+pages);GUILayout.FlexibleSpace();
-                if(GUILayout.Button("▶",GUILayout.Width(62)))airPage=(airPage+1)%pages;
-                GUILayout.EndHorizontal();
-            }
-            for(int i=airPage*pageSize;i<matches.Count && i<(airPage+1)*pageSize;i++){
-                var r=matches[i];
-                GUILayout.BeginHorizontal();
-                bool selected=launch.Contains(r.Code);
-                bool flip=GUILayout.Button(selected?"★":"☆",GUILayout.Width(36));
-                GUILayout.Label(r.Code+(r.Iata.Length==0?"":" / "+r.Iata)+" · "+r.Name+"  ·  "+Math.Round(r.Length)+" m",caption,GUILayout.ExpandWidth(true));
-                if(GUILayout.Button(r.Low,GUILayout.Width(55)))Departure(r,false);
-                if(GUILayout.Button(r.High,GUILayout.Width(55)))Departure(r,true);
-                GUILayout.EndHorizontal();
-                if(flip){
-                    if(selected){
-                        launch.Remove(r.Code);ends.Remove(r.Code);PlayerPrefs.DeleteKey(Preference+"end."+r.Code);
-                    }else{launch.Add(r.Code);ends[r.Code]="";}
-                    PlayerPrefs.SetString(Preference+"departures",string.Join(",",launch));
-                    PlayerPrefs.Save();FindFields();break;
-                }
-                int apronSide=0;
-                bool apron=airVisible && airDeck && taxiDeck && fields.Terminal(r,out apronSide);
-                if(apron && GUILayout.Button(Texts.T("air.apron")+"  ·  "+r.Code))Departure(r,false,apronSide);
-                if(selected && stockDepartures){
-                    string choice=ends[r.Code];
-                    bool match=r.IsChoice(choice,out bool reversed) || (choice.Length==0 && r.Primary);
-                    GUILayout.BeginHorizontal();
-                    GUILayout.Label(Texts.T("air.end"),dim,GUILayout.ExpandWidth(true));
-                    if(apron && GUILayout.Button((choice==Runway.ApronChoice?"● ":"○ ")+Texts.T("air.apronShort"))){
-                        ends[r.Code]=Runway.ApronChoice;
-                        PlayerPrefs.SetString(Preference+"end."+r.Code,Runway.ApronChoice);PlayerPrefs.Save();
-                    }
-                    for(int j=0;j<2;j++){
-                        bool reverse=j==1;
-                        if(GUILayout.Button((match && reversed==reverse?"● ":"○ ")+(reverse?r.High:r.Low),GUILayout.Width(71))){
-                            ends[r.Code]=r.Choice(reverse);
-                            PlayerPrefs.SetString(Preference+"end."+r.Code,ends[r.Code]);PlayerPrefs.Save();
-                        }
-                    }
-                    GUILayout.EndHorizontal();
-                    if(!apron && r.Primary && choice==Runway.ApronChoice)GUILayout.Label(Texts.T("air.apronOff"),dim);
-                }
-            }
-            if(GUILayout.Button("Starbase  ·  "+Texts.T("star.title"))){
-                SetCoords(Starbase.Lat,Starbase.Lon);heightText="220";headingText="0";pitchText="90";easeDown=false;
-                airMenu=false;scroll=Vector2.zero;
+            if(GUILayout.Button(Texts.T("launch.title")+"  ›")){
+                page=7;scroll=Vector2.zero;GUI.FocusControl(null);
             }
         }
     }

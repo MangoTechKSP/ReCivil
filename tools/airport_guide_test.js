@@ -8,7 +8,7 @@ for(const href of links){
     assert(!href.includes("..") && !href.includes(":"),href);
     assert(fs.statSync(path.join(path.dirname(file),href)).isFile(),href);
 }
-assert.equal(links.filter(x=>x.endsWith(".zip")).length,9);
+assert.equal(links.filter(x=>x.endsWith(".zip")).length,1);
 class Element {
     constructor(text,value){this.textContent=text;this.value=value;this.children=[];}
     replaceChildren(...children){this.children=children;if(children.length)this.value=children[0].value;}

@@ -71,15 +71,25 @@ namespace ReCivil {
             float sum=va+vb+vc;
             return sum>1e-15f?a+(ab*vb+ac*vc)/sum:a;
         }
-        public bool Closest(Vector3 origin,float range,out Vector3 contact){
+        public bool Closest(Vector3 origin,float range,out Vector3 contact)=>Closest(origin,range,out contact,out _);
+        internal bool NearestFace(Vector3 origin,float range,out Vector3 normal){
+            bool found=Closest(origin,range,out _,out int index);
+            normal=Vector3.zero;
+            if(!found)return false;
+            var face=faces[index];
+            normal=Vector3.Cross(face.B-face.A,face.C-face.A).normalized;
+            return normal.sqrMagnitude>.5f;
+        }
+        bool Closest(Vector3 origin,float range,out Vector3 contact,out int index){
+            index=-1;
             contact=origin;float best=range*range;
             bool found=false;
             for(int group=0;group<boxes.Length;group++){
-                if(boxes[group].SqrDistance(origin)>=best)continue;
+                if(StructureHealth.Distance2(boxes[group],origin)>=best)continue;
                 int end=Math.Min(faces.Length,(group+1)*Group);
                 for(int i=group*Group;i<end;i++){
                     var p=Nearest(origin,faces[i]);float d=(p-origin).sqrMagnitude;
-                    if(d<best){best=d;contact=p;found=true;}
+                    if(d<best){best=d;contact=p;index=i;found=true;}
                 }
             }
             return found;

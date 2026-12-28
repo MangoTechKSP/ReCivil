@@ -34,7 +34,7 @@ namespace ReCivil {
             }
             if(paths.Count==0)paths.Add(new Path{A=centre,B=centre+delta,Half=Vector3.one*.18f});
         }
-        public void Sweep(List<Area> areas,CelestialBody earth,VegetationBridge.Site site,bool lite,bool placedOnly=false){
+        public void Sweep(List<Area> areas,CelestialBody earth,VegetationBridge.Site site,bool lite,bool placedOnly=false,GeologyScene geology=null){
             if(failed || areas.Count==0)return;
             try{
                 var primary=FlightGlobals.ActiveVessel;
@@ -57,10 +57,11 @@ namespace ReCivil {
                         bool check=site.Enabled && Mathf.Abs(siteLocal.y)<12000;
                         var direction=local.MultiplyVector(delta);
                         bool prepared=false;
+                        var exclusions=new SurfaceExclusions(a.G,geology);
                         foreach(var cell in a.Canopy.Groups){
                             if(cell.Bounds.SqrDistance(centre)>(extent+34)*(extent+34))continue;
                             foreach(var tree in cell.Items){
-                                if(placedOnly && !tree.Placed)continue;
+                                if(!tree.Placed && (placedOnly || exclusions.Hides(tree.Centre)))continue;
                                 float span=extent+tree.Local.m11*10;
                                 if((tree.Centre-centre).sqrMagnitude>span*span || (tree.Centre-anchor).sqrMagnitude>range*range)continue;
                                 if(cell.Broken!=null && cell.Broken.ContainsKey(tree.Centre))continue;

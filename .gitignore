@@ -17,13 +17,9 @@ __pycache__/
 /GameData/ReCivil/README.md
 /GameData/ReCivil/LICENSE
 /GameData/ReCivil/docs/
-/GameData/ReCivil/PluginData/PhotoResult.txt
 /GameData/ReCivil/PluginData/recivil.bundle
 /GameData/ReCivil/PluginData/landmarks.csv
 /GameData/ReCivil/PluginData/waterfalls.csv
-/PhotoTool/*
-!/PhotoTool/README.txt
-!/PhotoTool/CLIP-LICENSE.txt
 /Checks/*
 !/Checks/landmarks.csv
 !/Checks/tiles.csv
@@ -62,3 +58,9 @@ __pycache__/
 !/Checks/ReCivil-Details.png
 /Releases/
 !/Checks/ReCivil-Canopies.png
+!/Checks/buildings.csv
+!/Checks/ReCivil-Field-Review.png
+/GameData/ReCivil/PluginData/recivil-*.bundle
+!/Checks/ReCivil-Rio.png
+/tools/**/obj/
+/tools/**/bin/

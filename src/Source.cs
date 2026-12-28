@@ -176,6 +176,7 @@ namespace ReCivil
                 }
             }
         }
+        bool Installed(Grid g)=>Landmark.HasModel(g,Path.Combine(Path.GetDirectoryName(atlas),"Models"));
         public List<Feature> Read(Grid g,bool online) {
             CancellationToken token;
             lock(state){
@@ -183,12 +184,22 @@ namespace ReCivil
                 token=online && session!=null?session.Token:CancellationToken.None;
             }
             try{
-                var features=ReadCore(g,token,false);
-                if(features==null && g.Sites!=null)features=new List<Feature>();
+                List<Feature> features;
+                // Towns beyond the bundled vector atlas can consist solely of
+                // landmark packages. Keep those models on a failed network read.
+                try{features=ReadCore(g,token,false);}
+                catch(Exception ex)when(!token.IsCancellationRequested &&
+                    (ex is IOException || ex is System.Net.WebException || ex is InvalidDataException ||
+                     ex is TimeoutException) && Installed(g)){features=new List<Feature>();}
+                if(features==null && (g.Sites!=null || Installed(g)))features=new List<Feature>();
                 if(features!=null && g.Imagery && EnableRoofs)AppendRoofs(g,features);
                 return features;
             }
-            catch(Exception)when(token.IsCancellationRequested){return null;}
+            catch(Exception)when(token.IsCancellationRequested){
+                // A failed endpoint can cancel the session in CompleteRequest.
+                // Only disposal should remove a locally installed district.
+                return !disposed && Installed(g)?new List<Feature>():null;
+            }
         }
         List<Feature> ReadCore(Grid g,CancellationToken token,bool requireCache){
             token.ThrowIfCancellationRequested();

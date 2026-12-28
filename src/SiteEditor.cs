@@ -248,7 +248,7 @@ namespace ReCivil {
             if(siteAsset=="obj"){
                 modelPath=GUILayout.TextField(modelPath,2048);
                 GUILayout.BeginHorizontal();
-                if(GUILayout.Button(Texts.T("Choose file"))){
+                if(Application.platform==RuntimePlatform.WindowsPlayer && GUILayout.Button(Texts.T("Choose file"))){
                     try{
                         string selected=ModelDialog.Open(Texts.T("Choose file"));
                         if(selected!=null)modelPath=selected;

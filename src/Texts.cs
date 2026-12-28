@@ -11,7 +11,8 @@ namespace ReCivil {
         public static readonly string[] Labels={"简体中文","English","繁體中文","日本語","Русский","Español","Français","Deutsch","Italiano","Português (Brasil)"};
         static volatile Dictionary<string,string> dict=new Dictionary<string,string>();
         static volatile Dictionary<string,string> names=new Dictionary<string,string>();
-        static string[][] messages,sites;
+        static string[][] messages;
+        static volatile string[][] sites;
         static string previous;
         public static string Language{get;private set;}="en-us";
         public static void Load(string folder,string lang){
@@ -27,6 +28,14 @@ namespace ReCivil {
                 }
                 messages=ui.ToArray();sites=spots.ToArray();previous=folder;
             }
+            int index=LanguageIndex(lang);
+            var text=new Dictionary<string,string>(StringComparer.Ordinal);
+            var places=new Dictionary<string,string>(StringComparer.Ordinal);
+            foreach(var row in messages)text[row[0]]=row[index+1].Length==0?row[2]:row[index+1];
+            foreach(var row in sites)places[row[0]]=row[index+1].Length==0?row[2]:row[index+1];
+            names=places;dict=text;Language=Codes[index];
+        }
+        internal static int LanguageIndex(string lang){
             string requested=(lang??"en-us").Trim().ToLowerInvariant().Replace('_','-');
             int index=Array.IndexOf(Codes,requested);
             if(index<0){
@@ -34,11 +43,21 @@ namespace ReCivil {
                 else index=Array.FindIndex(Codes,s=>s.Split('-')[0]==requested.Split('-')[0]);
                 if(index<0)index=1;
             }
-            var text=new Dictionary<string,string>(StringComparer.Ordinal);
-            var places=new Dictionary<string,string>(StringComparer.Ordinal);
-            foreach(var row in messages)text[row[0]]=row[index+1].Length==0?row[2]:row[index+1];
-            foreach(var row in sites)places[row[0]]=row[index+1].Length==0?row[2]:row[index+1];
-            names=places;dict=text;Language=Codes[index];
+            return index;
+        }
+        // Snapshot just the requested site's options. A launch directory can be
+        // searched in every language regardless of the active UI dictionary.
+        internal static string[] SiteLabels(string id){
+            var table=sites;
+            if(table==null)return null;
+            for(int i=table.Length-1;i>=0;i--){
+                var row=table[i];
+                if(row[0]!=id)continue;
+                var labels=new string[Codes.Length];
+                Array.Copy(row,1,labels,0,labels.Length);
+                return labels;
+            }
+            return null;
         }
         public static string Name(string id,string fallback)=>names.TryGetValue(id,out var result)?result:fallback;
         public static string T(string key)=>dict.TryGetValue(key,out var value)?value:key;

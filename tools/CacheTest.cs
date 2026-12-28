@@ -209,7 +209,66 @@ internal static class CacheTest
         }
         Console.WriteLine("30 s timer, one concurrent retry, repeated outage, recovery, cancel and offline permission passed");
     }
+    static void RoofShapes(){
+        const int n=1024;
+        var g=new Grid(9000,8000);
+        byte[] Scene(int angle,bool missing=false,bool court=false){
+            byte[] pixels=new byte[3*n*n];
+            if(!missing)for(int i=0;i<pixels.Length;i++)pixels[i]=42;
+            double c=Math.Cos(angle*Math.PI/180),s=Math.Sin(angle*Math.PI/180);
+            for(int y=-30;y<=30;y++)for(int x=-30;x<=30;x++){
+                double u=(x+.5)*c+(y+.5)*s,v=(y+.5)*c-(x+.5)*s;
+                if(Math.Abs(u)>19 || Math.Abs(v)>9)continue;
+                if(court && Math.Abs(u)<9 && Math.Abs(v)<4)continue;
+                int p=3*((n/2+y)*n+n/2+x);
+                pixels[p]=167;pixels[p+1]=161;pixels[p+2]=155;
+            }
+            return pixels;
+        }
+        foreach(int angle in new[]{0,13,37,72,88}){
+            var roofs=RoofDetector.Detect(g,Scene(angle),n);
+            Check(roofs.Count==1,"single image roof at "+angle);
+            var r=OrthoCodec.Unpack(OrthoCodec.Pack(roofs)).Single().Paths[0];
+            var u=r[1]-r[0];
+            double degrees=Math.Atan2(-u.y,u.x)*180/Math.PI;
+            Check(Math.Abs(Math.IEEERemainder(degrees-angle,90))<=1.01,"roof bearing "+angle);
+            Check((r[2]+r[0]).magnitude<.1f,"roof center");
+        }
+        Check(RoofDetector.Detect(g,Scene(13,true),n).Count==0,"transparent image margin");
+        Check(RoofDetector.Detect(g,Scene(0,false,true),n).Count==0,"courtyard kept open");
+        var satellite=Scene(0);
+        g.Cover=Enumerable.Repeat((byte)50,65536).ToArray();
+        Check(RoofDetector.DetectSatellite(g,satellite,n).Count==1,"large built-up roof");
+        g.Cover[128*256+128]=80;
+        Check(RoofDetector.DetectSatellite(g,satellite,n).Count==0,"open water veto");
+        int stamp=0;
+        foreach(bool distant in new[]{false,true}){
+            var grid=new Grid(9000,8000){Distant=distant,Complexity=2};
+            Feature Box(float x){
+                var f=new Feature{Layer="building",H=9,FromImage=true,StreamedRoof=true,Type=3};
+                f.Paths.Add(new List<Vector2>{new Vector2(x-7,-6),new Vector2(x-7,6),
+                    new Vector2(x+7,6),new Vector2(x+7,-6)});
+                return f;
+            }
+            var mapped=Box(0);mapped.StreamedRoof=mapped.FromImage=false;
+            var district=new District(grid);
+            district.Build(new List<Feature>{Box(0),Box(50),mapped,Box(50)});
+            Check(district.Count==2 && district.StreamedBuildings==1,"mapped priority and duplicate suppression");
+            var roof=district.Housing.All.Single(l=>l.Centre.x>45);
+            Check(roof.Top==9 && (stamp==0 || stamp==roof.Stamp),"identical near/far peak and damage key");
+            stamp=roof.Stamp;
+            Check(district.Buildings.Triangles==24,"four-sided ridge with fixed mesh cost");
+
+            // A single forbidden mask cell between the old 3 m probes.
+            var narrow=new Grid(9000,4000){Distant=distant,Complexity=2,Ortho=new byte[1024*1024]};
+            narrow.Ortho[513*1024+512]=2;
+            var clear=new District(narrow);clear.Build(new List<Feature>{Box(0)});
+            Check(clear.Count==0,"one-pixel road exclusion");
+        }
+        Console.WriteLine("Roof bearings, missing data, courtyards, land cover, parcel priority and LOD passed");
+    }
     static void Imagery(){
+        RoofShapes();
         string dir=Path.Combine(root,"imagery");
         var grid=new Grid(4824,6157);
         var roof=new Feature{Layer="building",FromImage=true,Type=3};

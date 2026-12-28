@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace ReCivil
@@ -16,6 +17,10 @@ namespace ReCivil
         public Vector2 HalfSize {
             get {
                 switch(Id){
+                    case "SHBankChina":return new Vector2(18,30);
+                    case "SHPeace":return new Vector2(19,42);
+                    case "SHHSBC":return new Vector2(39,38);
+                    case "SHCustoms":return new Vector2(22,40);
                     case "Orsay":return new Vector2(83,31);
                     case "NotreDameParis":return new Vector2(28,65);
                     case "PantheonParis":return new Vector2(42,55);
@@ -29,7 +34,7 @@ namespace ReCivil
                 }
             }
         }
-        public bool Contains(Vector2 p) {
+        public virtual bool Contains(Vector2 p) {
             var half=HalfSize;
             if(half.x>0){
                 float c=Mathf.Cos(Angle),s=Mathf.Sin(Angle);
@@ -49,13 +54,27 @@ namespace ReCivil
     {
         public static readonly Mark[] All;
         public static bool UsesReducedMeshBudget(Mark mark) {
-            return mark.Id=="JinMao" || mark.Id=="Burj" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
+            return mark is SurveyMark || mark.Id=="JinMao" || mark.Id=="Burj" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
                 || Array.IndexOf(AmericasSet,mark)>=0 || Array.IndexOf(GulfSet,mark)>=0
                 || Array.IndexOf(AncientSet,mark)>=0 || Array.IndexOf(OrientSet,mark)>=0 || Array.IndexOf(PacificSet,mark)>=0
                 || Array.IndexOf(NYModernSet,mark)>=0 || Array.IndexOf(NYCultureSet,mark)>=0
                 || Array.IndexOf(BeijingAxisSet,mark)>=0 || Array.IndexOf(BeijingPalaceSet,mark)>=0
                 || Array.IndexOf(BeijingCBDSet,mark)>=0 || Array.IndexOf(BeijingNorthSet,mark)>=0
-                || Array.IndexOf(LondonParisSet,mark)>=0 || Array.IndexOf(AsiaHarborsSet,mark)>=0 || Array.IndexOf(CityCoresSet,mark)>=0;
+                || Array.IndexOf(LondonParisSet,mark)>=0 || Array.IndexOf(AsiaHarborsSet,mark)>=0 || Array.IndexOf(CityCoresSet,mark)>=0
+                || Array.IndexOf(ChinaCitiesSet,mark)>=0;
+        }
+        static readonly System.Collections.Generic.Dictionary<int,System.Collections.Generic.List<Mark>> catalog=
+            new System.Collections.Generic.Dictionary<int,System.Collections.Generic.List<Mark>>();
+        public static bool HasModel(Grid g,string directory){
+            if(!catalog.TryGetValue(g.X+(g.Y<<14),out var marks))return false;
+            foreach(var mark in marks)if(System.IO.File.Exists(System.IO.Path.Combine(directory,Batch.ModelName(mark))))return true;
+            return false;
+        }
+        public static IEnumerable<Mark> Around(Grid g){
+            for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+                if(catalog.TryGetValue(g.X+i+((g.Y+j)<<14),out var marks))
+                    foreach(var mark in marks)yield return mark;
+            }
         }
         static Landmark(){
             var sites=new System.Collections.Generic.List<Mark>(Core);
@@ -65,8 +84,15 @@ namespace ReCivil
             sites.AddRange(NYModernSet);sites.AddRange(NYCultureSet);
             sites.AddRange(BeijingAxisSet);sites.AddRange(BeijingPalaceSet);
             sites.AddRange(BeijingCBDSet);sites.AddRange(BeijingNorthSet);
-            sites.AddRange(LondonParisSet);sites.AddRange(AsiaHarborsSet);sites.AddRange(CityCoresSet);
+            sites.AddRange(LondonParisSet);sites.AddRange(AsiaHarborsSet);sites.AddRange(CityCoresSet);sites.AddRange(ChinaCitiesSet);
+            SurveyData.Register(sites);
             All=sites.ToArray();
+            foreach(var mark in All){
+                int x=(int)Grid.TileX(mark.Lon),y=(int)Grid.TileY(mark.Lat);
+                int key=x+(y<<14);
+                if(!catalog.TryGetValue(key,out var bucket))catalog[key]=bucket=new System.Collections.Generic.List<Mark>();
+                bucket.Add(mark);
+            }
         }
         static readonly Mark[] Core={
             new Mark("Shanghai","Shanghai Tower",31.23557,121.50127,64,632,10),
@@ -86,7 +112,7 @@ namespace ReCivil
             new Mark("ESB","Empire State Building",40.74844,-73.98566,52,443.2f,-29),
             new Mark("WTC","One World Trade Center",40.71300,-74.01319,48,541.3f,-27.4f),
             new Mark("Chrysler","Chrysler Building",40.75162,-73.97550,37,319,-29),
-            new Mark("VAB","Vehicle Assembly Building (KSC)",28.586116,-80.651013,108,160,-13),
+            new Mark("VAB","Vehicle Assembly Building (KSC)",28.586116,-80.651013,168,160,13.4f),
             new Mark("Burj","Burj Khalifa",25.19722,55.27416,96,828),
             // The four mapped footings lie along the diagonals at about 11 and 101 degrees.
             new Mark("Tokyo","Tokyo Tower",35.65858,139.74543,68,333,-33.8f),
@@ -140,11 +166,12 @@ namespace ReCivil
             Drum(12,width,.3f,a,b,Steel);Drum(8,.58f,.33f,b-1.5f,b,0xff4036,5);
         }
         public void Build() {
+            if(l is SurveyMark survey){SurveyBuilding(survey);return;}
             if(TradeModel(m,origin,l,far) || MidtownModel(m,origin,l,far) || HarborModel(m,origin,l,far,glass))return;
             m.Seed=(int)(l.Lat*1000);
             if(BuildEurope() || BuildAsia() || BuildAmericas() || BuildGulf() || BuildAncient() || BuildOrient() || BuildPacific()
                || BuildNYModern() || BuildNYCulture() || BuildBeijingAxis() || BuildBeijingPalace()
-               || BuildBeijingCBD() || BuildBeijingNorth() || BuildLondonParis() || BuildAsiaHarbors() || BuildCityCores())return;
+               || BuildBeijingCBD() || BuildBeijingNorth() || BuildLondonParis() || BuildAsiaHarbors() || BuildCityCores() || BuildChinaCities())return;
             if(l==Brooklyn){BrooklynBridge();return;}
             switch(l.Id) {
                 case "Apple": Campus();break;
@@ -164,8 +191,9 @@ namespace ReCivil
                 case "Sands": Marina();break;
                 case "Gherkin": Gherkin();break;
                 case "BOC": Bank();break;
+                case "Maracana": RioMaracana();break;
                 case "BeijingNest": case "Wembley": case "Allianz": case "Bernabeu":
-                case "Maracana": case "FNB": case "CapeStadium": case "JapanStadium": Stadium();break;
+                case "FNB": case "CapeStadium": case "JapanStadium": Stadium();break;
                 case "Sail": case "DubaiFrame": case "Skytree": case "Willis":
                 case "Hancock": case "Lotte": case "Transamerica": case "Umeda":
                 case "Merdeka": case "Eureka": case "Gateway": case "Eye":

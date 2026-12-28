@@ -12,6 +12,7 @@ namespace ReCivil {
         public Vector3 GetSurfaceNVector(double lat,double lon)=>new Vector3(0,1,(float)lat/100);
         public Vector3 GetWorldSurfacePosition(double lat,double lon,double height)=>Vector3.zero;
     }
+    sealed class GeologyScene {public bool Masks(int i)=>false;}
     sealed class VegetationBridge {
         public struct Site {
             public bool Enabled=>false;
@@ -101,8 +102,9 @@ namespace ReCivil {
             return d;
         }
         static void Runtime(District d){
+            d.Pads.Tri(Vector3.zero,Vector3.forward,Vector3.right,0x787878);
             var a=new Area(d,null,null,new CelestialBody());
-            Check(!a.Mask && a.Flags==null,d.G.Id+" GPU mask");
+            Check(a.Flags==null,d.G.Id+" GPU mask");
             var cone=new ViewCone();
             cone.Set(new Vector3(0,20,-4500),Quaternion.identity,Vector3.zero,45,1.778f,1);
             a.Visible(true,true,true,cone,false);
@@ -117,7 +119,11 @@ namespace ReCivil {
                 Check(renderers.Count(r=>r.enabled)==before,d.G.Id+" repair visibility");
             }
             a.Visible(false,false,false,cone,false);
-            Check(!a.Root.activeSelf,d.G.Id+" visibility");
+            var floor=a.Root.GetComponentInChildren<MeshCollider>(true);
+            Check(a.Root.activeSelf && floor && floor.enabled && floor.gameObject.activeInHierarchy,d.G.Id+" map support");
+            Check(renderers.All(r=>r.forceRenderingOff),d.G.Id+" map visibility");
+            a.Visible(true,true,true,cone,false);
+            Check(renderers.All(r=>!r.forceRenderingOff) && floor.enabled,d.G.Id+" map restore");
             var meshes=a.Root.GetComponentsInChildren<MeshFilter>(true).Select(f=>f.sharedMesh).ToArray();
             Object.DestroyImmediate(a.Root);
             foreach(var mesh in meshes)Object.DestroyImmediate(mesh);
