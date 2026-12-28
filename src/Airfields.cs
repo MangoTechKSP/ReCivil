@@ -156,11 +156,15 @@ namespace ReCivil {
         void FindFields(){
             matches.Clear();airPage=0;
             string query=airQuery.Trim();
+            int exact=0;
             foreach(var row in fields.Rows){
-                if(query.Length==0?!launch.Contains(row.Code):
-                    row.Code.IndexOf(query,StringComparison.OrdinalIgnoreCase)<0 && row.Name.IndexOf(query,StringComparison.OrdinalIgnoreCase)<0)continue;
-                if(string.Equals(query,row.Code,StringComparison.OrdinalIgnoreCase))matches.Insert(0,row);
-                else matches.Add(row);
+                if(query.Length==0){
+                    if(launch.Contains(row.Code))matches.Add(row);
+                    continue;
+                }
+                int rank=row.SearchRank(query);
+                if(rank==0)matches.Insert(exact++,row);
+                else if(rank>0)matches.Add(row);
             }
         }
         void Departure(Runway r,bool reverse){
@@ -203,7 +207,7 @@ namespace ReCivil {
                 GUILayout.BeginHorizontal();
                 bool selected=launch.Contains(r.Code);
                 bool flip=GUILayout.Button(selected?"★":"☆",GUILayout.Width(36));
-                GUILayout.Label(r.Code+" · "+r.Name+"  ·  "+Math.Round(r.Length)+" m",caption,GUILayout.ExpandWidth(true));
+                GUILayout.Label(r.Code+(r.Iata.Length==0?"":" / "+r.Iata)+" · "+r.Name+"  ·  "+Math.Round(r.Length)+" m",caption,GUILayout.ExpandWidth(true));
                 if(GUILayout.Button(r.Low,GUILayout.Width(55)))Departure(r,false);
                 if(GUILayout.Button(r.High,GUILayout.Width(55)))Departure(r,true);
                 GUILayout.EndHorizontal();

@@ -113,8 +113,14 @@ static class Program
         Beijing(39.905920,116.453060,"银泰中心","Yintai Center");
         Beijing(39.918888,116.454395,"京广中心","Jingguang Center");
         Beijing(39.916441,116.454297,"财富金融中心","Fortune Financial Center");
+        Landmark("550 Madison Avenue",40.76139,-73.97333,"Sony Tower","550 Madison Avenue","麦迪逊大道550号");
+        Landmark("W. R. Grace Building",40.75472,-73.9825,"WR Grace Building","格雷斯大厦");
+        foreach(string query in new[]{"Cheesegrater","Walkie Talkie","Lloyds of London","擎天树林","Supertree Grove"}){
+            book.Search(query,hits);
+            Check(hits.Count>0 && hits[0].City!=null,"City pack sight "+query);
+        }
         book.Search("",hits);
-        Check(hits.Count==854+1171,"offline catalog size");
+        Check(hits.Count==854+1177,"offline catalog size");
         using(var data=typeof(PlaceBook).Assembly.GetManifestResourceStream("ReCivil.Places.gz"))
             Console.WriteLine("PASS {0} checks, {1} places, {2} bytes",checks,hits.Count,data.Length);
     }

@@ -65,7 +65,9 @@ def build(source, output):
             continue
         name = name_ascii(a["name"]) or code
         row = (code, name, a["iso_country"], *center, f"{elevation:.1f}",
-               low, *le, high, *he, f"{width:.1f}", r["lighted"])
+               low, *le, high, *he, f"{width:.1f}", r["lighted"],
+               a["iata_code"] if re.fullmatch("[A-Z]{3}", a["iata_code"]) else "-",
+               name_ascii(a["municipality"]) or "-")
         fields = [f"{v:.7f}" if isinstance(v, float) else v for v in row]
         exported_length = distance(tuple(map(float, fields[7:9])), tuple(map(float, fields[10:12])))
         strips[code, low, high] = (code, -exported_length, "\t".join(fields))

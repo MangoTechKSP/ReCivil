@@ -92,7 +92,45 @@ class GeometrySheet {
         Label(g,(n+1).ToString("00")+"   "+name,x-2,y+426,22,"132934",true);
         Label(g,note,x-1,y+458,17,"456069",false);
     }
+    static void City(Graphics g,int n,string id,string name,double az,double el,double size,double focus){
+        int x=36+n%3*466,y=112+n/3*478;
+        Draw(g,x,y,id,az,el,focus,size,false);
+        Label(g,name,x-1,y+422,21,"132934",true);
+    }
+    static void Cities(){
+        using(var img=new Bitmap(1454,3028))
+        using(var g=Graphics.FromImage(img)){
+            g.Clear(ColorTranslator.FromHtml("#F8F8F4"));
+            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+            Label(g,"ReCivil   /   City collections",32,17,42,"132934",true);
+            Label(g,"LONDON    /    PARIS    /    SINGAPORE    /    TOKYO    /    NEW YORK    /    SYDNEY",36,76,16,"186964",true);
+            Label(g,"NEAR MESHES     /     1.3.2",1198,75,16,"186964",true);
+            City(g,0,"Fenchurch20","20 Fenchurch Street",38,15,202,80);
+            City(g,1,"Leadenhall122","122 Leadenhall Street",124,15,272,112);
+            City(g,2,"LloydsLondon","Lloyd’s Building",-126,25,144,46);
+            City(g,3,"Orsay","Musée d’Orsay",53,26,193,14);
+            City(g,4,"NotreDameParis","Notre-Dame de Paris",-30,21,172,38);
+            City(g,5,"PantheonParis","Panthéon",-47,22,150,32);
+            City(g,6,"ArtScience","ArtScience Museum",25,23,111,25);
+            City(g,7,"SingaporeFlyer","Singapore Flyer",-36,10,197,78);
+            City(g,8,"SupertreeGrove","Supertree Grove",24,34,170,19);
+            City(g,9,"TokyoMetroGov","Tokyo Metropolitan Government",54,19,298,118);
+            City(g,10,"Sensoji","Sensō-ji main hall",155,20,71,12);
+            City(g,11,"ShinjukuPark","Shinjuku Park Tower",49,16,293,111);
+            City(g,12,"Seagram","Seagram Building",-28,14,197,76);
+            City(g,13,"GraceNY","W. R. Grace Building",6,16,235,89);
+            City(g,14,"Madison550","550 Madison Avenue",150,16,238,95);
+            City(g,15,"QVBSydney","Queen Victoria Building",64,21,207,19);
+            City(g,16,"SydneyTower","Sydney Tower",25,15,356,152);
+            City(g,17,"SydneyHall","Sydney Town Hall",60,20,119,21);
+            Label(g,"CPU rendering with vertex colors. Scales vary by site. Terrain, materials and in-game lighting are omitted.",35,2980,18,"456069",false);
+            img.Save("ReCivil-Cities.png",ImageFormat.Png);
+            using(var small=new Bitmap(img,727,1514))small.Save("cities-proof.png",ImageFormat.Png);
+        }
+    }
     static void Main(){
+        Cities();
         using(var img=new Bitmap(1920,1190))
         using(var g=Graphics.FromImage(img)){
             g.Clear(ColorTranslator.FromHtml("#F8F8F4"));

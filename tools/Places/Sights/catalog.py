@@ -102,6 +102,10 @@ if __name__=='__main__' and sys.argv[1]=='fetch':
 # Wikidata items. Source their coordinates and Chinese names from the same
 # manifest as the geometry, without inventing IDs for the Wikidata query.
 LOCAL_MODELS={
+ 'Singapore': {'SupertreeGrove': ('Supertree Grove', 'Supertrees|Gardens by the Bay Supertrees')},
+ 'London': {'Fenchurch20': ('20 Fenchurch Street', 'Walkie Talkie|20 Fenchurch'), 'Leadenhall122': ('The Leadenhall Building', '122 Leadenhall Street|Cheesegrater'), 'LloydsLondon': ('Lloyd’s Building', "Lloyd's Building|Lloyds of London")},
+ 'New York': {'GraceNY': ('W. R. Grace Building', 'WR Grace Building|Grace Building'), 'Madison550': ('550 Madison Avenue', 'AT&T Building|Sony Tower')},
+
  'Beijing':{
     'BellTower':('Beijing Bell Tower','Bell Tower of Beijing|Zhonglou|钟楼'),
     'Duanmen':('Duanmen Gate','Duanmen|故宫端门'),
@@ -113,6 +117,7 @@ LOCAL_MODELS={
     'Fortune':('Beijing Fortune Financial Center','Fortune Financial Center|Fortune Finance Center|FFC|北京财富金融中心|财富金融中心|财富中心三期')
  }
 }
+CITY_COLLECTION=('Fenchurch20', 'Leadenhall122', 'LloydsLondon', 'Orsay', 'NotreDameParis', 'PantheonParis', 'ArtScience', 'SingaporeFlyer', 'SupertreeGrove', 'TokyoMetroGov', 'Sensoji', 'ShinjukuPark', 'Seagram', 'GraceNY', 'Madison550', 'QVBSydney', 'SydneyTower', 'SydneyHall')
 ALIASES={
  'Q244877':'水立方|Water Cube','Q133525':"鸟巢|Bird’s Nest|Bird's Nest",
  'Q80290':'紫禁城|故宫博物院|Palace Museum|故宫三大殿|三大殿|太和殿|Three Great Halls|Hall of Supreme Harmony',
@@ -189,11 +194,12 @@ def build():
         xy=float(lat),float(lon)
         assert -90<=xy[0]<=90 and -180<=xy[1]<=180 and xy not in coords,(lat,lon,ident,alias)
         coords.add(xy)
-        zh=names.get(ident) or aliases.get('zh-cn') or aliases.get('zh-hans') or aliases.get('zh') or (r['name'] if model else '')
+        zh=(ui_names[model]['zh-cn'] if model in CITY_COLLECTION else '') or names.get(ident) or aliases.get('zh-cn') or aliases.get('zh-hans') or aliases.get('zh') or (r['name'] if model else '')
         assert zh and alias,(ident,alias)
         zh=simp(zh)
         tw=aliases.get('zh-tw') or aliases.get('zh-hant') or trad(zh)
         if ident in names:tw=trad(zh)
+        if model in CITY_COLLECTION:tw=ui_names[model]['zh-tw']
         if ident=='Q1244204':aliases['ar']='كوين إليزابيث 2'
         if ident=='Q623517':aliases['ar']='برج الألفية'
         if ident=='Q2001751':alias='World Trade Center Transportation Hub'
@@ -208,7 +214,7 @@ def build():
                 fields.append(tag+'='+v)
                 seen.add(v)
         if fallback:append('',fallback)
-        localized=ui_names[model] if model and city=='Beijing' else {}
+        localized=ui_names[model] if model and (city=='Beijing' or model in CITY_COLLECTION) else {}
         for tag,value in localized.items():
             append('' if tag in ('en','zh-tw') else tag,value)
         for tag in LANGS:

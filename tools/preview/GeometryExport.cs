@@ -6,7 +6,8 @@ namespace ReCivil {
     public static class GeometryExport {
         public static void Run(){
             var output=Path.GetFullPath(Path.Combine(Application.dataPath,"../.."));
-            foreach(var id in new[]{"Clock","Pearl","Petronas","USCapitol","KDEN","EGLL","RJTT","OMDB","ZBAD","WSSS","ZBAA","VHHH","KLAX","LFPG","EDDF","KJFK"}){
+            foreach(var id in new[]{"Clock","Pearl","Petronas","USCapitol","KDEN","EGLL","RJTT","OMDB","ZBAD","WSSS","ZBAA","VHHH","KLAX","LFPG","EDDF","KJFK",
+                "Fenchurch20","Leadenhall122","LloydsLondon","Orsay","NotreDameParis","PantheonParis","ArtScience","SingaporeFlyer","SupertreeGrove","TokyoMetroGov","Sensoji","ShinjukuPark","Seagram","GraceNY","Madison550","QVBSydney","SydneyTower","SydneyHall"}){
                 var b=new Batch();var glass=new Batch();
                 var site=Landmark.All.FirstOrDefault(s=>s.Id==id);
                 if(site==null)AirfieldArt.Build(b,3600,45,"09L","27R",true,true,true,id);

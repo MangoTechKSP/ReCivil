@@ -6,7 +6,13 @@ using System.IO;
 namespace ReCivil {
     // Coordinates and distances stay in doubles until conversion to runway-local metres.
     internal sealed class Runway {
-        public string Code,Name,Low,High;
+        public string Code,Name,Low,High,Iata="",Municipality="";
+        public int SearchRank(string query){
+            const StringComparison cmp=StringComparison.OrdinalIgnoreCase;
+            if(string.Equals(Code,query,cmp) || string.Equals(Iata,query,cmp))return 0;
+            return Code.IndexOf(query,cmp)>=0 || Iata.IndexOf(query,cmp)>=0 ||
+                Name.IndexOf(query,cmp)>=0 || Municipality.IndexOf(query,cmp)>=0 ? 1 : -1;
+        }
         public double A,B,C,D,Lat,Lon,Length,Heading;
         public float Width;
         public bool Lit,Primary;
@@ -23,9 +29,13 @@ namespace ReCivil {
             foreach(string line in File.ReadLines(file)){
                 if(string.IsNullOrWhiteSpace(line))continue;
                 var f=line.Split('\t');
-                if(f.Length!=14)throw new InvalidDataException("Invalid airport row");
+                if(f.Length!=14 && f.Length!=16)throw new InvalidDataException("Invalid airport row");
                 var r=new Runway{Code=f[0],Name=f[1],Low=f[6],High=f[9],A=Number(f[7]),B=Number(f[8]),
                     C=Number(f[10]),D=Number(f[11]),Width=(float)Number(f[12]),Lit=f[13]=="1",Primary=ids.Add(f[0])};
+                if(f.Length==16){
+                    r.Iata=f[14]=="-"?"":f[14];
+                    r.Municipality=f[15]=="-"?"":f[15];
+                }
                 r.Lat=(r.A+r.C)*.5;
                 r.Lon=Delta(r.B+Delta(r.D-r.B)*.5);
                 r.Length=Coordinates.Distance(r.A,r.B,r.C,r.D,6371010);

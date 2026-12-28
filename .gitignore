@@ -54,3 +54,6 @@ __pycache__/
 !/Checks/ESB-east-day.png
 !/Checks/Chrysler-crown-day.png
 !/Checks/ReCivil-Geometry.png
+
+/GameData/ReCivil/PluginData/Models/
+!/Checks/ReCivil-Cities.png

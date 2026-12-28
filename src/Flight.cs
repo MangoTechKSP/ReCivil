@@ -353,7 +353,8 @@ namespace ReCivil
             return pending[k]=NewGrid(x,y,far);
         }
         Grid NewGrid(int x,int y,bool far=false){
-            var grid=new Grid(x,y){Historic=classic,Imagery=imagery,Complexity=complexity,Distant=far};
+            var grid=new Grid(x,y){Historic=classic,Imagery=imagery,Complexity=complexity,Distant=far,
+                ModelDirectory=far?null:Path.Combine(Folder,"Models")};
             grid.Sites=SitesFor(grid);
             if(airVisible)fields?.Protect(grid);
             return grid;

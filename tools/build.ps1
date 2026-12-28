@@ -21,6 +21,8 @@ $changed=Get-ChildItem -LiteralPath "$root\Unity\Assets" -Recurse -File |
 if($changed){throw "Rebuild the Unity bundle for $($changed.Name)"}
 $tiles=@(Get-ChildItem -LiteralPath "$mod\PluginData\Atlas" -Filter *.rcz -File)
 if($tiles.Count -lt 734){throw 'Incomplete atlas'}
+$models=@(Get-ChildItem -LiteralPath "$mod\PluginData\Models" -Filter *.rcm -File)
+if($models.Count -ne 190){throw 'Rebuild the 190 landmark models with the Unity checks.'}
 & dotnet build "$root\ReCivil.csproj" -c Release --nologo "-p:KspRoot=$KspRoot"
 if($LASTEXITCODE){throw 'Compile failed'}
 New-Item -ItemType Directory -Path "$mod\Plugins" -Force |Out-Null
@@ -31,7 +33,7 @@ Copy-Item -LiteralPath "$root\LICENSE" -Destination "$mod\LICENSE" -Force
 $photo=Join-Path $root 'PhotoTool'
 $photoDest=Join-Path $KspRoot 'ReCivilPhoto'
 if($IncludePhoto -and (!(Test-Path -LiteralPath "$photo\ReCivilPhoto.exe") -or !(Test-Path -LiteralPath "$photo\Models\sites.npz") -or !(Test-Path -LiteralPath "$photo\Models\vision.onnx"))){throw 'Missing offline photo tool or model'}
-if((Import-Csv -LiteralPath "$root\Checks\landmarks.csv").Count -ne 172){throw 'Missing landmarks'}
+if((Import-Csv -LiteralPath "$root\Checks\landmarks.csv").Count -ne 190){throw 'Missing landmarks'}
 Copy-Item -LiteralPath "$root\Checks\waterfalls.csv" -Destination "$mod\PluginData\waterfalls.csv" -Force
 New-Item -ItemType Directory -Path "$mod\docs" -Force | Out-Null
 Get-ChildItem -LiteralPath "$root\docs" -File |Copy-Item -Destination "$mod\docs" -Force

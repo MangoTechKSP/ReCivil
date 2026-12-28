@@ -95,7 +95,7 @@ namespace ReCivil
                 var part=new Structure();
                 if(l==Classic.Towers[0] || l==Classic.Towers[1])Classic.Tower(part.Far,anchor,l,true);
                 else new Landmark(part.Far,anchor,l,true).Build();
-                float radius=l==Landmark.Brooklyn || l.Id=="Sands" || l.Id=="ESB" || l.Id=="Oculus"?0:l.Radius;
+                float radius=l.HalfSize.x>0 || l==Landmark.Brooklyn || l.Id=="Sands" || l.Id=="ESB" || l.Id=="Oculus"?0:l.Radius;
                 if(!ReserveBeijing(l,p,part.Far))reservations.Add(new SitePlan(p,l.Angle,radius,part.Far));
                 if((int)Grid.TileX(l.Lon)==G.X && (int)Grid.TileY(l.Lat)==G.Y)prepared[i]=part;
             }

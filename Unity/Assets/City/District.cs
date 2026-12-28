@@ -18,11 +18,12 @@ namespace ReCivil
         public readonly Batch Buildings=new Batch(),Roads=new Batch(),Details=new Batch(),Icons=new Batch();
         public readonly Batch Pads=new Batch();
         public string SiteError;
-        public int StreamedBuildings,Lamps;
+        public int StreamedBuildings,Lamps,LoadedModels;
         public readonly Batch FarIcons=new Batch(),Glazing=new Batch();
         public sealed class Structure {
             public int LotId;
-            public readonly Batch Near=new Batch(),Far=new Batch(),Glass=new Batch();
+            public Batch Near=new Batch(),Glass=new Batch();
+            public readonly Batch Far=new Batch();
         }
         public readonly List<Structure> Structures=new List<Structure>();
         static readonly Batch EmptyGlass=new Batch();
@@ -587,6 +588,9 @@ namespace ReCivil
                     var axis=new Vector2(Mathf.Cos(l.Angle),Mathf.Sin(l.Angle));
                     int limit=l==Landmark.Brooklyn?524:43;
                     for(int x=-limit;x<=limit;x+=6)Circle(p+axis*x,17,Block);
+                }else if(l.HalfSize.x>0){
+                    var axis=new Vector2(Mathf.Cos(l.Angle),Mathf.Sin(l.Angle))*l.HalfSize.x;
+                    Fill(new List<List<Vector2>>{new Grid.Clearance(p-axis,p+axis,2*l.HalfSize.y).Ring()},Block);
                 }else if(!BeijingFootprint(l))Circle(p,l.Radius,Block);
                 if((int)Grid.TileX(l.Lon)==G.X && (int)Grid.TileY(l.Lat)==G.Y) {
                     Vector3 anchor=P(p,SiteGround(l,p));
@@ -594,7 +598,9 @@ namespace ReCivil
                     if(l==Classic.Towers[0])Classic.BuildPlaza(this,anchor);
                     if(!G.Distant || part.Far.Triangles==0){
                         if(l==Classic.Towers[0] || l==Classic.Towers[1])Classic.Tower(part.Near,anchor,l,false);
-                        else new Landmark(part.Near,anchor,l,false,part.Glass).Build();
+                        else if(!Batch.LoadModel(G.ModelDirectory,l,anchor,part))
+                            new Landmark(part.Near,anchor,l,false,part.Glass).Build();
+                        else LoadedModels++;
                         if(l!=Landmark.Brooklyn)Footings(part.Near,anchor.y);
                     }
                     if(l!=Landmark.Brooklyn)Footings(part.Far,anchor.y);

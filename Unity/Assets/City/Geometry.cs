@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 namespace ReCivil
 {
     // All buffers use metres in a tile's east, up, north frame. Unity objects are created only by Upload.
-    public sealed class Batch
+    public sealed partial class Batch
     {
         public readonly List<Vector3> V=new List<Vector3>(),Normals=new List<Vector3>();
         readonly List<Vector2> uv=new List<Vector2>(),paramsUV=new List<Vector2>();
