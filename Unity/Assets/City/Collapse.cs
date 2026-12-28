@@ -1,0 +1,474 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace ReCity {
+    // Independent local rigid fragments and a single dynamic mesh. All lengths are metres.
+    // Keeps KSP floating origin and time warp out of the integrator.
+    public sealed partial class Collapse:Form {
+        struct Frag {
+            public Vector3 C,Velocity,Axis,Move,Pivot;
+            public int First,End;
+            public float Wait,Angle,Spin,Bottom,Ground;
+            public bool Asleep,Frozen,Chip,Released,Landed;
+        }
+        readonly List<Frag> pieces=new List<Frag>();
+        readonly List<Vector3> vertices=new List<Vector3>(),normals=new List<Vector3>();
+        readonly System.Random random;
+        readonly Lot lot;
+        readonly Grid grid;
+        readonly Vector3 impact,impulse;
+        readonly float force;
+        readonly bool full;
+        readonly int quality;
+        public bool Progressive=>full && lot.Top-lot.Base>=55;
+        public float ReleaseDelay(float elevation){
+            float height=lot.Top-lot.Base;
+            float fraction=Mathf.Clamp01((lot.Top-elevation)/height);
+            // A compression front travels down the structure after the crown gives way.
+            float travel=Mathf.Clamp(Mathf.Sqrt(height*.28f),3f,15f);
+            return (Progressive?.72f:0f)+fraction*travel;
+        }
+        public bool Total=>full;
+        public Batch MeshData=>m;
+        public float Age{get;private set;}
+        public int Moving{get;private set;}
+        public int Pieces=>pieces.Count;
+        float Rand()=> (float)random.NextDouble();
+        static Vector2 Flat(Vector3 v)=>new Vector2(v.x,v.z);
+        public Collapse(Grid g,Lot building,Vector3 contact,Vector3 velocity,float energy,bool lite)
+            :this(g,building,contact,velocity,energy,lite?0:2){}
+        public Collapse(Grid g,Lot building,Vector3 contact,Vector3 velocity,float energy,int realism)
+            :base(new Batch(),Vector3.zero){
+            quality=Mathf.Clamp(realism,0,2);
+            bool lite=quality==0;
+            lot=building;grid=g;impact=contact;
+            random=new System.Random(building.Stamp);
+            float height=lot.Top-lot.Base;
+            float capacity=StructureHealth.Capacity(lot);
+            force=Mathf.Clamp(Mathf.Sqrt(energy/capacity),.32f,2.3f);
+            full=energy>=capacity;
+            impulse=Vector3.ClampMagnitude(velocity*.09f,12)*force;
+            m.Seed=lot.Id;
+            if(lot.Shell!=null)FractureLandmark();
+            else FractureBuilding(lite);
+            if(height>=55)BuildTowerCore();
+            int flakes=lite?14:quality==1?22:32;
+            for(int k=0;k<flakes;k++){
+                Vector3 p=contact+V(Rand()-.5f,Rand()-.5f,Rand()-.5f)*2;
+                int first=m.V.Count;float r=.06f+Rand()*.42f;
+                Box(1.7f*r,r,p.y,p.y+r*.67f,k%3==0?0x6b8b98:k%3==1?0x766e65:0xb2a99a,0,p.x,p.z,6*Rand());
+                Break(first,true);
+            }
+            vertices.AddRange(m.V);normals.AddRange(m.Normals);Moving=pieces.Count;
+        }
+        void FractureBuilding(bool lite){
+            float height=lot.Top-lot.Base;
+            int levels=Mathf.Clamp(Mathf.RoundToInt((lot.Top-lot.Floor)/4),1,lite?6:quality==1?11:24);
+            float size=(lot.Top-lot.Floor)/levels;
+            int budget=lite?66:quality==1?103:height>55?248:142;
+            int lined=lite?46:quality==1?94:146;
+            float length=0;
+            foreach(var loop in lot.Rings){
+                var a=loop[loop.Length-1];
+                foreach(var b in loop){length+=(a-b).magnitude;a=b;}
+            }
+            float span=Mathf.Max(3.6f,length*levels/budget);
+            // Shatter actual facade strips. Complex plans are grouped into larger fragments.
+            foreach(var loop in lot.Rings){
+                var a=loop[loop.Length-1];
+                foreach(var b in loop){
+                    float d=(b-a).magnitude;
+                    if(d>.04f){
+                        int n=Mathf.Max(1,Mathf.RoundToInt(d/span));
+                        var normal=new Vector2(a.y-b.y,b.x-a.x)/d;
+                        float skin=Mathf.Min(.165f,d*.18f);
+                        if(!lot.Contains((a+b)*.5f+normal*skin))normal=-normal;
+                        var inset=normal*skin;
+                        int rows=Mathf.Clamp(Mathf.RoundToInt(d*budget/Mathf.Max(length*n,1)),1,levels);
+                        if(!full && height>=55 && loop.Length<=16)rows=Mathf.Max(rows,levels);
+                        float step=(lot.Top-lot.Floor)/rows;
+                        for(int i=0;i<n;i++){
+                            var u=Vector2.Lerp(a,b,(float)i/n);var v=Vector2.Lerp(a,b,(float)(i+1)/n);
+                            for(int j=0;j<rows;j++){
+                                float y=lot.Floor+j*step;
+                                Panel(u,v,inset,y,y+step,i*d/n,lined-- > 0);
+                            }
+                        }
+                    }
+                    a=b;
+                }
+            }
+            // Reconstruct through the exact polygon and its holes, with irregular plate edges.
+            Structure(lite);
+        }
+        // A bay is bounded by two horizontal cuts through the original
+        // footprint. Every section lies between an even/odd pair of ring edges.
+        // This keeps the daylight wells and courtyards open on every floor.
+        struct Bay {
+            public float Z0,Z1,L0,L1,R0,R1;
+            public float Width=>.5f*(R0+R1-L0-L1);
+            public float Depth=>Z1-Z0;
+            public Vector3 Centre(float y)=>new Vector3(.25f*(L0+L1+R0+R1),y,.5f*(Z0+Z1));
+        }
+        public int Decks{get;private set;}
+        public int Frames{get;private set;}
+        public int Partitions{get;private set;}
+        public int InternalPieces{get;private set;}
+        public int InternalVertices{get;private set;}
+        public int ReleasedFrames{get;private set;}
+        public float SupportDelay{get;private set;}
+        // Panels get a concrete return and a plaster lining. They remain one
+        // rigid piece. Keep the exterior UV origin continuous along a facade.
+        void Panel(Vector2 u,Vector2 v,Vector2 inset,float low,float high,float x,bool lined){
+            int first=m.V.Count;
+            var a=Batch.P(u,low);var b=Batch.P(v,low);
+            var h=Vector3.up*(high-low);
+            m.Face(a,b,b+h,a+h,lot.Wall,lot.Style,-1,-1,low-lot.Base,x);
+            if(lined){
+                var d=Batch.P(inset,0);
+                const int edge=0x8a8175;
+                Quad(b+d,a+d,a+d+h,b+d+h,0xb4ab9c);
+                Quad(a,a+d,b+d,b,0x625950);
+                Quad(a+h,b+h,b+h+d,a+h+d,edge);
+                Quad(a,a+h,a+h+d,a+d,edge);
+                Quad(b,b+d,b+d+h,b+h,edge);
+            }
+            Break(first,false);
+        }
+        void Plate(Bay b,float y,bool roof){
+            float thick=roof?.24f:.19f;
+            float end=roof?0:Mathf.Min(.014f,b.Depth*.04f);
+            float side=roof?0:Mathf.Min(.026f,Mathf.Min(b.R0-b.L0,b.R1-b.L1)*.06f);
+            // Interpolate the boundary when moving inward along a slanted wall.
+            float t=end/b.Depth;
+            var p=V(Mathf.Lerp(b.L1,b.L0,t)+side,y,b.Z1-end);
+            var q=V(Mathf.Lerp(b.R1,b.R0,t)-side,y,b.Z1-end);
+            var r=V(Mathf.Lerp(b.R0,b.R1,t)-side,y,b.Z0+end);
+            var s=V(Mathf.Lerp(b.L0,b.L1,t)+side,y,b.Z0+end);
+            var d=Vector3.down*thick;
+            Quad(p,q,r,s,roof?lot.Roof:0x958775,roof?6:15);
+            Quad(s+d,r+d,q+d,p+d,0x726e68);
+            Quad(p+d,q+d,q,p,0xb0a899);Quad(q+d,r+d,r,q,0x988f81);
+            Quad(r+d,s+d,s,r,0xb0a899);Quad(s+d,p+d,p,s,0x988f81);
+            if(!roof)Decks++;
+        }
+        // A column, its beam and an occasional partition share one transform.
+        // Never place a wall outside the intersection of the bay's end spans.
+        void Support(Bay b,int level,float low,float high,bool lite){
+            float left=Mathf.Max(b.L0,b.L1)+.29f,right=Mathf.Min(b.R0,b.R1)-.29f;
+            float width=right-left,depth=b.Depth-.58f;
+            if(width<.8f || depth<.8f || high-low<1.7f)return;
+            float x=.5f*(left+right),z=.5f*(b.Z0+b.Z1);
+            int first=m.V.Count;
+            float pier=Mathf.Clamp(width*.084f,.28f,.57f);
+            Box(pier,pier,low,high,0x938c80,0,x,z);
+            Box(width,.33f,high-.34f,high,0xa8a39b,0,x,z);
+            if(!lite)Box(.32f,depth,high-.35f,high-.01f,0x777369,0,x,z);
+            Frames++;
+            if(width>3.25f && depth>1.6f && high-low>2.56f && (!lite || level%2==0)){
+                // Leave a walkable opening below the lintel, offset from the column.
+                float opening=left+((level&1)==0?.27f:.73f)*width,wallZ=z+Mathf.Min(depth*.29f,1.38f);
+                float w=Mathf.Min(1.26f,width*.29f),a=opening-w*.5f,c=opening+w*.5f;
+                int plaster=(level&1)==0?0xb9ae97:0x8e9b9d;
+                Box(a-left,.155f,low,high,plaster,0,(left+a)*.5f,wallZ);
+                Box(right-c,.155f,low,high,plaster,0,(right+c)*.5f,wallZ);
+                Box(w,.155f,low+2.16f,high,plaster,0,opening,wallZ);
+                if(!lite){
+                    // Exposed masonry end wall and a lintel remain attached to
+                    // their bay. These do not become independent small debris.
+                    float stop=(level&1)==0?right:left;
+                    Box(.17f,depth*.61f,low,high,0xa59883,15,stop,z);
+                    Box(w+.29f,.23f,low+2.12f,low+2.31f,0x685d54,0,opening,wallZ);
+                }
+                Partitions++;
+            }
+            Break(first,false,2);
+        }
+        void Structure(bool lite){
+            var cuts=new List<float>();var hits=new List<Vector3>();var plan=new List<Bay>();
+            foreach(var ring in lot.Rings)foreach(var p in ring)cuts.Add(p.y);
+            int bands=Mathf.Clamp(Mathf.RoundToInt((lot.Max.y-lot.Min.y)/(lite?11f:7.4f)),1,lite?3:5);
+            for(int i=1;i<bands;i++)cuts.Add(Mathf.Lerp(lot.Min.y,lot.Max.y,(float)i/bands));
+            cuts.Sort();
+            for(int j=1;j<cuts.Count;j++){
+                float z=cuts[j-1],top=cuts[j],mid=.5f*(z+top);
+                if(top-z<.005f)continue;
+                hits.Clear();
+                foreach(var ring in lot.Rings){
+                    var a=ring[ring.Length-1];
+                    foreach(var b in ring){
+                        if((a.y>mid)!=(b.y>mid)){
+                            float slope=(b.x-a.x)/(b.y-a.y);
+                            hits.Add(V(a.x+(mid-a.y)*slope,a.x+(z-a.y)*slope,a.x+(top-a.y)*slope));
+                        }
+                        a=b;
+                    }
+                }
+                hits.Sort((x,y)=>x.x.CompareTo(y.x));
+                for(int i=1;i<hits.Count;i+=2){
+                    var a=hits[i-1];var b=hits[i];
+                    int n=Mathf.Clamp(Mathf.RoundToInt((b.x-a.x)/(lite?11f:7.4f)),1,lite?3:5);
+                    for(int k=0;k<n;k++){
+                        float u=(float)k/n,v=(float)(k+1)/n;
+                        plan.Add(new Bay{Z0=z,Z1=top,L0=Mathf.Lerp(a.y,b.y,u),R0=Mathf.Lerp(a.y,b.y,v),
+                            L1=Mathf.Lerp(a.z,b.z,u),R1=Mathf.Lerp(a.z,b.z,v)});
+                    }
+                }
+            }
+            // Sort by horizontal distance so intricate footprints spend their
+            // limited detail on exposed rooms. The roof always covers the lot.
+            plan.Sort((a,b)=>(a.Centre(impact.y)-impact).sqrMagnitude.CompareTo((b.Centre(impact.y)-impact).sqrMagnitude));
+            int roofGroup=Mathf.Max(1,Mathf.CeilToInt(plan.Count/(lite?10f:28f)));
+            for(int i=0;i<plan.Count;){
+                int first=m.V.Count,end=Mathf.Min(plan.Count,i+roofGroup);
+                for(;i<end;i++)Plate(plan[i],lot.Top,true);
+                Break(first,false,3);
+            }
+            float bottom=Mathf.Max(lot.Base,lot.Floor),height=lot.Top-bottom;
+            if(height<2.1f || plan.Count==0)return;
+            float pitch=lot.Style>=3?3.9f:3.25f;
+            int count=Mathf.Max(1,Mathf.RoundToInt(height/pitch));
+            float step=height/count;
+            int nearest=Mathf.Clamp(Mathf.FloorToInt((impact.y-bottom)/step),0,count-1);
+            int layerBudget=lite?5:quality==1?7:10;
+            int start=Mathf.Clamp(nearest-layerBudget/2,0,Mathf.Max(0,count-layerBudget));
+            int layers=Mathf.Min(count,layerBudget);
+            int deckLimit=lite?18:quality==1?34:64,frameLimit=lite?14:quality==1?24:46;
+            int mark=m.V.Count;
+            for(int idx=0;idx<layers;idx++){
+                // Repeat a consistent grid above and below the fracture.
+                int j=start+idx;
+                float low=bottom+j*step,high=low+step;
+                int n=Mathf.Min(plan.Count,deckLimit/layers);
+                for(int k=0;k<n;k++){
+                    var b=plan[k];
+                    if(!full && (b.Centre(low+.5f*step)-impact).sqrMagnitude>Mathf.Pow(13+force*7+.5f*(b.Width+b.Depth),2))continue;
+                    if(j+1<count){
+                        int first=m.V.Count;Plate(b,high,false);
+                        Break(first,false,1);
+                    }
+                    if(k<frameLimit/layers)Support(b,j,low,high-(j+1==count?.24f:.19f),lite);
+                }
+            }
+            InternalVertices=m.V.Count-mark;
+        }
+        void Break(int first,bool chip,int structure=0){
+            // A breach scatters the outer skin but leaves the spine standing.
+            if(structure==4 && !full)return;
+            Vector3 centre=Vector3.zero;
+            for(int i=first;i<m.V.Count;i++)centre+=m.V[i];
+            centre/=m.V.Count-first;
+            Vector3 delta=centre-impact;
+            float dist=delta.magnitude;
+            if(!full && !chip){
+                // Distance to the panel instead of its centre. A direct roof
+                // strike must open a hole even on a wide, shallow building.
+                var box=new Bounds(m.V[first],Vector3.zero);
+                for(int i=first+1;i<m.V.Count;i++)box.Encapsulate(m.V[i]);
+                float radius=(structure==2?1.2f:structure==1?1.9f:2.6f)+force*5.4f;
+                if(structure==0)radius*=.82f+.33f*Rand();
+                if(box.SqrDistance(impact)>radius*radius)return;
+            }
+            var outward=(centre-Batch.P(lot.Centre,centre.y)).normalized;
+            float influence=1/(1+dist*.16f);
+            float time=chip?0:Mathf.Min(1.6f,dist*.014f)+Rand()*.18f;
+            Vector3 v=impulse*influence+outward*(.25f+Rand()*1.7f)*force+
+                V(Rand()-.5f,Rand()*.57f,Rand()-.5f)*(chip?13:3)*force;
+            var a=V(Rand()-.5f,Rand()-.5f,Rand()-.5f).normalized;
+            bool heavy=structure>0;
+            if(heavy){
+                // Lose the facade first, then the posts under a bay, then its
+                // deck. The propagation delay leaves the section visible.
+                float delay=(structure==2?.26f:structure==1?.47f:.54f)+
+                    Mathf.Clamp((centre.y-impact.y)*.028f,-.12f,.62f);
+                time+=delay;
+                if(structure<=2){
+                    InternalPieces++;
+                    SupportDelay=Mathf.Max(SupportDelay,time);
+                    if(structure==2)ReleasedFrames++;
+                }
+                v*=structure==2?.46f:.27f;
+                v.y-=.39f;
+            }
+            if(Progressive && !chip){
+                time=structure==4?CoreReleaseDelay(centre.y):ReleaseDelay(centre.y);
+                if(structure==1 || structure==2)time+=structure==1?.38f:.21f;
+                if(structure==4)v*=.38f;
+                v.y=Mathf.Min(v.y,-.65f);
+            }
+            var centreFloor=grid.H(Flat(centre));
+            pieces.Add(new Frag{C=centre,First=first,End=m.V.Count,Velocity=v,Axis=a,
+                Chip=chip,Spin=(Rand()-.5f)*(chip?950:structure==4?22:structure==2?128:heavy?57:230),Wait=time,Ground=centreFloor,
+                Bottom=chip?.04f:heavy?.18f+Rand()*.38f+Mathf.Clamp((centre.y-lot.Base)*.093f,0,4):.13f+Rand()*Mathf.Min(3,.26f*(lot.Top-lot.Base)),Pivot=centre});
+        }
+        public void Advance(float dt){
+            if(!(dt>0) || Moving==0)return;
+            float end=Age+Mathf.Min(dt,.16f);
+            while(Age<end){
+                float step=Mathf.Min(1f/50,end-Age);Age+=step;
+                for(int i=0;i<pieces.Count;i++){
+                    var b=pieces[i];if(b.Asleep || b.Wait>Age)continue;
+                    if(!b.Released){
+                        b.Released=true;
+                        if(!b.Chip && b.C.y-b.Ground>1.5f)Cloud(b.C,false,0);
+                    }
+                    b.Velocity.y-=9.81f*step;b.Velocity*=1-.095f*step;
+                    b.Move+=b.Velocity*step;b.Angle+=b.Spin*step;b.Pivot=b.C+b.Move;
+                    b.Ground=grid.H(Flat(b.Pivot));
+                    if(b.Pivot.y<=b.Ground+b.Bottom && b.Velocity.y<0){
+                        if(!b.Landed){
+                            b.Landed=true;
+                            if(!b.Chip && b.Velocity.y< -3.5f)
+                                Cloud(V(b.Pivot.x,b.Ground+.8f,b.Pivot.z),true,-b.Velocity.y);
+                        }
+                        b.Move.y=b.Ground+b.Bottom-b.C.y;
+                        b.Velocity=V(.59f*b.Velocity.x,-.19f*b.Velocity.y,.59f*b.Velocity.z);
+                        b.Spin*=.44f;
+                        if(b.Velocity.sqrMagnitude<.7f){b.Asleep=true;Moving--;}
+                    }
+                    if(!b.Asleep && Age-b.Wait>30){
+                        b.Move.y=b.Ground+b.Bottom-b.C.y;
+                        b.Asleep=true;
+                        Moving--;
+                    }
+                    pieces[i]=b;
+                }
+            }
+            Pose();
+        }
+        public void Settle(){
+            for(int i=0;i<pieces.Count;i++){
+                var b=pieces[i];if(b.Asleep)continue;
+                float fall=Mathf.Sqrt(Mathf.Max(.1f,(b.C.y-b.Ground)*.2f));
+                b.Move=b.Velocity*Mathf.Min(4,fall);
+                b.Ground=grid.H(Flat(b.C+b.Move));
+                b.Move.y=b.Ground+b.Bottom-b.C.y;
+                b.Angle=b.Spin*fall;b.Asleep=true;pieces[i]=b;
+            }
+            Age=23;Moving=0;Pose();
+        }
+        void Pose(){
+            for(int i=0;i<pieces.Count;i++){
+                var b=pieces[i];
+                if(b.Frozen || b.Wait>Age)continue;
+                if(b.Asleep){b.Frozen=true;pieces[i]=b;}
+                var q=Quaternion.AngleAxis(b.Angle,b.Axis);
+                for(int j=b.First;j<b.End;j++){
+                    var p=b.C+b.Move+q*(vertices[j]-b.C);
+                    p.y=Mathf.Max(p.y,b.Ground+.055f);
+                    m.V[j]=p;m.Normals[j]=q*normals[j];
+                }
+            }
+        }
+        public void Sync(Mesh mesh){
+            mesh.SetVertices(m.V);mesh.SetNormals(m.Normals);mesh.RecalculateBounds();
+        }
+        // Two bounded sets of billboards in the existing fire draw. Their
+        // positions and birth times change only on fracture or first impact.
+        // Replaying a previously visited tile never allocates any of them.
+        Batch smoke;
+        Housing streets;
+        HashSet<int> gone;
+        // Steer the low current toward an open street using existing lot
+        // buckets. Probe only on birth, without allocating physics objects.
+        float Passage(Vector3 point,ref Vector2 heading,float distance){
+            if(streets==null || !full)return 1;
+            var side=new Vector2(-heading.y,heading.x);
+            float best=-1,run=1;
+            var direction=heading;
+            for(int i=0;i<5;i++){
+                float signed=i%2==0?-1:1;
+                var test=i==0?heading:i<=2?.6f*heading+signed*.8f*side:signed*side;
+                var end=point+Batch.P(test*distance,0);
+                end.y=grid.H(Flat(end))+1;
+                streets.First(point,end,gone,out float fraction);
+                float score=Mathf.Min(1,fraction)*(i==0?1:i<=2?.84f:.71f);
+                if(score>best){best=score;direction=test;run=Mathf.Clamp01(fraction);}
+                if(best>.87f)break;
+            }
+            heading=direction;
+            return run;
+        }
+        int cloudStart,releaseSlots,impactSlots;
+        float nextRelease,nextImpact;
+        bool smokeDirty;
+        public int ReleasePuffs{get;private set;}
+        public int ImpactPuffs{get;private set;}
+        public Vector3 Ignition{get;private set;}
+        public float SmokeEnd{get;private set;}=FirePlume.Duration;
+        void ReserveSmoke(Batch batch){
+            smoke=batch;
+            cloudStart=smoke.V.Count;
+            releaseSlots=full?(quality==2?40:quality==1?24:12):6;
+            impactSlots=full?(quality==2?48:quality==1?28:14):9;
+            var randomSeed=new System.Random(lot.Stamp^0x72491);
+            for(int i=0;i<releaseSlots+impactSlots;i++){
+                var p=Batch.P(lot.Centre,i<releaseSlots?lot.Top:lot.Base);
+                smoke.Seed=10000; // not born
+                smoke.Face(p,p+Vector3.right*.01f,p+(Vector3.right+Vector3.up)*.01f,p+Vector3.up*.01f,
+                    randomSeed.Next(0x1000000),i<releaseSlots?6:7,1,1);
+            }
+        }
+        void Cloud(Vector3 point,bool landing,float speed){
+            if(smoke==null)return;
+            // Space the bursts over the front, keeping room for late failures
+            // at the foot of a tower. Never produce dust on repeated bounces.
+            float spread=Progressive?ReleaseDelay(lot.Base):1.65f;
+            int slot;
+            if(landing){
+                if(Age<nextImpact || ImpactPuffs>=impactSlots)return;
+                nextImpact=Age+(Progressive?spread*.33f:1.7f)/impactSlots;
+                slot=releaseSlots+ImpactPuffs++;
+            }else{
+                if(Age<nextRelease || ReleasePuffs>=releaseSlots)return;
+                nextRelease=Age+spread*.81f/releaseSlots;
+                slot=ReleasePuffs++;
+            }
+            var outward=Flat(point)-lot.Centre;
+            float turn=slot*2.399963f;
+            if(outward.sqrMagnitude<1)outward=new Vector2(Mathf.Cos(turn),Mathf.Sin(turn));
+            outward.Normalize();
+            float scale=full?Mathf.Clamp(.62f+Mathf.Sqrt(lot.Area)*.012f+(lot.Top-lot.Base)*.0018f,.75f,2.25f):.54f;
+            if(landing)scale*=Mathf.Clamp(.76f+speed*.008f,.8f,1.32f);
+            // The normal is a data channel for in-plane ejection and scale.
+            float run=landing?Passage(point,ref outward,scale*36):1;
+            smoke.StartCloud(cloudStart+4*slot,point,V(outward.x,scale,outward.y),Age,point.y-grid.H(Flat(point)),run);
+            SmokeEnd=Mathf.Max(SmokeEnd,Age+(landing?24:15));
+            smokeDirty=true;
+        }
+        public void SyncSmoke(Mesh target){
+            if(!smokeDirty || !target)return;
+            var bounds=target.bounds;
+            smoke.SyncClouds(target);target.bounds=bounds;
+            smokeDirty=false;
+        }
+        public Batch Dust(Housing neighbours=null,HashSet<int> destroyed=null){
+            streets=neighbours;gone=destroyed;
+            var puff=new Batch();
+            for(int i=0;i<(full?54:12);i++){
+                float a=i*2.39996f;
+                bool ground=i>17 && full;
+                Vector3 p=ground?Batch.P(lot.Centre,lot.Base+.45f):impact;
+                float scale=ground?Mathf.Min(13,Mathf.Sqrt(lot.Area)*.31f):3.8f;
+                p+=Polar(scale*Rand(),Rand()*.75f,a);
+                puff.Seed=i+1;
+                float r=.1f;
+                puff.Face(p+V(-r,0,0),p+V(r,0,0),p+V(r,r,0),p+V(-r,r,0),
+                    i%2==0?0xc3b8a5:0x938779,ground?1:full?0:2,1,1);
+            }
+            var foot=Vector2.Lerp(Flat(impact),lot.Centre,full?.2f:0f);
+            var groundPoint=Batch.P(foot,grid.H(foot));
+            if(!full){
+                var moving=new bool[m.V.Count];
+                foreach(var piece in pieces)
+                    for(int j=piece.First;j<piece.End;j++)moving[j]=true;
+                groundPoint=FirePlume.Support(m,moving,impact,groundPoint);
+            }
+            Ignition=groundPoint;
+            FirePlume.Add(puff,impact,groundPoint,full,quality);
+            ReserveSmoke(puff);
+            return puff;
+        }
+    }
+}

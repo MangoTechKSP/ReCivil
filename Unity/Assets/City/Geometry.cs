@@ -1,0 +1,141 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace ReCity
+{
+    // All buffers use metres in a tile's east, up, north frame. Unity objects are created only by Upload.
+    public sealed class Batch
+    {
+        public readonly List<Vector3> V=new List<Vector3>(),Normals=new List<Vector3>();
+        readonly List<Vector2> uv=new List<Vector2>(),paramsUV=new List<Vector2>();
+        readonly List<Color32> colours=new List<Color32>();
+        readonly List<int> indices=new List<int>();
+        public float Seed;
+        public void SetLamp(int vertex,byte gain){
+            var colour=colours[vertex];
+            colour.a=gain;
+            colours[vertex]=colour;
+        }
+        public void SetTint(int vertex,int rgb){
+            var colour=Colour(rgb);
+            colour.a=colours[vertex].a;
+            colours[vertex]=colour;
+        }
+        internal void StartCloud(int first,Vector3 position,Vector3 direction,float born,float height,float run){
+            for(int i=first;i<first+4;i++){
+                V[i]=position;
+                Normals[i]=direction;
+                paramsUV[i]=new Vector2(paramsUV[i].x>=7?7+run:6,born);
+                var c=colours[i];
+                c.a=(byte)Mathf.Clamp(Mathf.RoundToInt(height*.25f),0,255);
+                colours[i]=c;
+            }
+        }
+        internal void SyncClouds(Mesh target){
+            target.SetVertices(V);target.SetNormals(Normals);target.SetUVs(1,paramsUV);target.SetColors(colours);
+        }
+        internal int Index(int i)=>indices[i];
+        internal int Surface(int vertex)=>(int)paramsUV[vertex].x;
+        internal int Tint(int vertex){
+            var colour=colours[vertex];
+            return colour.r<<16 | colour.g<<8 | colour.b;
+        }
+        public int Triangles=>indices.Count/3;
+        public static Vector3 P(Vector2 p,float y) => new Vector3(p.x,y,p.y);
+        public static Color32 Colour(int c) => new Color32((byte)(c>>16),(byte)(c>>8),(byte)c,255);
+        void Add(Vector3 p,Vector3 n,float a,float b,int c,int style) {
+            V.Add(p);Normals.Add(n);uv.Add(new Vector2(a,b));
+            paramsUV.Add(new Vector2(style,Seed));colours.Add(Colour(c));
+        }
+        public void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int colour,int style=0,float width=-1,float height=-1,float start=0,float uStart=0) {
+            var n=Vector3.Cross(b-a,d-a);
+            if(n.sqrMagnitude<1e-10f)n=Vector3.Cross(c-b,d-b);
+            n.Normalize();
+            if(width<0)width=(b-a).magnitude;
+            if(height<0)height=(d-a).magnitude;
+            int i=V.Count;
+            Add(a,n,uStart,start,colour,style);Add(b,n,uStart+width,start,colour,style);
+            Add(c,n,uStart+width,start+height,colour,style);Add(d,n,uStart,start+height,colour,style);
+            indices.Add(i);indices.Add(i+1);indices.Add(i+2);
+            indices.Add(i);indices.Add(i+2);indices.Add(i+3);
+        }
+        public void Tri(Vector3 a,Vector3 b,Vector3 c,int colour,int style=0) {
+            int i=V.Count;Vector3 n=Vector3.Cross(b-a,c-a).normalized;
+            Add(a,n,0,0,colour,style);Add(b,n,(b-a).magnitude,0,colour,style);
+            Add(c,n,(b-a).magnitude*.5f,(c-a).magnitude,colour,style);
+            indices.Add(i);indices.Add(i+1);indices.Add(i+2);
+        }
+        public Mesh Upload(string name,bool dynamic=false) {
+            var m=new Mesh{name=name};
+            if(dynamic)m.MarkDynamic();
+            if(V.Count>=65535)m.indexFormat=IndexFormat.UInt32;
+            m.SetVertices(V);m.SetNormals(Normals);m.SetColors(colours);m.SetUVs(0,uv);m.SetUVs(1,paramsUV);
+            m.SetTriangles(indices,0,true);if(!dynamic)m.UploadMeshData(true);
+            return m;
+        }
+    }
+
+    // Reusable shapes for individually authored landmarks and vegetation.
+    public class Form
+    {
+        protected readonly Batch m;
+        protected Vector3 origin;
+        protected float yaw,factor=1;
+        public const int Glass=0x708c99, Pale=0xd6d1bf, Steel=0x9daab3, Gold=0xe1b370, Dark=0x45545f, White=0xeee9d9;
+        public Form(Batch target,Vector3 pos,float angle=0) {m=target;origin=pos;yaw=angle;}
+        protected static Vector3 V(float x,float y,float z)=>new Vector3(x,y,z);
+        protected static Vector3 Polar(float r,float y,float angle)=>V(r*Mathf.Cos(angle),y,r*Mathf.Sin(angle));
+        protected static Vector3 Rotate(Vector3 p,float a) {
+            float c=Mathf.Cos(a),s=Mathf.Sin(a);return V(c*p.x-s*p.z,p.y,c*p.z+s*p.x);
+        }
+        protected Vector3 World(Vector3 p)=>origin+Rotate(p*factor,yaw);
+        protected void Quad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int col,int kind=0,float start=0) {
+            m.Face(World(a),World(b),World(c),World(d),col,kind,-1,-1,start);
+        }
+        protected void Beam(Vector3 a,Vector3 b,float radius,int col,int kind=0,int sides=5) {
+            var axis=(b-a).normalized;
+            var u=Vector3.Cross(axis,Math.Abs(axis.y)>.9f?Vector3.right:Vector3.up).normalized*radius;
+            var v=Vector3.Cross(axis,u);
+            for(int i=0;i<sides;i++) {
+                float p=2*Mathf.PI*i/sides,q=2*Mathf.PI*(i+1)/sides;
+                var x=u*Mathf.Cos(p)+v*Mathf.Sin(p);var y=u*Mathf.Cos(q)+v*Mathf.Sin(q);
+                Quad(a+x,a+y,b+y,b+x,col,kind);
+            }
+        }
+        protected void Loft(Vector3[] bottom,Vector3[] top,int col,int style=0,bool cap=true,float start=0) {
+            var center=Vector3.zero;
+            foreach(var v in top)center+=v;
+            center/=top.Length;
+            for(int i=0;i<top.Length;i++) {
+                int j=(i+1)%top.Length;
+                Quad(bottom[i],bottom[j],top[j],top[i],col,style,start);
+                if(cap)m.Tri(World(center),World(top[i]),World(top[j]),col,style==5 || style==22?style:0);
+            }
+        }
+        protected static Vector3[] Rect(float w,float d,float y,float x=0,float z=0,float a=0) {
+            var c=V(x,y,z);
+            return new[]{c+Rotate(V(-w/2,0,d/2),a),c+Rotate(V(w/2,0,d/2),a),
+                c+Rotate(V(w/2,0,-d/2),a),c+Rotate(V(-w/2,0,-d/2),a)};
+        }
+        protected void Box(float w,float d,float lo,float hi,int col,int kind=0,float x=0,float z=0,float a=0) {
+            Loft(Rect(w,d,lo,x,z,a),Rect(w,d,hi,x,z,a),col,kind);
+        }
+        protected static Vector3[] Ring(int n,float r,float h,float angle=0,float ratio=1,float x=0,float z=0) {
+            var pts=new Vector3[n];for(int i=0;i<n;i++){
+                var p=Polar(r,h,angle-2*Mathf.PI*i/n);pts[i]=V(p.x+x,p.y,p.z*ratio+z);
+            }return pts;
+        }
+        protected void Drum(int sides,float r,float topR,float lo,float hi,int col,int style=0,float x=0,float z=0,float ratio=1) {
+            Loft(Ring(sides,r,lo,0,ratio,x,z),Ring(sides,topR,hi,0,ratio,x,z),col,style,true,lo);
+        }
+        protected void Ball(float x,float h,float z,float r,float tall,int col,int kind=0,int n=12,float ratio=1) {
+            for(int i=-n/2;i<n/2;i++) {
+                float a=Mathf.PI*i/n,b=Mathf.PI*(i+1)/n;
+                Loft(Ring(n*2,Mathf.Max(.001f,r*Mathf.Cos(a)),h+tall*Mathf.Sin(a),0,ratio,x,z),
+                    Ring(n*2,Mathf.Max(.001f,r*Mathf.Cos(b)),h+tall*Mathf.Sin(b),0,ratio,x,z),col,kind,false);
+            }
+        }
+    }
+}

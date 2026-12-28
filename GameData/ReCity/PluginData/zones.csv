@@ -1,0 +1,5 @@
+# latitude,longitude,radius in meters,clear|broadleaf|pine|palm
+# Clear a circle or choose a local species for managed vegetation. Water, roads and buildings have priority.
+# Remove the leading # from a rule to enable it, then re-enter Flight.
+# 31.23970,121.50190,60,broadleaf
+# 28.53207,-80.66051,120,clear

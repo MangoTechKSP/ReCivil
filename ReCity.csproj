@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net472</TargetFramework>
+    <Version>1.2.3</Version>
+    <LangVersion>7.3</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <KspRoot Condition="'$(KspRoot)' == ''">E:\SteamLibrary\steamapps\common\Kerbal Space Program</KspRoot>
+    <Managed>$(KspRoot)\KSP_x64_Data\Managed</Managed>
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\*.cs;src\Places\*.cs;Unity\Assets\City\*.cs"/>
+    <Reference Include="$(Managed)\Assembly-CSharp.dll;$(Managed)\UnityEngine.dll;$(Managed)\UnityEngine.*Module.dll;$(KspRoot)\GameData\000_Harmony\0Harmony.dll">
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+  <Import Project="src/Places/Places.targets" />
+</Project>

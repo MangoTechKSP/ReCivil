@@ -1,0 +1,289 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.IO.Compression;
+using System.Text;
+using UnityEngine;
+
+namespace ReCity
+{
+    public sealed class Grid
+    {
+        public struct PlantRule {
+            public double Lat,Lon;
+            public float Radius;
+            public byte Flag;
+        }
+        public PlantRule[] Rules;
+        public PlacedSite[] Sites;
+        public bool SatelliteChecked;
+        public const int N=16384, Steps=48;
+        public const double R=6371010, Rad=Math.PI/180;
+        public readonly int X,Y;
+        public readonly double Lat,Lon,Cos;
+        public readonly float Size;
+        public readonly float[] Heights=new float[(Steps+1)*(Steps+1)];
+        public const int LidarSize=768;
+        public byte[] Lidar,Cover,TreePoints,Ortho,Vision,Lanes;
+        public bool Historic;
+        // Set by the scheduler before reading any data. A promoted tile uses a fresh Grid.
+        public bool Distant;
+        public int Complexity=2;
+        public bool Imagery=true;
+        static byte[] Layer(string path,int limit,int multiple) {
+            if(!File.Exists(path))return null;
+            using(var stream=new GZipStream(File.OpenRead(path),CompressionMode.Decompress))
+            using(var data=new MemoryStream()){
+                byte[] scratch=new byte[8192];int n;
+                while((n=stream.Read(scratch,0,scratch.Length))!=0){
+                    if(data.Length+n>limit)throw new InvalidDataException(path);
+                    data.Write(scratch,0,n);
+                }
+                if(data.Length==0 || data.Length%multiple!=0)throw new InvalidDataException(path);
+                return data.ToArray();
+            }
+        }
+        public void ReadCover(string folder){
+            Cover=Layer(Path.Combine(folder,"Cover",Id+".wc"),65536,65536);
+        }
+        string deferredOrtho;
+        internal byte[] DeferredRoads;
+        internal int DeferredPoints;
+        internal void ReadRoofConstraints(bool required){
+            if(required && deferredOrtho!=null)Ortho=Layer(deferredOrtho,1048576,1048576);
+            deferredOrtho=null;
+        }
+        public void ReadLidar(string folder) {
+            if(Imagery){
+                string pathOrtho=Path.Combine(folder,"Ortho",Id+".ort");
+                if(Distant)deferredOrtho=pathOrtho;
+                else Ortho=Layer(pathOrtho,1048576,1048576);
+                Vision=Layer(Path.Combine(folder,"Vision",Id+".vision"),12000000,1);
+                Lanes=Layer(Path.Combine(folder,"Ortho",Id+".lanes"),4000000,1);
+            }
+            ReadCover(folder);
+            if(!Distant)TreePoints=Layer(Path.Combine(folder,"Trees",Id+".pts"),600000,6);
+            string path=Path.Combine(folder,"LiDAR",Id+".agl");
+            if(!File.Exists(path))return;
+            var data=new byte[LidarSize*LidarSize];
+            using(var reader=new GZipStream(File.OpenRead(path),CompressionMode.Decompress)){
+                int offset=0,n;
+                while(offset<data.Length && (n=reader.Read(data,offset,data.Length-offset))>0)offset+=n;
+                if(offset!=data.Length)throw new InvalidDataException("LiDAR height grid truncated");
+            }
+            Lidar=data;
+        }
+        public string Id => X+"-"+Y;
+        public static double TileX(double lon) => (lon+180)/360*N;
+        public static double TileY(double lat) => (1-Math.Log(Math.Tan(Math.PI/4+lat*Rad/2))/Math.PI)*N/2;
+        public static double Latitude(double y) => Math.Atan(Math.Sinh(Math.PI*(1-2*y/N)))/Rad;
+        public readonly bool NearBridge;
+        readonly Vector2 bridgeCentre,bridgeAxis;
+        public bool BrooklynPoint(Vector2 p,out float x,out float z){
+            if(!NearBridge){x=z=0;return false;}
+            Vector2 d=p-bridgeCentre;
+            x=d.x*bridgeAxis.x+d.y*bridgeAxis.y;z=d.y*bridgeAxis.x-d.x*bridgeAxis.y;
+            return Math.Abs(x)<780 && Math.Abs(z)<26;
+        }
+        public float Deck(Vector2 p,float rawHeight){
+            if(!BrooklynPoint(p,out var x,out var z))return rawHeight;
+            float blend=Mathf.SmoothStep(0,1,Mathf.InverseLerp(527,763,Math.Abs(x)));
+            return Mathf.Lerp(Landmark.BrooklynRoad(Mathf.Clamp(x,-526.6182f,526.6182f)),rawHeight,blend);
+        }
+        public Grid(int x,int y) {
+            X=(x%N+N)%N; Y=y;
+            Lon=(X+.5)*360/N-180; Lat=Latitude(y+.5); Cos=Math.Cos(Lat*Rad);
+            Size=(float)(Cos*2*Math.PI*R/N);
+            NearBridge=Math.Abs(Lat-40.7057)<.025 && Math.Abs(Lon+73.99635)<.026;
+            if(NearBridge){
+                var site=Landmark.Brooklyn;
+                bridgeCentre=Local(site.Lat,site.Lon);
+                bridgeAxis=new Vector2(Mathf.Cos(site.Angle),Mathf.Sin(site.Angle));
+            }
+        }
+        public Vector2 Local(double lat,double lon) {
+            double dx=(TileX(lon)-X-.5);
+            dx-=Math.Round(dx/N)*N;
+            return new Vector2((float)(dx*Size),(float)((Y+.5-TileY(lat))*Size));
+        }
+        public float H(Vector2 p) {
+            float x=Mathf.Clamp((p.x/Size+.5f)*Steps,0,Steps), y=Mathf.Clamp((p.y/Size+.5f)*Steps,0,Steps);
+            int a=Math.Min((int)x,Steps-1),b=Math.Min((int)y,Steps-1), i=b*(Steps+1)+a,j=i+Steps+1;
+            return Mathf.Lerp(Mathf.Lerp(Heights[i],Heights[i+1],x-a),Mathf.Lerp(Heights[j],Heights[j+1],x-a),y-b);
+        }
+    }
+
+    public sealed class Feature
+    {
+        public string Layer,Class="",Sub="",Bridge="";
+        public float H,Min;
+        public int Type,Year,Level,Oneway;
+        public bool Survey,Hide,FromImage,StreamedRoof;
+        public List<List<Vector2>> Paths=new List<List<Vector2>>();
+        public void Set(string key,object v) {
+            switch(key) {
+                case "class": Class=v as string;break;
+                case "subclass": Sub=v as string;break;
+                case "brunnel": Bridge=v as string;break;
+                case "bridge": if(v as string=="yes" || v is bool && (bool)v)Bridge="bridge";break;
+                case "building:part": if(v is string && Sub=="")Sub=(string)v;break;
+                case "oneway": Oneway=v is double ? Math.Sign((double)v) : v as string=="-1"?-1:v as string=="yes"?1:0;break;
+                case "layer": if(v is double)Level=(int)(double)v;break;
+                case "render_height": if(v is double)H=(float)(double)v;break;
+                case "render_min_height": if(v is double)Min=(float)(double)v;break;
+                case "height": if(H==0 && v is double)H=(float)(double)v;break;
+                case "min_height": if(Min==0 && v is double)Min=(float)(double)v;break;
+                case "year": if(v is double)Year=(int)(double)v;break;
+                case "survey": Survey=true;break;
+                case "hide_3d": Hide=v is bool && (bool)v;break;
+            }
+        }
+    }
+
+    // A bounded, schema-specific protobuf reader. Never follow URLs embedded in tile data.
+    public static class Map
+    {
+        struct Reader
+        {
+            readonly byte[] bytes;
+            int pos,end;
+            public Reader(byte[] raw) {bytes=raw;pos=0;end=raw.Length;}
+            public bool More => pos<end;
+            void Check(int n) { if(n<0 || n>end-pos)throw new InvalidDataException("MVT length"); }
+            public ulong Var() {
+                ulong v=0;
+                for(int s=0;s<64;s+=7) {
+                    Check(1);byte b=bytes[pos++];v|=(ulong)(b&127)<<s;
+                    if(b<128)return v;
+                }
+                throw new InvalidDataException("MVT varint");
+            }
+            public int Int() => checked((int)Var());
+            public int Delta() { int a=unchecked((int)Var()); return (int)((uint)a>>1)^-(a&1); }
+            public Reader Block() {
+                int n=Int();Check(n); Reader r=this;r.end=pos+n;pos+=n;return r;
+            }
+            public string String() { Reader b=Block();return Encoding.UTF8.GetString(bytes,b.pos,b.end-b.pos); }
+            public void Skip(int tag) {
+                switch(tag&7) {
+                    case 0: Var();break;
+                    case 1: Check(8);pos+=8;break;
+                    case 2: Block();break;
+                    case 5: Check(4);pos+=4;break;
+                    default: throw new InvalidDataException("MVT field");
+                }
+            }
+            public object Value() {
+                if(!More)return null;
+                switch(Int()) {
+                    case 10:return String();
+                    case 21:Check(4);return (double)BitConverter.ToSingle(bytes,pos);
+                    case 25:Check(8);return BitConverter.ToDouble(bytes,pos);
+                    case 32:return (double)(long)Var();
+                    case 40:return (double)Var();
+                    case 48:return (double)Delta();
+                    case 56:return Var()!=0;
+                    default:return null;
+                }
+            }
+        }
+        public static List<Feature> Read(byte[] data,Grid g) {
+            // The cache may append detected roofs after Read returns. Avoid decoding
+            // road polylines on every distant tile just in case a roof cache exists.
+            bool defer=g.Distant && g.Vision==null;
+            var features=Decode(data,g,defer?Layers.Parcels:Layers.All);
+            g.DeferredRoads=defer && g.Imagery?data:null;
+            if(g.Vision!=null)foreach(var f in Decode(g.Vision,g))if(f.Layer=="building"){
+                f.FromImage=true;features.Add(f);
+            }
+            g.Vision=null;
+            if(!defer)AppendLanes(g,features);
+            return features;
+        }
+        static void AppendLanes(Grid g,List<Feature> features){
+            if(g.Lanes==null)return;
+            foreach(var f in Decode(g.Lanes,g))if(f.Layer=="transportation"){
+                f.FromImage=true;features.Add(f);
+            }
+            g.Lanes=null;
+        }
+        internal static void ResolveExclusions(Grid g,List<Feature> features,bool required){
+            var raw=g.DeferredRoads;
+            g.DeferredRoads=null;
+            g.ReadRoofConstraints(required);
+            if(!required){g.Lanes=null;return;}
+            if(raw!=null)features.AddRange(Decode(raw,g,Layers.Exclusions));
+            AppendLanes(g,features);
+        }
+        enum Layers { All,Parcels,Exclusions }
+        static List<Feature> Decode(byte[] data,Grid g,Layers pass=Layers.All) {
+            if(data.Length>2 && data[0]==31 && data[1]==139) {
+                using(var z=new GZipStream(new MemoryStream(data),CompressionMode.Decompress))
+                using(var stream=new MemoryStream()) {
+                    var tmp=new byte[32768];int n;
+                    while((n=z.Read(tmp,0,tmp.Length))>0) {
+                        stream.Write(tmp,0,n);
+                        if(stream.Length>24000000)throw new InvalidDataException("Large tile");
+                    }
+                    data=stream.ToArray();
+                }
+            }
+            // Both passes share the same per-tile geometry limit.
+            var result=new List<Feature>();var tile=new Reader(data);
+            int points=pass==Layers.Exclusions?g.DeferredPoints:0;
+            while(tile.More) {
+                int t=tile.Int(); if(t!=26){tile.Skip(t);continue;}
+                var r=tile.Block();string layer="";int extent=4096;
+                var keys=new List<string>();var values=new List<object>();var features=new List<Reader>();
+                while(r.More) {
+                    int a=r.Int();
+                    if(a==10){
+                        layer=r.String();
+                        if(pass!=Layers.All){
+                            bool exclusion=layer=="transportation" || layer=="water";
+                            if(exclusion!=(pass==Layers.Exclusions)){layer="";break;}
+                        }
+                    }
+                    else if(a==18)features.Add(r.Block());
+                    else if(a==26)keys.Add(r.String());
+                    else if(a==34)values.Add(r.Block().Value());
+                    else if(a==40)extent=r.Int();
+                    else r.Skip(a);
+                    if(features.Count>80000 || keys.Count+values.Count>120000)throw new InvalidDataException("Too many features");
+                }
+                if(layer!="building" && layer!="transportation" && layer!="landcover" && layer!="water" && layer!="landuse" && layer!="park")continue;
+                if(extent<1 || extent>1000000)throw new InvalidDataException("Extent");
+                foreach(var f0 in features) {
+                    Reader f=f0,geom=default(Reader);
+                    var obj=new Feature{Layer=layer};
+                    while(f.More) {
+                        int b=f.Int();
+                        if(b==18) {
+                            var tags=f.Block();
+                            while(tags.More) {int k=tags.Int(),v=tags.Int();obj.Set(keys[k],values[v]);}
+                        } else if(b==24)obj.Type=f.Int();
+                        else if(b==34)geom=f.Block();
+                        else f.Skip(b);
+                    }
+                    if(obj.Hide || (layer=="transportation"?obj.Type!=2:obj.Type!=3))continue;
+                    int x=0,y=0;
+                    List<Vector2> path=null;
+                    while(geom.More) {
+                        int cmd=geom.Int();int op=cmd&7,count=cmd>>3;
+                        if(op==7)continue;
+                        if((op!=1 && op!=2) || count==0 || (points+=count)>650000)throw new InvalidDataException("Geometry");
+                        for(int j=0;j<count;j++) {
+                            if(op==1) {path=new List<Vector2>();obj.Paths.Add(path);}
+                            x=checked(x+geom.Delta());y=checked(y+geom.Delta());
+                            if(Math.Abs((long)x)>4L*extent || Math.Abs((long)y)>4L*extent || path==null)throw new InvalidDataException("Vertex");
+                            path.Add(new Vector2(((float)x/extent-.5f)*g.Size,(.5f-(float)y/extent)*g.Size));
+                        }
+                    }
+                    if(obj.Paths.Count>0)result.Add(obj);
+                }
+            }
+            if(pass==Layers.Parcels)g.DeferredPoints=points;
+            return result;
+        }
+    }
+}

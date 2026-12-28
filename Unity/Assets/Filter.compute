@@ -1,0 +1,51 @@
+// Parallax Continued PositionData, 32 bytes, local coordinates of a PQ mesh.
+// Called once on distribution, before either indirect arguments or colliders exist.
+#pragma kernel Exclude
+#pragma kernel ExcludeKsc
+struct PositionData {
+    float3 localPos;
+    float3 localScale;
+    float rotation;
+    uint index;
+};
+StructuredBuffer<PositionData> Candidates;
+AppendStructuredBuffer<PositionData> Kept;
+ByteAddressBuffer Counter;
+Texture2D<float> Mask;
+float4x4 QuadToTile;
+float InverseWidth;
+int Capacity;
+int Replace;
+int GroupsX;
+
+[numthreads(64,1,1)]
+void Exclude(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.y * GroupsX * 64 + id.x;
+    if (i >= min((uint)Capacity,Counter.Load(0))) return;
+    PositionData p = Candidates[i];
+    float2 uv = mul(QuadToTile,float4(p.localPos,1)).xz * InverseWidth + 0.5;
+    if (all(uv >= 0) && all(uv < 1)) {
+        uint flags = (uint)round(Mask.Load(int3((int2)(uv*1024),0))*255);
+        if ((flags & 129u) || (Replace == 1 && (flags & 14u)) || Replace == 2) return;
+    }
+    Kept.Append(p);
+}
+
+// KSC is independent of loaded tiles, so the native scatter can be filtered
+// even when the map is offline and the site spans multiple districts.
+float4x4 QuadToWorld;
+float4 Site;
+float3 SiteUp;
+float Crown;
+[numthreads(64,1,1)]
+void ExcludeKsc(uint3 id : SV_DispatchThreadID)
+{
+    uint i = id.y * GroupsX * 64 + id.x;
+    if (i >= min((uint)Capacity, Counter.Load(0))) return;
+    PositionData p = Candidates[i];
+    float3 d = mul(QuadToWorld,float4(p.localPos,1)).xyz - Site.xyz;
+    d -= dot(d,SiteUp)*SiteUp;
+    float radius=Site.w+Crown*max(abs(p.localScale.x),abs(p.localScale.z));
+    if (dot(d,d)>radius*radius) Kept.Append(p);
+}

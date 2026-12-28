@@ -1,0 +1,11 @@
+* text=auto
+*.png binary
+*.rcz binary
+*.wc binary
+*.ort binary
+*.pts binary
+*.vision binary
+*.agl binary
+*.ps1 text eol=crlf
+*.cs text eol=lf
+*.py text eol=lf

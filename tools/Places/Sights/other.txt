@@ -1,0 +1,77 @@
+White US Q35525 White House
+Pentagon US Q11208 The Pentagon
+Apple US Q22041180 Apple Park
+Obelisk US Q178114 Washington Monument
+VAB US Q901058 Vehicle Assembly Building
+Petronas MY Q83063 Petronas Towers
+101 TW Q83101 Taipei 101
+Canton CN Q168400 Canton Tower
+PingAn CN Q1077308 Ping An Finance Centre
+CN CA Q134883 CN Tower
+Needle US Q5317 Space Needle
+Taj IN Q9141 Taj Mahal
+Allianz DE Q127429 Allianz Arena
+Bernabeu ES Q164027 Santiago Bernabéu Stadium
+FNB ZA Q163521 FNB Stadium
+CapeStadium ZA Q173559 Cape Town Stadium
+Willis US Q29294 Willis Tower
+Hancock US Q217727 John Hancock Center
+Lotte KR Q494895 Lotte World Tower
+Transamerica US Q216865 Transamerica Pyramid
+Umeda JP Q1151808 Umeda Sky Building
+Merdeka MY Q7969454 Merdeka 118
+Eureka AU Q270407 Eureka Tower
+Gateway US Q2027162 Gateway Arch
+Auckland NZ Q722125 Sky Tower (Auckland)
+Atomium BE Q180901 Atomium
+BerlinTV DE Q151356 Fernsehturm Berlin
+Sagrada ES Q48435 Sagrada Família
+Pisa IT Q39054 Leaning Tower of Pisa
+Brandenburg DE Q82425 Brandenburg Gate
+Parthenon GR Q10288 Parthenon
+Florence IT Q191739 Florence Cathedral
+Cologne DE Q4176 Cologne Cathedral
+Belem PT Q215003 Belém Tower
+Glories ES Q336246 Torre Glòries
+Campanile IT Q754194 St Mark's Campanile
+MacauTower MO Q1568304 Macau Tower
+IndiaGate IN Q245347 India Gate
+LotusTemple IN Q940843 Lotus Temple
+KLTower MY Q745016 Kuala Lumpur Tower
+Monas ID Q145151 National Monument (Indonesia)
+Bitexco VN Q638512 Bitexco Financial Tower
+Qutb IN Q187635 Qutb Minar
+USCapitol US Q54109 United States Capitol
+Kukulkan MX Q1128327 El Castillo, Chichen Itza
+Costanera CL Q1542408 Gran Torre Costanera
+Biosphere CA Q864789 Montreal Biosphere
+BAObelisco AR Q831389 Obelisco de Buenos Aires
+Latino MX Q947870 Torre Latinoamericana
+HassanII MA Q41346 Hassan II Mosque
+KICC KE Q3272625 Kenyatta International Convention Centre
+Maqam DZ Q3056085 Martyrs' Memorial, Algiers
+Brasilia BR Q4155889 National Congress Palace
+Kingdom SA Q656743 Kingdom Centre
+Faisaliah SA Q2303314 Al Faisaliah Tower
+Kuwait KW Q1335640 Kuwait Towers
+Bahrain BH Q511612 Bahrain World Trade Center
+Torch QA Q737602 Aspire Tower
+CapitalGate AE Q1034660 Capital Gate
+ElJem TN Q2914326 Amphitheatre of El Jem
+Djenne ML Q683632 Great Mosque of Djenné
+Axum ET Q2308606 Obelisk of Axum
+Khazneh JO Q1259626 Al-Khazneh
+Stonehenge GB Q39671 Stonehenge
+AngkorWat KH Q43473 Angkor Wat
+Borobudur ID Q42798 Borobudur
+Shwedagon MM Q464535 Shwedagon Pagoda
+Himeji JP Q188754 Himeji Castle
+Dayan CN Q1047061 Giant Wild Goose Pagoda
+Boudha NP Q889902 Boudhanath
+MachuPicchu PE Q676203 Machu Picchu
+Teotihuacan MX Q29238 Pyramid of the Sun
+Tikal GT Q2185890 Tikal Temple I
+TikalII GT Q939961 Tikal Temple II
+Tongariki CL Q3448354 Ahu Tongariki
+Exhibition AU Q695935 Royal Exhibition Building
+Beehive NZ Q1794839 Beehive (New Zealand)

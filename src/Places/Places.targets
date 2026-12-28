@@ -1,0 +1,31 @@
+<Project>
+  <!-- Stream both UTF-8 tables into one compact manifest resource. KSP never indexes
+       the raw data or creates a disk cache. Also used by the offline test executable. -->
+  <UsingTask TaskName="PackReCityPlaces" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Output ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        using(var output = File.Create(Output))
+        using(var zip = new GZipStream(output,CompressionLevel.Optimal))
+        using(var writer = new StreamWriter(zip,new System.Text.UTF8Encoding(false))) {
+            writer.NewLine = "\n";
+            foreach(var f in Files)
+                foreach(var line in File.ReadLines(f.ItemSpec))
+                    if(line.Length>0)writer.WriteLine(line);
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+  <ItemGroup>
+    <PlaceFile Include="$(MSBuildThisFileDirectory)Places.tsv;$(MSBuildThisFileDirectory)Sights.tsv"/>
+    <EmbeddedResource Include="$(BaseIntermediateOutputPath)$(Configuration)/ReCityPlaces.gz" LogicalName="ReCity.Places.gz" WithCulture="false"/>
+  </ItemGroup>
+  <Target Name="BundlePlaces" BeforeTargets="PrepareResources" Inputs="@(PlaceFile);$(MSBuildThisFileFullPath)" Outputs="$(BaseIntermediateOutputPath)$(Configuration)/ReCityPlaces.gz">
+    <PackReCityPlaces Files="@(PlaceFile)" Output="$(BaseIntermediateOutputPath)$(Configuration)/ReCityPlaces.gz"/>
+  </Target>
+</Project>
