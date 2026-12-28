@@ -52,3 +52,14 @@ Only the primary strip requests the concourse. Distant models omit fine ribs and
 A near terminal can have one or two static twin-engine aircraft. A tapered fuselage, angled wings, nacelles, cockpit windows, undercarriage and a boarding bridge share the airport mesh. The aircraft are scenery with no traffic logic or contact physics. They are omitted from distant terminals.
 
 At equipped runway ends, four lamps model a nominal three-degree visual glide path. Below all four thresholds the array is red. Climbing through 2.55, 2.85, 3.15 and 3.45 degrees changes successive lamps to white. Two white and two red lamps indicate the central band. The shader uses the camera position, so a detached camera can disagree with the craft. These illustrative lights do not reproduce surveyed equipment or guarantee terrain clearance.
+
+## Four more terminal studies
+
+| Airport | Distinguishing details |
+| --- | --- |
+| LEMD, Madrid Barajas | Scalloped bays and colored fork supports inspired by Terminal 4 |
+| OTHH, Doha Hamad | Rolling silver shell and curved glazing |
+| VTBS, Bangkok Suvarnabhumi | Alternating membrane and glazed bays with exposed arches |
+| KIAD, Washington Dulles | Hanging canopy, asymmetric roof edges and leaning pylons |
+
+These bring the number of airport-specific studies to 19. The concourse and stands retain the common simulated footprint. Engine clearances and real taxi routes require separate flight checks.

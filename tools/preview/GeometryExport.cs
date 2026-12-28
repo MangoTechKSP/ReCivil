@@ -31,11 +31,13 @@ namespace ReCivil {
         }
         public static void Run(){
             var output=Path.GetFullPath(Path.Combine(Application.dataPath,"../.."));
-            foreach(var id in new[]{"Jet","Escape","Balcony","Bison","Moose","Oryx","Zebra","Ruin0","Ruin20","Ruin40","Ruin160","Clock","Pearl","Petronas","USCapitol","KDEN","EGLL","RJTT","OMDB","ZBAD","WSSS","ZBAA","VHHH","KLAX","LFPG","EDDF","KJFK","RKSI","LTFM",
+            foreach(var id in new[]{"101","Needle","Sands","LEMD","OTHH","VTBS","KIAD",
+                "Tree2","Tree25","Tree26","Tree27","Tree28","Tree29","Jet","Escape","Balcony","Bison","Moose","Oryx","Zebra","Ruin0","Ruin20","Ruin40","Ruin160","Clock","Pearl","Petronas","USCapitol","KDEN","EGLL","RJTT","OMDB","ZBAD","WSSS","ZBAA","VHHH","KLAX","LFPG","EDDF","KJFK","RKSI","LTFM",
                 "Fenchurch20","Leadenhall122","LloydsLondon","Orsay","NotreDameParis","PantheonParis","ArtScience","SingaporeFlyer","SupertreeGrove","TokyoMetroGov","Sensoji","ShinjukuPark","Seagram","GraceNY","Madison550","QVBSydney","SydneyTower","SydneyHall"}){
                 var b=new Batch();var glass=new Batch();
                 var site=Landmark.All.FirstOrDefault(s=>s.Id==id);
-                if(id=="Jet"){
+                if(id.StartsWith("Tree"))new Foliage(b).Model(int.Parse(id.Substring(4)));
+                else if(id=="Jet"){
                     new ApronJet(b,0,1).Build();
                     for(int i=0;i<b.V.Count;i++)b.V[i]-=Vector3.right*186;
                 }else if(id=="Escape" || id=="Balcony"){

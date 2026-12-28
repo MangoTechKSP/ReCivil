@@ -32,7 +32,7 @@ def publish(folder):
         links.append(f'<a href="{html.escape(name)}" download>{html.escape(label)}'
                      f'<small>{package.stat().st_size/1048576:.1f} MiB</small></a>')
     gallery = []
-    for name in ("Details", "Cities", "Fieldwork", "Geometry"):
+    for name in ("Canopies", "Details", "Cities", "Fieldwork", "Geometry"):
         image = "ReCivil-" + name + ".png"
         (folder / image).write_bytes((ROOT / "Checks" / image).read_bytes())
         gallery.append(f'<a href="{image}"><img loading="lazy" src="{image}" alt="{name} mesh review"></a>')

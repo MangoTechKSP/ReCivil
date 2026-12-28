@@ -102,7 +102,13 @@ public static class ContactCheck {
         // A panel must remain a rigid rectangle after it lands.
         for(int i=1;i<4;i++)
             Check(Mathf.Abs((original[i]-original[0]).magnitude-(gust.MeshData.V[i]-gust.MeshData.V[0]).magnitude)<.002f,"panel strain");
-        Debug.Log("ReCivil debris checks passed with "+gust.Landings+" landings and "+gust.Shards+" glass shards");
+        Check(gust.PeakBed>0 && gust.PeakBed<=1.2f && gust.SupportedPieces>0,"rubble support");
+        var medium=Make(1);medium.Settle();lite.Settle();
+        Check(medium.PeakBed==0 && lite.PeakBed==0,"reduced rubble budget");
+        var replay=Make(2);replay.Settle();
+        Check(replay.PeakBed>0 && replay.PeakBed<=1.2f && replay.Moving==0,"settled rubble");
+        Debug.Log("ReCivil debris checks passed with "+gust.Landings+" landings and "+gust.Shards+
+            " glass shards, "+gust.SupportedPieces+" contacts on rubble, peak "+gust.PeakBed);
     }
     public static void Run(){
         DebrisCheck();

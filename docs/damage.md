@@ -4,7 +4,13 @@ A hit can open part of a facade or trigger a complete collapse. Building envelop
 
 The simulation runs in local metres. It uses steps no longer than 20 ms and limits the simulated time per rendered frame to 160 ms. Small splinters respond more strongly than concrete members to relative airflow from the same ReAtmo sample as the smoke. Missing or invalid weather data falls back to still air. The performance preset uses simple chips.
 
-Ordinary facade panels and floor plates rotate toward the local ground plane on contact. Resting pieces sample the terrain at their corners to preserve the face shape. Irregular landmark sectors, columns and the simplified mode still use a ground clamp. Fragments do not collide with one another, damage the craft or transfer loads between buildings. Unloaded districts use a fast settled reconstruction that can differ from the animated resting positions.
+Ordinary facade panels and floor plates rotate toward the local ground plane on contact. Resting pieces sample the terrain at their corners to preserve the face shape. Irregular landmark sectors, columns and the simplified mode still use a ground clamp. Fragments cannot damage a craft or transfer loads between buildings. Unloaded districts use a fast settled reconstruction that can differ from the animated resting positions.
+
+## Settled debris
+
+At the highest damage setting each collapse can allocate a 33 × 33 grid with 3 m spacing, centered on its lot. Structural pieces add height to the four surrounding samples when they stop moving. Small splinters contribute no height. Later impacts sample the local depth and slope, reducing rebound and increasing friction. The layer is capped at 1.2 m and uses about 4.3 KiB of sample data per active collapse. The other two quality levels use the terrain alone.
+
+The field approximates accumulated support. Debris can still intersect and the simulation omits pairwise fragment collisions. Tall piles, impacts between moving fragments and cross-building load transfer are outside this approximation.
 
 ## Reproducible checks
 

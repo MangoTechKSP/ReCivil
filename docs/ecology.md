@@ -36,3 +36,11 @@ Approach on EVA. A startled animal warns calm companions from its own group with
 ## Coat and head detail
 
 Zebra stripes now share the barrel and neck surfaces. A raised crest, tapered tail brush, dark muzzle, ears and nostrils move with the existing rig. Gemsbok flank markings are part of the coat mesh, with ridged horns and visible eyes. Bison have curved horn tips and ears. Moose have nostrils and brow highlights. Impala rump markings now appear on both sides. Duplicate caribou shoulder geometry was removed. The animation and instancing APIs are unchanged.
+
+## Group travel and disturbance
+
+Members of a migratory group now use the shortest of their parallel, previously validated corridors. They share the same turning points along the migration axis and the same feeding cycle. An animal without a safe 28 m corridor stays in its original clearing. Different turning speeds and escape responses can still separate companions temporarily.
+
+A new breach can startle nearby land animals within 78 m. A full collapse can affect animals within 210 m, including loaded herds on adjacent tiles. A delay based on distance at 343 m/s precedes the response. Animals closer to the impact stay alert for longer. This is a behavior cue without a sound asset. Reloading settled rubble does not send a new alert. Each animal has one pending cue, and a stronger disturbance can replace a weaker one.
+
+For a flight check, watch a herd from outside its normal avoidance radius. Trigger a collapse near the edge of the occupied tile. Compare the timing of the head lift and escape response for individual animals on each side. Move away, revisit the rubble and check that the previous impact does not replay.

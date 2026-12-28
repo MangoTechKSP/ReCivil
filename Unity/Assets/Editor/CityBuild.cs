@@ -506,9 +506,9 @@ public static class CityBuild
         Require(displaced.V.All(v=>Mathf.Abs(v.z)<=1800.1f) && displaced.Triangles<5000,"Pavement budget");
         Debug.Log("ReCivil displaced thresholds and concrete joints passed, triangles "+displaced.Triangles);
         int peak=0;
-        foreach(string code in new[]{"KJFK","KDEN","ZBAD","ZBAA","WSSS","RJTT","LFPG","YSSY","EGLL","OMDB","FAOR","VHHH","KLAX","EDDF","RKSI","LTFM"}){
+        foreach(string code in new[]{"LEMD","OTHH","VTBS","KIAD","KJFK","KDEN","ZBAD","ZBAA","WSSS","RJTT","LFPG","YSSY","EGLL","OMDB","FAOR","VHHH","KLAX","EDDF","RKSI","LTFM"}){
             var near=new Batch();var far=new Batch();
-            AirfieldArt.Build(near,4500,60,"09L","27R",true,true,true,code);
+            AirfieldArt.Build(near,4500,60,"09L","27R",true,true,true,code,340,280,true);
             AirfieldArt.Build(far,4500,60,"09L","27R",true,true,false,code);
             Require(near.Triangles>far.Triangles && far.Triangles>10 && near.Triangles<16000,"Runway LOD "+code);
             Require(near.V.All(v=>v.sqrMagnitude<5000*5000),"Invalid airfield vertex");

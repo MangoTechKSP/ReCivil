@@ -45,6 +45,7 @@ namespace ReCivil {
         public bool Ordinary {get;set;}=true;
         public int Total{get;private set;}
         public int Active=>moving.Count;
+        public Action<Vector3,bool> Disturbance;
         public readonly BurnSites Burns;
         public Destruction(Shader shader,Material shared,CelestialBody earth,List<Area> areas){
             Burns=new BurnSites(earth,areas,shader);
@@ -64,6 +65,7 @@ namespace ReCivil {
             h.Health.Commit();
             var sim=new Collapse(a.G,l,h.Point,h.Velocity,h.Health.Spent,h.Quality);
             if(sim.Total)a.Destroyed.Add(l.Stamp);
+            if(play && Disturbance!=null)Disturbance(a.Root.transform.TransformPoint(h.Point),sim.Total);
             var parent=a.Mark(l.Id);
             var anim=new Animation{Area=a,Stamp=l.Stamp,Sim=sim};
             if(!play || moving.Count>=(lite?6:12)){

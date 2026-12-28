@@ -178,7 +178,36 @@ class GeometrySheet {
             using(var small=new Bitmap(img,960,595))small.Save("details-proof.png",ImageFormat.Png);
         }
     }
+    static void Atlas(){
+        using(var img=new Bitmap(1920,1626))
+        using(var g=Graphics.FromImage(img)){
+            g.Clear(ColorTranslator.FromHtml("#F8F8F4"));
+            g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+            g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+            Label(g,"ReCivil   /   Skylines and canopies",32,17,40,"132934",true);
+            Label(g,"LANDMARKS    /    TERMINAL ROOFS    /    REGIONAL TREES",36,77,16,"186964",true);
+            Label(g,"MESH REVIEW    /    1.3.8",1654,76,16,"186964",true);
+            string[] ids={"101","Needle","Sands","Tree29","LEMD","OTHH","VTBS","KIAD",
+                          "Tree25","Tree26","Tree27","Tree28"};
+            string[] names={"Taipei 101","Space Needle","Marina Bay Sands","Mangrove",
+                "Madrid   /   LEMD","Doha   /   OTHH","Bangkok   /   VTBS","Washington   /   KIAD",
+                "Weeping willow","Eucalyptus","Japanese maple","Western red cedar"};
+            double[] size={573,209,365,13,398,400,398,401,15,16.7,14.5,17.7};
+            double[] az={-37,55,-50,24,-58,-63,-62,-65,24,127,48,59};
+            double[] focus={250,92,105,5,17,17,17,17,5.4,6.5,5.05,6.85};
+            for(int i=0;i<12;i++){
+                int x=36+i%4*466,y=118+i/4*482;
+                bool airport=i>=4 && i<8;
+                Draw(g,x,y,ids[i],az[i],airport?23:i==2?18:8,focus[i],size[i],airport);
+                Label(g,names[i],x-2,y+425,22,"132934",true);
+            }
+            Label(g,"CPU mesh inspection. Vertex colors only. Leaves use opaque geometry here. Scales vary by subject.",35,1570,18,"456069",false);
+            img.Save("ReCivil-Canopies.png",ImageFormat.Png);
+            using(var small=new Bitmap(img,960,813))small.Save("canopies-proof.png",ImageFormat.Png);
+        }
+    }
     static void Main(){
+        Atlas();
         Details();
         Collection();
         Cities();

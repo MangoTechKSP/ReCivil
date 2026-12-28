@@ -135,6 +135,7 @@ namespace ReCivil
                 mirror=new StreetProbe(shaders.First(s=>s.name=="ReCivil/Probe"),material,glass);
                 grove=new Grove(leaf);cars=new MotorPool(fleet);pedestrians=new WalkerPool(fleet);
                 wildlife=new Wildlife(fleet);flyways=new Flyways(fleet);
+                destruction.Disturbance=(point,total)=>{if(animals)wildlife.Disturb(point,total);};
                 bridge=new VegetationBridge(bundle.LoadAllAssets<ComputeShader>().FirstOrDefault(),areas){Mode=mode};
                 GameEvents.onHideUI.Add(Hide);GameEvents.onShowUI.Add(Unhide);
                 if(AssemblyLoader.loadedAssemblies.Any(a=>string.Equals(a.name,"Mirage",StringComparison.OrdinalIgnoreCase))
