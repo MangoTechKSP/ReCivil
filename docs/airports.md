@@ -14,9 +14,17 @@ python tools/airports.py /path/to/csv-directory GameData/ReCivil/PluginData/airp
 
 The generator selects recognized paved surfaces, widths of 15–100 m and lengths of 800–6,500 m. Both named endpoints must be within 12 km of the airport reference point. The great-circle distance must agree with the reported length to within 20%. Missing geometry is skipped. Source coordinates are retained to seven decimal places, which does not imply survey accuracy.
 
-Each line contains 16 tab-separated fields without a header. Airports sort by OurAirports identifier, then runways by decreasing endpoint distance. The fields are identifier, airport name, country code, reference latitude and longitude, elevation in metres, low-end designator and its latitude and longitude, high-end designator and its latitude and longitude, width in metres, lighting flag (0 or 1), IATA code and municipality. A dash denotes a missing IATA code or municipality. Search checks both codes, the airport name and the municipality. Exact codes appear first with the longest runway first. Angles are decimal degrees, positive north and east.
+Each line contains 19 tab-separated fields without a header. Airports sort by OurAirports identifier, then runways by decreasing endpoint distance. The fields are identifier, airport name, country code, reference latitude and longitude, elevation in metres, low-end designator and its latitude and longitude, high-end designator and its latitude and longitude, width in metres, lighting flag (0 or 1), IATA code, municipality, low and high displaced threshold distances in metres, and pavement group (CON for concrete or PAV for other accepted surfaces). A dash denotes a missing IATA code or municipality. Search checks both codes, the airport name and the municipality. Exact codes appear first with the longest runway first. Angles are decimal degrees, positive north and east.
 
-The reference output has SHA-256 `1d920dcece5400bcec7c4cadb1878bc68583b97930f139dcbd1e8337e5d7c7d0` with LF line endings.
+The reference output has SHA-256 `037c17d805c8ed47fa545e2e20ae50158263dee72173f35c0ef97ead854d2bc1` with LF line endings.
+
+## Displaced thresholds and surfaces
+
+Of the 3,779 paved strips, 904 have at least one reported displaced threshold. There are 640 offsets at the low end and 603 at the high end. The importer converts source feet to metres. A missing displacement defaults to zero. Earlier 14-field and 16-field catalogs use zero offsets and the default paved surface.
+
+Threshold stripes, number panels, rubber deposits, aiming points and visual slope cues move with the landing threshold. The end lights, edge lights and optional wheel collider follow the full pavement. Near models add a transverse bar for offsets of at least 6 m and arrows at 19 m or more. Concrete strips use lighter slabs and narrow saw-cut seams in the near mesh. The 680 concrete strips include source descriptions starting with CON.
+
+Both SPH favorites and in-flight departures use a point 105 m beyond the selected landing threshold in this catalog. This conservative simulation choice leaves the displaced portion behind the starting point. The search result shows total paved length. No declared takeoff or landing distance is calculated.
 
 ## Terminal geometry
 

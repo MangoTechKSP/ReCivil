@@ -92,7 +92,8 @@ namespace ReCivil {
             bool terminal=terminals.TryGetValue(r,out int side);
             item.Reversed=side<0;
             AirfieldArt.Build(art,(float)r.Length,r.Width,item.Reversed?r.High:r.Low,
-                item.Reversed?r.Low:r.High,r.Lit,terminal,detail,r.Code);
+                item.Reversed?r.Low:r.High,r.Lit,terminal,detail,r.Code,
+                item.Reversed?r.HighOffset:r.LowOffset,item.Reversed?r.LowOffset:r.HighOffset,r.Concrete);
             Mesh next=art.Upload("ReCivil "+r.Code+" "+r.Low);
             if(item.Mesh)Object.Destroy(item.Mesh);
             item.Mesh=next;

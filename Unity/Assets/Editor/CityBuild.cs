@@ -497,6 +497,14 @@ public static class CityBuild
         var strip=new Grid.Clearance(new Vector2(-700,-700),new Vector2(700,700),60);
         Require(strip.Overlaps(new Vector2(100,120),new Vector2(150,140)),"Runway crossing");
         Require(!strip.Overlaps(new Vector2(-400,400),new Vector2(-380,420)),"Off-runway building");
+        var displaced=new Batch();
+        AirfieldArt.Build(displaced,3600,45,"13R","31L",true,false,true,"KJFK",620,990,true);
+        foreach(float z in new[]{-1180f,810f}){
+            Require(displaced.V.Any(v=>Mathf.Abs(v.z-z)<1.1f && Mathf.Abs(v.y-.055f)<.001f),"Displaced bar");
+            Require(displaced.V.Any(v=>Mathf.Abs(v.z-(z-Mathf.Sign(z)*328))<1 && v.y>.9f),"Displaced approach array");
+        }
+        Require(displaced.V.All(v=>Mathf.Abs(v.z)<=1800.1f) && displaced.Triangles<5000,"Pavement budget");
+        Debug.Log("ReCivil displaced thresholds and concrete joints passed, triangles "+displaced.Triangles);
         int peak=0;
         foreach(string code in new[]{"KJFK","KDEN","ZBAD","ZBAA","WSSS","RJTT","LFPG","YSSY","EGLL","OMDB","FAOR","VHHH","KLAX","EDDF","RKSI","LTFM"}){
             var near=new Batch();var far=new Batch();

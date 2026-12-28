@@ -14,7 +14,8 @@ namespace ReCivil {
                 Name.IndexOf(query,cmp)>=0 || Municipality.IndexOf(query,cmp)>=0 ? 1 : -1;
         }
         public double A,B,C,D,Lat,Lon,Length,Heading;
-        public float Width;
+        public float Width,LowOffset,HighOffset;
+        public bool Concrete;
         public bool Lit,Primary;
         const double Rad=Math.PI/180;
         internal static double Delta(double lon)=>lon-360*Math.Floor((lon+180)/360);
@@ -29,10 +30,10 @@ namespace ReCivil {
             foreach(string line in File.ReadLines(file)){
                 if(string.IsNullOrWhiteSpace(line))continue;
                 var f=line.Split('\t');
-                if(f.Length!=14 && f.Length!=16)throw new InvalidDataException("Invalid airport row");
+                if(f.Length!=14 && f.Length!=16 && f.Length!=19)throw new InvalidDataException("Invalid airport row");
                 var r=new Runway{Code=f[0],Name=f[1],Low=f[6],High=f[9],A=Number(f[7]),B=Number(f[8]),
                     C=Number(f[10]),D=Number(f[11]),Width=(float)Number(f[12]),Lit=f[13]=="1",Primary=ids.Add(f[0])};
-                if(f.Length==16){
+                if(f.Length>=16){
                     r.Iata=f[14]=="-"?"":f[14];
                     r.Municipality=f[15]=="-"?"":f[15];
                 }
@@ -42,6 +43,13 @@ namespace ReCivil {
                 r.Heading=(Math.Atan2(Delta(r.D-r.B)*Math.Cos(r.Lat*Rad),r.C-r.A)/Rad+360)%360;
                 if(Math.Max(Math.Abs(r.A),Math.Abs(r.C))>=90 || Math.Max(Math.Abs(r.B),Math.Abs(r.D))>180 ||
                     r.Length<100 || r.Length>10000 || !(r.Width>0 && r.Width<=500))throw new InvalidDataException("Invalid runway "+r.Code);
+                if(f.Length==19){
+                    r.LowOffset=(float)Number(f[16]);r.HighOffset=(float)Number(f[17]);
+                    r.Concrete=f[18]=="CON";
+                    if((!r.Concrete && f[18]!="PAV") || Math.Min(r.LowOffset,r.HighOffset)<0 ||
+                        Math.Max(r.LowOffset,r.HighOffset)>=r.Length/2 || r.Length-r.LowOffset-r.HighOffset<400)
+                        throw new InvalidDataException("Invalid landing thresholds "+r.Code);
+                }
                 rows.Add(r);
             }
             return rows;
@@ -53,7 +61,9 @@ namespace ReCivil {
         }
         public double Bearing(bool reverse)=>(Heading+(reverse?180:0))%360;
         public void Spawn(bool reverse,out double lat,out double lon){
-            double inset=Math.Min(.25,105/Length);
+            // Keep wheels beyond the landing bar and clear of the opposite threshold.
+            double usable=Length-LowOffset-HighOffset;
+            double inset=((reverse?HighOffset:LowOffset)+Math.Min(usable*.25,105))/Length;
             At(reverse?1-inset:inset,out lat,out lon);
         }
         public void At(double fraction,out double lat,out double lon){

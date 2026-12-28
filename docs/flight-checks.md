@@ -9,6 +9,8 @@ The headless suite checks generated geometry, local motion, collisions, data loa
 3. Check runway lights at dusk and painted numbers from both directions. Check parallel and crossing runways for terminal interference. There should be no wheel contact with the synthetic surface unless runway collisions are enabled. Test the map and remote-camera views while stationary.
 4. Compare the fifteen roof profiles listed in the [airport catalog](airports.md). Denver uses tent peaks, Beijing Daxing a radial roof and oculus, London Heathrow a vaulted roof with exposed trusses and Dubai a curved shell with an inset skylight. These forms share a representative concourse footprint. Real gate positions and local taxi charts are outside the scope of this version.
 
+5. On EGLL 09L, inspect the 306.93 m displacement and the undisplaced opposite end. On KJFK 13R and 31L, check 622.71 m and 994.56 m respectively. Check the threshold stripes against the green lights, arrows and approach arrays. Confirm the red lights and deck remain at the pavement ends. Compare both SPH and in-flight starts with the selected threshold. Check a concrete surface for flicker when taxiing.
+
 ## Starbase
 
 Follow the [tower control procedure](starbase.md) to test launch detection, the service interlock and visual alignment.
