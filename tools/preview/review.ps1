@@ -1,4 +1,4 @@
-param([string]$KspRoot='E:\SteamLibrary\steamapps\common\Kerbal Space Program',[switch]$UseBuiltAssembly)
+param([string]$KspRoot='E:\SteamLibrary\steamapps\common\Kerbal Space Program',[switch]$UseBuiltAssembly,[string[]]$Sites,[switch]$Clay)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $work=Join-Path $root '.work\review'
@@ -13,6 +13,13 @@ Copy-Item -LiteralPath "$root\bin\Release\net472\ReCivil.dll" -Destination $work
 if($LASTEXITCODE){throw 'Review compilation failed'}
 Push-Location $work
 try {
-    & .\ModelReview.exe $managed
+    if ($Sites) {
+        & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /codepage:65001 /optimize+ /r:System.Drawing.dll "/r:$work\ReCivil.dll" "/r:$managed\UnityEngine.CoreModule.dll" "/out:$work\SiteReview.exe" "$PSScriptRoot\SiteReview.cs"
+        if ($LASTEXITCODE) { throw 'Site review compilation failed' }
+        if ($Clay) { $Sites += "-clay" }
+        & .\SiteReview.exe $managed @Sites
+    } else {
+        & .\ModelReview.exe $managed
+    }
     if($LASTEXITCODE){throw 'Geometry review failed'}
 } finally {Pop-Location}

@@ -34,10 +34,15 @@ def name_ascii(name):
     return " ".join(plain.encode("ascii", "ignore").decode().split())
 
 
+# Unscheduled paved strips with a spaceflight role. Preserve their FAA
+# identifiers even when no separate passenger IATA code is assigned.
+SUPPORT = {"KTTS", "KVBG", "KXMR"}
+
+
 def build(source, output):
     airports = {a["ident"]: a for a in records(source / "airports.csv")
                 if a["type"] in ("large_airport", "medium_airport")
-                and a["scheduled_service"] == "yes"}
+                and (a["scheduled_service"] == "yes" or a["ident"] in SUPPORT)}
     strips = {}
     for r in records(source / "runways.csv"):
         code = r["airport_ident"]
@@ -56,6 +61,12 @@ def build(source, output):
             width = float(r["width_ft"]) * 0.3048
         except ValueError:
             continue
+        # More precise end positions for the two hand-modelled bases.
+        if code == "KTTS" and (low, high) == ("15", "33"):
+            le, he = (28.63275250, -80.70606155), (28.59702605, -80.68268030)
+        if code == "KVBG" and (low, high) == ("12", "30"):
+            elevation = 368 * .3048
+            le, he = (34.7522766, -120.6014596), (34.7223575, -120.5671338)
         measured = distance(le, he)
         if not (800 <= measured <= 6500 and 15 <= width <= 100 and
                 -500 <= elevation <= 5000 and 0.8 * length <= measured <= 1.2 * length and
@@ -64,6 +75,11 @@ def build(source, output):
         if r["lighted"] not in ("0", "1"):
             continue
         offsets = [float(r[end + "_displaced_threshold_ft"] or 0) * .3048 for end in ("le", "he")]
+        # Hong Kong eAIP AD 2.13. Use published displacements instead
+        # of the absent or rounded figures in the base runway snapshot.
+        if code=="VHHH":
+            th={"07L":174,"25R":174,"07C":171,"25C":171,"07R":160,"25L":0}
+            offsets=[th[low],th[high]]
         if not (min(offsets) >= 0 and max(offsets) < measured / 2 and measured - sum(offsets) >= 400):
             raise ValueError(f"Check threshold positions at {code} {low}/{high}")
         name = name_ascii(a["name"]) or code
@@ -84,7 +100,7 @@ def build(source, output):
     countries = {airports[c]["iso_country"] for c in codes}
     print(f"{len(codes)} airports, {len(strips)} runways, {len(countries)} country/territory codes")
     for size in ("large_airport", "medium_airport"):
-        scheduled = {c for c, a in airports.items() if a["type"] == size}
+        scheduled = {c for c, a in airports.items() if a["type"] == size and a["scheduled_service"] == "yes"}
         print(f"{size}: {len(codes & scheduled)} of {len(scheduled)} scheduled airports")
 
 

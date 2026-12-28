@@ -8,6 +8,9 @@ namespace ReCivil {
             new Mark("Kuwait","Kuwait Towers",29.39000,48.00306,55,187),
             new Mark("Bahrain","Bahrain World Trade Center",26.23917,50.58139,77,240,-17),
             new Mark("Torch","Aspire Tower · The Torch Doha",25.262472,51.444833,33,300),
+            new Mark("EmiratesOffice","Emirates Office Tower",25.2176177,55.283633533,34,354.6f),
+            new Mark("EmiratesHotel","Jumeirah Emirates Towers Hotel",25.217581576,55.282375894,34,309f),
+            new Mark("EmiratesBoulevard","The Boulevard at Emirates Towers",25.21755,55.28294,178,18.86f),
             new Mark("CapitalGate","Capital Gate",24.418637,54.434692,47,160,6)
         };
         bool BuildGulf() {
@@ -17,92 +20,11 @@ namespace ReCivil {
                 case "Kuwait": Kuwait();break;
                 case "Bahrain": Bahrain();break;
                 case "Torch": Torch();break;
+                case "EmiratesOffice":case "EmiratesHotel":case "EmiratesBoulevard":Emirates();break;
                 case "CapitalGate": CapitalGate();break;
                 default:return false;
             }
             return true;
-        }
-        // East, south and northwest wing axes measured in the local EN frame.
-        // Terrace heights are rounded to the stepped sections in the Dubai tile.
-        static readonly float[] BurjLevels={
-            70,105,130,160,200,235,270,315,360,405,460,520,
-            545,560,580,605,625,645,660,680,700
-        };
-        void Khalifa() {
-            int n=far?8:20;
-            Drum(n,21.6f,16.6f,-6,405,0x6990a3,4);
-            Drum(n,16.6f,12.5f,405,543,0x7393a5,3);
-            Drum(n,12.5f,7.2f,543,646,0x8da7b2,3);
-            Drum(n,7.2f,5.7f,646,710,Steel,16);
-            const float firstAxis=144*Mathf.Deg2Rad;
-            for(int arm=0;arm<3;arm++){
-                float a=firstAxis-arm*2.0943951f;
-                var axis=Polar(1,0,a);
-                var across=Polar(1,0,a+Mathf.PI*.5f);
-                var foot=axis*53;
-                Loft(Rect(62,43,-5,foot.x,foot.z,a),Rect(58,38,13,foot.x,foot.z,a),0x45697b,3);
-                Box(60,39,13,14,Steel,0,foot.x,foot.z,a);
-                var entry=axis*73;
-                Drum(n,18,17,-3,10,0x7998a6,4,entry.x,entry.z);
-                Drum(n,18,17,10,11.7f,White,0,entry.x,entry.z);
-                for(int tier=0;tier<4;tier++) {
-                    int k=tier*3+arm;
-                    float h=BurjLevels[k],lo=tier==0?-5:BurjLevels[k-3]-.2f;
-                    float length=44.5f-8.9f*tier;
-                    float width=13.3f-.58f*tier;
-                    var tip=axis*length;
-                    int tint=tier%2==0?0x7392a4:0x829eac;
-                    // The rounded face returns into two straight strips, with a
-                    // single roof band on each terrace and mirrored corner piers.
-                    Box(length,2*width,lo,h-1.25f,tint,4,tip.x*.5f,tip.z*.5f,a);
-                    Drum(n,width,width,lo,h-1.25f,tint,4,tip.x,tip.z);
-                    Drum(n,width+.24f,width+.24f,h-1.25f,h,Steel,0,tip.x,tip.z);
-                    Box(length,2*width+.4f,h-1.25f,h,Steel,0,tip.x*.5f,tip.z*.5f,a);
-                    if(far)continue;
-                    for(int j=-1;j<=1;j+=2){
-                        var edge=tip+across*(j*width);
-                        Beam(edge+Vector3.up*lo,edge+Vector3.up*h,.46f,White);
-                        Beam(edge+Vector3.up*(h-1),edge-axis*8.9f+Vector3.up*(h-1),.23f,0xffe1a0,5);
-                        for(float x=length-4;x>12;x-=4.4f){
-                            var p=axis*x+across*(width*j);
-                            Beam(p+Vector3.up*lo,p+Vector3.up*h,.21f,0xc4d1d7,0,4);
-                        }
-                    }
-                    for(int j=-4;j<=4;j++){
-                        var p=tip+Polar(width+.07f,0,a+j*Mathf.PI/10);
-                        Beam(p+Vector3.up*lo,p+Vector3.up*h,.2f,0xc7d6dd,0,4);
-                    }
-                    // The mechanical floors cross both side elevations and the nose.
-                    for(float y=68;y<h-6;y+=82)if(y>lo+1){
-                        Drum(n,width+.1f,width+.1f,y,y+4.8f,0x405569,18,tip.x,tip.z);
-                        Box(length,2*width+.2f,y,y+4.8f,0x405569,18,tip.x*.5f,tip.z*.5f,a);
-                        Drum(n,width+.31f,width+.31f,y+4.8f,y+5.35f,White,0,tip.x,tip.z);
-                    }
-                }
-            }
-            // Three interleaved lobes continue into the steel pinnacle.
-            for(int k=12;k<BurjLevels.Length;k++){
-                int tier=(k-12)/3;
-                float angle=firstAxis-2.0943951f*(k%3)+(tier==1?0:-Mathf.PI/3);
-                float y=BurjLevels[k],r=7.7f-1.65f*tier;
-                float lo=tier==0?398:BurjLevels[k-3]-35;
-                var p=Polar(13.2f-3.3f*tier,0,angle);
-                Drum(n,r,r,lo,y-1,0x90aab8,4,p.x,p.z);
-                Drum(n,r+.17f,r+.16f,y-1,y,White,0,p.x,p.z);
-                if(!far)for(int j=-2;j<=2;j++){
-                    var edge=p+Polar(r,0,angle+j*Mathf.PI/5);
-                    Beam(edge+Vector3.up*lo,edge+Vector3.up*y,.21f,Steel,0,4);
-                }
-            }
-            Drum(n,5.7f,3.4f,709,739,Steel,16);
-            Drum(n,3.4f,1.9f,738,768,White,16);
-            for(int i=0;i<3;i++){
-                float y=710+i*16;
-                var edge=Polar(5-i,0,firstAxis-i*2.0943951f);
-                Drum(n,1.75f,1.15f,y-22,y+11,Steel,16,edge.x,edge.z);
-                Drum(n,1.22f,1.22f,y+11,y+11.55f,0xffdcaa,5,edge.x,edge.z);
-            }
-            Spire(768,828,1.65f);
         }
         // Elliptical shell cut by a parabola. Bridge spans a genuine void.
         void Kingdom(){
@@ -110,14 +32,18 @@ namespace ReCivil {
             Drum(n,41,41,-4,190,0x63889e,4,0,0,.49f);
             for(int i=0;i<n;i++){
                 float a=-2*Mathf.PI*i/n,b=-2*Mathf.PI*(i+1)/n;
-                var p=V(41*Mathf.Cos(a),190,20.09f*Mathf.Sin(a));
-                var q=V(41*Mathf.Cos(b),190,20.09f*Mathf.Sin(b));
+                // Close the ellipse exactly where the two sides of the saddle meet.
+                var p=V(41*Mathf.Cos(a),190,i==0 || i==n/2?0:20.09f*Mathf.Sin(a));
+                var q=V(41*Mathf.Cos(b),190,i+1==n || i+1==n/2?0:20.09f*Mathf.Sin(b));
                 var c=V(q.x,192+109*Mathf.Pow(q.x/41,2),q.z);
                 var d=V(p.x,192+109*Mathf.Pow(p.x/41,2),p.z);
                 Quad(p,q,c,d,0x6288a2,4,190);
                 Beam(c,d,1.1f,Steel);
                 if(i<n/2){
-                    Quad(d,c,V(c.x,c.y,-c.z),V(d.x,d.y,-d.z),0x677789);
+                    var oppositeC=V(c.x,c.y,-c.z);var oppositeD=V(d.x,d.y,-d.z);
+                    if(i==0)m.Tri(World(d),World(c),World(oppositeC),0x677789);
+                    else if(i+1==n/2)m.Tri(World(d),World(c),World(oppositeD),0x677789);
+                    else Quad(d,c,oppositeC,oppositeD,0x677789);
                     if(!far)Beam(c+Vector3.up,d+Vector3.up,.33f,0x729aff,5);
                 }
             }

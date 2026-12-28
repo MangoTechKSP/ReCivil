@@ -6,9 +6,10 @@ using Object=UnityEngine.Object;
 
 namespace ReCivil {
     // Damage lives for one flight. Never adds colliders or forces to player vessels.
-    internal sealed class Destruction:IDisposable {
+    internal sealed partial class Destruction:IDisposable {
         sealed class Hit {
             public int Stamp;
+            public bool Secondary;
             public Vector3 Point,Velocity;
             public StructureHealth Health;
             public StructureHealth.Impact Contact;
@@ -16,7 +17,11 @@ namespace ReCivil {
             public Lot Building;
             public float NextMesh;
             public int Quality;
-            public float NextHit;
+            public float Capacity;
+            public Dictionary<Guid,StructureHealth.ContactBurst> Contacts;
+            public void Fit(float hp){
+                Health.Rescale(Capacity,hp);Capacity=hp;
+            }
         }
         sealed class Animation {
             public Area Area;
@@ -39,6 +44,21 @@ namespace ReCivil {
         public string Target{get;private set;}
         readonly List<Animation> moving=new List<Animation>();
         readonly Dictionary<string,List<Hit>> changed=new Dictionary<string,List<Hit>>();
+        readonly List<Area> facilities=new List<Area>();
+        readonly List<Area> cities;
+        internal int AreaCount=>cities.Count+facilities.Count;
+        internal Area At(int index)=>index<cities.Count?cities[index]:facilities[index-cities.Count];
+        internal bool Busy(Area area){
+            foreach(var h in pending)if(h.Pending==area)return true;
+            foreach(var a in moving)if(a.Area==area)return true;
+            foreach(var f in falls)if(f.Area==area)return true;
+            return false;
+        }
+        internal void Register(Area area){facilities.Add(area);Attach(area);}
+        internal void Unregister(Area area){
+            if(!facilities.Remove(area))return;
+            Detach(area);area.Repair();
+        }
         readonly Material city;
         readonly Shader dust;
         readonly FireWeather fireWeather=new FireWeather();
@@ -49,9 +69,11 @@ namespace ReCivil {
         public Action<Vector3,bool> Disturbance;
         public readonly BurnSites Burns;
         public Destruction(Shader shader,Material shared,CelestialBody earth,List<Area> areas){
-            Burns=new BurnSites(earth,areas,shader);
-            dust=shader;city=new Material(shared){hideFlags=HideFlags.HideAndDontSave};
-            city.SetFloat("_Night",0);
+            cities=areas;Burns=new BurnSites(earth,areas,shader);
+            // The flight owns this material. Damage masks are per renderer on
+            // the intact tile. Sharing its material keeps the moving shell and
+            // settled remains on the live sky, snow, exposure and night cycle.
+            dust=shader;city=shared;
         }
         static GameObject Shape(Area a,GameObject parent,string name,Mesh mesh,Material mat){
             var o=new GameObject(name,typeof(MeshFilter),typeof(MeshRenderer)){layer=15};
@@ -66,6 +88,7 @@ namespace ReCivil {
             h.Health.Commit();
             var sim=new Collapse(a.G,l,h.Point,h.Velocity,h.Health.Spent,h.Quality,h.Contact);
             if(sim.Total)a.Destroyed.Add(l.Stamp);
+            if(CollapseReach.Emits(play,sim.Total,h.Secondary))ScheduleFall(a,l,h.Velocity);
             if(play && Disturbance!=null)Disturbance(a.Root.transform.TransformPoint(h.Point),sim.Total);
             var parent=a.Mark(l.Id);
             var anim=new Animation{Area=a,Stamp=l.Stamp,Sim=sim};
@@ -78,10 +101,11 @@ namespace ReCivil {
             anim.Moving=sim.MeshData.Upload("Fracture",true);
             anim.Shape=a.Rubble[l.Stamp]=Shape(a,parent,"Structure",anim.Moving,city);
             anim.Smoke=sim.Dust(a.Housing,a.Destroyed).Upload("Dust",true);
-            var bounds=anim.Smoke.bounds;bounds.Expand(680);anim.Smoke.bounds=bounds;
+            var bounds=anim.Smoke.bounds;bounds.Expand(680+Mathf.Min(540,Mathf.Max(0,l.Top-l.Base)));anim.Smoke.bounds=bounds;
             anim.Dust=new Material(dust){hideFlags=HideFlags.HideAndDontSave};
             float delay=Mathf.Clamp(Mathf.Sqrt(Mathf.Max(0,h.Point.y-l.Base)*.2f),.25f,4);
             anim.Dust.SetFloat("_Delay",delay);
+            anim.Dust.SetFloat("_Night",city.GetFloat("_Night"));
             float spread=sim.Total?Mathf.Clamp(8+Mathf.Sqrt(l.Area)*.35f,10,24):5;
             Burns.Ignite(a,sim.Ignition,spread,sim.Total?delay:0);
             anim.Puffs=Shape(a,parent,"Dust",anim.Smoke,anim.Dust);
@@ -90,45 +114,50 @@ namespace ReCivil {
         }
         public void Attach(Area a){
             Burns.Attach(a);
-            if(!changed.TryGetValue(a.G.Id,out var hits))return;
-            foreach(var l in a.Housing.All)foreach(var hit in hits)
-                if(l.Stamp==hit.Stamp && (hit.Health.Drawn>0 || hit.Health.NeedsMesh(StructureHealth.Capacity(l))))Generate(a,l,hit,false,hit.Quality==0);
+            if(!changed.TryGetValue(a.DamageKey,out var hits))return;
+            foreach(var l in a.Housing.All)foreach(var hit in hits){
+                if(l.Stamp!=hit.Stamp)continue;
+                hit.Fit(StructureHealth.Capacity(l));
+                if(hit.Health.Drawn>0 || hit.Health.NeedsMesh(hit.Capacity))Generate(a,l,hit,false,hit.Quality==0);
+            }
         }
         public void Detach(Area a){
-            Burns.Detach(a);
+            DropFalls(a);Burns.Detach(a);
             for(int i=pending.Count-1;i>=0;i--)if(pending[i].Pending==a)Dequeue(i);
             for(int i=moving.Count-1;i>=0;i--)if(moving[i].Area==a){
                 moving[i].ClearDust();moving.RemoveAt(i);
             }
         }
         public void Reset(List<Area> areas){
-            Burns.Clear();pending.Clear();changed.Clear();Total=0;Maximum=Remaining=0;Target=null;
+            Burns.Clear();pending.Clear();changed.Clear();falls.Clear();Total=0;Maximum=Remaining=0;Target=null;regionTime.Clear();fireTime=0;
             foreach(var a in areas){Detach(a);a.Repair();}
+            foreach(var a in facilities){Detach(a);a.Repair();}
         }
         public void Animate(float dt,float night){
-            if(dt<=0)return;
             for(int i=moving.Count-1;i>=0;i--){
                 var a=moving[i];
+                if(a.Dust)a.Dust.SetFloat("_Night",night);
+                if(dt<=0)continue;
                 var sim=a.Sim;
                 if(a.Dust)sim.SetWind(fireWeather.Apply(a.Dust,a.Area.Root.transform));
                 if(sim.Moving>0){sim.Advance(dt);sim.Sync(a.Moving);}
                 if(a.Dust){
                     sim.SyncSmoke(a.Smoke);
                     a.Age=sim.Moving>0?sim.Age:Mathf.Max(sim.Age,a.Age+Mathf.Min(dt,.16f));
-                    a.Dust.SetFloat("_Age",a.Age);a.Dust.SetFloat("_Night",night);
+                    a.Dust.SetFloat("_Age",a.Age);
                     if(a.Age>sim.SmokeEnd && sim.Moving==0)a.ClearDust();
                 }
                 if(sim.Moving==0 && !a.Dust){a.Moving.UploadMeshData(true);moving.RemoveAt(i);}
             }
         }
-        bool Probe(Area area,Matrix4x4 local,Vector3 centre,Vector3 delta,Vector3 speed,float energy,bool lite){
+        bool Probe(Area area,Matrix4x4 local,Vector3 centre,Vector3 delta,Vector3 speed,float energy,bool lite,Guid craft){
             var a=local.MultiplyPoint3x4(centre);
             float edge=area.Housing.Reach+delta.magnitude;
             if(Mathf.Abs(a.x)>edge || Mathf.Abs(a.z)>edge)return false;
             var b=a+local.MultiplyVector(delta);
             var lot=area.Housing.First(a,b,area.Destroyed,out float f,Ordinary);
             if(lot==null)return false;
-            return Strike(area,lot,Vector3.Lerp(a,b,f),local.MultiplyVector(speed),energy,lite);
+            return Strike(area,lot,Vector3.Lerp(a,b,f),local.MultiplyVector(speed),energy,lite,false,craft);
         }
         void Dequeue(int i){
             var hit=pending[i];hit.Pending=null;hit.Building=null;pending.RemoveAt(i);
@@ -146,6 +175,7 @@ namespace ReCivil {
         // Accrue every hit immediately. Replacing meshes is expensive, so merge
         // bursts and service terminal hits first, within a per-render-frame cap.
         public void Flush(bool lite){
+            AdvanceFalls(lite);
             int budget=lite?1:3;
             for(int phase=0;phase<2 && budget>0;phase++){
                 for(int i=0;i<pending.Count && budget>0;){
@@ -158,32 +188,41 @@ namespace ReCivil {
                 }
             }
         }
-        public bool Strike(Area area,Lot lot,Vector3 point,Vector3 velocity,float energy,bool lite,bool weapon=false){
+        public bool Strike(Area area,Lot lot,Vector3 point,Vector3 velocity,float energy,bool lite,bool directDamage=false,Guid craft=default(Guid),bool secondary=false){
             if(!(energy>0 && energy<float.PositiveInfinity) || area.Destroyed.Contains(lot.Stamp))return false;
             var response=default(StructureHealth.Impact);
-            if(!weapon){
+            if(!directDamage){
                 response=StructureHealth.Resolve(lot,point,velocity,energy);
                 if(!response.Valid || !(response.Damage>0))return false;
                 energy=response.Damage;
             }
-            changed.TryGetValue(area.G.Id,out var list);
+            changed.TryGetValue(area.DamageKey,out var list);
             Hit hit=null;
             if(list!=null)foreach(var entry in list)if(entry.Stamp==lot.Stamp){hit=entry;break;}
             if(hit==null){
-                if(Total>=512)return false;
-                if(list==null)changed[area.G.Id]=list=new List<Hit>();
+                if(list==null)changed[area.DamageKey]=list=new List<Hit>();
                 hit=new Hit{Stamp=lot.Stamp};list.Add(hit);Total++;
-            }else if(!weapon && Time.time<hit.NextHit)return false;
+            }
             float hp=StructureHealth.Capacity(lot);
+            hit.Fit(hp);
+            if(!directDamage){
+                if(hit.Contacts==null)hit.Contacts=new Dictionary<Guid,StructureHealth.ContactBurst>();
+                hit.Contacts.TryGetValue(craft,out var burst);
+                energy=burst.Increment(Time.fixedTime,energy);
+                hit.Contacts[craft]=burst;
+            }
             if(!hit.Health.Apply(energy,hp))return false;
             hit.Point=point;hit.Velocity=velocity;hit.Quality=Quality;hit.Contact=response;
-            if(weapon){
+            hit.Secondary=secondary;
+            if(!secondary){
                 Maximum=hp;Remaining=Mathf.Max(0,hp-hit.Health.Spent);Target=lot.Shell?.Name;
+            }
+            if(hit.Health.Spent>=hp)hit.Contacts=null;
+            if(directDamage || (hit.Health.Spent<hp && Time.time<hit.NextMesh)){
                 if(hit.Pending==null && hit.Health.NeedsMesh(hp)){
                     hit.Pending=area;hit.Building=lot;pending.Add(hit);
                 }
             }else{
-                hit.NextHit=Time.time+1.5f;
                 if(!hit.Health.NeedsMesh(hp))return true;
                 if(hit.Pending!=null)Dequeue(pending.IndexOf(hit));
                 Rebuild(area,lot,hit,lite);
@@ -197,7 +236,18 @@ namespace ReCivil {
             for(int vi=-1;vi<vessels.Count;vi++){
                 var v=vi<0?FlightGlobals.ActiveVessel:vessels[vi];
                 if(!v || (vi>=0 && v==FlightGlobals.ActiveVessel) || v.mainBody!=earth || v.packed || !v.loaded ||
-                    v.heightFromTerrain>1100 || v.srfSpeed<7 || v.srfSpeed>4000 || v.isEVA)continue;
+                    v.heightFromTerrain>1100 || v.isEVA)continue;
+                if(v.vesselType==VesselType.Plane && v.situation==Vessel.Situations.FLYING && !v.LandedOrSplashed){
+                    RegionPass(v,lite);
+                    foreach(var area in areas){
+                        var site=area.Housing.ProximitySite;
+                        if(site==null || area.Destroyed.Contains(site.Stamp))continue;
+                        var localPoint=area.Root.transform.InverseTransformPoint((Vector3)v.CoM);
+                        if(area.Housing.AircraftNearby(localPoint,true,out var contact))
+                            Strike(area,site,contact,Vector3.zero,StructureHealth.Capacity(site),lite,true,secondary:true);
+                    }
+                }
+                if(v.srfSpeed<7 || v.srfSpeed>4000)continue;
                 Vector3 speed=(Vector3)v.srf_velocity;
                 float mass=(float)v.GetTotalMass();
                 float energy=.5f*mass*speed.sqrMagnitude;
@@ -205,13 +255,14 @@ namespace ReCivil {
                 if(++checkedCraft>18)return;
                 Vector3 centre=(Vector3)v.CoM;
                 Vector3 span=speed*Math.Min(.1f,Time.fixedDeltaTime);
-                foreach(var area in areas){
-                    if(area.Housing.All.Count==0)continue;
+                for(int ai=0;ai<AreaCount;ai++){
+                    var area=At(ai);
+                    if(!area.Root || !area.Root.activeInHierarchy || area.Housing.All.Count==0)continue;
                     var local=area.Root.transform.worldToLocalMatrix;
                     var p=local.MultiplyPoint3x4(centre);
                     float edge=area.Housing.Reach+span.magnitude+100;
                     if(Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.z))>edge)continue;
-                    bool found=Probe(area,local,centre-span*.3f,span*1.4f,speed,energy,lite);
+                    bool found=Probe(area,local,centre-span*.3f,span*1.4f,speed,energy,lite,v.id);
                     // Probe separate part centres so a wing or detached component can initiate a strike.
                     int inc=Math.Max(1,(v.parts.Count+15)/16);
                     for(int k=0;!found && k<v.parts.Count;k+=inc){
@@ -228,7 +279,7 @@ namespace ReCivil {
                         float share=Mathf.Clamp01(.095f+Mathf.Max(0,part.mass)/Mathf.Max(.001f,mass));
                         float work=.5f*mass*share*velocity.sqrMagnitude;
                         if(work>24 && work<float.PositiveInfinity)
-                            found=Probe(area,local,point-step*.35f,step*1.4f,velocity,work,lite);
+                            found=Probe(area,local,point-step*.35f,step*1.4f,velocity,work,lite,v.id);
                     }
                     if(found && ++impacts>=2)return;
                 }
@@ -236,7 +287,8 @@ namespace ReCivil {
         }
         public void Dispose(){
             foreach(var a in moving)a.ClearDust();
-            Burns.Dispose();moving.Clear();Object.Destroy(city);
+            while(facilities.Count>0)Unregister(facilities[facilities.Count-1]);
+            falls.Clear();Burns.Dispose();moving.Clear();
         }
     }
 }

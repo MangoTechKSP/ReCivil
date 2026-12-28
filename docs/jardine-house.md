@@ -1,0 +1,11 @@
+# Jardine House
+
+The [Palmer and Turner archive at M+](https://www.mplus.org.hk/en/collection/archives/drawings-and-photographic-materials-jardine-house-19711973-connaught-place-central-hong-kong-ca71-6/) documents the 52 storeys and the transition to aluminium cladding. The [owner's anniversary account](https://www.jardines.com/content/dam/jardines/corporate/images/newsroom/migrated/Jardine-Matheson-and-Hongkong-Land-celebrate-50-years-of-Jardine-House.pdf) identifies 1,748 circular windows. The [tourism board photograph](https://www.discoverhongkong.com/eng/place-to-go/travel.guide-jardine-house.html) shows the folded corner, the ring reveal and the panel seams. The broad and narrow elevations were checked separately against [street views](https://you.ctrip.com/sight/hongkong38/1711038.html) and a [second view of the short elevation](https://www.synotrip.com/hong-kong-china/tai-te/jardine-house-yi-he-da-sha).
+
+The model follows [way 42293714](https://www.openstreetmap.org/way/42293714) from OpenStreetMap contributors. The former uniform extrusion gave the building a flat top. The roof now steps back above an inset strip of louvres, slopes to a short ridge and ends at 178.54 m. Each long wall has twelve openings per row. Each short wall has seven. Forty-six rows around the four façades account for all 1,748 openings, including the dark equipment row.
+
+## Glass and shadows
+
+The renderer intersects the viewer's ray with the metal aperture and a second circular surface 44 cm behind it. Their overlap changes with the view angle. Blinds sit behind the inner rim. Thin joints and the glass area converge to their average coverage at distance. This keeps the same apertures at both distances and avoids a separate mesh and draw call per window. Collision uses the exterior wall. The service row stays dark and structural damage disables room illumination.
+
+The glazing depth, exact panel spacing, rooftop fixtures, arcade and lobby are visual estimates. The treatment of the footbridge connections and public terraces still needs an on-site comparison. CPU previews test the view-dependent occlusion and colour calculation. They cannot reproduce live sky reflections or an actual flight.

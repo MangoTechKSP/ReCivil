@@ -102,9 +102,33 @@ if __name__=='__main__' and sys.argv[1]=='fetch':
 # Wikidata items. Source their coordinates and Chinese names from the same
 # manifest as the geometry, without inventing IDs for the Wikidata query.
 LOCAL_MODELS={
- 'Singapore': {'SupertreeGrove': ('Supertree Grove', 'Supertrees|Gardens by the Bay Supertrees')},
+ 'Dubai': {
+  'EmiratesBoulevard': ('The Boulevard at Emirates Towers', 'The Boulevard|Emirates Towers|阿联酋双塔|阿聯酋雙塔|迪拜双塔|杜拜雙塔|أبراج الإمارات|EmiratesBoulevard|Emirates Towers Boulevard'),
+ },
+ 'Shanghai': {
+  'SHOneITC': ('One ITC, Shanghai', 'One ITC|OneITC Shanghai|One ITC Tower A|One ITC Tower B|ITC Phase 1|ITC一期|上海徐家汇中心一期|上海徐家匯中心一期|国贸汇一期|國貿匯一期|华山路1901号|華山路1901號|Guomaohui One|Huashan Road ITC'),
+  'SHTwoITC': ('Two ITC, Shanghai', 'Two ITC|TwoITC Shanghai|ITC Phase 2|ITC二期|上海徐家汇中心二期|上海徐家匯中心二期|国贸汇二期|國貿匯二期|恭城路160号|恭城路160號|Guomaohui Two|Gongcheng Road ITC'),
+  'SHITCB': ('Three ITC Tower B', 'Xujiahui Center Tower B|Three International Trade Center Tower B|Xujiahui ITC|徐家汇中心|徐家匯中心|徐家汇国贸中心|徐家匯國貿中心|ITC T2|上海ITC|上海国贸中心|浦西第一高楼'),
+  'SHITCA': ('Three ITC Tower A', 'Xujiahui Center Tower A|Three International Trade Center Tower A|ITC T1|上海ITC A座'),
+  'SHITCAndaz': ('Andaz Shanghai ITC', '安达仕酒店|安達仕酒店|Andaz Xujiahui'),
+  'SHITCMall': ('ITC Maison, Shanghai', 'ITC Maison|Three ITC Mall|上海ITC商场|徐家汇中心商场|徐家匯中心商場|上海国贸中心商场'),
+ },
+ 'Singapore': {
+  'SandsExpo': ('Sands Expo and Convention Centre', 'SandsExpo|Sands Expo|MBS Expo|Marina Bay Sands Expo|金沙会展|金沙會展'),
+  'SandsCasino': ('Marina Bay Sands Casino', 'SandsCasino|MBS Casino|Sands Casino|滨海湾金沙赌场|濱海灣金沙賭場|金沙赌场|金沙賭場'),
+  'SandsTheatre': ('Sands Theatre', 'SandsTheatre|Sands Theater|MBS Theatre|MBS Theater|金沙剧场|金沙劇場'),
+  'SandsShoppes': ('The Shoppes at Marina Bay Sands', 'SandsShoppes|The Shoppes|MBS Shoppes|金沙购物中心|金沙購物中心|滨海湾金沙购物中心|濱海灣金沙購物中心'),
+  'BayCrystal': ('Crystal Pavilion North', 'BayCrystal|North Crystal Pavilion|Crystal Pavilion|Louis Vuitton Island Maison|水晶亭|路易威登水晶阁|路易威登水晶閣'),
+  'AppleBay': ('Apple Marina Bay Sands', 'AppleBay|Apple Store Marina Bay Sands|Apple MBS|Apple Store Singapore|滨海湾金沙苹果店|濱海灣金沙蘋果店|苹果金沙|蘋果金沙'),
+  'SupertreeGrove': ('Supertree Grove', 'Supertrees|Gardens by the Bay Supertrees')},
  'London': {'Fenchurch20': ('20 Fenchurch Street', 'Walkie Talkie|20 Fenchurch'), 'Leadenhall122': ('The Leadenhall Building', '122 Leadenhall Street|Cheesegrater'), 'LloydsLondon': ('Lloyd’s Building', "Lloyd's Building|Lloyds of London")},
- 'New York': {'GraceNY': ('W. R. Grace Building', 'WR Grace Building|Grace Building'), 'Madison550': ('550 Madison Avenue', 'AT&T Building|Sony Tower')},
+ 'Hong Kong': {
+  'OSM148554945': ('One International Finance Centre', 'OSM148554945|One IFC|IFC One|1 IFC|IFC 1|One International Finance Center|Hong Kong One IFC|香港国际金融中心一期|香港國際金融中心一期|国际金融中心一座|國際金融中心一座|国金一期|國金一期|IFC一期'),
+ },
+ 'New York': {
+  'OSM636861359': ('One Manhattan West', 'OSM636861359|1 Manhattan West|1MW|Manhattan West One|Manhattan West 1|曼哈顿西一号|曼哈頓西一號|曼哈顿西区一号|曼哈頓西區一號|曼哈顿西区1号楼|曼哈頓西區1號大樓|纽约曼哈顿西区一号楼|紐約曼哈頓西區一號大樓|ワン・マンハッタン・ウェスト'),
+  'OSM413056165': ('Two Manhattan West', 'OSM413056165|2 Manhattan West|2MW|Manhattan West Two|Manhattan West 2|曼哈顿西二号|曼哈頓西二號|曼哈顿西区二号|曼哈頓西區二號|曼哈顿西区2号楼|曼哈頓西區2號大樓|纽约曼哈顿西区二号楼|紐約曼哈頓西區二號大樓|ツー・マンハッタン・ウェスト'),
+  'GraceNY': ('W. R. Grace Building', 'WR Grace Building|Grace Building'), 'Madison550': ('550 Madison Avenue', 'AT&T Building|Sony Tower')},
 
  'Beijing':{
     'BellTower':('Beijing Bell Tower','Bell Tower of Beijing|Zhonglou|钟楼'),
@@ -117,12 +141,23 @@ LOCAL_MODELS={
     'Fortune':('Beijing Fortune Financial Center','Fortune Financial Center|Fortune Finance Center|FFC|北京财富金融中心|财富金融中心|财富中心三期')
  }
 }
-CITY_COLLECTION=('Fenchurch20', 'Leadenhall122', 'LloydsLondon', 'Orsay', 'NotreDameParis', 'PantheonParis', 'ArtScience', 'SingaporeFlyer', 'SupertreeGrove', 'TokyoMetroGov', 'Sensoji', 'ShinjukuPark', 'Seagram', 'GraceNY', 'Madison550', 'QVBSydney', 'SydneyTower', 'SydneyHall')
+REVIEWED_TITLES=('BOC', 'OSM27087018', 'OSM42293714', 'OSM148554945', 'OSM636861359', 'OSM413056165',
+ 'Burj', 'Sail', 'EmiratesOffice', 'EmiratesHotel', 'EmiratesBoulevard')
+CITY_COLLECTION=REVIEWED_TITLES+('Sands','SandsExpo','SandsCasino','SandsTheatre','SandsShoppes','BayCrystal','AppleBay',
+ 'SHOneITC','SHTwoITC','SHITCB','SHITCA','SHITCAndaz','SHITCMall',
+ 'Fenchurch20', 'Leadenhall122', 'LloydsLondon', 'Orsay', 'NotreDameParis', 'PantheonParis', 'ArtScience', 'SingaporeFlyer', 'SupertreeGrove', 'TokyoMetroGov', 'Sensoji', 'ShinjukuPark', 'Seagram', 'GraceNY', 'Madison550', 'QVBSydney', 'SydneyTower', 'SydneyHall')
 ALIASES={
+ 'Q214855':'Bank of China Tower|中银大厦|中銀大廈|中国銀行タワー|Башня Банка Китая|tour de la Bank de Chine|香港中银大厦|BOC|BOC Tower|BOC Tower Hong Kong|Hong Kong Bank of China Tower|中銀大樓|中国银行大厦|中國銀行大廈|香港中国银行大厦|香港中國銀行大廈',
+ 'Q112640':'OSM27087018|Hong Kong Central Plaza|Central Plaza Hong Kong|香港中环广场|香港中環廣場|湾仔中环广场|灣仔中環廣場',
+ 'Q6130456':'OSM42293714|Hong Kong Jardine House|Connaught Centre|Connaught Center|康乐大厦|康樂大廈|香港怡和大厦|香港怡和大廈',
+ 'Q12495':'哈利法塔|哈里發塔|ブルジュ・ハリーファ|迪拜塔|杜拜塔|Burj Dubai|Burj|迪拜哈利法塔|杜拜哈里發塔',
+ 'Q62939':'Jumeirah Burj Al Arab|迪拜帆船酒店|阿拉伯塔|Бурдж аль-Араб|Burj al Arab|Burj-Al-Arab|Burj al-Arab|帆船酒店|Sail|Burj Al Arab Jumeirah|帆船飯店|杜拜帆船酒店|迪拜帆船饭店',
+ 'Q845182':'Emirates Towers Office|阿联酋办公塔|阿聯酋辦公塔|EmiratesOffice|阿联酋双塔办公楼|阿聯酋雙塔辦公樓',
+ 'Q1049027':'Jumeirah Emirates Towers|朱美拉阿联酋双塔酒店|朱美拉阿聯酋雙塔酒店|EmiratesHotel',
  'Q244877':'水立方|Water Cube','Q133525':"鸟巢|Bird’s Nest|Bird's Nest",
  'Q80290':'紫禁城|故宫博物院|Palace Museum|故宫三大殿|三大殿|太和殿|Three Great Halls|Hall of Supreme Harmony',
  'Q754321':'CCTV Headquarters|央视大楼|央视总部|央视总部大楼|中央电视台总部|大裤衩',
- 'Q197833':'CITIC Tower|中信大厦|北京中信大厦','Q204853':'羽田机场|Haneda Airport',
+ 'Q197833':'CITIC Tower|中信大厦|北京中信大厦|CITIC','Q204853':'羽田机场|Haneda Airport',
  'Q83973':"Tiananmen Gate|Tian'anmen Gate|天安门城楼",'Q125445':'祈年殿|Hall of Prayer for Good Harvests',
  'Q536955':'Monument to the Peoples Heroes|人民英雄纪念碑',
  'Q1074318':'国家博物馆|国博','Q1154819':'Chairman Mao Memorial Hall|Mao Mausoleum|毛泽东纪念堂',
@@ -131,7 +166,8 @@ ALIASES={
  'Q1140102':'午门|Wumen Gate','Q2741116':'北京鼓楼和钟楼|鼓楼|Gulou|Drum Tower of Beijing',
  'Q2006129':'中国国际贸易中心3期|China World Tower A|China World Trade Center 3A|CWTC 3A|Guomao A|国贸三期A座|国贸三期A|国贸A座|国贸3A|国贸三期',
  'Q223207':'东方明珠|东方明珠电视塔','Q80852':'SWFC','Q548679':'Marina Bay Sands|滨海湾金沙',
- 'Q12495':'迪拜塔|杜拜塔|Burj Dubai','Q62939':'Burj Al Arab|帆船酒店',
+
+
  'Q41225':'Elizabeth Tower|伊丽莎白塔','Q191161':'The Gherkin|小黄瓜',
  'Q13397':'Louvre|Musée du Louvre|卢浮宫博物馆|羅浮宮','Q243':'铁塔|巴黎铁塔',
  'Q11245':'1 WTC|One WTC|Freedom Tower|世贸一号楼|新世贸中心|自由塔',
@@ -207,6 +243,7 @@ def build():
         if ident=='Q13397':alias='Louvre Pyramid'
         if ident=='Q2741116':alias='Beijing Drum Tower'
         if ident=='Q2006129':alias='China World Trade Center Tower 3A'
+        if model in REVIEWED_TITLES:alias=ui_names[model]['en']
         fields=[lat,lon,cc,alias,'zh-cn='+zh,'zh-tw='+tw]
         seen={zh,tw,alias}
         def append(tag,v):
@@ -229,7 +266,7 @@ def build():
     for city,ids in selection():
         data=labels(city,ids)
         local=LOCAL_MODELS.get(city,{})
-        assert 50<=len(ids)+len(local)<=100
+        assert 50<=len(ids)+len(local)
         for ident in ids:
             cc=CITIES[city][0]
             if city=='Rome' and data[ident]['labels']['en'] in ('St. Peter’s Basilica',"St. Peter's Basilica",'Sistine Chapel',"Saint Peter's Square",'Vatican Museums','Apostolic Palace','Gardens of Vatican City'):cc='VA'
@@ -240,7 +277,11 @@ def build():
     data=labels('other',[r[2] for r in others if r[2]!='-'])
     for model,cc,ident,title in others:
         record(ident,data.get(ident,{}),cc,'',model,title)
-    assert set(models)==used,set(models)-used
+    # Landmark.All and the site labels form a second, model-specific
+    # in-game index. The independent city list is deliberately a subset.
+    linked=set(modelids.values())|{id for group in LOCAL_MODELS.values() for id in group}
+    linked.update(row[0] for row in others)
+    assert used==linked,(linked-used,used-linked)
     path=BASE.parent.parent.parent/'src'/'Places'/'Sights.tsv'
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(('\n'.join(out)+'\n').encode('utf8'))

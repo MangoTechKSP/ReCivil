@@ -1,0 +1,140 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace ReCivil {
+    // Small data providers for the real DestinationIndex, independent of the
+    // game scene, Unity meshes and the KSP path resolver.
+    static class LaunchCatalog {
+        internal static Task<LaunchDirectory> Source;
+        internal static Task<LaunchDirectory> Read()=>Source;
+    }
+    sealed class TestSight {
+        internal string Id,Name;
+        internal double Lat,Lon;
+        internal int Kind;
+    }
+    static class Landmark {
+        internal static readonly TestSight[] All={
+            new TestSight{Id="ChinaZun",Name="China Zun",Lat=39.91,Lon=116.53}
+        };
+    }
+    static class Cascades { internal static readonly TestSight[] All=Array.Empty<TestSight>(); }
+    static class Geology {
+        internal static readonly TestSight[] Parks={
+            new TestSight{Name="OldFaithful",Kind=3,Lat=44.46,Lon=-110.83},
+            new TestSight{Name="Everest",Kind=5,Lat=27.9881,Lon=86.9250}
+        };
+    }
+
+    static class DeskChecks {
+        sealed class Canvas : ILaunchCanvas {
+            internal int X=-1,Y=-1;
+            internal string Air,Pad;
+            public void Fill(int x,int y,int w,int h,int rgb){}
+            public void Label(int x,int y,int w,int h,string text,int rgb,int size,bool bold=false){}
+            public bool Button(int x,int y,int w,int h,string text,int background,int colour){
+                return x==X && y==Y;
+            }
+            public string Input(int x,int y,int w,string key,string value,string hint){
+                return (key=="ReCivil.PadQuery"?Pad:Air)??value;
+            }
+        }
+        static void Require(bool ok,string message){
+            if(!ok)throw new Exception("Desk: "+message);
+        }
+        static LaunchDesk Desk(LaunchDirectory airports,LaunchDirectory pads){
+            return new LaunchDesk(airports,pads,new HashSet<string>(),new HashSet<string>(),
+                new HashSet<string>(),new HashSet<string>());
+        }
+        internal static void Run(string root,LaunchDirectory airports,LaunchDirectory pads){
+            var indexTest=new DestinationIndex(airports);
+            foreach(string name in new[]{"Singapore","Sydney","Sao Paulo"}){
+                var city=new Place(0,0,name,"",null,new string[0]);
+                var results=new List<Place>{city};
+                indexTest.Append(name,results);
+                Require(results[0]==city,"airport alias displaced "+name);
+            }
+            var codeHit=new List<Place>{new Place(0,0,"SIN","",null,new string[0])};
+            indexTest.Append("SIN",codeHit);
+            Require(codeHit[0].LaunchCode=="WSSS","exact airport code first");
+            var empty=new List<Place>();
+            indexTest.Append("---",empty);
+            Require(empty.Count==0,"punctuation yielded every launch site");
+            var ui=Desk(airports,pads);
+            ui.Select(false,"ZSPD");
+            ui.Draw(new Canvas{Pad="KSC39A"});
+            Require(ui.Detail?.Id=="ZSPD","unrelated pad filter hid the airport");
+            ui.Draw(new Canvas{Air="no such airport"});
+            Require(ui.Detail==null,"stale detail after empty search");
+            ui.Select(false,"ZSPD");
+            ui.Draw(new Canvas{Air="ZBAA"});
+            Require(ui.Detail==null,"stale detail after different search");
+            ui.Select(true,"KSC39A");
+            ui.Select(false,"");
+            Require(ui.Detail==null,"shortcut selected an arbitrary airport");
+            ui.Draw(new Canvas{X=20,Y=136});
+            Require(ui.Detail==ui.Airports.Matches[0],"click first row");
+            ui.Draw(new Canvas{X=349,Y=375});
+            Require(ui.Detail==null && ui.Airports.First==4,"stale detail on next page");
+            ui.Select(false,"ZSPD");
+            ui.Toggle(ui.Airports,ui.Detail);
+            ui.Draw(new Canvas{X=22,Y=98});
+            ui.Draw(new Canvas{X=332,Y=144});
+            Require(ui.Detail==null && ui.Airports.Matches.Count==0,"disable last filtered start");
+            ui.Select(false,"ZBAA");
+            ui.Draw(new Canvas{X=294,Y=136});
+            ui.Draw(new Canvas{X=238,Y=98});
+            ui.Draw(new Canvas{X=294,Y=136});
+            Require(ui.Detail==null && ui.Favorites.Count==0,"remove last visible favorite");
+            ui.Select(true,"KSC39A");
+            ui.Draw(new Canvas{Pad="WSLC201"});
+            Require(ui.Detail==null,"stale pad after search");
+            ui.Select(false,"ZSPD");
+            ui.Select(true,"WSLC201");
+            Require(ui.Detail?.Id=="WSLC201" && ui.Airports.Query=="ZSPD" &&
+                ui.Airports.Enabled.Count==0 && ui.Pads.Enabled.Count==0,"reused shortcut isolation");
+
+            var path=Path.Combine(Path.GetTempPath(),"ReCivil-Desk-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(path);
+            string file=Path.Combine(path,"airports.tsv");
+            try{
+                foreach(var data in new[]{null,"","invalid row",File.ReadLines(Path.Combine(root,"airports.tsv")).First()+Environment.NewLine+"invalid row"}){
+                    if(data!=null)File.WriteAllText(file,data);
+                    var degraded=LaunchDirectory.ReadAirports(path);
+                    Require(degraded.Error!=null && degraded.Count==0,"missing or corrupt file");
+                    var fallback=Desk(degraded,pads);
+                    string changed=null;
+                    fallback.Changed=(values,key)=>changed=key;
+                    fallback.Airports.Enabled.Add("ZSPD");
+                    fallback.Select(true,"KSC39A");
+                    fallback.Draw(new Canvas{X=748,Y=144});
+                    Require(changed=="padStarts.v2" && fallback.Pads.Enabled.SetEquals(new[]{"KSC39A"}) &&
+                        fallback.Airports.Enabled.SetEquals(new[]{"ZSPD"}),"pad toggle in degraded mode");
+                    LaunchCatalog.Source=Task.FromResult(degraded);
+                    var index=DestinationIndex.Read().GetAwaiter().GetResult();
+                    var hits=new List<Place>();
+                    index.Append("KSC39A",hits);
+                    Require(hits.Any(p=>p.Rocket && p.LaunchCode=="KSC39A"),"missing pad in Position");
+                    hits.Clear();index.Append("中国尊",hits);
+                    Require(hits.Any(p=>p.Name=="China Zun"),"missing landmark in Position");
+                    hits.Clear();index.Append("ZSPD",hits);
+                    Require(hits.Count==0,"bad catalogue leaked a partial airport");
+                }
+                File.Copy(Path.Combine(root,"airports.tsv"),file,true);
+                var restored=LaunchDirectory.ReadAirports(path);
+                Require(restored.Error==null && restored.Count==airports.Count,"recovery without aliases");
+                LaunchCatalog.Source=Task.FromResult(restored);
+                var rows=new List<Place>();
+                DestinationIndex.Read().GetAwaiter().GetResult().Append("ZSPD",rows);
+                Require(rows.Count>0 && rows[0].LaunchCode=="ZSPD","Position cache after recovery");
+            }finally{
+                if(File.Exists(file))File.Delete(file);
+                Directory.Delete(path);
+            }
+            Console.WriteLine("PASS desk paging, filtering, reused shortcuts, airport failure isolation and recovery");
+        }
+    }
+}

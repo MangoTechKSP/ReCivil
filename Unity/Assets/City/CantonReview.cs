@@ -6,6 +6,9 @@ namespace ReCivil {
         // extrusion only where it loses the load path or the actual silhouette.
         bool BuildCantonReview(SurveyMark b){
             switch(b.Id){
+                case "OSM42293714":new Connaught(m,origin,yaw,!far).Build();break;
+                case "OSM27087018":new HarbourPlaza(m,origin,yaw,!far).Build();break;
+                case "OSM148554945":new Exchange(m,origin,yaw,!far).Build();break;
                 case "OSM295407347":QueensRoad(b);break;
                 case "OSM107336263":case "OSM107336260":RudolphBays(b);break;
                 case "OSM25589595":HarbourBeacon(b);break;

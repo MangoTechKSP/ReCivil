@@ -24,7 +24,7 @@ class GeometrySheet {
                     tri[k]=new V(W*.5+(p.x*b-p.z*a)*scale,H*.5+(d*e-py*f)*scale,
                         (d*f+py*e)*scale,part.Tint(index));
                 }
-                Triangle(tri[0],tri[1],tri[2]);
+                Triangle(tri[0],tri[1],tri[2],part==glass);
             }
         }
         Blit(g,x,y);
@@ -45,10 +45,12 @@ class GeometrySheet {
         int b=Math.Min(255,(int)((color&255)*gain));
         return r<<16|g<<8|b;
     }
-    static void Triangle(V a,V b,V c){
+    static void Triangle(V a,V b,V c,bool glass=false){
         double x=b.x-a.x,y=b.y-a.y,u=c.x-a.x,v=c.y-a.y;
         double det=x*v-y*u;
-        if(Math.Abs(det)<.00001)return;
+        // Glass.shader culls back faces. Screen y increases down the sheet
+        // and depth increases toward the viewer, so visible glass has det < 0.
+        if(Math.Abs(det)<.00001 || (glass && det>0))return;
         double p=b.d-a.d,q=c.d-a.d;
         double nx=y*q-p*v,ny=p*u-x*q,nz=det;
         double norm=Math.Sqrt(nx*nx+ny*ny+nz*nz);

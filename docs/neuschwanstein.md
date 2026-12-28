@@ -1,0 +1,9 @@
+# Neuschwanstein Castle, Schwangau
+
+The model follows the offset west wing and twin staircase towers of the Palas. A vaulted red-brick gatehouse leads to separate lower and upper courts. The north gallery, Knights' House, square tower, south Bower and two-storey west loggia have distinct silhouettes. Window spacing, ornamental stonework, colours and roof details are visual approximations.
+
+The [Bavarian Palace Department's plan and building history](https://www.neuschwanstein.de/englisch/palace/history.htm) identify the wings and limestone cladding. The [castle outline](https://www.openstreetmap.org/way/221601969), [Palas](https://www.openstreetmap.org/way/221599090), [65 m stair tower](https://www.openstreetmap.org/way/221599097), [upper courtyard](https://www.openstreetmap.org/way/221599101) and [gatehouse](https://www.openstreetmap.org/way/221599096) are based on map data by [OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright).
+
+The [Palace Department's upper courtyard photographs](https://www.neuschwanstein.de/englisch/palace/index.htm) and [second view along the gallery](https://www.neuschwanstein.de/englisch/tourist/index.htm) informed the grouped lights, carved arch surrounds, doorway at the stair landing, bracketed balcony and blind arcade up the gable. The [south elevation during construction](https://www.neuschwanstein.de/englisch/palace/history.htm) informed the oriel, dormers and tiers of arched openings. The model uses its own geometry and simplified heraldic motifs. No photographic material is bundled.
+
+The near model has 31,105 triangles including glazing. The distant model has 3,883. Both retain the 65 m summit and an open gateway. The comparison images are CPU renders. Terrain fit was checked with [Mapzen Terrain Tiles on AWS Open Data](https://registry.opendata.aws/terrain-tiles/) accessed on 28 December 2026. The game uses its installed terrain.

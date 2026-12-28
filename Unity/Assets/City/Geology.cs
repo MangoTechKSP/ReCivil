@@ -18,7 +18,8 @@ namespace ReCivil {
             new Site("ElCapitan",37.7315,-119.6376,1200,0),
             new Site("YellowstoneRim",44.654,-110.7707,960,1),
             new Site("GrandPrismatic",44.525,-110.8382,94,2),
-            new Site("OldFaithful",44.46046,-110.82815,44,3)
+            new Site("OldFaithful",44.46046,-110.82815,44,3),
+            new Site("Everest",27.9881,86.9250,SummitRadius,SummitKind)
         };
         static float Sin(float v)=>Mathf.Sin(v);
         static float Sat(float v)=>Mathf.Clamp01(v);
@@ -50,6 +51,7 @@ namespace ReCivil {
                 case 1:x=east/50;z=north/330;break;
                 case 2:x=east/65;z=north/54;break;
                 case 3:x=east/26;z=north/23;break;
+                case 4:x=east/1530;z=north/1800;break;
                 default:return false;
             }
             return x*x+z*z<1;
@@ -94,6 +96,7 @@ namespace ReCivil {
             return terrain+Mathf.Lerp(-3.5f,target,weight);
         }
         public static void CheckTerrainFit(){
+            CheckSummitFit();
             for(int index=0;index<2;index++){
                 bool granite=index==0;
                 int w=granite?161:129,h=granite?133:113;
@@ -238,6 +241,7 @@ namespace ReCivil {
             var b=new Batch();
             if(s.Kind<2)Relief(b,s.Kind==0,lite,ground);
             else if(s.Kind<4)Thermal(b,s.Kind==3,lite,ground);
+            else if(s.Kind==SummitKind)Summit(b,lite,ground);
             else Deposit(b,e,lite,ground);
             return b;
         }

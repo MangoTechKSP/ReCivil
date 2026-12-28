@@ -13,6 +13,50 @@ namespace ReCivil
         readonly List<Color32> colours=new List<Color32>();
         readonly List<int> indices=new List<int>();
         public float Seed;
+        // Only facilities allocate this stream. Never overload a lamp angle,
+        // window seed or surface classification with a structural index.
+        Vector2[] sections;
+        public int BuildingStart {get;internal set;}=-1;
+        // Each surveyed hall is moved as one rigid group. Keep a sparse
+        // list of datum changes rather than allocating another vertex stream.
+        internal struct Shift {
+            public int Vertex;
+            public float Height;
+        }
+        internal List<Shift> Grounds;
+        internal void RecordGround(int vertex,float height){
+            if(vertex>=V.Count)return;
+            if(Grounds==null){
+                if(height==0)return;
+                Grounds=new List<Shift>();
+            }
+            if(Grounds.Count==0 || Grounds[Grounds.Count-1].Height!=height)
+                Grounds.Add(new Shift{Vertex=vertex,Height=height});
+        }
+        internal void AssignSection(int a,int b,int c,int id){
+            if(sections==null)sections=new Vector2[V.Count];
+            sections[a]=sections[b]=sections[c]=new Vector2(id,0);
+        }
+        public int Section(int vertex)=>sections==null?0:(int)sections[vertex].x;
+        internal void SyncLamps(Mesh target)=>target.SetColors(colours);
+        public bool Powered(int vertex){
+            int kind=Surface(vertex);
+            return (kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || kind==46 || (kind>=47 && kind<=50);
+        }
+        // Vertical blue-glass panels form the terminal interior. Keep roof
+        // glazing, trusses, paving and borrowed materials on their usual pass.
+        public int TerminalWindows(){
+            int count=0;
+            for(int i=0;i<paramsUV.Count;i++){
+                var surface=paramsUV[i];
+                if(surface.x!=18 || Mathf.Abs(Normals[i].y)>.32f)continue;
+                surface.x=47;
+                paramsUV[i]=surface;
+                count++;
+            }
+            return count;
+        }
+        public byte LampGain(int vertex)=>colours[vertex].a;
         public void SetLamp(int vertex,byte gain){
             var colour=colours[vertex];
             colour.a=gain;
@@ -37,6 +81,7 @@ namespace ReCivil
             target.SetVertices(V);target.SetNormals(Normals);target.SetUVs(1,paramsUV);target.SetColors(colours);
         }
         public int Index(int i)=>indices[i];
+        internal float SurfaceSeed(int vertex)=>paramsUV[vertex].y;
         internal int Surface(int vertex)=>(int)paramsUV[vertex].x;
         public int Tint(int vertex){
             var colour=colours[vertex];
@@ -49,10 +94,23 @@ namespace ReCivil
             V.Add(p);Normals.Add(n);uv.Add(new Vector2(a,b));
             paramsUV.Add(new Vector2(style,Seed));colours.Add(Colour(c));
         }
+        // The magnitude of a cross product is twice the area. Unity's vector
+        // normalization threshold discards valid millimetre-scale facets.
+        static Vector3 UnitNormal(Vector3 u,Vector3 v) {
+            var n=Vector3.Cross(u,v);
+            float square=n.sqrMagnitude;
+            if(square>1e-10f && square<float.PositiveInfinity)return n/Mathf.Sqrt(square);
+            // Recompute tiny or nearly cancelling products before normalizing.
+            double x=(double)u.y*v.z-(double)u.z*v.y;
+            double y=(double)u.z*v.x-(double)u.x*v.z;
+            double z=(double)u.x*v.y-(double)u.y*v.x;
+            double length=Math.Sqrt(x*x+y*y+z*z);
+            if(!(length>0))return Vector3.zero;
+            return new Vector3((float)(x/length),(float)(y/length),(float)(z/length));
+        }
         public void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int colour,int style=0,float width=-1,float height=-1,float start=0,float uStart=0) {
-            var n=Vector3.Cross(b-a,d-a);
-            if(n.sqrMagnitude<1e-10f)n=Vector3.Cross(c-b,d-b);
-            n.Normalize();
+            var n=UnitNormal(b-a,d-a);
+            if(n.sqrMagnitude==0)n=UnitNormal(c-b,d-b);
             if(width<0)width=(b-a).magnitude;
             if(height<0)height=(d-a).magnitude;
             int i=V.Count;
@@ -62,7 +120,7 @@ namespace ReCivil
             indices.Add(i);indices.Add(i+2);indices.Add(i+3);
         }
         public void Tri(Vector3 a,Vector3 b,Vector3 c,int colour,int style=0) {
-            int i=V.Count;Vector3 n=Vector3.Cross(b-a,c-a).normalized;
+            int i=V.Count;Vector3 n=UnitNormal(b-a,c-a);
             Add(a,n,0,0,colour,style);Add(b,n,(b-a).magnitude,0,colour,style);
             Add(c,n,(b-a).magnitude*.5f,(c-a).magnitude,colour,style);
             indices.Add(i);indices.Add(i+1);indices.Add(i+2);
@@ -72,6 +130,7 @@ namespace ReCivil
             if(dynamic)m.MarkDynamic();
             if(V.Count>=65535)m.indexFormat=IndexFormat.UInt32;
             m.SetVertices(V);m.SetNormals(Normals);m.SetColors(colours);m.SetUVs(0,uv);m.SetUVs(1,paramsUV);
+            if(sections!=null)m.uv3=sections;
             m.SetTriangles(indices,0,true);if(!dynamic)m.UploadMeshData(true);
             return m;
         }
@@ -111,7 +170,7 @@ namespace ReCivil
             for(int i=0;i<top.Length;i++) {
                 int j=(i+1)%top.Length;
                 Quad(bottom[i],bottom[j],top[j],top[i],col,style,start);
-                if(cap)m.Tri(World(center),World(top[i]),World(top[j]),col,style==5 || style==22?style:0);
+                if(cap)m.Tri(World(center),World(top[i]),World(top[j]),col,style==5 || style==22 || (style>=34 && style<=43)?style:0);
             }
         }
         protected static Vector3[] Rect(float w,float d,float y,float x=0,float z=0,float a=0) {

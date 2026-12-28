@@ -38,6 +38,7 @@ namespace ReCivil
             internal Vector2 Dir;
             internal float Length,Width,Lift,Limit;
             internal bool Car,Bike,One,Brooklyn;
+            internal BridgeGrade Approach;
         }
         public readonly List<Driver> Drivers=new List<Driver>(60);
         readonly Stack<Driver> pool=new Stack<Driver>(60);
@@ -114,8 +115,9 @@ namespace ReCivil
                     if(a==b)continue;
                     float elevation=deck?BrooklynLift(g,f,p,q):lift;
                     float speed=deck && car?13.4f:limit;
-                    if(f.Oneway>=0)Connect(a,b,width,elevation,speed,car,bike,f.Oneway!=0,deck);
-                    if(f.Oneway<=0)Connect(b,a,width,elevation,speed,car,bike,f.Oneway!=0,deck);
+                    var approach=deck?null:f.Grade(path,j);
+                    if(f.Oneway>=0)Connect(a,b,width,elevation,speed,car,bike,f.Oneway!=0,deck,approach);
+                    if(f.Oneway<=0)Connect(b,a,width,elevation,speed,car,bike,f.Oneway!=0,deck,approach);
                 }
             }
         }
@@ -148,14 +150,14 @@ namespace ReCivil
             }
             b=a+hi*d;a+=lo*d;return (b-a).sqrMagnitude>.08f;
         }
-        void Connect(Node a,Node b,float width,float lift,float limit,bool car,bool bike,bool one,bool deck){
+        void Connect(Node a,Node b,float width,float lift,float limit,bool car,bool bike,bool one,bool deck,BridgeGrade approach){
             for(Edge it=a.First;it!=null;it=it.Sibling)if(it.B==b){
                 it.Car|=car;it.Bike|=bike;return;
             }
             Vector2 diff=b.Position-a.Position;
             float len=diff.magnitude;
             var e=new Edge{A=a,B=b,Dir=diff/len,Length=len,Width=width,Lift=lift,Limit=limit,
-                Car=car,Bike=bike,One=one,Brooklyn=deck,Sibling=a.First};
+                Car=car,Bike=bike,One=one,Brooklyn=deck,Approach=approach,Sibling=a.First};
             a.First=e;a.Exits++;
             // Weight the spawn pool by segment length and road class. Keep tiny curve
             // segments in the graph but never start a vehicle on them.
@@ -210,14 +212,15 @@ namespace ReCivil
             float t=Mathf.Clamp(Vector2.Dot(p-e.A.Position,e.Dir)/span,0,n);
             int i=Math.Min((int)t,n-1);
             Vector2 a=e.A.Position+e.Dir*(i*span),b=a+e.Dir*span;
-            float overhang=Mathf.Min(e.Width*.16f,.86f);
+            float overhang=District.RoadExtension(e.Width);
             if(i==0)a-=e.Dir*overhang;
             if(i==n-1)b+=e.Dir*overhang;
             float f=Mathf.Clamp01(Vector2.Dot(p-a,b-a)/(b-a).sqrMagnitude);
             Vector2 s=new Vector2(-e.Dir.y,e.Dir.x)*(e.Width*.5f);
             float u=Mathf.Clamp01(.5f+.5f*Vector2.Dot(p-a,s)/s.sqrMagnitude);
             float h0=grid.H(a-s),h1=grid.H(b+s);
-            return e.Lift+(u>=f?
+            float lift=e.Approach==null?e.Lift:Mathf.Lerp(e.Approach.At(a),e.Approach.At(b),f);
+            return lift+(u>=f?
                 h0*(1-u)+grid.H(a+s)*(u-f)+h1*f :
                 h0*(1-f)+grid.H(b-s)*(f-u)+h1*u);
         }
@@ -256,6 +259,7 @@ namespace ReCivil
             d.Tangent=forward;
             float y=e.Brooklyn?BridgeGround(e,p):Ground(e,p);
             float dy=e.Brooklyn?BridgeGround(e,p+forward)-BridgeGround(e,p-forward):
+                e.Approach!=null?Ground(e,p+forward)-Ground(e,p-forward):
                 grid.H(p+forward)-grid.H(p-forward);
             d.Position=Batch.P(p,y+.012f);
             d.Rotation=Quaternion.LookRotation(new Vector3(forward.x,Mathf.Clamp(dy*.5f,-.42f,.42f),forward.y),Vector3.up);
@@ -269,7 +273,7 @@ namespace ReCivil
                 Edge e=list[random.Next(list.Count)];
                 float along=Mathf.Lerp(2,e.Length-2,Unit());
                 Vector2 p=e.A.Position+e.Dir*along;
-                float distance=(eye-Batch.P(p,e.Brooklyn?BridgeGround(e,p):grid.H(p)+e.Lift)).sqrMagnitude;
+                float distance=(eye-Batch.P(p,e.Brooklyn?BridgeGround(e,p):e.Approach!=null?Ground(e,p):grid.H(p)+e.Lift)).sqrMagnitude;
                 if(distance<22*22 || distance>(bike?520*520:1100*1100))continue;
                 bool free=true;
                 for(int i=0;i<Drivers.Count;i++){

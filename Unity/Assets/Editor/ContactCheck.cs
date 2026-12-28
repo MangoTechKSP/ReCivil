@@ -29,7 +29,7 @@ public static class ContactCheck {
             "Tokyo intersecting edges excluded, unrelated parcel in same feature preserved");
         var tower=zone.Structures.Single(t=>zone.Housing.All[t.LotId-1].Shell.Name=="Tokyo");
         Check(tower.Near.V.Min(v=>v.y)<-13 && tower.Far.V.Min(v=>v.y)<-13,"stepped terrain beneath tower feet");
-        Check(tower.Far.Triangles<tower.Near.Triangles,"distant lattice budget");
+        Check(tower.Far.Triangles<tower.Near.Triangles,"distant lattice reduction");
         var next=new Grid(g.X+1,g.Y);
         var east=next.Local(site.Lat,site.Lon);
         var seam=new Feature{Layer="building",H=12};

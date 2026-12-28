@@ -22,7 +22,7 @@ section a:first-child{background:#176a60;color:white}section a:first-child small
 <main>
 <header><b>ReCivil&nbsp; <small>v@VERSION@ &nbsp; / &nbsp; SOL EARTH</small></b><nav><a href="#install">Install</a><a href="#models">Model sheets</a><a href="Verification.txt">Verification</a></nav></header>
 <h1>Airport atlas</h1>
-<p>Explore 2,763 airports and 3,779 paved runways offline. Select a departure end to see its position and direction. These diagrams use the packaged coordinates and are for simulation only.</p>
+<p>Explore 2,766 airports and 3,782 paved runways offline. Select a departure end to see its position and direction. These diagrams use the packaged coordinates and are for simulation only.</p>
 <div class="bar"><label>Code, city or airport<input id="query" type="search" placeholder="Try JFK, Heathrow or Tokyo" autocomplete="off"></label>
 <label><span id="matches">Airport</span><select id="sites" aria-label="Airport"></select></label></div>
 <article id="panel">
@@ -32,7 +32,7 @@ section a:first-child{background:#176a60;color:white}section a:first-child small
 <div class="legend"><span style="--color:#97d8cd">Selected pavement</span><span style="--color:#ffbd66">Start and heading</span><span style="--color:#ecf6f3">Landing thresholds</span></div>
 <p id="metrics" aria-live="polite"></p><div id="start"></div>
 </article>
-<p>In flight, use <b>Alt+Y → Position → Airport departures</b>. Star an airport, choose the runway end and enable the SPH option if desired. Revisit the Space Center for launch choices. <a href="docs/airports.md">Airport notes</a></p>
+<p>In flight, use <b>Alt+Y → Launch sites → Airports</b>. Enable an airport to request all runway ends in SPH. Stars only bookmark airports. Revisit the Space Center for launch choices. <a href="docs/airports.md">Airport notes</a></p>
 <h2 id="install">Install one version</h2>
 <p>One download includes every city, airport and landscape. Close KSP, back up custom placements and remove previous installations first. Extract into the game root. Read the <a href="README.md">requirements</a> for the supported full-scale Sol Earth setup. The <a href="SHA256SUMS.txt">checksum list</a> covers the complete archive.</p>
 <section>@LINKS@</section>
@@ -57,7 +57,20 @@ function measure(r,back){
 function draw(site,index,back,apron=false){
   const rows=site[5],r=rows[index],m=measure(r,back),base=rows[0],lat=base[2],lon=base[3];
   const points=rows.map(x=>[2,4].map(k=>[wrap(x[k+1]-lon)*111195*Math.cos(lat*rad),(lat-x[k])*111195]));
-  const xx=points.flat().map(p=>p[0]), yy=points.flat().map(p=>p[1]),x0=Math.min(...xx),y0=Math.min(...yy);
+  // Frame the full taxi and apron envelope in the same projected metres as the runways.
+  const bounds=points.flat();
+  if(site[6]){
+    const [[ax,ay],[bx,by]]=points[0],length=measure(base,false).length;
+    const dx=(bx-ax)/length,dy=(by-ay)/length;
+    const include=(s,t)=>bounds.push([ax+dx*s-dy*t,ay+dy*s+dx*t]);
+    if(site[0]==="KTTS"){
+      for(const s of [2090,2239])include(length/2+s,-389.7-169/2);
+    }else{
+      const edge=site[6][0]*(176+118/2);
+      include(0,edge);include(length,edge);
+    }
+  }
+  const xx=bounds.map(p=>p[0]), yy=bounds.map(p=>p[1]),x0=Math.min(...xx),y0=Math.min(...yy);
   const w=Math.max(...xx)-x0,h=Math.max(...yy)-y0, scale=Math.min(720/Math.max(w,1),300/Math.max(h,1));
   const pos=p=>[450+(p[0]-x0-w/2)*scale,209+(p[1]-y0-h/2)*scale];
   const svg=byId("plan");svg.replaceChildren();
@@ -75,7 +88,11 @@ function draw(site,index,back,apron=false){
     const [a,b]=points[i].map(pos),p=rows[i],chosen=i===index;
     const len=Math.hypot(b[0]-a[0],b[1]-a[1]),dx=(b[0]-a[0])/len,dy=(b[1]-a[1])/len;
     const at=(s,t=0)=>[a[0]+dx*s-dy*t,a[1]+dy*s+dx*t];
-    if(i===0 && site[6]){
+    if(i===0 && site[6] && site[0]==="KTTS"){
+      const k=len/measure(p,false).length;
+      line(at(len/2+2090*k,-389.7*k),at(len/2+2239*k,-389.7*k),"#609d9e",169*k);
+      line(at(len/2+2166*k,-305*k),at(len/2+2166*k,-269*k),"#609d9e",4);
+    }else if(i===0 && site[6]){
       const side=site[6][0],first=measure(p,false),k=len/first.length;
       const ramp=side*105*k,half=((first.length>=3000?8:first.length>=1900?6:4)*22+16)*k;
       line(at(40*k,ramp),at(len-40*k,ramp),"#609d9e",Math.max(2,24*k));
@@ -91,7 +108,8 @@ function draw(site,index,back,apron=false){
       const label=at(k?len+32:-32);mark(label[0],label[1]+6,p[k],!apron && k===Number(back)?"#ffbd66":"white",20);
     }
     if(apron){
-      const side=site[6][0],along=len/2,cross=side*137*len/m.length,pt=at(along,cross);
+      const shuttle=site[0]==="KTTS",side=shuttle?-1:site[6][0];
+      const along=len/2+(shuttle?2166*len/m.length:0),cross=side*(shuttle?358:137)*len/m.length,pt=at(along,cross);
       elem("circle",{cx:pt[0],cy:pt[1],r:6,fill:"#ffbd66",stroke:"#112e37","stroke-width":1.5});
       const tip=cross-side*24;
       line(pt,at(along,tip),"#ffbd66",3);
@@ -109,7 +127,7 @@ function draw(site,index,back,apron=false){
   line([24,391],[24+bar*scale,391],"#c3dfdc",3);mark(24+bar*scale/2,379,bar+" m","#c3dfdc",15);
   if(apron){
     const [,lat,lon,heading]=site[6];
-    byId("metrics").textContent="Apron   ·   "+heading.toFixed(2)+"° true   ·   Facing the parallel taxiway";
+    byId("metrics").textContent="Apron   ·   "+heading.toFixed(2)+"° true   ·   "+(site[0]==="KTTS"?"Facing the runway":"Facing the parallel taxiway");
     byId("start").textContent="Start at "+lat.toFixed(7)+", "+lon.toFixed(7)+". Enable both collision options in Nature. Terrain can prevent SPH registration.";
     return;
   }
@@ -133,11 +151,14 @@ function selectSite(){
   }
   ends.firstElementChild.click();
 }
+const fold=text=>text.toUpperCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[‘’]/g,"'").replace(/Ø/g,"O").replace(/Ł/g,"L");
+const localCodes={KTTS:"TTS",KXMR:"XMR"};
+const searchable=data.map(s=>fold(s.slice(0,5).join(" ")));
 function search(){
-  const q=query.value.trim().toUpperCase(),exact=[],rest=[];
+  const q=fold(query.value.trim()),exact=[],rest=[];
   data.forEach((s,i)=>{
-    if(s[0]===q||s[1]===q)exact.push(i);
-    else if(!q||s.slice(0,5).join(" ").toUpperCase().includes(q))rest.push(i);
+    if(s[0]===q||s[1]===q||localCodes[s[0]]===q)exact.push(i);
+    else if(!q||searchable[i].includes(q))rest.push(i);
   });
   const ids=exact.concat(rest);
   list.replaceChildren(...ids.map(i=>new Option(data[i][0]+" · "+data[i][2],i)));

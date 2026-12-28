@@ -9,24 +9,67 @@ class PositionCheck {
     static Type T(string name){return lib.GetType("ReCivil."+name,true);}
     static Assembly lib;
     static object Call(Type t,string name,object target,params object[] args){return t.GetMethod(name,All).Invoke(target,args);}
+    static void CheckLabels(object index,string data){
+        var codes=(string[])T("Texts").GetField("Codes",All).GetValue(null);
+        if(codes.Length!=10)throw new Exception("Missing display languages");
+        var sights=T("DestinationIndex").GetField("sights",All).GetValue(index);
+        var points=(IEnumerable)T("PlaceBook").GetField("All",All).GetValue(sights);
+        var models=(IEnumerable)T("Landmark").GetField("All",All).GetValue(null);
+        var places=points.Cast<object>().Take(models.Cast<object>().Count()).ToDictionary(p=>(string)T("Place").GetField("Region",All).GetValue(p));
+        int count=0;
+        foreach(object mark in models){
+            var id=(string)T("Mark").GetField("Id",All).GetValue(mark);
+            object point=places[id];
+            var labels=(string[])Call(T("Texts"),"SiteLabels",null,id);
+            if(labels==null || labels.Length!=codes.Length)throw new Exception("No label for "+id);
+            foreach(var coord in new[]{"Lat","Lon"}){
+                double a=(double)T("Mark").GetField(coord,All).GetValue(mark);
+                double b=(double)T("Place").GetField(coord,All).GetValue(point);
+                if(a!=b)throw new Exception("Model position mismatch "+id);
+            }
+            for(int j=0;j<codes.Length;j++){
+                var shown=(string)Call(T("Place"),"Display",point,codes[j]);
+                var key=(string)Call(T("Place"),"Normalize",null,shown);
+                if(string.IsNullOrWhiteSpace(shown) || shown!=labels[j] || key.Length==0 ||
+                    !(bool)Call(T("Place"),"Has",point,"\n"+key+"\n"))
+                    throw new Exception("Unsearchable label "+id+" "+codes[j]);
+                count++;
+            }
+        }
+        foreach(var lang in codes){
+            Call(T("Texts"),"Load",null,data,lang);
+            string label=(string)Call(T("Texts"),"Name",null,"ChinaZun","");
+            if(label!=(string)Call(T("Place"),"Display",places["ChinaZun"],lang))
+                throw new Exception("Language switch failed "+lang);
+        }
+        Call(T("Texts"),"Load",null,data,"en-us");
+        Console.WriteLine("PASS "+count+" indexed model labels across "+codes.Length+" languages");
+    }
     static void Main(string[] args){
-        string data=Path.GetFullPath("GameData/ReCivil/PluginData");
+        string data=Path.GetFullPath(args.Length>2?args[2]:"GameData/ReCivil/PluginData");
         AppDomain.CurrentDomain.AssemblyResolve+=(o,e)=>{
             string file=Path.Combine(args[0],new AssemblyName(e.Name).Name+".dll");
             return File.Exists(file)?Assembly.LoadFrom(file):null;
         };
-        lib=Assembly.LoadFrom(Path.GetFullPath("GameData/ReCivil/Plugins/ReCivil.dll"));
+        lib=Assembly.LoadFrom(Path.GetFullPath(args.Length>1?args[1]:"GameData/ReCivil/Plugins/ReCivil.dll"));
         Call(T("Texts"),"Load",null,data,"en-us");
         var strips=Call(T("Runway"),"Read",null,Path.Combine(data,"airports.tsv"));
         var dir=Activator.CreateInstance(T("LaunchDirectory"),All,null,new object[]{strips,Path.Combine(data,"airport-names.tsv")},null);
         var index=Activator.CreateInstance(T("DestinationIndex"),All,null,new object[]{dir},null);
+        CheckLabels(index,data);
         var book=Call(T("PlaceBook"),"Read",null);
-        foreach(var test in new[]{"中国尊|China Zun","中信大厦|China Zun","CITIC|China Zun","ZSPD|Shanghai Pudong","PVG|Shanghai Pudong","浦東機場|Shanghai Pudong","KSC39A|Kennedy","文昌|Wenchang","Starbase|Starbase","ZBAA|Beijing Capital","羽田空港|Tokyo"}){
+        foreach(var test in new[]{"中国尊|China Zun","中信大厦|China Zun","CITIC|China Zun","ZSPD|Shanghai Pudong","PVG|Shanghai Pudong","浦東機場|Shanghai Pudong","KSC39A|Kennedy","文昌|Wenchang","Starbase|Starbase","ZBAA|Beijing Capital","羽田空港|Tokyo",
+                "中國尊|China Zun","KATL|Atlanta","ORD|Hare","NRT|Narita","EDDF|Frankfurt","法蘭克福機場|Frankfurt",
+                "国贸汇一期|One ITC","國貿匯二期|Two ITC","恭城路160号|Two ITC","Huashan Road ITC|One ITC",
+                "ITC T1|Three ITC Tower A","ITC T2|Three ITC Tower B","徐家匯中心|Three ITC","Andaz Xujiahui|Andaz","上海ITC商场|ITC Maison",
+                "靖國神社|Yasukuni","やすくにじんじゃ|Yasukuni","珠峰|Everest","Sagarmatha|Everest","布达拉宫|Potala","El Castillo|Kukul","普兰巴南|Prambanan","新天鹅堡|Neuschwanstein"}){
             string[] parts=test.Split('|');
             var rows=(IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(T("Place")));
             Call(T("PlaceBook"),"Search",book,parts[0],rows);
             Call(T("DestinationIndex"),"Append",index,parts[0],rows);
             var results=rows.Cast<object>().Select(p=>(string)T("Place").GetField("Name",All).GetValue(p)).ToList();
+            if(parts[0]=="CITIC" && results.Count(s=>s.Contains("China Zun"))!=1)
+                throw new Exception("CITIC must resolve to one China Zun entry");
             Console.WriteLine(parts[0]+" -> "+string.Join(" / ",results.Take(4)));
             if(!results.Any(s=>s.IndexOf(parts[1],StringComparison.OrdinalIgnoreCase)>=0)){Console.WriteLine("FAIL "+test);Environment.ExitCode=1;}
         }

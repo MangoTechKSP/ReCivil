@@ -8,7 +8,7 @@ namespace ReCivil {
     // The tiled worker translates the buffers once, before terrain footings and damage registration.
     public sealed partial class Batch {
         const int ModelMagic=0x314d4352;
-        const int MaxBytes=32*1024*1024;
+        const int BufferThreshold=8*1024*1024;
         public static string ModelName(Mark site){
             return (int)Grid.TileX(site.Lon)+"-"+(int)Grid.TileY(site.Lat)+"-"+site.Id+".rcm";
         }
@@ -35,11 +35,11 @@ namespace ReCivil {
             }
             foreach(var index in indices)w.Write(index);
         }
-        static Batch Decode(BinaryReader r,Vector3 anchor){
+        static Batch Decode(BinaryReader r,Vector3 anchor,long end){
             int count=r.ReadInt32(),length=r.ReadInt32();
             float seed=r.ReadSingle();
-            if((uint)count>250000 || (uint)length>1000000 || length%3!=0 || !(Math.Abs(seed)<1e8f) ||
-               count*44+length*4>r.BaseStream.Length-r.BaseStream.Position)throw new InvalidDataException();
+            if(count<0 || length<0 || length%3!=0 || !(Math.Abs(seed)<1e8f) ||
+               count*44L+length*4L>end-r.BaseStream.Position)throw new InvalidDataException();
             var b=new Batch{Seed=seed};
             b.V.Capacity=b.Normals.Capacity=b.uv.Capacity=b.paramsUV.Capacity=b.colours.Capacity=count;
             b.indices.Capacity=length;
@@ -61,20 +61,24 @@ namespace ReCivil {
             return b;
         }
         public static bool DecodeModel(byte[] bytes,Mark site,Vector3 anchor,District.Structure part){
-            if(bytes==null || bytes.Length<61 || bytes.Length>MaxBytes)return false;
+            if(bytes==null || bytes.Length<61)return false;
             int end=bytes.Length-32;
             using(var hash=SHA256.Create()){
                 var digest=hash.ComputeHash(bytes,0,end);
                 for(int i=0;i<32;i++)if(bytes[end+i]!=digest[i])return false;
             }
+            using(var input=new MemoryStream(bytes,0,end,false))
+                return ReadModel(input,end,site,anchor,part);
+        }
+        static bool ReadModel(Stream input,long end,Mark site,Vector3 anchor,District.Structure part){
             try{
-                using(var r=new BinaryReader(new MemoryStream(bytes,0,end,false))){
+                using(var r=new BinaryReader(input)){
                     if(r.ReadInt32()!=ModelMagic)return false;
                     // IDs are short ASCII identifiers. Never allocate a string using a file-supplied length.
                     if(r.ReadByte()!=site.Id.Length)return false;
                     foreach(char c in site.Id)if(r.ReadByte()!=c)return false;
-                    var solid=Decode(r,anchor);var glass=Decode(r,anchor);
-                    if(r.BaseStream.Position!=end || solid.Triangles==0)return false;
+                    var solid=Decode(r,anchor,end-12);var glass=Decode(r,anchor,end);
+                    if(r.BaseStream.Position!=end || (solid.Triangles==0 && glass.Triangles==0))return false;
                     part.Near=solid;part.Glass=glass;
                     return true;
                 }
@@ -86,10 +90,27 @@ namespace ReCivil {
             try{
                 var path=Path.Combine(directory,ModelName(site));
                 if(!File.Exists(path))return false;
-                using(var stream=File.OpenRead(path)){
-                    if(stream.Length>MaxBytes)return false;
-                    using(var reader=new BinaryReader(stream))
-                        return DecodeModel(reader.ReadBytes((int)stream.Length),site,anchor,part);
+                using(var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read,65536)){
+                    if(stream.Length<61)return false;
+                    if(stream.Length<=BufferThreshold){
+                        using(var reader=new BinaryReader(stream))
+                            return DecodeModel(reader.ReadBytes((int)stream.Length),site,anchor,part);
+                    }
+                    // Validate before reserving mesh arrays. Streaming large files
+                    // keeps the encoded copy out of the large object heap.
+                    long end=stream.Length-32;
+                    using(var hash=SHA256.Create()){
+                        var block=new byte[65536];
+                        while(stream.Position<end){
+                            int n=stream.Read(block,0,(int)Math.Min(block.Length,end-stream.Position));
+                            if(n==0)return false;
+                            hash.TransformBlock(block,0,n,block,0);
+                        }
+                        hash.TransformFinalBlock(block,0,0);
+                        foreach(byte expected in hash.Hash)if(stream.ReadByte()!=expected)return false;
+                    }
+                    stream.Position=0;
+                    return ReadModel(stream,end,site,anchor,part);
                 }
             }catch(IOException){return false;}
             catch(UnauthorizedAccessException){return false;}

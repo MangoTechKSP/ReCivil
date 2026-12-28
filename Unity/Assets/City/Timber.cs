@@ -9,14 +9,32 @@ namespace ReCivil {
         public static bool Contact(Canopy.Tree tree,Vector3 from,Vector3 to,Vector3 extents){
             float scale=tree.Local.m11;
             var root=tree.Centre-Vector3.up*(scale*6);
-            float top=tree.Type==1?12:tree.Type==2?9:8;
-            Vector3 half=extents+new Vector3(.35f,top*.5f,.35f)*scale;
+            // A lower, wider scaffold catches a different sweep than a narrow
+            // spire. Keep the analytic trunk and crown, without extra colliders.
+            float centre=8,radius=3.45f,rise=3.56f,wood=.35f;
+            switch(tree.Variety){
+                case 1:centre=8.82f;radius=2.65f;rise=4.7f;wood=.23f;break; // birch
+                case 2:centre=7.2f;radius=1.31f;rise=6.62f;break; // cypress
+                case 3:centre=6.05f;radius=5.25f;rise=1.48f;break; // acacia
+                case 4:centre=6.31f;radius=4.16f;rise=3.67f;break; // willow
+                case 5:centre=10.06f;radius=3.48f;rise=3.05f;break; // gum
+                case 6:centre=6.38f;radius=4.05f;rise=3.29f;break; // maple
+                case 7:centre=8.02f;radius=2.51f;rise=5.64f;break; // cedar
+                case 8:centre=6.78f;radius=3.44f;rise=2.59f;break; // mangrove
+                case 9:centre=8.58f;radius=4.45f;rise=4.22f;wood=.44f;break; // sycamore
+                case 10:centre=7.12f;radius=5.25f;rise=2.47f;break; // jacaranda
+                case 11:centre=11.4f;radius=5.37f;rise=2.58f;wood=.48f;break; // kapok
+                default:
+                    if(tree.Type==1){radius=2.05f;rise=4.9f;}
+                    else if(tree.Type==2){centre=9;radius=3.55f;rise=1.4f;}
+                    break;
+            }
+            float top=tree.Type==1?12:centre;
+            Vector3 half=extents+new Vector3(wood,top*.5f,wood)*scale;
             var mid=root+Vector3.up*(scale*top*.5f);
             if(Swept(from-mid,to-mid,half))return true;
-            Vector3 r=tree.Type==1?new Vector3(2.05f,4.9f,2.05f):tree.Type==2?
-                new Vector3(3.55f,1.4f,3.55f):new Vector3(3.45f,3.56f,3.45f);
-            r=r*scale+extents;
-            var c=root+Vector3.up*(scale*(tree.Type==2?9:8));
+            var r=new Vector3(radius,rise,radius)*scale+extents;
+            var c=root+Vector3.up*(scale*centre);
             var a=from-c;var v=to-from;
             a=new Vector3(a.x/r.x,a.y/r.y,a.z/r.z);
             v=new Vector3(v.x/r.x,v.y/r.y,v.z/r.z);

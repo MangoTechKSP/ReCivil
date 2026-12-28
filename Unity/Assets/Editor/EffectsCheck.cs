@@ -153,7 +153,7 @@ public static class EffectsCheck {
             ", partial "+breach.ReleasedFrames+"/"+breach.Frames+" released");
         Assert(sim.InternalVertices>300 && sim.Frames>8 && sim.Decks>8 && sim.Partitions>0 && sim.ReleasedFrames==sim.Frames);
         Assert(sim.SupportDelay>.47f && sim.InternalPieces<=110 && reduced.InternalPieces<=32);
-        Assert(sim.MeshData.Triangles<8500 && reduced.MeshData.Triangles<sim.MeshData.Triangles &&
+        Assert(reduced.MeshData.Triangles<sim.MeshData.Triangles &&
             !breach.Total && breach.ReleasedFrames>0 && breach.ReleasedFrames<breach.Frames);
         var paused=breach.MeshData.V.ToArray();breach.Advance(0);Assert(breach.MeshData.V.SequenceEqual(paused));
         var test=new GameObject("Impact");

@@ -18,10 +18,11 @@ namespace ReCivil {
         internal static HashSet<string> Pads()=>Read("padStarts.v2");
         internal static HashSet<string> Aprons()=>Read("apronStarts.v2");
         internal static int Revision{get;private set;}
+        internal static void Invalidate(){Revision++;}
         internal static void Save(HashSet<string> values,string key){
             PlayerPrefs.SetString(Prefix+key,string.Join(",",values.OrderBy(x=>x,StringComparer.Ordinal)));
             PlayerPrefs.Save();
-            if(key!="departures")Revision++;
+            if(key!="departures")Invalidate();
         }
     }
 
@@ -139,8 +140,8 @@ namespace ReCivil {
             double terrain=earth.TerrainAltitude(lat,lon,true);
             if(!(terrain>=-5 && terrain<15000))return;
             bool useDeck=DeckEnabled;
-            double datum=useDeck?Airfields.Datum(earth,r):Math.Max(0,terrain);
-            double deck=useDeck?r.DeckAltitude(earth.Radius,datum,lat,lon):datum;
+            var datum=useDeck?Airfields.Datum(earth,r):new Runway.Profile(Math.Max(0,terrain));
+            double deck=useDeck?r.DeckAltitude(earth.Radius,datum,lat,lon):datum.Height;
             if(deck-terrain>3 || deck<terrain)return;
             if(apronSide!=0){
                 // Refuse an intersecting or elevated apron at the point and a small ring.

@@ -1,0 +1,25 @@
+# Melbourne Airport, Tullamarine (YMML)
+
+Melbourne's domestic halls turn through a broad angle around the international hall. From the air, the deepest cuts are the repeated gate recesses on the domestic piers, the square plant court at the D gates and the long passage to the western lounge. On the opposite side, a yellow door surround and sloped metal brow mark T4. The low F and G lounges are connected by covered walks.
+
+The geometry follows the [Airservices Australia apron chart of 26 November 2026](https://www.airservicesaustralia.com/aip/current/dap/MMLAP01-189_26NOV2026.pdf#page=1), [airport maps](https://www.melbourneairport.com.au/corporate/maps) and building, road and bridge traces from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. The [Architectus T2 expansion](https://architectus.com.au/projects/melbourne-airport-t2-expansion/), [Peddle Thorp T3 photographs](https://www.pta.com.au/projects/melbourne-airport-terminal-3-stage2) and [T4 facade project](https://www.fimma.com.au/projects/infrastructure/melbourne-airport-t4-faade-upgrade) informed the different glass bands, cladding, light edges, stepped roofs and sheltered entrances.
+
+## Public access
+
+The model follows [Melbourne Airport's October 2026 change to public pickup and drop-off](https://www.melbourneairport.com.au/new-pick-up-drop-off-2026). A 19 m wide bridge runs from the T123 transport hub to the international terminal. Two narrower covered spans approach the adjoining domestic terminals. The commercial vehicle lanes stay at ground level. The parking decks have open sides and the T4 ramp turns rise through the garage's two external openings.
+
+The layout draws on [Grimshaw's elevated road and forecourt design](https://grimshaw.global/projects/aviation/melbourne-airport-elevated-road-and-forecourt/), [the airport's construction update](https://www.melbourneairport.com.au/corporate/Smoother-pick-up-and-drop-offs-a-step-closer-at-Melbourne-Airport) and the [PARKROYAL hotel](https://www.panpacific.com/en/hotels-and-resorts/pr-melbourne-airport/the-hotel.html). The new central bridge and deck profiles are reconstructions. The public pickup and drop-off approach uses Naarm Way. The former public departure ramp has been omitted. Indoor streets and secondary road ramps outside the terminal group remain part of the general road scenery.
+
+## Two generations of towers
+
+The western control campus and southern Melbourne Jet Base use independent ground elevations. The newer control tower has a flared concrete head and a dark angled cab. The adjacent older white tower has its own raised services pod. [Airservices Australia](https://www.airservices.gov.au/about-us/about-our-operations/facilities/air-traffic-management-services/) lists the newer tower at 75 m. [Heritage Victoria's comparison of column towers, page 27](https://assets.heritagecouncil.vic.gov.au/assets/ED-recommendation-Include-Shipping-control-tower.pdf#page=27) places the 1969 cab roof at 47 m. The model uses those heights in preference to the shorter map tags. The antenna tips extend higher.
+
+## Melbourne Jet Base
+
+One double-curved roof rises above two unequal hangars and drops into the glazed return at the lounge. Folded door panels, open sections of hangar, inset trusses, a dark crossed soffit frame and bronze vertical screens are visible at close range. The [Australian National Construction Review project account](https://www.ancr.com.au/melbourne_jet_base.pdf#page=4) describes the 70 m main opening and its folding doors. [Sculptform's photographs and material notes](https://sculptform.com/en-gb/project/melbourne-jet-base/) informed the timber screens and returns. The roof is an original fitted surface. Its curvature, overhangs and door positions are approximate. The east and south wall lines are set back locally to clear service vehicles.
+
+## Model limits and checks
+
+The scenery replaces 11 terminal outlines and all 24 boarding paths in the airport survey. Additional covered walkways follow mapped pedestrian routes. The two arms sharing a western rotunda split at the surveyed turn. Short interpolated joins close gaps at the D gates. Boarding equipment is fixed in place. The terminal section heights, hangar wall offsets, deck slopes, support spacing, colour, mechanical plant and roof parking stripes are visual estimates. The airport has no simulated interiors or operational guidance in this model.
+
+Independent CPU checks exercised both detail levels, including all 24 surveyed paths, 57 modelled covered spans and 15 fixed links. The ground clearance scan used a 4.2 m wide by 4.6 m high corridor on exterior service and through roads and a 36 m wide by 15 m high corridor on taxiway centrelines. Elevated vehicle routes were checked over a 3.44 m wide, 2.22 m high corridor above their deck profiles. Tests sample the height range above 0.41 m and exclude parking aisles, indoor roads and tunnels. They cover this survey snapshot and level building datums. Runtime terrain conformance and traffic using different map data have to be checked separately.

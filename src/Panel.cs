@@ -6,7 +6,10 @@ using UnityEngine;
 namespace ReCivil {
     public sealed partial class Flight {
         string languageChoice;
-        bool languages;
+        readonly PanelRoute navigation=new PanelRoute();
+        bool resetPanelFocus;
+        bool languages=>navigation.Languages;
+        int page=>navigation.Page;
         string[] tabs,groups;
         static string LocalName(Mark m)=>Texts.Name(m.Id,m.Name);
         void Localize(string code){
@@ -26,10 +29,15 @@ namespace ReCivil {
             if(next!=index && next>=0)ChangeLanguage(Texts.Codes[next]);
             GUILayout.FlexibleSpace();
         }
-        void ChangeLanguage(string next){
-            Localize(next);
-            PlayerPrefs.SetString(Preference+"language",next);PlayerPrefs.Save();
-            languages=false;
+        void ChangeLanguage(string next){navigation.Choose(next);}
+        void ApplyNavigation(){
+            if(!navigation.Layout(out string code))return;
+            LeaveLaunchSites();ReleasePositionLock();RangeLock(false);
+            if(page!=7 || languages)pendingSite=null;
+            groundPick=false;scroll=Vector2.zero;resetPanelFocus=true;
+            if(code==null)return;
+            Localize(code);
+            PlayerPrefs.SetString(Preference+"language",code);PlayerPrefs.Save();
         }
         static readonly CultureInfo Inv=CultureInfo.InvariantCulture;
         static readonly Mark[] history=Landmark.All.Where(l=>!l.ModernPlaza).Concat(Classic.Towers).ToArray();
@@ -81,7 +89,7 @@ namespace ReCivil {
         Mark[] lastGuideGroup;
         readonly System.Collections.Generic.List<Mark> matches=new System.Collections.Generic.List<Mark>();
         const int GuidePage=16;
-        int page,group;
+        int group;
         Mark picked=Landmark.All[0];
         void LoadPanel(){
             Localize(PlayerPrefs.GetString(Preference+"language","en-us"));
@@ -114,39 +122,49 @@ namespace ReCivil {
             PlayerPrefs.SetString(Preference+"quotaMiB",cap.ToString(Inv));
         }
         void Window(int id){
+            EnsurePanelStyles();
+            if(resetPanelFocus){GUI.FocusControl(null);resetPanelFocus=false;}
+            float width=Mathf.Min(navigation.Width,Screen.width);
+            bool close=WindowChrome.Close(width);
             GUILayout.BeginHorizontal();
             GUILayout.Label(status+"     "+areas.Count+Texts.T(" tiles    ")+jobs.Count+Texts.T(" loading    ")+areas.Sum(a=>a.Buildings)+Texts.T(" buildings"));
             GUILayout.FlexibleSpace();
-            if(GUILayout.Button((languages?"×  ":"")+Texts.Labels[Array.IndexOf(Texts.Codes,Texts.Language)]))languages=!languages;
+            if(GUILayout.Button((languages?"‹  ":"")+Texts.Labels[Array.IndexOf(Texts.Codes,Texts.Language)]))navigation.ToggleLanguages();
             GUILayout.EndHorizontal();
-            if(languages){LanguagePanel();GUI.DragWindow(new Rect(0,0,640,25));return;}
-            int next=GUILayout.SelectionGrid(page,tabs,4,GUILayout.Height(60));
-            if(next>=0 && next!=page){groundPick=false;page=next;scroll=Vector2.zero;GUI.FocusControl(null);RangeLock(false);}
-            scroll=GUILayout.BeginScrollView(scroll,GUILayout.ExpandHeight(true));
-            if(page==0)CityPanel();
-            if(page==1)NaturePanel();
-            if(page==2)CachePanel();
-            if(page==3)Guide();
-            if(page==4)VisionPanel();
-            if(page==5)SitePanel();
-            if(page==6)PositionPanel();
-            if(page==7)LaunchPanel();
-            if(!string.IsNullOrEmpty(lastError))GUILayout.Label(lastError.Substring(0,Math.Min(lastError.Length,92)));
-            GUILayout.EndScrollView();
-            GUILayout.Label("OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors");
-            GUILayout.BeginHorizontal();
-            SetToolbarVisible(GUILayout.Toggle(showButton,Texts.T("Toolbar button")));
-            if(GUILayout.Button(Texts.T("Realign terrain")))Reload();
-            if(GUILayout.Button(Texts.T("Save & close"))){Save();SetPanel(false);}
-            GUILayout.EndHorizontal();
-            GUI.DragWindow(new Rect(0,0,640,25));
+            if(languages)LanguagePanel();
+            else{
+                int next=GUILayout.SelectionGrid(page,tabs,4,GUILayout.Height(60));
+                if(next!=page){CancelSiteValidation();navigation.Select(next);}
+                scroll=GUILayout.BeginScrollView(scroll,GUILayout.ExpandHeight(true));
+                switch(page){
+                    case 0:CityPanel();break;
+                    case 1:NaturePanel();break;
+                    case 2:CachePanel();break;
+                    case 3:Guide();break;
+                    case 4:VisionPanel();break;
+                    case 5:SitePanel();break;
+                    case 6:PositionPanel();break;
+                    case 7:LaunchPanel();break;
+                }
+                if(!string.IsNullOrEmpty(lastError))GUILayout.Label(lastError.Substring(0,Math.Min(lastError.Length,92)));
+                GUILayout.EndScrollView();
+                GUILayout.Label("OpenFreeMap · © OpenMapTiles · © OpenStreetMap contributors");
+                GUILayout.BeginHorizontal();
+                SetToolbarVisible(GUILayout.Toggle(showButton,Texts.T("Toolbar button")));
+                if(GUILayout.Button(Texts.T("Realign terrain")))Reload();
+                close|=GUILayout.Button(Texts.T("Save & close"));
+                GUILayout.EndHorizontal();
+            }
+            if(close){GUI.FocusControl(null);SetPanel(false);}
+            WindowChrome.Drag(width);
         }
         string rangeEntry;
         bool invalidRange,rangeLocked;
         const string RangeControl="ReCivil.BuildingRange";
         void RangeLock(bool on){
             if(rangeLocked==on)return;
-            if(on)InputLockManager.SetControlLock(ControlTypes.KEYBOARDINPUT|ControlTypes.ALL_SHIP_CONTROLS|ControlTypes.TIMEWARP,RangeControl);
+            if(on)InputLockManager.SetControlLock(page==7?ControlTypes.ALLBUTCAMERAS:
+                ControlTypes.KEYBOARDINPUT|ControlTypes.ALL_SHIP_CONTROLS|ControlTypes.TIMEWARP,RangeControl);
             else InputLockManager.RemoveControlLock(RangeControl);
             rangeLocked=on;
         }
@@ -195,7 +213,9 @@ namespace ReCivil {
             bool wasEnabled=show;
             show=GUILayout.Toggle(show,Texts.T("Enable"));blocks=GUILayout.Toggle(blocks,Texts.T("Ordinary buildings"));roads=GUILayout.Toggle(roads,Texts.T("Roads"));
             GUILayout.EndHorizontal();
-            if(wasEnabled!=show){PlayerPrefs.SetInt(Preference+"enabled",show?1:0);PlayerPrefs.Save();}
+            if(wasEnabled!=show){
+                PlayerPrefs.SetInt(Preference+"enabled",show?1:0);PlayerPrefs.Save();LaunchSettings.Invalidate();
+            }
             DistanceControls();
             int previousDetail=modelDetail;
             GUILayout.BeginHorizontal();
@@ -275,13 +295,19 @@ namespace ReCivil {
             }
             if(osm)GUILayout.Label(Texts.T("OSMRoads detected. Alt+O hides its buildings and roads if duplicated."));
         }
+        NatureRows natureRows;
         void NaturePanel(){
+            if(Event.current.type==EventType.Layout)
+                natureRows=new NatureRows(airVisible,airDeck,geology!=null && geology.Parks,
+                    geology!=null && geology.Ash,geology!=null && geology.Preview,mode>0,
+                    wilderness,active,reflections,lite);
             bool oldAir=airVisible,oldDeck=airDeck,oldTaxi=taxiDeck,oldInsects=insects,oldFill=wilderness;
             int oldMode=mode;
             bool airports=GUILayout.Toggle(airVisible,Texts.T("air.scenery"));
             if(airVisible!=airports){airVisible=airports;Reload();}
-            if(airVisible)airDeck=GUILayout.Toggle(airDeck,Texts.T("air.contact"));
-            if(airVisible && airDeck)taxiDeck=GUILayout.Toggle(taxiDeck,Texts.T("air.taxi"));
+            if(natureRows.Contacts)airDeck=GUILayout.Toggle(airDeck,Texts.T("air.contact"));
+            if(natureRows.Taxi)taxiDeck=GUILayout.Toggle(taxiDeck,Texts.T("air.taxi"));
+            spaceports.Panel();
             starbase.Panel();
             GeologyControls();
             GUILayout.Space(8);
@@ -290,22 +316,23 @@ namespace ReCivil {
                 mode=next;
                 if(wilderness)Reload();
             }
-            if(mode>0){
+            if(natureRows.Plants){
                 insects=GUILayout.Toggle(insects,Texts.T("nature.insects"));
                 bool fill=GUILayout.Toggle(wilderness,Texts.T("nature.offline"));
                 if(fill!=wilderness){wilderness=fill;Reload();}
-                if(wilderness)GUILayout.Label(Texts.T("nature.local")+" "+areas.Count(a=>a.G.Climate!=0),dim);
+                if(natureRows.Forest)GUILayout.Label(Texts.T("nature.local")+" "+areas.Count(a=>a.G.Climate!=0),dim);
             }
             if(oldAir!=airVisible || oldDeck!=airDeck || oldTaxi!=taxiDeck ||
                 oldInsects!=insects || oldFill!=wilderness || oldMode!=mode){
                 StoreNature();PlayerPrefs.Save();
+                if(oldAir!=airVisible || oldDeck!=airDeck || oldTaxi!=taxiDeck)LaunchSettings.Invalidate();
             }
-            if(mode>0 && active)GUILayout.Label(Texts.T("Trees ")+grove.Trees+Texts.T("    Near ")+grove.Near+Texts.T("    Grass & rocks ")+grove.Grass+Texts.T("    Batches ")+grove.DrawCalls);
+            if(natureRows.Counts)GUILayout.Label(Texts.T("Trees ")+grove.Trees+Texts.T("    Near ")+grove.Near+Texts.T("    Grass & rocks ")+grove.Grass+Texts.T("    Batches ")+grove.DrawCalls);
             GUILayout.Space(8);
             waterfalls=GUILayout.Toggle(waterfalls,Texts.T("Waterfalls & mist ·   ")+falls.Status);
             GUILayout.Label(Texts.T("status.snowTitle")+"   ·   "+Texts.T(snow.Status));
             reflections=GUILayout.Toggle(reflections,Texts.T("Nearby reflections")+(lite?Texts.T("   · Paused in performance mode"):""));
-            if(reflections && !lite)GUILayout.Label(cloudMirror.Live?Texts.T("Sky captured")+(falls.Ready?Texts.T(" · ReAtmo on"):""):Texts.T("Sky uses environment map"));
+            if(natureRows.Reflections)GUILayout.Label(cloudMirror.Live?Texts.T("Sky captured")+(falls.Ready?Texts.T(" · ReAtmo on"):""):Texts.T("Sky uses environment map"));
             GUILayout.BeginHorizontal();GUILayout.Label(Texts.T("Lights  ")+level.ToString("0.0")+"×",GUILayout.Width(130));
             level=GUILayout.HorizontalSlider(level,0,3);GUILayout.EndHorizontal();
         }

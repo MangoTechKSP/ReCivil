@@ -5,7 +5,7 @@ namespace ReCivil {
     public sealed partial class Flight {
         ArmoryBridge armory;
         readonly List<Lot> blastLots=new List<Lot>(32);
-        bool ArmoryActive()=>this && isActiveAndEnabled && active && damage && bdaDamage && areas.Count!=0 &&
+        bool ArmoryActive()=>this && isActiveAndEnabled && active && damage && bdaDamage && destruction!=null && destruction.AreaCount!=0 &&
             !transfer.Busy && !FlightDriver.Pause && !MapView.MapIsEnabled && TimeWarp.CurrentRate<=4;
 
         // Compare the fractions across *all* districts before spending the
@@ -17,8 +17,9 @@ namespace ReCivil {
             int frame=Time.frameCount;
             Area target=null;Lot building=null;
             Vector3 contact=default,localVelocity=default;
-            foreach(var area in areas){
-                if(area.Housing.All.Count==0)continue;
+            for(int ai=0;ai<destruction.AreaCount;ai++){
+                var area=destruction.At(ai);
+                if(!area.Root || !area.Root.activeInHierarchy || area.Housing.All.Count==0)continue;
                 var local=area.WeaponFrame(frame,now);
                 var a=local.MultiplyPoint3x4(start);
                 var b=local.MultiplyPoint3x4(end);
@@ -39,8 +40,9 @@ namespace ReCivil {
             if(!(centre.sqrMagnitude<float.PositiveInfinity && radius>0 && radius<float.PositiveInfinity &&
                 hp>0 && hp<float.PositiveInfinity))return;
             float now=Time.fixedTime;int frame=Time.frameCount;
-            foreach(var area in areas){
-                if(area.Housing.All.Count==0)continue;
+            for(int ai=0;ai<destruction.AreaCount;ai++){
+                var area=destruction.At(ai);
+                if(!area.Root || !area.Root.activeInHierarchy || area.Housing.All.Count==0)continue;
                 var p=area.WeaponFrame(frame,now).MultiplyPoint3x4(centre);
                 if(Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.z))>area.Housing.Reach+radius ||
                     p.y>area.Highest+radius || p.y<area.Lowest-radius)continue;

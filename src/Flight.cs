@@ -18,9 +18,15 @@ namespace ReCivil
     {
         sealed class Job {
             public Grid G;
-            public int Sample;
+            public int Sample,DeckSample;
             public Task<List<Feature>> Input;
             public Task<District> Build;
+            public SiteUpload Pages;
+            public void Release(){
+                // A running worker has only managed buffers. Never touch its
+                // queue until its Task publishes the completed district.
+                if(Build!=null && Build.IsCompleted)Pages?.Dispose();
+            }
             public Area Replace;
         }
         static string Folder=>Path.Combine(KSPUtil.ApplicationRootPath,"GameData","ReCivil","PluginData");
@@ -67,6 +73,7 @@ namespace ReCivil
         Vector2 scroll;
         string status=Texts.T("Waiting for Sol Earth"),lastError="";
         float refresh,level=1,nightLight=-1,gain=-1;
+        int plazaQuarter=-1;
         Vector3 lightDirection;
         bool checkStream,towerFault;
         Task<int> roofsJob;
@@ -145,6 +152,8 @@ namespace ReCivil
                 mirror=new StreetProbe(shaders.First(s=>s.name=="ReCivil/Probe"),material,glass);
                 grove=new Grove(leaf);cars=new MotorPool(fleet);pedestrians=new WalkerPool(fleet);
                 wildlife=new Wildlife(fleet);flyways=new Flyways(fleet);
+                if(fields!=null)fields.Damage=destruction;
+                spaceports.Damage=destruction;starbase.Damage=destruction;
                 destruction.Disturbance=(point,total)=>{if(animals)wildlife.Disturb(point,total);};
                 bridge=new VegetationBridge();
                 GameEvents.onHideUI.Add(Hide);GameEvents.onShowUI.Add(Unhide);
@@ -159,10 +168,11 @@ namespace ReCivil
                 Debug.Log("[ReCivil] Sol Earth ready | Alt+Y | OSMRoads="+osm+" | network="+online+" | mode="+mode);
             } catch(Exception e) {Debug.LogError("[ReCivil] Could not start: "+e);enabled=false;}
         }
-        void Hide(){hidden=true;}
+        void Hide(){hidden=true;LeaveLaunchSites();}
         void Unhide(){hidden=false;}
-        void OnDisable(){starbase.ReleaseSupport();ClosePosition();RangeLock(false);cityLights?.Clear();if(destruction!=null)destruction.Burns.Enabled=false;}
+        void OnDisable(){siteValidation.Cancel();LeaveLaunchSites();starbase.ReleaseSupport();ClosePosition();RangeLock(false);cityLights?.Clear();if(destruction!=null)destruction.Burns.Enabled=false;}
         void OnDestroy() {
+            ClearJobs();
             armory?.Dispose();
             PositionApi.Unbind(this);
             cityLights?.Dispose();
@@ -247,7 +257,7 @@ namespace ReCivil
             if(damage || !solidBuildings){
                 if(solids.Count>0)solids.Clear();
             }else{
-                try{solids.Tick(areas,FlightGlobals.ActiveVessel,blocks,lite);}
+                try{solids.Tick(destruction,FlightGlobals.ActiveVessel,blocks,lite);}
                 catch(Exception ex){
                     solids.Clear();solidBuildings=false;lastError=ex.Message;
                     Debug.LogError("[ReCivil] Building contacts disabled: "+ex);
@@ -262,18 +272,24 @@ namespace ReCivil
             try{destruction.Sweep(areas,earth,lite);}
             catch(Exception ex){damage=false;lastError=ex.Message;Debug.LogError("[ReCivil] Damage paused: "+ex);}
         }
+        void ClearJobs(){
+            foreach(var job in jobs)job.Release();
+            jobs.Clear();
+        }
         void Reload(){
             for(int i=areas.Count-1;i>=0;i--)Remove(i);
-            jobs.Clear();failed.Clear();wanted.Clear();desired.Clear();pending.Clear();lastError="";refresh=0;
+            ClearJobs();failed.Clear();wanted.Clear();desired.Clear();pending.Clear();lastError="";refresh=0;
         }
         void Update() {
             PositionTick();
+            if(page!=7 || !ShowingPosition || !Application.isFocused || !material)LeaveLaunchSites();
             if(rangeLocked && (!panel || hidden || (page!=0 && page!=7) || languages || MapView.MapIsEnabled || !Application.isFocused))RangeLock(false);
             UpdateStreaming();
-            if(panel && page==5 && !hidden && !MapView.MapIsEnabled && !FlightDriver.Pause)PickSitePoint();
             if((Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt)) && Input.GetKeyDown(KeyCode.Y))SetPanel(!panel);
+            TickSiteEditor();
             var v=FlightGlobals.ActiveVessel;
             bool flight=show && v && v.mainBody==earth && earth.pqsController && FlightGlobals.ready;
+            if(bridge.Tick(earth,show && FlightGlobals.ready))Reload();
             bool focused=flight && lens.Aiming && direct && !MapView.MapIsEnabled;
             destruction.Burns.Enabled=flight && damage && !MapView.MapIsEnabled;
             if(focused!=aimed){refresh=0;aimed=focused;}
@@ -285,13 +301,16 @@ namespace ReCivil
             try{
                 // A remote camera or map view must not remove physical ground under the craft.
                 bool localDeck=airDeck && flight && Math.Abs(v.latitude)<85 && v.heightFromTerrain<14000;
-                fields?.Tick(earth,material,localDeck?v.latitude:centreLat,localDeck?v.longitude:centreLon,
-                    (localScene || localDeck) && airVisible,lite,localDeck,taxiDeck,DetailFraction);
+                // Keep the airport resident through a map round trip. Never
+                // use the hidden camera's (0, 0) sentinel for a local scan.
+                bool followVessel=localDeck || !localScene && active;
+                fields?.Tick(earth,material,followVessel?v.latitude:centreLat,followVessel?v.longitude:centreLon,
+                    (active || localDeck) && airVisible,lite,localDeck,taxiDeck,bridge.Ksc,DetailFraction,localScene);
             }catch(Exception ex){
                 fields?.Dispose();airVisible=false;lastError=ex.Message;
                 Debug.LogWarning("[ReCivil] Airfields suspended: "+ex.Message);
             }
-            if(!padFault)try{spaceports.Tick(earth,material,centreLat,centreLon,localScene,lite,DetailFraction);}
+            if(!padFault)try{spaceports.Tick(earth,material,centreLat,centreLon,localScene,lite,bridge.Ksc,airVisible,DetailFraction);}
             catch(Exception ex){padFault=true;spaceports.Dispose();lastError=ex.Message;Debug.LogWarning("[ReCivil] Launch pads suspended: "+ex.Message);}
             if(!wallFault)try{wall.Tick(earth,material,centreLat,centreLon,localScene,lite,DetailFraction);}
             catch(Exception ex){wallFault=true;wall.Dispose();lastError=ex.Message;Debug.LogWarning("[ReCivil] Wall suspended: "+ex.Message);}
@@ -303,7 +322,7 @@ namespace ReCivil
             try {
                 if(!active) {
                     for(int i=areas.Count-1;i>=0;i--)Remove(i);
-                    jobs.Clear();wanted.Clear();desired.Clear();pending.Clear();refresh=0;
+                    ClearJobs();wanted.Clear();desired.Clear();pending.Clear();refresh=0;
                     status=show?Texts.T("Awaiting low flight · Sol Earth"):Texts.T("Paused");
                 } else if(!MapView.MapIsEnabled) {
                     double lat=focused?lens.Lat:v.latitude,lon=focused?lens.Lon:(v.longitude%360+540)%360-180;
@@ -321,10 +340,14 @@ namespace ReCivil
                         material.SetFloat("_Night",night);glass.SetFloat("_Night",night);
                         leaf.SetFloat("_Night",night);fleet.SetFloat("_Night",night);
                     }
+                    int quarter=Landmark.PlazaQuarter(Planetarium.GetUniversalTime());
+                    if(quarter!=plazaQuarter){
+                        material.SetFloat("_PlazaQuarter",quarter);
+                        plazaQuarter=quarter;
+                    }
                     if(gain!=level){gain=level;material.SetFloat("_Intensity",level);}
                     status=jobs.Count>0?Texts.T("Generating blocks"):Texts.T("Low-altitude cities on");
                 }
-                bridge.Tick(earth,show && FlightGlobals.ready);
             } catch(Exception e) {
                 Debug.LogError("[ReCivil] Pausing scenery: "+e);show=false;lastError=e.Message;
             }
@@ -388,9 +411,11 @@ namespace ReCivil
             var grid=new Grid(x,y){Historic=classic,Imagery=imagery,Complexity=complexity,Distant=far,
                 ModelDirectory=far?null:Path.Combine(Folder,"Models")};
             grid.Sites=SitesFor(grid);
+            bridge.Ksc.Protect(grid);
+            Gardens.Collect(grid,airVisible && fields!=null);
             if(airVisible)fields?.Protect(grid);
             Starbase.Reserve(grid,starbaseVab);
-            if(!padFault)SpaceportScene.Protect(grid,enabledPads);
+            if(!padFault)SpaceportScene.Protect(grid,enabledPads,airVisible);
             if(!wallFault)wall.Protect(grid);
             return grid;
         }
@@ -522,12 +547,12 @@ namespace ReCivil
         bool InWanted(Grid g)=>desired.Contains(Key(g));
         void Request(Grid g,Area replace){
             bool live=online && source.Online;var data=source;
+            g.SparseHabitat=lite;
             bool fill=wilderness && !g.Distant && replace==null && mode>0;
             if(!fill){
                 jobs.Add(new Job{G=g,Replace=replace,Input=Task.Run(()=>data.Read(g,live))});
                 return;
             }
-            g.SparseHabitat=lite;
             var lookup=climate;
             jobs.Add(new Job{G=g,Replace=replace,Input=Task.Run(async ()=>{
                 List<Feature> map;
@@ -542,6 +567,7 @@ namespace ReCivil
                 var book=await PlaceBook.Offline.Value.ConfigureAwait(false);
                 if(!Habitats.Rural(g,book))return map;
                 g.Climate=code;
+                g.TreeCover=lookup.Value.TreeCover;
                 return new List<Feature>();
             })});
         }
@@ -560,28 +586,36 @@ namespace ReCivil
             for(int i=jobs.Count-1;i>=0;i--) {
                 Job j=jobs[i];
                 if(!j.Input.IsCompleted)continue;
-                if(!InWanted(j.G)){jobs.RemoveAt(i);continue;}
+                if(!InWanted(j.G)){j.Release();jobs.RemoveAt(i);continue;}
                 if(j.Input.IsFaulted || j.Input.Result==null){
                     Failed(j,j.Input.Exception);
-                    if(j.Replace!=null || j.G.Sites==null){jobs.RemoveAt(i);continue;}
+                    if(j.Replace!=null || j.G.Sites==null && j.G.Beds==null){jobs.RemoveAt(i);continue;}
                     j.Input=Task.FromResult(new List<Feature>());
                 }
                 if(j.Build!=null) {
                     if(!j.Build.IsCompleted)continue;
-                    jobs.RemoveAt(i);
-                    if(j.Build.IsFaulted){Failed(j,j.Build.Exception);continue;}
+                    if(j.Build.IsFaulted){Failed(j,j.Build.Exception);jobs.RemoveAt(i);continue;}
                     // Preserve traffic, fallen trees and physical contacts when all proposals
                     // were excluded. The original district already contains every building.
                     if(j.Replace!=null && (!areas.Contains(j.Replace) || (!j.Replace.G.Distant &&
-                        (!j.G.SatelliteChecked || j.Build.Result.StreamedBuildings==0))))continue;
+                        (!j.G.SatelliteChecked || j.Build.Result.StreamedBuildings==0)))){
+                        j.Release();jobs.RemoveAt(i);continue;
+                    }
                     var result=j.Build.Result;
                     if(j.G.Distant && result.Count==0 && result.Special==0 && j.G.Sites==null){
                         // Suppress repeated empty ocean builds, without blocking a near request.
                         failed[~Key(j.G)]=Time.realtimeSinceStartup+300;
+                        j.Release();jobs.RemoveAt(i);
                         continue;
                     }
                     try {
-                        Area a=new Area(j.Build.Result,material,glass,earth);
+                        if(j.Pages!=null && !j.Pages.Advance(timer))continue;
+                    }catch(Exception e){
+                        j.Release();jobs.RemoveAt(i);Failed(j,e);continue;
+                    }
+                    jobs.RemoveAt(i);
+                    try {
+                        Area a=new Area(result,material,glass,earth,j.Pages);
                         if(j.Replace!=null){
                             Remove(areas.IndexOf(j.Replace));
                             refresh=0;
@@ -590,18 +624,30 @@ namespace ReCivil
                         if(!string.IsNullOrEmpty(j.Build.Result.SiteError))siteNote=j.Build.Result.SiteError;
                         Debug.Log("[ReCivil] "+a.G.Id+" buildings="+a.Buildings+" roads="+a.Routes+" landmarks="+a.Landmarks+" trees="+a.Canopy.Count);
                     } catch(Exception e){Failed(j,e);}
+                    finally{j.Release();}
                     return;
                 }
                 // PQS and Unity Physics must only run on the main thread. Bound their time per frame.
                 try {
+                    var decks=j.G.DeckDatums;
+                    if(decks!=null){
+                        while(j.DeckSample<decks.Count && timer.Elapsed.TotalMilliseconds<1.65){
+                            var probe=decks[j.DeckSample++];
+                            probe.SetHeight(earth.TerrainAltitude(probe.Lat,probe.Lon,true),earth.Radius);
+                        }
+                        if(j.DeckSample<decks.Count)continue;
+                    }
                     int total=j.G.Distant?BuildingRange.CoarseCount:j.G.Heights.Length;
                     while(j.Sample<total && timer.Elapsed.TotalMilliseconds<1.65){
                         Sample(j.G,j.G.Distant?BuildingRange.CoarseIndex(j.Sample):j.Sample);
                         j.Sample++;
                     }
+                    var stock=bridge.Ksc;
                     if(j.Sample==total)j.Build=Task.Run(()=>{
                         if(j.G.Distant)BuildingRange.Interpolate(j.G.Heights);
-                        var d=new District(j.G);d.Build(j.Input.Result);return d;
+                        var d=new District(j.G);d.Build(stock.Clip(j.G,j.Input.Result));
+                        j.Pages=SiteUpload.Prepare(d);
+                        return d;
                     });
                 }catch(Exception e){Failed(j,e);jobs.RemoveAt(i);}
             }
@@ -621,11 +667,14 @@ namespace ReCivil
             g.Heights[n]=(float)(Math.Max(0,h)-(dx*dx+dz*dz)*g.Size*g.Size/(2*earth.Radius));
         }
         void OnGUI() {
-            if(hidden || !enabled || !material || MapView.MapIsEnabled)return;
+            if(hidden || !enabled || !material || MapView.MapIsEnabled || (page==7 && !Application.isFocused))return;
             if(panel) {
-                rect=GUILayout.Window(GetInstanceID(),rect,Window,"ReCivil   /   Sol Earth   ·   Alt + Y",GUILayout.Width(Mathf.Min(page==7 && !languages?894:618,Screen.width)),GUILayout.Height(Mathf.Min((page==6 || page==7) && !languages?772:542,Screen.height)));
+                if(Event.current.type==EventType.Layout)ApplyNavigation();
+                rect=GUILayout.Window(GetInstanceID(),rect,Window,"ReCivil   /   Sol Earth   ·   Alt + Y",GUILayout.Width(Mathf.Min(navigation.Width,Screen.width)),GUILayout.Height(Mathf.Min(navigation.Height,Screen.height)));
                 rect.x=Mathf.Clamp(rect.x,0,Mathf.Max(0,Screen.width-rect.width));
                 rect.y=Mathf.Clamp(rect.y,0,Mathf.Max(0,Screen.height-rect.height));
+                if(page==7 && Event.current.type==EventType.Repaint)
+                    RangeLock(ShowingPosition && Application.isFocused && (deskTyping || rect.Contains(Event.current.mousePosition)));
             }
         }
     }

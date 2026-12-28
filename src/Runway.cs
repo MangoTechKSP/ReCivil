@@ -62,6 +62,12 @@ namespace ReCivil {
         public double ApronSpawn(int side,out double lat,out double lon){
             if(!Primary || (side!=1 && side!=-1))throw new ArgumentException("No terminal on this side");
             double heading=Heading*Rad;
+            if(Code=="KTTS"){
+                const double x=-358,z=2166;
+                lat=Lat+(z*Math.Cos(heading)-x*Math.Sin(heading))/111195;
+                lon=Delta(Lon+(z*Math.Sin(heading)+x*Math.Cos(heading))/(111195*Math.Cos(Lat*Rad)));
+                return (Heading+90)%360;
+            }
             lat=Lat-side*ApronOffset*Math.Sin(heading)/111195;
             lon=Delta(Lon+side*ApronOffset*Math.Cos(heading)/(111195*Math.Cos(Lat*Rad)));
             return (Heading-side*90+360)%360;
@@ -92,11 +98,46 @@ namespace ReCivil {
         public void At(double fraction,out double lat,out double lon){
             lat=A+(C-A)*fraction;lon=Delta(B+Delta(D-B)*fraction);
         }
-        // The collider is a single plane tangent at the runway midpoint. Its
-        // radial altitude increases toward both thresholds and the apron.
+        // Project onto the same plane as the local mesh and wheel collider.
+        // Include the true along-track component at off-centre spawn points.
+        public struct Profile {
+            public double Height,Slope;
+            public Profile(double height,double slope=0){Height=height;Slope=slope;}
+        }
+        public Profile Fit(double radius,double[] terrain){
+            if(terrain==null || terrain.Length<2 || !(radius>0))throw new ArgumentException("Runway samples");
+            int last=terrain.Length-1;
+            for(int i=0;i<=last;i++)
+                if(!(terrain[i]>=-12000 && terrain[i]<20000))throw new InvalidDataException("Terrain unavailable at "+Code);
+            if(Code!="KVBG"){
+                double flat=0;
+                for(int i=0;i<=last;i++)flat=Math.Max(flat,terrain[i]);
+                return new Profile(flat+.24);
+            }
+            // Vandenberg rises by about 40 metres. Fit to the installed
+            // terrain, preserving the sign of the climb in either orientation.
+            double slope=(Math.Max(0,terrain[last])-Math.Max(0,terrain[0]))/Length;
+            slope=Math.Max(-.02,Math.Min(.02,slope));
+            double height=0;
+            for(int i=0;i<=last;i++){
+                At((double)i/last,out double lat,out double lon);
+                double h=(radius+Math.Max(0,terrain[i]))*Projection(lat,lon,slope)-radius;
+                height=Math.Max(height,h);
+            }
+            return new Profile(height+.24,slope);
+        }
+        double Projection(double lat,double lon,double slope){
+            double d=Delta(lon-Lon)*Rad,phi=lat*Rad,refLat=Lat*Rad,h=Heading*Rad;
+            double east=Math.Cos(phi)*Math.Sin(d);
+            double north=Math.Cos(refLat)*Math.Sin(phi)-Math.Sin(refLat)*Math.Cos(phi)*Math.Cos(d);
+            double normal=Math.Cos(Coordinates.Distance(Lat,Lon,lat,lon,1));
+            return normal-slope*(north*Math.Cos(h)+east*Math.Sin(h));
+        }
         public double DeckAltitude(double radius,double datum,double lat,double lon){
-            double angle=Coordinates.Distance(Lat,Lon,lat,lon,1);
-            return (radius+datum)/Math.Cos(angle)-radius;
+            return DeckAltitude(radius,new Profile(datum),lat,lon);
+        }
+        public double DeckAltitude(double radius,Profile datum,double lat,double lon){
+            return (radius+datum.Height)/Projection(lat,lon,datum.Slope)-radius;
         }
         public double Range2(double lat,double lon){
             double y=(lat-Lat)*111195,x=Delta(lon-Lon)*111195*Math.Cos(Lat*Rad);

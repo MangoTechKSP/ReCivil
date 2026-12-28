@@ -41,6 +41,21 @@ Get-ChildItem -LiteralPath "$root\docs" -File |Copy-Item -Destination "$mod\docs
 if($LASTEXITCODE){throw 'Probe failed to compile'}
 & "$work\Probe.exe" $KspRoot "$mod\Plugins" "$mod\PluginData" "$mod\docs\aprons.tsv"
 if($LASTEXITCODE){throw 'Local assembly check failed'}
+$managed=Join-Path $KspRoot 'KSP_x64_Data\Managed'
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ "/r:$mod\Plugins\ReCivil.dll" "/r:$managed\UnityEngine.CoreModule.dll" "/out:$work\StockGroundCheck.exe" "$PSScriptRoot\StockGroundCheck.cs"
+if($LASTEXITCODE){throw 'Ground check failed to compile'}
+& "$work\StockGroundCheck.exe" "$mod\Plugins" $managed "$gamedata\000_Harmony" "$mod\PluginData"
+if($LASTEXITCODE){throw 'Ground clearance check failed'}
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /optimize+ /codepage:65001 "/out:$work\PositionCheck.exe" "$PSScriptRoot\PositionCheck.cs"
+if($LASTEXITCODE){throw 'Position check failed to compile'}
+& "$work\PositionCheck.exe" $managed "$mod\Plugins\ReCivil.dll" "$mod\PluginData"
+if($LASTEXITCODE){throw 'Position search check failed'}
+& "$PSScriptRoot\DeckTests\Run.ps1" -KspRoot $KspRoot
+Push-Location -LiteralPath $root
+try {
+    & dotnet run --project "$PSScriptRoot\AirfieldTests" -c Release "-p:Managed=$managed"
+    if($LASTEXITCODE){throw 'Airport geometry checks failed'}
+} finally { Pop-Location }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $version=([xml](Get-Content -LiteralPath "$root\ReCivil.csproj" -Raw)).Project.PropertyGroup.Version | Where-Object { $_ }
 if($version -notmatch '^\d+\.\d+\.\d+(?:-beta\.[1-9]\d*)?$'){throw 'Invalid project version'}
@@ -56,7 +71,11 @@ try {
     }
 } finally {$zip.Dispose()}
 Write-Host "$archive ($($files.Count) files)"
-Copy-Item -LiteralPath $archive -Destination "$root\ReCivil-Sol-$version.zip" -Force
+$localVersion=$version
+if($version -match '^([0-9.]+)-beta\.([0-9]+)$'){
+    $localVersion='{0}-Beta-{1:D2}' -f $Matches[1],[int]$Matches[2]
+}
+Copy-Item -LiteralPath $archive -Destination "$root\ReCivil-Sol-$localVersion.zip" -Force
 if(!$Deploy){return}
 if(Get-Process -Name KSP_x64,KSP -ErrorAction SilentlyContinue){throw 'KSP is running. GameData has not been updated.'}
 if(Test-Path -LiteralPath $dest){

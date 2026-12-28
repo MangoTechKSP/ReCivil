@@ -8,7 +8,7 @@ namespace ReCivil {
         public float Drawn{get;private set;}
         public static float Capacity(Lot lot){
             float height=lot.Top-lot.Base;
-            float hp=130+Mathf.Sqrt(lot.Area)*Mathf.Sqrt(Mathf.Max(height,2))*12;
+            float hp=130+Mathf.Sqrt(lot.LoadArea>0?lot.LoadArea:lot.Area)*Mathf.Sqrt(Mathf.Max(height,2))*12;
             if(height>=55)hp=Mathf.Max(11000,hp*Mathf.Lerp(2.2f,3.1f,Mathf.InverseLerp(55,400,height)));
             return hp;
         }
@@ -18,8 +18,29 @@ namespace ReCivil {
             return true;
         }
         public void Commit(){Drawn=Spent;}
+        // A broken bay should be visible even when it accounts for only a
+        // small fraction of a tower. Keep light repeated contacts inexpensive.
         public bool NeedsMesh(float hp)=>Spent>Drawn && (Spent>=hp ||
-            (Drawn==0?Spent>=hp*.04f:Spent-Drawn>=hp*.15f));
+            (Drawn==0?Spent>=Mathf.Min(hp*.04f,240):Spent-Drawn>=Mathf.Min(hp*.15f,1600)));
+        internal void Rescale(float oldHp,float newHp){
+            if(oldHp<=0 || oldHp==newHp)return;
+            Spent=Spent/oldHp*newHp;Drawn=Drawn/oldHp*newHp;
+        }
+
+        // One aircraft may touch a railing, glass and the main facade during a
+        // single pass. Credit the strongest contact once, including a later
+        // fuselage strike, without counting the same energy every physics tick.
+        public struct ContactBurst {
+            float peak,last;
+            public float Increment(float time,float work){
+                if(!(work>0 && work<float.PositiveInfinity))return 0;
+                if(time<last || time-last>.75f)peak=0;
+                last=time;
+                float extra=Mathf.Max(0,work-peak);
+                peak=Mathf.Max(peak,work);
+                return extra;
+            }
+        }
 
         // Flight gameplay weights, in the tile's local frame. Keep the weapon
         // damage API in HP and the vessel contact model entirely separate.

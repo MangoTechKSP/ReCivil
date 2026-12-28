@@ -16,6 +16,7 @@ namespace ReCivil
         UnityWebRequest request;
         string pending,term;
         Place within;
+        System.Threading.Tasks.Task<DestinationIndex> destinations;
         readonly Dictionary<string,List<Place>> cache=new Dictionary<string,List<Place>>();
         public readonly List<Place> Results=new List<Place>();
         public bool Online {get;private set;}
@@ -25,7 +26,9 @@ namespace ReCivil
 
         public void Offline(string query,Place city=null)
         {
-            if(term==query && city==within && !Online)return;
+            if(term==query && city==within && !Online &&
+               (destinations==null || destinations==DestinationIndex.Read()))return;
+            destinations=null;
             Dispose();Online=Failed=false;
             term=query;within=city;
             Results.Clear();
@@ -36,7 +39,7 @@ namespace ReCivil
                 if(city==null){
                     ready.Result.Search(query,Results);
                     if(!string.IsNullOrWhiteSpace(query)){
-                        var locations=DestinationIndex.Read();
+                        var locations=destinations=DestinationIndex.Read();
                         if(locations.Status==System.Threading.Tasks.TaskStatus.RanToCompletion)locations.Result.Append(query,Results);
                         else if(!locations.IsFaulted)term=null;
                         else Failed=true;

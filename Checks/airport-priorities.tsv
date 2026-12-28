@@ -1,0 +1,49 @@
+region	icao	iata	name	footprints	bridge_ways
+Asia	ZSPD	PVG	Shanghai Pudong International Airport	4	0
+Asia	ZBAD	PKX	Beijing Daxing International Airport	1	24
+Asia	ZBAA	PEK	Beijing Capital International Airport	17	139
+Asia	VHHH	HKG	Hong Kong International Airport	81	92
+Asia	WSSS	SIN	Singapore Changi Airport	5	86
+Asia	RJTT	HND	Tokyo Haneda International Airport	9	102
+Asia	RJAA	NRT	Narita International Airport	5	77
+Asia	RKSI	ICN	Incheon International Airport	8	81
+Asia	RCTP	TPE	Taiwan Taoyuan International Airport	7	72
+Asia	VTBS	BKK	Suvarnabhumi Airport	2	0
+Asia	VABB	BOM	Chhatrapati Shivaji Maharaj International Airport	3	61
+Asia	VIDP	DEL	Indira Gandhi International Airport	8	106
+Asia	OMDB	DXB	Dubai International Airport	11	193
+Asia	OTHH	DOH	Hamad International Airport	7	0
+North America	KSFO	SFO	San Francisco International Airport	9	133
+North America	KDEN	DEN	Denver International Airport	6	244
+North America	KLAX	LAX	Los Angeles International Airport	24	116
+North America	KJFK	JFK	John F. Kennedy International Airport	9	145
+North America	KATL	ATL	Hartsfield Jackson Atlanta International Airport	24	199
+North America	KORD	ORD	Chicago O'Hare International Airport	19	210
+North America	KDFW	DFW	Dallas Fort Worth International Airport	11	172
+North America	KSEA	SEA	Seattle-Tacoma International Airport	11	142
+North America	KMIA	MIA	Miami International Airport	8	141
+North America	CYYZ	YYZ	Toronto Pearson International Airport	4	111
+North America	CYVR	YVR	Vancouver International Airport	9	71
+North America	MMMX	MEX	Mexico City Benito Juarez International Airport	3	67
+Europe	EGLL	LHR	London Heathrow Airport	13	15
+Europe	EHAM	AMS	Amsterdam Airport Schiphol	27	3
+Europe	LFPG	CDG	Charles de Gaulle International Airport	29	31
+Europe	EDDF	FRA	Frankfurt Main Airport	20	0
+Europe	LEMD	MAD	Adolfo Suarez Madrid-Barajas Airport	6	0
+Europe	EDDM	MUC	Munich Airport	6	0
+Europe	LSZH	ZRH	Zurich Airport	19	0
+Europe	LIMC	MXP	Milan Malpensa International Airport	2	10
+Europe	LTFM	IST	Istanbul Airport	2	1
+Europe	LIRF	FCO	Rome-Fiumicino Leonardo da Vinci International Airport	14	0
+Europe	LEBL	BCN	Josep Tarradellas Barcelona-El Prat Airport	4	0
+Europe	EKCH	CPH	Copenhagen Kastrup Airport	12	8
+South America	SBGR	GRU	Sao Paulo/Guarulhos-Governor Andre Franco Montoro International Airport	9	52
+South America	SBGL	GIG	Rio de Janeiro Galeao - Tom Jobim International Airport	3	81
+South America	SAEZ	EZE	Ezeiza International Airport - Ministro Pistarini	10	24
+South America	SCEL	SCL	Comodoro Arturo Merino Benitez International Airport	10	65
+Africa	FAOR	JNB	O.R. Tambo International Airport	2	40
+Africa	HECA	CAI	Cairo International Airport	11	48
+Africa	FACT	CPT	Cape Town International Airport	2	10
+Oceania	YSSY	SYD	Sydney Kingsford Smith International Airport	3	48
+Oceania	NZAA	AKL	Auckland International Airport	5	28
+Oceania	YMML	MEL	Melbourne Airport	11	24

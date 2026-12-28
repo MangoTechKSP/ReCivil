@@ -70,6 +70,21 @@ namespace ReCivil {
     internal sealed class LaunchDirectory {
         readonly List<LaunchEntry> entries=new List<LaunchEntry>();
         internal int Count=>entries.Count;
+        internal string Error{get;private set;}
+        internal static LaunchDirectory ReadAirports(string root){
+            // Reject a corrupt catalogue as a unit. Pads, sights and saved
+            // selections remain independent of this optional data source.
+            try{
+                var rows=Runway.Read(Path.Combine(root,"airports.tsv"));
+                if(rows.Count==0)throw new InvalidDataException("Empty airports.tsv");
+                try{return new LaunchDirectory(rows,Path.Combine(root,"airport-names.tsv"));}
+                catch(IOException){return new LaunchDirectory(rows,null);}
+                catch(UnauthorizedAccessException){return new LaunchDirectory(rows,null);}
+            }catch(Exception e) when(e is IOException || e is UnauthorizedAccessException ||
+                e is InvalidDataException || e is FormatException || e is OverflowException || e is ArgumentException){
+                return new LaunchDirectory(Array.Empty<Runway>(),null){Error=e.Message};
+            }
+        }
         internal IEnumerable<LaunchEntry> Entries=>entries;
         internal LaunchDirectory(IEnumerable<RocketPad> pads){
             foreach(var pad in pads)entries.Add(new LaunchEntry(pad));
@@ -95,6 +110,7 @@ namespace ReCivil {
         internal void Find(string text,HashSet<string> filter,List<LaunchEntry> output){
             output.Clear();
             string key=Place.Normalize(text);
+            if(key.Length==0 && !string.IsNullOrWhiteSpace(text))return;
             string prefix="\n"+key,whole=prefix+"\n";
             string[] tokens=text.Split(new[]{' ','　','/','，',','},StringSplitOptions.RemoveEmptyEntries);
             for(int i=0;i<tokens.Length;i++)tokens[i]=Place.Normalize(tokens[i]);

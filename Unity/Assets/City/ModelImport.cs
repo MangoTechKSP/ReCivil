@@ -11,9 +11,6 @@ namespace ReCivil
     // destination batch, so an invalid custom model cannot spoil its district.
     public static class ModelImport
     {
-        const int MaxVertices = 120000;
-        const int MaxTriangles = 100000;
-        const int MaxFace = 256;
         const int MaxExtent = 2000;
         const int MaxLine = 16384;
         static readonly char[] WhiteSpace = { ' ', '\t' };
@@ -24,19 +21,37 @@ namespace ReCivil
             if (!(scale > 0) || !Finite(scale) || !Finite(radians) ||
                 !Finite(anchor.x) || !Finite(anchor.y) || !Finite(anchor.z))
                 throw new ArgumentException("Invalid OBJ transform.");
+            Read(path, scale, true).Append(solid, glass, scale, anchor, radians);
+        }
+
+        // Preview and save must reject the same input as an actual import.
+        // Keep the material bounds, without allocating a transient mesh.
+        public static void Validate(string path, float scale) => Read(path, scale, false);
+
+        static Reader Read(string path, float scale, bool keepFaces)
+        {
+            if (!(scale > 0) || !Finite(scale)) throw new ArgumentException("Invalid OBJ transform.");
             string file = Path.GetFullPath(path);
             if (file.StartsWith(@"\\", StringComparison.Ordinal) ||
                 !string.Equals(Path.GetExtension(file), ".obj", StringComparison.OrdinalIgnoreCase))
                 throw new InvalidDataException("Expected a local .obj file.");
-            var model = new Reader();
+            var model = new Reader(keepFaces);
             model.Parse(file);
-            model.Append(solid, glass, scale, anchor, radians);
+            model.Measure(scale);
+            return model;
         }
 
         sealed class Surface
         {
             public int Color = 0xc2bdb4;
             public float Opacity = 1;
+            public Vector3 Low = Vector3.positiveInfinity, High = Vector3.negativeInfinity;
+            public long Count;
+            public void Include(Vector3 p)
+            {
+                Low = Vector3.Min(Low, p);
+                High = Vector3.Max(High, p);
+            }
         }
 
         struct Face
@@ -54,12 +69,25 @@ namespace ReCivil
             return result;
         }
 
-        static int Index(string value, int count)
+        // Parse directly from the face record. Splitting a large outline at
+        // every space and slash creates several new strings per corner.
+        static int Index(string value, ref int position, int count)
         {
-            if (!int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var index) ||
-                index == 0 || index > count || index < -count)
+            bool negative = value[position] == '-';
+            if (negative || value[position] == '+') position++;
+            int index = 0;
+            while (position < value.Length)
+            {
+                int digit = value[position] - '0';
+                if ((uint)digit > 9) break;
+                if (index > (int.MaxValue - digit) / 10)
+                    throw new InvalidDataException("OBJ index overflow.");
+                index = index * 10 + digit;
+                position++;
+            }
+            if (index == 0 || index > count)
                 throw new InvalidDataException("OBJ face index outside the declared list.");
-            return index > 0 ? index - 1 : count + index;
+            return negative ? count - index : index - 1;
         }
 
         static void ReadFile(string path, ref long budget, Action<string, string> read)
@@ -78,12 +106,13 @@ namespace ReCivil
                     while ((line = input.ReadLine()) != null)
                     {
                         number++;
-                        if (line.Length > MaxLine) throw new InvalidDataException("Overlong OBJ or MTL line.");
                         int comment = line.IndexOf('#');
                         line = (comment < 0 ? line : line.Substring(0, comment)).Trim();
                         if (line.Length == 0) continue;
                         int cut = line.IndexOfAny(WhiteSpace);
                         string key = cut < 0 ? line : line.Substring(0, cut);
+                        if (line.Length > MaxLine && (key != "f" || !path.EndsWith(".obj", StringComparison.OrdinalIgnoreCase)))
+                            throw new InvalidDataException("Overlong OBJ or MTL directive.");
                         string value = cut < 0 ? "" : line.Substring(cut).Trim();
                         try { read(key, value); }
                         catch (InvalidDataException error)
@@ -98,14 +127,21 @@ namespace ReCivil
         sealed class Reader
         {
             readonly List<Vector3> points = new List<Vector3>();
-            readonly List<Face> faces = new List<Face>();
+            readonly List<Face> faces;
+            readonly Surface standard = new Surface();
+            Vector3 origin;
+            long opaque, transparent;
+            public Reader(bool keepFaces)
+            {
+                current = standard;
+                if (keepFaces) faces = new List<Face>();
+            }
             readonly Dictionary<string, Surface> finishes = new Dictionary<string, Surface>(StringComparer.Ordinal);
             readonly HashSet<string> libraries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             readonly List<int> ring = new List<int>();
-            Surface current = new Surface();
+            Surface current;
             int normals, coords;
             long materialBytes = 1024 * 1024;
-            int checks = 16000000;
 
             Surface Material(string name)
             {
@@ -156,21 +192,32 @@ namespace ReCivil
                 });
             }
 
+            static double Coordinate(string value)
+            {
+                if (!double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var result) ||
+                    double.IsNaN(result) || double.IsInfinity(result))
+                    throw new InvalidDataException("Invalid OBJ coordinate.");
+                return result;
+            }
+
             public void Parse(string path)
             {
+                double east = 0, up = 0, north = 0;
                 string folder = Path.GetDirectoryName(path);
-                long budget = 12 * 1024 * 1024;
+                long budget = long.MaxValue;
                 ReadFile(path, ref budget, (key, value) =>
                 {
                     switch (key)
                     {
                         case "v":
-                            if (points.Count == MaxVertices) throw new InvalidDataException("Too many OBJ vertices.");
                             var xyz = Parts(value);
                             if (xyz.Length < 3) throw new InvalidDataException("Expected an XYZ position.");
-                            var point = new Vector3(Number(xyz[0]), Number(xyz[1]), Number(xyz[2]));
-                            if (point.sqrMagnitude > 1e18f) throw new InvalidDataException("Oversized source coordinate.");
-                            points.Add(point);
+                            double x = Coordinate(xyz[0]), y = Coordinate(xyz[1]), z = Coordinate(xyz[2]);
+                            if (x*x + y*y + z*z > 1e18) throw new InvalidDataException("Oversized source coordinate.");
+                            // Retain centimetre details in projected survey coordinates.
+                            // The model is still placed relative to its visible bounds.
+                            if (points.Count == 0) { east = x; up = y; north = z; }
+                            points.Add(new Vector3((float)(x-east), (float)(y-up), (float)(z-north)));
                             break;
                         case "vt": coords++; break;
                         case "vn": normals++; break;
@@ -181,15 +228,18 @@ namespace ReCivil
                             else Library(folder, value);
                             break;
                         case "usemtl": current = Material(value); break;
-                        case "f": Polygon(Parts(value)); break;
+                        case "f": Polygon(value); break;
                     }
                 });
             }
 
             void Triangle(int a, int b, int c)
             {
-                if (faces.Count >= MaxTriangles) throw new InvalidDataException("Too many OBJ triangles.");
-                faces.Add(new Face { A = a, B = b, C = c, Finish = current });
+                current.Count++;
+                current.Include(points[a]);
+                current.Include(points[b]);
+                current.Include(points[c]);
+                faces?.Add(new Face { A = a, B = b, C = c, Finish = current });
             }
 
             // Project along the dominant component of the polygon normal.
@@ -197,23 +247,31 @@ namespace ReCivil
             static double Turn(Vector3 a, Vector3 b, Vector3 c, int axis)
             {
                 int x = (axis + 1) % 3, y = (axis + 2) % 3;
-                return ((double)b[x] - a[x]) * (c[y] - a[y]) - ((double)b[y] - a[y]) * (c[x] - a[x]);
+                return ((double)b[x] - a[x]) * ((double)c[y] - a[y]) - ((double)b[y] - a[y]) * ((double)c[x] - a[x]);
             }
 
-            void Polygon(string[] tokens)
+            static bool Space(char c) => c == ' ' || c == '\t';
+
+            void Polygon(string value)
             {
-                if (tokens.Length < 3 || tokens.Length > MaxFace)
-                    throw new InvalidDataException("Expected 3 to 256 corners per face.");
                 ring.Clear();
-                foreach (string token in tokens)
+                int token = 0, cornersRead = 0;
+                while (token < value.Length)
                 {
-                    var fields = token.Split('/');
-                    int index = Index(fields[0], points.Count);
-                    if (fields.Length > 3) throw new InvalidDataException("Malformed face corner.");
-                    if (fields.Length > 1 && fields[1].Length != 0) Index(fields[1], coords);
-                    if (fields.Length > 2 && fields[2].Length != 0) Index(fields[2], normals);
+                    while (token < value.Length && Space(value[token])) token++;
+                    if (token == value.Length) break;
+                    int index = Index(value, ref token, points.Count);
+                    for (int field = 1; field <= 2 && token < value.Length && value[token] == '/'; field++)
+                    {
+                        token++;
+                        if (token < value.Length && value[token] != '/' && !Space(value[token]))
+                            Index(value, ref token, field == 1 ? coords : normals);
+                    }
+                    if (token < value.Length && !Space(value[token])) throw new InvalidDataException("Malformed face corner.");
+                    cornersRead++;
                     if (ring.Count == 0 || !points[ring[ring.Count - 1]].Equals(points[index])) ring.Add(index);
                 }
+                if (cornersRead < 3) throw new InvalidDataException("Expected at least three corners per face.");
                 if (ring.Count > 1 && points[ring[0]].Equals(points[ring[ring.Count - 1]])) ring.RemoveAt(ring.Count - 1);
                 if (ring.Count < 3) return;
                 Vector3 first = points[ring[0]], normal = Vector3.zero;
@@ -223,6 +281,13 @@ namespace ReCivil
                 if (Mathf.Abs(normal.z) > Mathf.Abs(normal[axis])) axis = 2;
                 if (normal[axis] == 0) return;
                 int sign = Math.Sign(normal[axis]);
+                // Small faces use the reusable list directly. Larger outlines
+                // use the same projection and winding with a spatial index.
+                if (ring.Count > 48)
+                {
+                    new Outline(this, axis, sign).Clip();
+                    return;
+                }
                 int cursor = 0, misses = 0;
                 while (ring.Count > 3)
                 {
@@ -235,7 +300,6 @@ namespace ReCivil
                     {
                         foreach (int other in ring)
                         {
-                            if (--checks < 0) throw new InvalidDataException("OBJ polygon complexity exceeded.");
                             if (other == a || other == b || other == c) continue;
                             var t = points[other];
                             if (sign * Turn(p, q, t, axis) < 0 || sign * Turn(q, r, t, axis) < 0 ||
@@ -260,22 +324,177 @@ namespace ReCivil
                 Triangle(ring[0], ring[1], ring[2]);
             }
 
-            public void Append(Batch solid, Batch glass, float scale, Vector3 anchor, float radians)
+            // Hierarchy over consecutive ring spans. Removing a corner only
+            // changes the bounds on one path. Long faces avoid both repeated
+            // array shifts and scans across the far side of the same polygon.
+            sealed class Outline
+            {
+                const int Block = 12;
+                struct Bounds
+                {
+                    public float Left, Right, Bottom, Top;
+                    public int Live;
+                }
+                readonly Reader source;
+                readonly Vector3[] corners;
+                readonly int[] prior, next;
+                readonly Bounds[] nodes;
+                readonly int axis, sign, x, y, leaves;
+
+                public Outline(Reader reader, int projection, int winding)
+                {
+                    source = reader;
+                    axis = projection;
+                    sign = winding;
+                    x = (axis + 1) % 3;
+                    y = (axis + 2) % 3;
+                    int n = reader.ring.Count;
+                    prior = new int[n];
+                    next = new int[n];
+                    corners = new Vector3[n];
+                    for (int i = 0; i < n; i++)
+                    {
+                        corners[i] = reader.points[reader.ring[i]];
+                        prior[i] = i == 0 ? n - 1 : i - 1;
+                        next[i] = i == n - 1 ? 0 : i + 1;
+                    }
+                    leaves = 1;
+                    while (leaves <= (n - 1) / Block) leaves *= 2;
+                    nodes = new Bounds[leaves * 2];
+                    for (int i = (n - 1) / Block; i >= 0; i--) Refresh(i);
+                    for (int i = leaves - 1; i > 0; i--) Merge(i);
+                }
+
+                void Refresh(int block)
+                {
+                    Bounds box = default;
+                    int start = block * Block;
+                    int end = start + Math.Min(Block, corners.Length - start);
+                    for (int i = start; i < end; i++)
+                    {
+                        if (next[i] < 0) continue;
+                        var p = corners[i];
+                        if (box.Live++ == 0)
+                        {
+                            box.Left = box.Right = p[x];
+                            box.Bottom = box.Top = p[y];
+                        }
+                        else
+                        {
+                            box.Left = Math.Min(box.Left, p[x]);
+                            box.Right = Math.Max(box.Right, p[x]);
+                            box.Bottom = Math.Min(box.Bottom, p[y]);
+                            box.Top = Math.Max(box.Top, p[y]);
+                        }
+                    }
+                    nodes[leaves + block] = box;
+                }
+
+                void Merge(int node)
+                {
+                    var a = nodes[node * 2];
+                    var b = nodes[node * 2 + 1];
+                    if (a.Live == 0) { nodes[node] = b; return; }
+                    if (b.Live == 0) { nodes[node] = a; return; }
+                    nodes[node] = new Bounds
+                    {
+                        Left = Math.Min(a.Left, b.Left), Right = Math.Max(a.Right, b.Right),
+                        Bottom = Math.Min(a.Bottom, b.Bottom), Top = Math.Max(a.Top, b.Top),
+                        Live = a.Live + b.Live
+                    };
+                }
+
+                // The rectangle corner farthest inside each directed edge
+                // rejects an entire subtree when it still lies outside the ear.
+                bool Outside(Vector3 from, Vector3 to, Bounds box)
+                {
+                    double dx = sign * ((double)to[x] - from[x]);
+                    double dy = sign * ((double)to[y] - from[y]);
+                    double u = dy > 0 ? box.Left : box.Right;
+                    double v = dx > 0 ? box.Top : box.Bottom;
+                    return dx * (v - from[y]) < dy * (u - from[x]);
+                }
+
+                bool Occupied(int node, int a, int b, int c)
+                {
+                    var box = nodes[node];
+                    if (box.Live == 0) return false;
+                    var p = corners[a]; var q = corners[b]; var r = corners[c];
+                    if (Outside(p, q, box) || Outside(q, r, box) || Outside(r, p, box)) return false;
+                    if (node < leaves)
+                        return Occupied(2 * node, a, b, c) || Occupied(2 * node + 1, a, b, c);
+
+                    int start = (node - leaves) * Block;
+                    int end = start + Math.Min(Block, corners.Length - start);
+                    for (int i = start; i < end; i++)
+                    {
+                        if (next[i] < 0 || i == a || i == b || i == c) continue;
+                        var t = corners[i];
+                        if (sign * Turn(p, q, t, axis) >= 0 && sign * Turn(q, r, t, axis) >= 0 &&
+                            sign * Turn(r, p, t, axis) >= 0) return true;
+                    }
+                    return false;
+                }
+
+                public void Clip()
+                {
+                    int remaining = corners.Length, b = 0, misses = 0;
+                    while (remaining >= 3)
+                    {
+                        int a = prior[b], c = next[b];
+                        double turn = sign * Turn(corners[a], corners[b], corners[c], axis);
+                        if (turn < 0 || (turn > 0 && remaining > 3 && Occupied(1, a, b, c)))
+                        {
+                            if (++misses == remaining)
+                                throw new InvalidDataException("Invalid or self-intersecting polygon.");
+                            b = c;
+                            continue;
+                        }
+                        if (turn > 0) source.Triangle(source.ring[a], source.ring[b], source.ring[c]);
+                        if (--remaining < 3) break;
+                        next[a] = c;
+                        prior[c] = a;
+                        next[b] = -1;
+                        int block = b / Block;
+                        Refresh(block);
+                        for (int node = (leaves + block) / 2; node > 0; node /= 2) Merge(node);
+                        // Alternate corners to avoid a long fan of slivers.
+                        b = next[c];
+                        misses = 0;
+                    }
+                }
+            }
+
+            public void Measure(float scale)
             {
                 var min = Vector3.positiveInfinity;
                 var max = Vector3.negativeInfinity;
-                foreach (var face in faces)
+                // A late mtllib can still hide or reclassify earlier faces.
+                void Include(Surface material)
                 {
-                    if (face.Finish.Opacity <= 0) continue;
-                    var a = points[face.A]; var b = points[face.B]; var c = points[face.C];
-                    min = Vector3.Min(min, Vector3.Min(a, Vector3.Min(b, c)));
-                    max = Vector3.Max(max, Vector3.Max(a, Vector3.Max(b, c)));
+                    if (material.Opacity <= 0 || material.Count == 0) return;
+                    min = Vector3.Min(min, material.Low);
+                    max = Vector3.Max(max, material.High);
+                    if (material.Opacity < .999f) transparent += material.Count;
+                    else opaque += material.Count;
                 }
+                Include(standard);
+                foreach (var material in finishes.Values) Include(material);
                 if (max.x < min.x) throw new InvalidDataException("OBJ has no visible faces.");
                 var size = (max - min) * scale;
                 if (!(size.x <= MaxExtent && size.y <= MaxExtent && size.z <= MaxExtent))
                     throw new InvalidDataException("Scaled OBJ exceeds 2000 metres.");
-                var origin = new Vector3((min.x + max.x) * .5f, min.y, (min.z + max.z) * .5f);
+                origin = new Vector3((min.x + max.x) * .5f, min.y, (min.z + max.z) * .5f);
+            }
+
+            public void Append(Batch solid, Batch glass, float scale, Vector3 anchor, float radians)
+            {
+                if (solid == glass) solid.ReserveTriangles(opaque + transparent);
+                else
+                {
+                    solid.ReserveTriangles(opaque);
+                    glass.ReserveTriangles(transparent);
+                }
                 float cos = Mathf.Cos(radians), sin = Mathf.Sin(radians);
                 for (int i = 0; i < points.Count; i++)
                 {
@@ -291,6 +510,22 @@ namespace ReCivil
                     target.Tri(points[face.A], points[face.C], points[face.B], face.Finish.Color);
                 }
             }
+        }
+    }
+
+    public sealed partial class Batch
+    {
+        internal void ReserveTriangles(long triangles)
+        {
+            if (triangles == 0) return;
+            int vertices = checked((int)(V.Count + 3L * triangles));
+            int elements = checked((int)(indices.Count + 3L * triangles));
+            if (V.Capacity < vertices) V.Capacity = vertices;
+            if (Normals.Capacity < vertices) Normals.Capacity = vertices;
+            if (uv.Capacity < vertices) uv.Capacity = vertices;
+            if (paramsUV.Capacity < vertices) paramsUV.Capacity = vertices;
+            if (colours.Capacity < vertices) colours.Capacity = vertices;
+            if (indices.Capacity < elements) indices.Capacity = elements;
         }
     }
 }

@@ -10,28 +10,50 @@ namespace ReCivil {
         LaunchDesk departureDesk;
         DeskGui deskGui;
         string pendingSite,previewDepartureId,previewEnd="";
-        bool pendingPad;
+        bool pendingPad,deskTyping,deskActive;
+        void ShowLaunchSites(string query="",bool pads=false){
+            ReleasePositionLock();RangeLock(false);
+            navigation.Select(7);pendingSite=query??"";pendingPad=pads;
+            previewDepartureId=null;previewEnd="";
+        }
+        void LeaveLaunchSites(){
+            if(!deskActive)return;
+            deskActive=deskTyping=false;RangeLock(false);
+        }
 
         internal bool OpenLaunchSites(string query="",bool pads=false){
             if(!OpenPosition())return false;
-            page=7;pendingSite=query??"";pendingPad=pads;return true;
+            ShowLaunchSites(query,pads);navigation.Open(7);return true;
         }
         void LaunchPanel(){
-            if(airportDirectory==null)airportDirectory=LaunchCatalog.Read();
-            if(!airportDirectory.IsCompleted){GUILayout.Label(Texts.T("Searching…"));return;}
-            if(airportDirectory.IsFaulted){GUILayout.Label(airportDirectory.Exception.GetBaseException().Message);return;}
-            if(departureDesk==null){
+            // Install an asynchronous result on Layout, never midway through
+            // an IMGUI frame that still has only the loading label allocated.
+            if(!deskActive && Event.current.type==EventType.Layout){
+                deskActive=true;GUI.FocusControl(null);
+                var source=LaunchCatalog.Read(true);
+                if(source!=airportDirectory)departureDesk=null;
+                airportDirectory=source;
+            }
+            if(departureDesk==null && Event.current.type==EventType.Layout && airportDirectory!=null &&
+               airportDirectory.Status==TaskStatus.RanToCompletion){
                 departureDesk=LaunchCatalog.Create(airportDirectory.Result,enabledAirports,enabledPads);
                 departureDesk.Changed=(values,key)=>{
                     LaunchSettings.Save(values,key);
                     if(values==enabledPads){starbaseVab=enabledPads.Contains(LaunchSettings.Starbase);Reload();}
                 };
             }
-            if(pendingSite!=null){departureDesk.Select(pendingPad,pendingSite);pendingSite=null;}
+            if(departureDesk==null){
+                GUILayout.Label(airportDirectory!=null && airportDirectory.IsFaulted?
+                    airportDirectory.Exception.GetBaseException().Message:Texts.T("Searching…"));
+                return;
+            }
+            if(pendingSite!=null && Event.current.type==EventType.Layout){
+                GUI.FocusControl(null);departureDesk.Select(pendingPad,pendingSite);pendingSite=null;
+            }
             if(deskGui==null)deskGui=new DeskGui();
             deskGui.Paint(departureDesk);
             if(departureDesk.Detail!=null)LaunchDetail(departureDesk.Detail);
-            if(Event.current.type==EventType.Repaint)RangeLock(Application.isFocused && page==7 && DeskGui.Typing);
+            if(Event.current.type==EventType.Repaint)deskTyping=DeskGui.Typing;
         }
         GUIStyle launchNote;
         void LaunchDetail(LaunchEntry item){

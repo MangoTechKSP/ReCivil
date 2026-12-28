@@ -52,4 +52,4 @@ The comparison below records what the footprint and available sources support. T
 
 ## Verification and limits
 
-An isolated .NET CPU harness built the 14 customised models at both distances and inspected positions, normals, triangle area, heights and counts. The limits are 16,000 near triangles, 5,000 distant triangles and 0.9 m maximum height error. Vertex-colour orthographic views were used to compare both distances. They do not simulate the in-game window shader, lighting, terrain or collisions. All geometry was authored from the survey and architectural references. No reference photography is embedded in the assets.
+An isolated .NET CPU harness built the 14 customised models at both distances and inspected positions, normals, triangle area, heights and counts. The maximum permitted height error is 0.9 m. Vertex-colour orthographic views were used to compare both distances. They do not simulate the in-game window shader, lighting, terrain or collisions. All geometry was authored from the survey and architectural references. No reference photography is embedded in the assets.

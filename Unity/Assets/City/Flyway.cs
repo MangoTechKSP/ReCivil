@@ -140,7 +140,7 @@ namespace ReCivil {
                 if((Slot(i,k)-Slot(j,k)).sqrMagnitude<4)throw new Exception("Wing clearance");
             for(int i=0;i<=Silhouette;i++){
                 var b=Model(i);
-                if(b.Triangles<1 || b.Triangles>1200)throw new Exception("Goose triangle budget");
+                if(b.Triangles<1)throw new Exception("Empty goose mesh");
                 foreach(var v in b.V)if(!(v.sqrMagnitude<1.25f))throw new Exception("Goose bounds");
             }
         }

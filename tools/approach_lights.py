@@ -1,0 +1,104 @@
+"""Extract visually matched PAPI ends for the flat ReCivil runway model.
+
+Use the reviewed FAA VGSI snapshot or pass another local file and review all
+differences before publishing. The reference point is a runway station, not
+the location of a lamp. A match never determines an actual lateral offset.
+"""
+import argparse
+from collections import Counter, defaultdict
+import csv
+import hashlib
+import math
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / "GameData" / "ReCivil" / "PluginData"
+URL = "https://aeronav.faa.gov/Upload_313-d/VGSI/vgsi_20261126.csv"
+SHA256 = "12f525c04cbad517ee6ad5b128f5bd46d77b5c4261af4296df734794b3db368e"
+
+
+def dms(fields, n):
+    value = sum(float(fields[n+i]) / (60**i) for i in range(3))
+    return -value if fields[n+3] in ("S", "W") else value
+
+
+def extract(source):
+    if hashlib.sha256(source.read_bytes()).hexdigest() != SHA256:
+        raise ValueError("Update and review the FAA snapshot hash before importing")
+    sensors = defaultdict(set)
+    with source.open(encoding="utf-8-sig", newline="") as stream:
+        for record in csv.DictReader(stream):
+            row = list(record.values())
+            sensors[row[0], row[1]].add(tuple(row))
+    catalog = {}
+    skipped = Counter()
+    with (DATA / "airports.tsv").open(encoding="utf-8-sig", newline="") as stream:
+        for row in csv.reader(stream, delimiter="\t"):
+            if row[2] not in {"US", "PR", "VI", "GU", "AS", "MP"}:
+                continue
+            code = row[0]
+            ident = code[1:] if code.startswith("K") else row[14]
+            for n, m, j in ((6, 9, 16), (9, 6, 17)):
+                records = sensors[ident, row[n]]
+                if not records:
+                    continue
+                lat, lon = map(float, row[n+1:n+3])
+                lat2, lon2 = map(float, row[m+1:m+3])
+                d = math.cos(math.radians(lat))*111195
+                dx, dz = ((lon2-lon+180)%360-180)*d, (lat2-lat)*111195
+                length = math.hypot(dx, dz)
+                dx, dz = dx/length, dz/length
+                choices = set()
+                for r in sorted(records):
+                    x = ((dms(r, 9)-lon+180)%360-180)*d
+                    z = (dms(r, 5)-lat)*111195
+                    offset = x*dz-z*dx
+                    station = dx*x+dz*z-float(row[j])
+                    angle = float(r[4])
+                    along = float(r[14])*.3048
+                    # A local identifier is not globally unique. Require a
+                    # close match to this exact end, including displacement.
+                    if abs(offset)>55 or abs(station-along)>60:
+                        skipped["geography"] += 1
+                        continue
+                    if not (1.75 <= angle <= 9 and 35 <= along <= min(900, (length-float(row[16])-float(row[17]))*.45)):
+                        skipped["range"] += 1
+                        continue
+                    key = r[2][5:] if r[2].startswith("PAPI-") else "other"
+                    if key not in {"4L", "4R", "2L", "2R", "other"}:
+                        raise ValueError(r)
+                    choices.add((key, f"{angle:.3f}", f"{along:.2f}"))
+                if len(choices)==1:
+                    key = code, row[n]
+                    if key in catalog:
+                        raise ValueError("Ambiguous runway key "+str(key))
+                    catalog[key] = choices.pop()
+                elif choices:
+                    skipped["conflict"] += 1
+    # WSSS AD 2.14 lists distances from the threshold. The Hong Kong
+    # chart lists MEHT, so derive a flat-deck station from the lower edge
+    # of the on-slope sector and the model's 0.72 m optical centre.
+    for end, side, station in (("02L","B",422), ("20R","B",410), ("02C","B",418),
+                               ("20C","L",418), ("02R","B",415), ("20L","B",415)):
+        catalog["WSSS",end] = ("4"+side, "3.000", f"{station:.2f}")
+    for end, side, angle, eye in (("07L","B",3,65.3), ("25R","B",3.1,65.3),
+                                  ("07C","L",3,72.3), ("25C","B",3,72.3),
+                                  ("07R","B",3,71.2), ("25L","B",3,77.4)):
+        station = (eye*.3048-.72)/math.tan(math.radians(angle-1/6))
+        catalog["VHHH",end] = ("4"+side, f"{angle:.3f}", f"{station:.2f}")
+    print("Retained", Counter(v[0] for v in catalog.values()), "rejected", skipped)
+    return "".join("\t".join(k+v)+"\n" for k,v in sorted(catalog.items()))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", type=Path, help="Downloaded primary source "+URL)
+    parser.add_argument("--check", action="store_true")
+    option = parser.parse_args()
+    data = extract(option.file)
+    target = DATA / "papi.tsv"
+    if option.check:
+        if target.read_text(encoding="ascii") != data:
+            raise ValueError("PAPI data differs from the pinned snapshot")
+    else:
+        target.write_text(data, encoding="ascii", newline="\n")

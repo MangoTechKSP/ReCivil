@@ -28,6 +28,6 @@ The fixed-step controller gives each distinct dynamic rigid body the same accele
 
 ## Experimental VAB entry
 
-Enable **Show Starbase East in the VAB** under **Position → Airport departures** and return to the Space Center. The new ground launch point is 65 m east of the visual mount. It does not rely on an orbital mount collider. It checks the center and eight terrain samples on a 16 m ring. A sample at or below sea level or more than 0.8 m above or below the center prevents registration. The check does not account for the footprint of an arbitrary craft or scenery from other mods.
+Open **Launch sites → Rocket pads · VAB**, enable **Starbase East** and return to the Space Center. The new ground launch point is 65 m east of the visual mount. It does not rely on an orbital mount collider. It checks the center and eight terrain samples on a 16 m ring. A sample at or below sea level or more than 0.8 m above or below the center prevents registration. The check does not account for the footprint of an arbitrary craft or scenery from other mods.
 
 Disable the switch and revisit the Space Center to remove the entry. Test with a backed-up save and a small vehicle. An editor or career restriction can hide the site. These checks cannot establish in-game spawning or stability on a headless build.

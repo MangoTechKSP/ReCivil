@@ -143,16 +143,18 @@ def candidate(element, known):
     if not (220 <= local.area <= 12500 and 63 < local.length < 610):
         return
     before = local.area
-    for tolerance in (.32, .55, .78, 1.12, 1.55):
-        simple = local.simplify(tolerance)
-        if len(simple.exterior.coords) <= 39:
+    # Quantise the surveyed plan first. Simplify only when the centimetre
+    # representation introduces touches, repeated points or slivers.
+    for tolerance in (0, .08, .16, .32, .55, .78, 1.12, 1.55):
+        outline_local = local if not tolerance else local.simplify(tolerance)
+        ring = [(round(x,2),round(y,2)) for x,y in outline_local.exterior.coords[:-1]]
+        if len(ring) < 4 or len(set(ring)) != len(ring):
+            continue
+        simple = orient(Polygon(ring), sign=-1)
+        if (simple.is_valid and abs(simple.area/before-1) <= .026 and simple.minimum_clearance >= .15
+                and simple.area/simple.convex_hull.area >= .56):
             break
-    ring = [(round(x,2),round(y,2)) for x,y in simple.exterior.coords[:-1]]
-    if len(ring) > 38 or len(ring) < 4 or len(set(ring)) != len(ring):
-        return
-    simple = orient(Polygon(ring), sign=-1)
-    if (not simple.is_valid or abs(simple.area/before-1) > .026 or simple.minimum_clearance < .15
-            or simple.area/simple.convex_hull.area < .56):
+    else:
         return
     radius = max(math.hypot(*p) for p in ring)
     if any(math.hypot((lon-x)*scale, (lat-y)*111195) < radius+margin for x,y,margin in known):
@@ -174,6 +176,8 @@ def candidate(element, known):
 
 # Architectural dimensions checked against the project citations in docs/.
 REFERENCE = {
+    "OSM27087018": (374.0,75),
+    "OSM42293714": (178.54,52),
     "OSM64388609": (346.,83), "OSM1021580375": (314.4,66),
     "OSM30775735": (128.9,29), "OSM460247061": (135.,30),
     "OSM181375555": (120.,36), "OSM30988647": (110.,26),
@@ -185,18 +189,20 @@ def encode(b, city):
     poly = b["poly"]
     points = list(poly.exterior.coords)[:-1]
     tris = []
+    lookup = {point: i for i, point in enumerate(points)}
     for f in constrained_delaunay_triangles(poly).geoms:
-        tris.extend(points.index(p) for p in list(orient(f,sign=-1).exterior.coords)[:3])
+        tris.extend(lookup[p] for p in list(orient(f,sign=-1).exterior.coords)[:3])
     assert len(tris) == 3*(len(points)-2)
     centre = maximum_inscribed_circle(poly,tolerance=.15)
     x,z = centre.coords[0]
     assert centre.length > 1
     shape = ",".join(str(round(c*100)) for p in points for c in p)
     cap = ",".join(map(str,tris))
+    kind = "byte" if max(tris) < 256 else "int"
     return (f'                new SurveyMark("{b["ident"]}",{json.dumps(b["name"])},{json.dumps(city)},{b["lat"]:.8f},'
             f'{b["lon"]:.8f},{b["radius"]+.5:.2f}f,{b["height"]:.2f}f,{b["floors"]},'
             f'Skin.{b["material"]},0x{b["tint"]:06x},{x:.2f}f,{z:.2f}f,{centre.length:.2f}f,'
-            f'new short[]{{{shape}}},new byte[]{{{cap}}}),')
+            f'new short[]{{{shape}}},new {kind}[]{{{cap}}}),')
 
 
 def main():
@@ -205,7 +211,7 @@ def main():
     ap.add_argument("--audit",action="store_true",help="Only report coverage, allow partial input.")
     args=ap.parse_args()
     with (ROOT/"Checks/landmarks.csv").open(encoding="utf-8-sig") as source:
-        known=[(float(r["longitude"]),float(r["latitude"]),min(177,max(63,float(r["height"])*.16)))
+        known=[(float(r["longitude"]),float(r["latitude"]),177 if r["id"]=="Sands" else min(177,max(63,float(r["height"])*.16)))
                for r in csv.DictReader(source) if not r["id"].startswith("OSM")]
     rows,methods,factories,labels=[],[],[],[]
     for line in places:
@@ -234,6 +240,9 @@ def main():
         methods.append(f"            output.AddRange({method}());")
         models=[]
         for b in selected:
+            # This way represents the retail podium, not either office tower.
+            if b["ident"]=="OSM171999293":
+                b["name"]="One Raffles Place retail podium"
             reference = REFERENCE.get(b["ident"])
             if reference:
                 b["height"], b["floors"] = reference
@@ -269,7 +278,13 @@ namespace ReCivil {
         w.writerow("city,id,name,latitude,longitude,height_m,height_source,floors,floor_source,facade,vertices,area_error_percent,osm_date,source".split(","))
         w.writerows(rows)
     path=ROOT/"GameData/ReCivil/PluginData/Names.tsv"
-    current=[s for s in path.read_text(encoding="utf-8").splitlines() if not re.match(r"OSM\d+\t",s)]
+    # Keep the reviewed city-guide labels for these five modelled towers
+    # across survey refreshes. Unselected ways still drop out as usual.
+    reviewed={"OSM42293714","OSM27087018","OSM148554945","OSM636861359","OSM413056165"}
+    previous=path.read_text(encoding="utf-8").splitlines()
+    curated={v[0]:s for s in previous if len(v:=s.split("\t"))==11 and v[0] in reviewed and all(v)}
+    labels=[curated.get(s.partition("\t")[0],s) for s in labels]
+    current=[s for s in previous if not re.match(r"OSM\d+\t",s)]
     path.write_text("\n".join(current+labels)+"\n",encoding="utf8")
     print(len(rows),"buildings",Counter(r[6] for r in rows))
 

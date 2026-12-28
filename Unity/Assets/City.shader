@@ -4,6 +4,7 @@ Shader "ReCivil/City"
         [HideInInspector] _RCWeather ("Snow sources",Vector)=(0,0,0,0)
         [HideInInspector] _RCChart ("Local weather",2D)="black"{}
         [HideInInspector] _RCSheet ("Global snow",2D)="black"{}
+        [HideInInspector] _PlazaQuarter ("Harbour clock",Float)=0
         _Night ("Night",Range(0,1))=0
         [NoScaleOffset] _Missing ("Damaged houses",2D)="black"{}
         _HasDamage ("Damage enabled",Float)=0
@@ -40,6 +41,7 @@ Shader "ReCivil/City"
             half2 powder;
         };
         half _Night,_Intensity;
+        float _PlazaQuarter;
         float _HasDamage;
         sampler2D _Missing;
         UNITY_DECLARE_TEX2D(_Curtain);
@@ -79,13 +81,34 @@ Shader "ReCivil/City"
             o.tint=v.color;
             o.local=v.vertex.xyz;
             float style=v.texcoord1.x;
+            // Derive a single ray for each physical aperture. An expanded
+            // footprint remains legible several kilometres out without a
+            // separate light source, texture, particle or draw call.
+            UNITY_BRANCH if(style==33){
+                float2 corner=v.texcoord.xy;
+                float3 centre=v.vertex.xyz-float3(corner.x*.72*v.normal.z,corner.y*.145,0);
+                float3 eye=mul(unity_WorldToObject,float4(_WorldSpaceCameraPos,1)).xyz-centre;
+                float axial=eye.z*v.normal.z;
+                float inv=rcp(max(axial,.1));
+                float slope=eye.y*inv;
+                float visibility=smoothstep(0,3,axial)*(1-smoothstep(.176327,.267949,abs(eye.x)*inv));
+                visibility*=1-smoothstep(.20,.28,slope);
+                float white=smoothstep(v.texcoord1.y-.00042,v.texcoord1.y+.00042,slope);
+                float pixel=2*max(0,axial)/max(1,_ScreenParams.y*abs(UNITY_MATRIX_P._m11));
+                float2 extent=max(float2(.72,.145),min(3.30,pixel*.91));
+                v.vertex.xy=centre.xy+corner*float2(v.normal.z,1)*extent;
+                o.local=float3(white,visibility,saturate((pixel-.03)*3.8));
+                #if defined(UNITY_PASS_SHADOWCASTER)
+                    v.vertex.xyz=centre;
+                #endif
+            }
             // Loft caps use style zero. Exclude glazing, lights, roads, pools
             // and vertical surfaces before reading the local weather chart.
-            if(v.normal.y>.38 && (style==0 || style==6 || style==15 || style==17 || style==19 || style==32))
+            if(v.normal.y>.38 && (style==0 || style==6 || style==15 || style==17 || style==19 || style==32 || (style>=34 && style<=43)))
                 o.powder=half2(settledSnow(v.vertex.xyz),v.normal.y);
             o.coords=float4(v.texcoord.xy,v.texcoord1.xy);
             if(_HasDamage>.5){
-                float key=v.texcoord1.y;
+                float key=_HasDamage>1.5?v.texcoord2.x:v.texcoord1.y;
                 float2 lookup=(float2(fmod(key,256),floor(key/256))+.5)/256;
                 if(tex2Dlod(_Missing,float4(lookup,0,0)).r>.5)v.vertex.xyz=0;
             }
@@ -101,6 +124,7 @@ Shader "ReCivil/City"
             return lerp(lerp(noise21(b),noise21(b+float2(1,0)),f.x),
                         lerp(noise21(b+float2(0,1)),noise21(b+1),f.x),f.y);
         }
+        #include "Architecture.cginc"
         void roofSnow(Input i,inout SurfaceOutputStandard o){
             UNITY_BRANCH if(i.powder.x>.001){
                 float2 p=i.local.xz+float2(.31,.78)*i.local.y;
@@ -123,21 +147,199 @@ Shader "ReCivil/City"
             o.Albedo=base;
             o.Smoothness=.12;
             o.Occlusion=1;
+            // Vertex alpha is the local power circuit on lit building
+            // surfaces. Sky reflection always uses the actual time of day.
             float night=_Night*_Intensity;
+            if((kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || (kind>=47 && kind<=50))
+                night*=i.tint.a;
             float3 V=normalize(_WorldSpaceCameraPos-i.worldPos);
             float3 N=normalize(i.worldNormal);
             float edgeF=pow(1-saturate(abs(dot(N,V))),4);
             float3 R=mul((float3x3)unity_WorldToObject,reflect(-V,N));
             float2 env=float2(atan2(R.x,R.z)*.159155+.5,asin(clamp(R.y,-.999,.999))*.31831+.5);
+            UNITY_BRANCH if(kind==50) {
+                // At each quarter one more band changes to next hour's
+                // colour. UV.y is the band number, independent of lot IDs.
+                float hour=floor(_PlazaQuarter*.25);
+                float advanced=step(round(p.y)+.5,_PlazaQuarter-hour*4);
+                float slot=fmod(hour+advanced,6);
+                float3 tube=slot<.5?float3(1,.043,.025):slot<1.5?float3(.93,.97,1):
+                            slot<2.5?float3(.41,.16,1):slot<3.5?float3(1,.72,.08):
+                            slot<4.5?float3(1,.17,.52):float3(.07,1,.31);
+                o.Albedo=base*(.68-.35*saturate(night));
+                o.Emission=tube*night*1.83;
+                o.Metallic=.29;
+                o.Smoothness=.6;
+                return;
+            }
+            UNITY_BRANCH if(kind==49) {
+                // Jardine House. Intersect the same ray with the outer rim
+                // and the glass 44 cm behind it, in physical panel units.
+                float2 size=float2(4.02,3.386);
+                float2 w=fwidth(p);
+                float distant=rcDistant(w);
+                float width=max(.004,.55*length(w*size));
+                float2 q=(frac(p)-.5)*size;
+                float3 wall=normalize(mul((float3x3)unity_WorldToObject,N));
+                float3 ray=mul((float3x3)unity_WorldToObject,V);
+                float3 tangent=normalize(cross(float3(0,1,0),wall));
+                float2 shift=float2(dot(ray,tangent),ray.y)*(.44/max(.08,abs(dot(N,V))));
+                float2 back=q-shift;
+                float r=length(q);
+                float bore=1-smoothstep(1.07-width,1.07+width,r);
+                float rim=(1-smoothstep(1.111-width,1.111+width,r))-bore;
+                float lens=1-smoothstep(.979-width,.979+width,length(back));
+                float visible=bore*lens;
+                // Retain mean projected area when several cells fall within
+                // a pixel. Oblique sight lines lose part of the glass disc.
+                float coverage=.221*saturate(1-.60*length(shift));
+                visible=lerp(visible,coverage,distant);
+                bore=lerp(bore,.264,distant);
+                rim=lerp(rim,.021,distant);
+                float joint=rcJoint(p,w,.010)+.47*rcStripe(p.x-.5,.007,w.x);
+                float service=1-smoothstep(.47-.35*min(1,w.y),.53+.35*min(1,w.y),abs(p.y-15.5));
+                float2 office=floor(p)+round(wall.xz*43);
+                float warm=noise21(office+float2(4,7));
+                float on=lerp(smoothstep(.54,.73,noise21(office)),.365,distant)*(1-service);
+                float blind=rcStripe(back.y*.524-.39,.28,width*.51);
+                float metal=lerp(.42-.29*clamp(back.y,-1,1),.42,distant);
+                float3 cladding=base*(1-.53*saturate(joint));
+                float3 glass=lerp(float3(.17,.25,.28),float3(.052,.067,.079),service);
+                float3 lamp=lerp(float3(1,.725,.46),float3(.74,.88,1),lerp(warm,.5,distant));
+                // Room-by-room shades interrupt the sky reflection even by
+                // day. Use a continuous mean once the rim is below resolution.
+                float down=noise21(office+float2(13,19));
+                float reveal=1-smoothstep(down*2.82-1.24-width,down*2.82-1.24+width,back.y);
+                float diffuse=lerp(1-reveal,.44,distant)*(1-service);
+                float3 sky=reflected(R,env,.32+distant*.9);
+                glass=lerp(glass,float3(.41,.45,.445),.62*diffuse);
+                o.Albedo=cladding*max(0,1-bore-rim)+base*(bore-visible)*metal+glass*visible+rim*.16;
+                o.Emission=sky*((.51+.2*edgeF-.21*diffuse)*visible*(1-.88*service)+.047*(1-bore));
+                o.Emission+=night*lamp*visible*on*(.48+.35*blind)*(1-.28*diffuse);
+                o.Smoothness=.36+.42*visible+.13*rim;
+                o.Metallic=.24+.11*rim;
+                return;
+            }
+            UNITY_BRANCH if(kind==48) {
+                // Structural glass. Pane coordinates retain level floor lines
+                // across the inclined edges of the triangular shafts.
+                float2 w=fwidth(p);
+                float3 wall=normalize(mul((float3x3)unity_WorldToObject,N));
+                float roof=smoothstep(.35,.6,abs(wall.y));
+                float joints=rcJoint(p,w,lerp(.027,.046,roof));
+                float apron=rcStripe(p.y/3,.236,w.y/3)*(1-roof);
+                float3 lateral=normalize(cross(float3(0,1,0),wall)+float3(.0001,0,0));
+                float3 viewRay=mul((float3x3)unity_WorldToObject,V);
+                float2 offset=float2(dot(viewRay,lateral),viewRay.y)*(.51/max(.29,abs(dot(N,V))));
+                float2 rooms=p/3-offset;
+                float2 area=fwidth(rooms);
+                float distant=rcDistant(area);
+                float2 office=floor(rooms)+floor(seed*37)+round(wall.xz*61);
+                float schedule=noise21(office);
+                float warm=noise21(office+float2(41,7));
+                float blinds=rcStripe(rooms.y-.58,.75,area.y);
+                float ceiling=rcStripe(rooms.y-.816,.062,area.y)*rcStripe(rooms.x-.5,.69,area.x);
+                float occupied=lerp(smoothstep(.56,.69,schedule),.375,distant);
+                float3 lamp=lerp(float3(1,.69,.38),float3(.68,.84,1),lerp(warm,.52,distant));
+                float3 sky=reflected(R,env,.49+.61*distant);
+                float mask=(1-joints)*(1-.81*apron);
+                float variation=lerp(.82+.25*schedule,.945,distant);
+                o.Albedo=lerp(base*(.59+.26*variation-.13*apron),float3(.46,.54,.59),joints);
+                o.Emission=sky*(.34+.53*edgeF)*(.32+.68*mask)*variation;
+                o.Emission+=night*mask*occupied*lamp*(.2+.205*blinds+.53*ceiling)*(1-roof);
+                o.Metallic=.31+.27*joints;
+                o.Smoothness=.82-.31*joints;
+                return;
+            }
+            UNITY_BRANCH if(kind==47) {
+                // Passenger halls. The steel grid is tied to the front pane.
+                // The second layer follows the sight line to a plane recessed
+                // 2.8 m, so the ceiling strips move behind the mullions.
+                float2 face=p/float2(2.1,3.4);
+                float2 width=fwidth(face);
+                float frame=rcJoint(face,width,.018);
+                float3 localV=mul((float3x3)unity_WorldToObject,V);
+                float3 wall=normalize(mul((float3x3)unity_WorldToObject,N));
+                float2 axis=abs(wall.x)>abs(wall.z)?float2(0,1):float2(1,0);
+                float2 plane=float2(dot(i.local.xz,axis),i.local.y);
+                float2 ray=float2(dot(localV.xz,axis),localV.y);
+                float2 room=(plane-ray*(2.8/max(.28,abs(dot(V,N)))))/float2(8.4,4.55);
+                float2 footprint=fwidth(room);
+                float farRoom=rcDistant(footprint);
+                float zone=noise21(floor(room/float2(3,1)));
+                zone=lerp(zone,.5,rcDistant(footprint/float2(3,1)));
+                float back=rcJoint(room,footprint,.039);
+                float exposed=1-frame;
+                float lamps=rcStripe(room.y-.83,.056,footprint.y)*
+                            rcStripe(room.x*2-.5,.79,footprint.x*2);
+                float shadow=rcStripe(room.y-.12,.21,footprint.y);
+                float3 light=lerp(float3(1,.69,.43),float3(.73,.89,1),smoothstep(.19,.83,zone));
+                float3 sheen=reflected(R,env,.52+.58*farRoom);
+                float3 metal=half3(.62,.68,.71);
+                o.Albedo=lerp(base*(.65-.18*back-.16*shadow),metal,frame*.86);
+                o.Emission=sheen*(.31+.49*edgeF)*(.23+.77*exposed);
+                o.Emission+=light*night*(.42+.58*zone)*exposed*
+                    (.28-.105*back-.081*shadow+lamps*.86);
+                o.Metallic=.25+.24*frame;
+                o.Smoothness=.74-.18*frame;
+                return;
+            }
+            UNITY_BRANCH if(kind==44) {
+                // Suspended concourse glazing. The rear rail shifts against
+                // the exterior steel grid with the viewer's direction.
+                float2 uv=p/float2(1.8,1.57);
+                float2 size=fwidth(uv);
+                float glassRail=rcJoint(uv,size,.021);
+                float3 ray=mul((float3x3)unity_WorldToObject,V);
+                float3 normal=normalize(mul((float3x3)unity_WorldToObject,N));
+                float3 lateral=normalize(cross(float3(0,1,0),normal)+float3(.0001,0,0));
+                float2 behind=p+float2(dot(ray,lateral),ray.y)*(3.75/max(.26,abs(dot(N,V))));
+                float2 b=behind/float2(8.95,4.25);
+                float2 fw=fwidth(b);
+                float inner=rcJoint(b,fw,.041);
+                float ledge=rcStripe(b.y-.61,.064,fw.y);
+                float lamp=rcStripe(b.x,.19,fw.x)*ledge;
+                float weight=1-rcDistant(size);
+                half3 light=reflected(R,env,.64);
+                half3 steel=lerp(half3(.21,.28,.31),half3(.73,.8,.81),glassRail);
+                o.Albedo=lerp(base*(.51-.18*inner),steel,glassRail);
+                o.Emission=light*(.28+.45*edgeF)*(1-.77*glassRail)+
+                    half3(.79,.91,1.0)*night*(.12+.44*lamp+.047*weight*ledge)*(1-glassRail);
+                o.Smoothness=.76-glassRail*.25;
+                o.Metallic=.22;
+                return;
+            }
+            UNITY_BRANCH if(kind>=34 && kind<=43) {
+                float3 localNormal=normalize(mul((float3x3)unity_WorldToObject,N));
+                rcArchitecture(kind,i.local,localNormal,p,o);
+                UNITY_BRANCH if(kind==39 || kind==41 || kind==42)
+                    o.Emission+=reflected(R,env,1.2)*(.038+.087*edgeF)*o.Metallic;
+                roofSnow(i,o);
+                return;
+            }
+            UNITY_BRANCH if(kind==46) {
+                float phase=frac(_Time.y*2.-i.coords.w);
+                float pulse=1.-smoothstep(.055,.1,phase);
+                o.Albedo=base*.065;
+                o.Emission=base*pulse*(3.3+1.45*night);
+                o.Smoothness=.21;
+                return;
+            }
             UNITY_BRANCH if(kind==33) {
-                // The PAPI lamp threshold is a tangent, stored independently on each housing.
-                float3 localRay=mul((float3x3)unity_WorldToObject,V);
-                float slope=localRay.y/max(.0001,length(localRay.xz));
-                float white=smoothstep(seed-.00045,seed+.00045,slope);
-                float visible=smoothstep(.90,.97,dot(N,V));
-                half3 lamp=lerp(half3(1,.008,.002),half3(1,.96,.87),white);
-                o.Albedo=lamp*.32;
-                o.Emission=lamp*visible*(1.35+.9*night);
+                // The lens itself is not a coloured object on the back of
+                // the box. Behind the bank only the housing remains visible.
+                clip(i.local.y-.001);
+                float2 lens=float2(abs(abs(p.x)-.52)*2.13,p.y);
+                float pair=length(lens);
+                float singleLens=length(p);
+                float radius=lerp(pair,singleLens,i.local.z);
+                float edge=max(.045,min(.38,fwidth(radius)*.6));
+                clip(1.03-radius);
+                float beam=(1-smoothstep(.73-edge,1.03+edge,radius))*i.local.y;
+                half3 lamp=lerp(half3(1,.0018,.0004),half3(1,.96,.87),i.local.x);
+                o.Albedo=lamp*(.13*beam);
+                o.Smoothness=.12h;
+                o.Emission=lamp*beam*(1.82+.61*night);
                 return;
             }
             UNITY_BRANCH if(kind==32) {
@@ -267,8 +469,15 @@ Shader "ReCivil/City"
                 float suite=frac(.47*row+.53*office+seed*.075);
                 float3 lamp=lerp(float3(1,.59,.285),float3(1,.84,.63),glass?suite:suite*.7);
                 lamp=lerp(lamp,float3(.88,.93,1),smoothstep(.86,.95,suite)*(glass?1:.22));
+                // Broad shifts in lamp temperature are stable at distance.
+                // Group by building and floor, never by the current frame.
+                float temperature=frac(seed*.618034+.157);
+                float3 grade=lerp(float3(1.045,.988,.906),float3(.905,1.013,1.142),temperature);
+                float3 neutral=lerp(float3(.99,.828,.67),float3(.77,.896,1.0),row);
+                float neutralMix=(glass?.18:.105)*smoothstep(.42,.89,office);
+                lamp=lerp(lamp,neutral,neutralMix)*grade;
                 float shade=.68+.32*smoothstep(h*.6-.5*fw.y-.001,h*.6+.5*fw.y+.001,frac(cell.y));
-                float3 distant=glass?float3(.292,.215,.144):float3(.132,.09,.052);
+                float3 distant=(glass?float3(.292,.215,.144):float3(.132,.09,.052))*grade;
                 // A window can be smaller than a pixel while its two-bay
                 // suite and the floor above remain legible. Integrate suite
                 // occupancy at the projected pixel bounds before fading to

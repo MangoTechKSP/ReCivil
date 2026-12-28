@@ -1,0 +1,24 @@
+Offline tree cover data in canopy.rct
+
+Vegetation (Percent Tree Cover) - Global version - Version 1
+© Geospatial Information Authority of Japan, Chiba University and collaborating organizations.
+GSI, CEReS, Collaborating Organizations
+
+ReCivil created this derivative by averaging and quantizing the land percentages
+in Global Map PTC 1.0, then repacking the result for local use. The originals
+use Terra MODIS observations from 2003 and were published in June 2008.
+The values estimate tree canopy area. Local tree placements are procedural.
+The edited data and placements are ReCivil's work.
+
+GSI source and attribution
+https://www.gsi.go.jp/kankyochiri/gm_global_e.html
+
+GSI PTC v1 metadata and use conditions
+https://www.gsi.go.jp/common/000184510.met
+
+Global Map archive and data codes
+https://globalmaps.github.io/ptc.html
+https://github.com/globalmaps/gm_ve_v1
+
+GSI site terms
+https://www.gsi.go.jp/ENGLISH/page_e30286.html

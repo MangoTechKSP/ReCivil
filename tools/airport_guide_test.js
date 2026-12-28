@@ -34,12 +34,16 @@ const result=vm.runInContext('['+
     'data,measure,draw,query,search,list,byId("panel"),byId("ends"),byId("metrics"),byId("start")]',
     context);
 const [data,measure,draw,query,search,list,panel,ends,metrics,start]=result;
-assert.equal(data.length,2763);
+assert.equal(data.length,2766);
 assert.equal(ends.children.length,data[list.value][6]?9:8);
 ends.children[1].click();
 assert(metrics.textContent.includes("31L") && start.textContent.includes("994.56"));
 query.value="lhr";search();assert.equal(data[list.value][0],"EGLL");
 query.value="tokyo";search();assert(list.children.length>0);
+for(const [term,code] of [["São Paulo","SBGR"],["Zürich","LSZH"],["México","MMMX"],["O’Hare","KORD"],
+                          ["tts","KTTS"],["xmr","KXMR"]]){
+    query.value=term;search();assert.equal(data[list.value][0],code,term);
+}
 query.value="~no match~";search();assert(panel.hidden && list.disabled);
 query.value="";search();assert(!panel.hidden && list.children.length===data.length);
 let count=0;
@@ -56,14 +60,23 @@ for(const site of data)site[5].forEach((r,i)=>{
         count++;
     }
 });
-assert.equal(count,7558);
+assert.equal(count,7564);
 let aprons=0;
 for(const site of data){
     if(!site[6])continue;
     draw(site,0,false,true);
+    // Include the half-width of every butt-ended taxi/apron stroke.
+    const strips=document.getElementById("plan").children.filter(e=>e.stroke==="#609d9e");
+    assert(strips.length>=2,site[0]);
+    for(const e of strips){
+        const dx=e.x2-e.x1,dy=e.y2-e.y1,half=e["stroke-width"]/(2*Math.hypot(dx,dy));
+        const rx=Math.abs(dy)*half,ry=Math.abs(dx)*half;
+        assert(Math.min(e.x1,e.x2)>=rx && Math.max(e.x1,e.x2)+rx<=900 &&
+               Math.min(e.y1,e.y2)>=ry && Math.max(e.y1,e.y2)+ry<=418,"clipped apron at "+site[0]);
+    }
     assert(metrics.textContent.includes("Apron") && start.textContent.includes(site[6][1].toFixed(7)));
     aprons++;
 }
-if(data.some(site=>site[6]))assert.equal(aprons,2660);
+if(data.some(site=>site[6]))assert.equal(aprons,2661);
 console.log("Checked",aprons,"apron diagrams");
 console.log("Atlas passed",count,"runway ends,",links.length,"local links, code and city queries and empty results");

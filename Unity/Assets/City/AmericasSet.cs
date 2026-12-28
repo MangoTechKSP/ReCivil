@@ -8,7 +8,7 @@ namespace ReCivil
             new Mark("Corcovado","Christ the Redeemer",-22.95194,-43.21056,16,38,-87),
             new Mark("USCapitol","United States Capitol",38.8898,-77.0091,124,88,90),
             new Mark("Pentagon","The Pentagon",38.871000,-77.055962,242,23.5f,8.16f),
-            new Mark("Kukulkan","Temple of Kukulcán",20.682889,-88.568611,41,30,-19),
+            new Mark("Kukulkan","Temple of Kukulcán",20.682988,-88.568641,41,30,-23.62f),
             new Mark("Costanera","Gran Torre Santiago",-33.41694,-70.60667,40,300,13),
             new Mark("Biosphere","Montreal Biosphere",45.5140917,-73.5314944,39,62,24),
             new Mark("BAObelisco","Obelisk of Buenos Aires",-34.60361,-58.38167,6,67.5f,7),
@@ -24,7 +24,7 @@ namespace ReCivil
                 case "Corcovado": AmRedeemer();break;
                 case "USCapitol": AmCapitol();break;
                 case "Pentagon": AmPentagon();break;
-                case "Kukulkan": AmCastillo();break;
+                case "Kukulkan": Castillo();break;
                 case "Costanera": AmCostanera();break;
                 case "Biosphere": AmBiosphere();break;
                 case "BAObelisco": AmObelisco();break;
@@ -141,32 +141,6 @@ namespace ReCivil
             Drum(7,1.2f,.64f,82,87,0x51655e);
             Ball(0,87.3f,0,.54f,.7f,0x51655e,0,6);
         }
-        void AmCastillo() {
-            for(int i=0;i<9;i++){
-                float w=55.4f-i*4.56f,y=i*8f/3;
-                Loft(Rect(w,w,i==0?-1:y),Rect(w-2,w-2,y+2.67f),0xb8a588,15);
-            }
-            for(int j=0;j<4;j++){
-                float a=j*Mathf.PI/2;
-                int n=far?10:46;
-                for(int k=0;k<n;k++) {
-                    float p=(float)k/n;
-                    var v=Rotate(V(0,0,30.2f-24*p),a);
-                    Box(7,26f/n,24*p-1,24*p+24f/n,AmStone,0,v.x,v.z,a);
-                }
-                for(int s=-1;s<=1;s+=2)Beam(Rotate(V(3.6f*s,.52f,30.6f),a),Rotate(V(3.6f*s,24.35f,6),a),.69f,0xd2bfa0,0,4);
-                var u=Rotate(V(0,0,5.09f),a);
-                Box(3,.25f,24,28,0x423730,0,u.x,u.z,a);
-                if(!far)for(int s=-1;s<=1;s+=2){
-                    var v=Rotate(V(1.34f*s,0,5.42f),a);
-                    Drum(7,.32f,.28f,24,28,AmStone,0,v.x,v.z);
-                }
-            }
-            Box(10,10,24,29.5f,0xc1ae90,15);
-            Box(10.7f,10.7f,28,28.21f,AmLamp,5);
-            Box(10.8f,10.8f,29.4f,30,AmStone);
-        }
-
         // Corner chamfers broaden approaching the crown.
         static Vector3[] AmOct(float r,float c,float h) {
             return new[]{V(-c,h,r),V(c,h,r),V(r,h,c),V(r,h,-c),V(c,h,-r),V(-c,h,-r),V(-r,h,-c),V(-r,h,c)};
@@ -275,7 +249,8 @@ namespace ReCivil
             Box(184,96,-2,29,0xe0c9a5,15);
             for(int i=-1;i<=1;i++){
                 int h=i==0?45:35;
-                Box(184,31,29,h-6,Pale,15,0,i*32);
+                // The side roofs spring directly from the main hall at 29 m.
+                if(i==0)Box(184,31,29,h-6,Pale,15,0,i*32);
                 Loft(Rect(185,32,h-6,0,i*32),Rect(163,1,h,0,i*32),tile,16);
             }
             for(int s=-1;s<=1;s+=2)for(int j=-7;j<=7;j++){

@@ -1,29 +1,59 @@
 using UnityEngine;
 
 namespace ReCivil {
+    // Left and right refer to the view from the corresponding approach.
+    // A surveyed non-PAPI visual aid suppresses the illustrative fallback.
+    public struct PapiGuide {
+        public int Count;
+        public char Side;
+        public float Degrees,Station;
+        public bool Known=>Side!='\0';
+        public PapiGuide Resolve(bool lit,float usable){
+            if(Known || !lit)return this;
+            return new PapiGuide{Count=4,Side='L',Degrees=3,Station=Mathf.Min(usable*.21f,328)};
+        }
+        public bool Bank(int bank)=>Count>0 && (Side=='B' || (Side=='L')==(bank==1));
+        public float Lateral(float width,int lamp)=>width*.5f+15.24f+9*lamp;
+        public float Boundary(int index){
+            int minutes=Count==2?15-index*30:30-index*20;
+            return Mathf.Tan((Degrees+minutes/60f)*Mathf.Deg2Rad);
+        }
+    }
+
     public sealed partial class AirfieldArt {
-        // An illustrative three-degree approach. Each light carries a cutoff slope
-        // in its seed so the shader needs neither a frame update nor another material.
-        public static float Cutoff(int lamp)=>Mathf.Tan((2.55f+.3f*lamp)*Mathf.Deg2Rad);
-        void Approach(float length,float width,float lowOffset,float highOffset){
+        public static float Cutoff(int lamp)=>new PapiGuide{Count=4,Degrees=3}.Boundary(lamp);
+        void Approach(float length,float width,float lowOffset,float highOffset,bool lighted,PapiGuide low,PapiGuide high){
             float saved=m.Seed;
-            float limit=length*.5f;
+            float usable=length-lowOffset-highOffset;
             for(int s=-1;s<=1;s+=2){
-                float threshold=limit-(s<0?lowOffset:highOffset);
-                float aim=threshold-Aim(length-lowOffset-highOffset);
-                for(int i=0;i<4;i++){
-                    float x=s*(width*.5f+11+6*i),z=s*aim;
-                    if(near){
-                        Box(2.4f,1,-.2f,.24f,0x717a7a,0,x,z);
-                        Box(1.85f,.82f,.24f,1.01f,0x373d43,0,x,z);
+                float threshold=length*.5f-(s<0?lowOffset:highOffset);
+                var guide=(s<0?low:high).Resolve(lighted,usable);
+                if(guide.Count!=0 && guide.Station>0 && guide.Station<usable*.5f){
+                    float station=s*(threshold-guide.Station);
+                    for(int bank=-1;bank<=1;bank+=2){
+                        if(!guide.Bank(bank))continue;
+                        for(int i=0;i<guide.Count;i++){
+                            float x=bank*s*guide.Lateral(width,i);
+                            if(near){
+                                // Frangible legs support a narrow optical box. A hood shields
+                                // the lenses from the sun without hiding them on approach.
+                                Box(2.06f,1.37f,-.35f,.065f,0x898a81,43,x,station);
+                                for(int j=-1;j<=1;j+=2)
+                                    Box(.083f,.096f,.062f,.52f,0xa8a8a2,41,x+j*.53f,station);
+                                Box(1.69f,1.03f,.49f,.954f,0x343d40,41,x,station);
+                                Box(1.77f,1.24f,.956f,1.015f,0xe3dfcf,42,x,station+.074f*s);
+                                Box(1.62f,.07f,.545f,.90f,0xc14328,42,x,station-.52f*s);
+                            }
+                            // Signed UVs let the vertex stage recover one optical centre
+                            // for the entire aperture, independent of its pixel footprint.
+                            m.Seed=guide.Boundary(i);
+                            float a=x-.72f*s,b=x+.72f*s,z=station+.53f*s;
+                            m.Face(V(a,.575f,z),V(b,.575f,z),V(b,.865f,z),V(a,.865f,z),White,33,2,2,-1,-1);
+                            m.Seed=saved;
+                        }
                     }
-                    m.Seed=Cutoff(i);
-                    float a=x-.85f*s,b=x+.85f*s,t=z+.43f*s;
-                    Quad(V(a,.46f,t),V(b,.46f,t),V(b,.94f,t),V(a,.94f,t),White,33);
-                    m.Seed=saved;
                 }
-                // Inset directional light bars at the threshold, outside the wheel track.
-                if(near)for(int wing=-1;wing<=1;wing+=2)for(int j=0;j<5;j++){
+                if(near && lighted)for(int wing=-1;wing<=1;wing+=2)for(int j=0;j<5;j++){
                     float x=wing*(width*.5f+2.7f+j*1.13f);
                     Patch(x,s*(threshold-1.7f),.66f,.81f,0x7bff9d,.17f,5);
                 }
@@ -36,7 +66,8 @@ namespace ReCivil {
     public sealed class ApronJet:Form {
         readonly int paint,trim;
         const int Shell=0xe8e8e3,Window=0x263b49,Rubber=0x282c31;
-        public ApronJet(Batch batch,float stand,int scheme):base(batch,V(186,0,stand)){
+        public ApronJet(Batch batch,float stand,int scheme):this(batch,V(186,0,stand),0,scheme){}
+        internal ApronJet(Batch batch,Vector3 position,float heading,int scheme):base(batch,position,heading){
             paint=scheme==0?0x205466:scheme==1?0x993d2c:scheme==2?0x343c78:0x167d79;
             trim=scheme==0?0xe9ae4b:scheme==1?0xe5b16a:scheme==2?0x86bdec:0xb4d966;
         }

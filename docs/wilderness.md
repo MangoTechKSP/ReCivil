@@ -25,6 +25,14 @@ The bundled ModuleManager patch removes the Earth body from the scatter configur
 
 The loaded rock face, escarpment, hot spring and geyser have local exclusion areas. The renderer and tree contact checks share their boundaries. Hand-placed trees keep their editor placement.
 
+## Offline canopy density
+
+Unmapped rural districts use a 5.47 MiB tree-cover index from [Global Map PTC v1](https://www.gsi.go.jp/common/000184510.met). The observations date to 2003. Each cell summarizes nine source pixels over 90 arcseconds, about 2.8 km north to south. A percentage determines the share of clustered forest before terrain and land-use exclusions. Individual trees and woodland boundaries are procedural. The 734 local WorldCover masks have priority.
+
+The first eligible tile loads the compressed index on a worker. Up to eight expanded 7,200-byte pages are cached. Each tile samples a three-by-three neighborhood across the date line if necessary. Water, bare land and missing observations are separate values. Missing or damaged data fall back to climate alone. See [credits and modifications](Canopy-sources.txt).
+
+To reproduce the index, pass the original palette TIFF and an output path to [the converter](https://github.com/MangoTechKSP/ReCivil/blob/main/tools/build_canopy.py). Keep the converter's JSON diagnostics outside the game folder. The source TIFF SHA-256 is `0ba87163888562effc24fac7bc11b079f537823a8ddd4031fda69db9d491783f`.
+
 ## Coverage and cost
 
 The atlas and local cache take priority. The climate layer can fill an unmapped rural tile when a network request fails or returns no features. Switching streaming back on reloads districts. The climate grid has 4,096 × 4,096 Web Mercator cells, each spanning four by four scenery tiles. Climate describes a broad area. It cannot identify individual trees, surveyed forest boundaries, roads, inland water or urban limits.

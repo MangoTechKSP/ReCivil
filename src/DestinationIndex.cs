@@ -10,9 +10,11 @@ namespace ReCivil {
         readonly LaunchDirectory airports,pads;
         readonly Dictionary<LaunchEntry,Place> points=new Dictionary<LaunchEntry,Place>();
         static Task<DestinationIndex> task;
+        static Task<LaunchDirectory> catalog;
         internal static Task<DestinationIndex> Read(){
-            if(task!=null)return task;
             var source=LaunchCatalog.Read();
+            if(task!=null && source==catalog)return task;
+            catalog=source;
             return task=Task.Run(async ()=>new DestinationIndex(await source.ConfigureAwait(false)));
         }
         static Place Row(double lat,double lon,string id,string name,string[] names,string area){
@@ -23,7 +25,13 @@ namespace ReCivil {
                     f.Add("="+word.Trim());
             }
             if(id=="ChinaZun")f.AddRange(new[]{"=中信大厦","=中国尊","=中國尊","=CITIC","=Zhongguo Zun","=北京中国尊"});
-            return new Place(lat,lon,name,area,null,f.ToArray());
+            if(id=="Everest")f.AddRange(new[]{"=Mount Everest","=Qomolangma","=Chomolungma","=Sagarmatha","=珠穆朗玛峰","=珠穆朗瑪峰","=珠峰","=圣母峰","=聖母峰","=エベレスト","=Эверест","=Джомолунгма","=सगरमाथा"});
+            if(id=="YellowstoneRim")f.AddRange(new[]{"=Yellowstone Gibbon Rim","=黄石国家公园","=黃石公園","=Yellowstone"});
+            if(id=="Yasukuni")f.AddRange(new[]{"=靖国神社","=靖國神社","=靖國神社","=やすくにじんじゃ","=Yasukuni Jinja","=Tokyo Yasukuni","=东京靖国神社","=東京靖國神社","=Jingguo Shenshe"});
+            if(id=="Potala")f.AddRange(new[]{"=布达拉宫","=布達拉宮","=Marpo Ri","=སྤོ་ཏ་ལ"});
+            if(id=="Prambanan")f.AddRange(new[]{"=Rara Jonggrang","=Candi Prambanan","=普兰巴南","=普蘭巴南"});
+            if(id=="Kukulkan")f.AddRange(new[]{"=El Castillo","=Chichen Itza","=Chichén Itzá","=奇琴伊察","=库库尔坎"});
+            return new Place(lat,lon,name,area,null,f.ToArray()){ModelReference=area==id};
         }
         internal DestinationIndex(LaunchDirectory directory){
             airports=directory;pads=new LaunchDirectory(RocketPad.All);
@@ -31,9 +39,12 @@ namespace ReCivil {
                 sights.All.Add(Row(mark.Lat,mark.Lon,mark.Id,mark.Name,Texts.SiteLabels(mark.Id),mark.Id));
             foreach(var mark in Cascades.All)
                 sights.All.Add(Row(mark.Lat,mark.Lon,mark.Id,mark.Name,Texts.SiteLabels(mark.Id),mark.Id));
-            string[] parks={"El Capitan","Yellowstone Gibbon Rim","Grand Prismatic Spring","Old Faithful"};
-            string[] tags={"酋长岩","黄石国家公园","大棱镜温泉","老忠实间歇泉"};
-            foreach(var p in Geology.Parks)sights.All.Add(Row(p.Lat,p.Lon,p.Name,parks[p.Kind],new[]{tags[p.Kind]},p.Name));
+            // Site kinds also select rendering paths and can be sparse.
+            foreach(var p in Geology.Parks){
+                var labels=Texts.SiteLabels("geo."+p.Name);
+                string name=labels!=null && labels[1].Length!=0?labels[1]:p.Name;
+                sights.All.Add(Row(p.Lat,p.Lon,p.Name,name,labels,p.Name));
+            }
             sights.All.Add(Row(40.4319,116.5704,"GreatWall","Great Wall of China",new[]{"慕田峪长城","Great Wall","慕田峪長城","万里の長城","Великая Китайская стена","Gran Muralla China","Grande Muraille","Chinesische Mauer","Grande muraglia cinese","Grande Muralha da China"},"CN"));
             foreach(var group in new[]{airports,pads})foreach(var entry in group.Entries){
                 var labels=Array.ConvertAll(Texts.Codes,entry.Label);
@@ -41,15 +52,21 @@ namespace ReCivil {
                 double lat=pad==null?entry.Strips[0].Lat:pad.MountLat;
                 double lon=pad==null?entry.Strips[0].Lon:pad.MountLon;
                 var row=Row(lat,lon,entry.Id,entry.Name,labels,entry.Codes);
-                row.LaunchCode=entry.Id;row.Rocket=pad!=null;
+                row.LaunchCode=entry.Id;row.Rocket=pad!=null;row.ModelReference=false;
                 points.Add(entry,row);
             }
         }
         internal void Append(string query,List<Place> output){
             if(string.IsNullOrWhiteSpace(query))return;
+            string key=Place.Normalize(query),exact="\n"+key+"\n";
+            if(key.Length==0)return;
             var hits=new List<Place>();
             sights.Search(query,hits);
-            string key=Place.Normalize(query),exact="\n"+key+"\n";
+            // Keep exact city rows ahead of airport aliases such as Singapore
+            // and Sydney. Explicit launch codes still have highest priority.
+            int primary=0;
+            while(primary<output.Count && output[primary].Has(exact))primary++;
+            var codes=new List<Place>();
             var sites=new List<LaunchEntry>();
             var front=new List<Place>();
             foreach(var group in new[]{airports,pads}){
@@ -58,7 +75,7 @@ namespace ReCivil {
                     var p=points[item];
                     if(string.Equals(item.Code,key,StringComparison.OrdinalIgnoreCase) ||
                        string.Equals(item.Id,key,StringComparison.OrdinalIgnoreCase) ||
-                       string.Equals(item.Iata,key,StringComparison.OrdinalIgnoreCase))front.Add(p);
+                       string.Equals(item.Iata,key,StringComparison.OrdinalIgnoreCase))codes.Add(p);
                     else hits.Add(p);
                 }
             }
@@ -66,13 +83,21 @@ namespace ReCivil {
                 bool matched=false;
                 if(row.LaunchCode==null)for(int i=0;i<output.Count;i++){
                     var p=output[i];
-                    if(Math.Abs(p.Lat-row.Lat)<.00045 && Math.Abs(p.Lon-row.Lon)<.00045 &&
-                       (p.Name==row.Name || p.Has(exact) && row.Has(exact))){matched=true;break;}
+                    if(p.LaunchCode!=null)continue;
+                    double dy=Math.Abs(p.Lat-row.Lat),dx=Math.Abs(p.Lon-row.Lon);
+                    // The same model may use a short city-directory name and
+                    // a bilingual browser label. Match their common survey
+                    // anchor even when only one alias is an exact text hit.
+                    if((dy<.00000051 && dx<.00000051) ||
+                       (dy<.00045 && dx<.00045 && (p.Name==row.Name || p.Has(exact) && row.Has(exact)))){
+                        matched=true;break;
+                    }
                 }
                 if(matched)continue;
                 if(row.Has(exact))front.Add(row);else output.Add(row);
             }
-            output.InsertRange(0,front);
+            output.InsertRange(primary,front);
+            output.InsertRange(0,codes);
         }
     }
 }

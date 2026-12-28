@@ -41,6 +41,7 @@ namespace ReCivil
         GameObject ruins,landmarkRuins;
         sealed class StructureRenderers {
             public MeshRenderer Near,Far,Glass;
+            public List<MeshRenderer> Extra;
             public bool Damaged,Close;
         }
         Dictionary<int,StructureRenderers> structures;
@@ -48,6 +49,7 @@ namespace ReCivil
         byte[] hidden;
         public readonly int Buildings,Routes,Landmarks,Estimated,Survey,Laser;
         public readonly byte[] Flags;
+        public readonly List<Gardens.Sprig> Understory;
         internal sealed class Burn {
             internal Scorch Pattern;
             internal int Seed;
@@ -76,9 +78,22 @@ namespace ReCivil
         // affects renderers only, so no platform or building loses its collider.
         static readonly List<Renderer> visibility=new List<Renderer>();
         readonly Material mat;
-        public Area(District d,Material shared,Material glass,CelestialBody body) {
+        static readonly Grid Apron=new Grid(8192,8192);
+        readonly string facilityKey;
+        readonly MeshRenderer[] facilityParts;
+        internal bool Solid=true;
+        internal string DamageKey=>facilityKey??G.Id;
+        internal Area(string key,GameObject root,Housing housing,MeshRenderer[] parts=null){
+            facilityParts=parts;
+            Root=root;G=Apron;Housing=housing;facilityKey="facility/"+key;
+            boxes=root.GetComponent<MeshRenderer>();
+            foreach(var lot in Housing.All){
+                Highest=Mathf.Max(Highest,lot.Top);Lowest=Mathf.Min(Lowest,lot.Floor);
+            }
+        }
+        public Area(District d,Material shared,Material glass,CelestialBody body,SiteUpload upload=null) {
             G=d.G;Buildings=d.Count;Routes=d.Routes;Landmarks=d.Special;Canopy=d.Canopy;Flow=d.Flow;Walkers=d.Walkers;Estimated=d.Estimated;Survey=d.Measured;
-            Flags=d.Mask;mat=shared;Laser=d.Laser;
+            Flags=d.Mask;Understory=d.Understory;mat=shared;Laser=d.Laser;
             Housing=d.Housing;Inferred=d.Inferred;
             Flow.Walls=Housing;Flow.Destroyed=Destroyed;
             if(Walkers!=null)Walkers.Destroyed=Destroyed;
@@ -107,14 +122,10 @@ namespace ReCivil
                         // Imported models may have no far mesh. Keep their original
                         // geometry instead of dropping the site at the LOD boundary.
                         bool farOnly=G.Distant && part.Far.Triangles!=0;
-                        var renderer=new StructureRenderers{
-                            Near=farOnly?null:Create(part.Near,"Landmark"),
-                            Far=Create(part.Far,"Distant landmark"),
-                            Glass=farOnly?null:Create(part.Glass,"Landmark glazing")
-                        };
-                        if(renderer.Glass){
-                            renderer.Glass.sharedMaterial=glass;
-                            renderer.Glass.shadowCastingMode=ShadowCastingMode.Off;
+                        var renderer=new StructureRenderers{Far=Create(part.Far,"Distant landmark")};
+                        if(!farOnly){
+                            renderer.Near=CreateSite(part.Near,"Landmark",renderer,upload,null);
+                            renderer.Glass=CreateSite(part.Glass,"Landmark glazing",renderer,upload,glass);
                         }
                         structures.Add(part.LotId,renderer);
                     }
@@ -122,11 +133,31 @@ namespace ReCivil
                 boxes=Create(d.Buildings,"City");detail=Create(d.Details,"Roofs");
             } catch {Dispose();throw;}
         }
+        MeshRenderer CreateSite(Batch batch,string label,StructureRenderers owner,SiteUpload upload,Material glazing){
+            if(batch.V.Count==0)return null;
+            var pages=upload?.Take(batch);
+            if(pages!=null)meshes.AddRange(pages);
+            MeshRenderer first=null;
+            int count=pages==null?1:pages.Length;
+            for(int index=0;index<count;index++){
+                var r=pages==null?Create(batch,label):Attach(pages[index],label);
+                if(glazing){r.sharedMaterial=glazing;r.shadowCastingMode=ShadowCastingMode.Off;}
+                if(index==0)first=r;
+                else{
+                    if(owner.Extra==null)owner.Extra=new List<MeshRenderer>(count-1);
+                    owner.Extra.Add(r);
+                }
+            }
+            return first;
+        }
         MeshRenderer Create(Batch b,string label) {
             if(b.V.Count==0)return null;
+            var mesh=b.Upload("ReCivil "+label,label=="Site surface");meshes.Add(mesh);
+            return Attach(mesh,label);
+        }
+        MeshRenderer Attach(Mesh mesh,string label){
             var go=new GameObject(label,typeof(MeshFilter),typeof(MeshRenderer)){layer=15};
             go.transform.SetParent(Root.transform,false);
-            var mesh=b.Upload("ReCivil "+label,label=="Site surface");meshes.Add(mesh);
             go.GetComponent<MeshFilter>().sharedMesh=mesh;
             var r=go.GetComponent<MeshRenderer>();r.sharedMaterial=mat;
             r.receiveShadows=true;
@@ -136,6 +167,8 @@ namespace ReCivil
         }
         public void Reflect(StreetProbe probe,Vector3 offset){
             if(boxes && boxes.enabled)probe.Add(boxes.GetComponent<MeshFilter>().sharedMesh,offset,missing);
+            if(facilityParts!=null)foreach(var r in facilityParts)
+                if(r && r.enabled)probe.Add(r.GetComponent<MeshFilter>().sharedMesh,offset,missing);
             if(farMarks)probe.Add(farMarks.GetComponent<MeshFilter>().sharedMesh,offset);
             if(structures!=null)foreach(var part in structures.Values)
                 if(!part.Damaged && part.Far)probe.Add(part.Far.GetComponent<MeshFilter>().sharedMesh,offset);
@@ -153,26 +186,30 @@ namespace ReCivil
                 if(part.Near)part.Near.enabled=false;
                 if(part.Far)part.Far.enabled=false;
                 if(part.Glass)part.Glass.enabled=false;
+                if(part.Extra!=null)foreach(var page in part.Extra)page.enabled=false;
                 return DamageRoot(ref landmarkRuins);
             }
             if(!missing){
                 missing=new Texture2D(256,256,TextureFormat.R8,false,true){filterMode=FilterMode.Point};
                 hidden=new byte[65536];
-                var props=new MaterialPropertyBlock();props.SetFloat("_HasDamage",1);props.SetTexture("_Missing",missing);
+                var props=new MaterialPropertyBlock();props.SetFloat("_HasDamage",facilityKey==null?1:2);props.SetTexture("_Missing",missing);
                 if(boxes)boxes.SetPropertyBlock(props);if(detail)detail.SetPropertyBlock(props);
+                if(facilityParts!=null)foreach(var page in facilityParts)if(page)page.SetPropertyBlock(props);
             }
             hidden[id]=255;missing.LoadRawTextureData(hidden);missing.Apply(false,false);
             return DamageRoot(ref ruins);
         }
         public void Repair(){
             if(boxes)boxes.SetPropertyBlock(null);if(detail)detail.SetPropertyBlock(null);
+            if(facilityParts!=null)foreach(var page in facilityParts)if(page)page.SetPropertyBlock(null);
             ClearDamage(ref ruins);
             ClearDamage(ref landmarkRuins);
             if(structures!=null)foreach(var part in structures.Values){
                 part.Damaged=false;
-                if(part.Near)part.Near.enabled=part.Close;
+                if(part.Near)part.Near.enabled=part.Close || !part.Far;
                 if(part.Far)part.Far.enabled=!part.Close;
-                if(part.Glass)part.Glass.enabled=part.Close;
+                if(part.Glass)part.Glass.enabled=part.Close || !part.Far;
+                if(part.Extra!=null)foreach(var page in part.Extra)page.enabled=true;
             }
             if(missing)Object.Destroy(missing);missing=null;hidden=null;
             foreach(var m in Fragments)if(m)Object.Destroy(m);
@@ -190,13 +227,17 @@ namespace ReCivil
                 Quaternion.LookRotation((Vector3)north.normalized,(Vector3)up));
         }
         float DetailScale=>G.Complexity==0?0:G.Complexity==1?.44f:1;
+        // Keep contact surfaces active in the map. Only traverse the hierarchy
+        // when entering or leaving it, or after installing a new root.
+        internal static void ShowSurface(GameObject root,bool show,ref bool hidden){
+            if(!root || hidden!=show)return;
+            hidden=!show;
+            root.GetComponentsInChildren<Renderer>(true,visibility);
+            foreach(var r in visibility)r.forceRenderingOff=hidden;
+            visibility.Clear();
+        }
         public void Visible(bool show,bool showRoads,bool showBlocks,ViewCone view,bool lite,float precision=1) {
-            if(mapHidden==show){
-                mapHidden=!show;
-                Root.GetComponentsInChildren<Renderer>(true,visibility);
-                foreach(var r in visibility)r.forceRenderingOff=mapHidden;
-                visibility.Clear();
-            }
+            ShowSurface(Root,show,ref mapHidden);
             if(!show)return;
             if(ruins && ruins.activeSelf!=showBlocks)ruins.SetActive(showBlocks);
             float dist=(view.Focus-Root.transform.position).magnitude;
@@ -205,6 +246,10 @@ namespace ReCivil
                 if(boxes.enabled!=showBlocks)boxes.enabled=showBlocks;
                 var cast=!G.Distant && (!lite || dist<1200)?ShadowCastingMode.On:ShadowCastingMode.Off;
                 if(boxes.shadowCastingMode!=cast)boxes.shadowCastingMode=cast;
+                if(facilityParts!=null)foreach(var page in facilityParts)if(page){
+                    if(page.enabled!=showBlocks)page.enabled=showBlocks;
+                    if(page.shadowCastingMode!=cast)page.shadowCastingMode=cast;
+                }
             }
             if(marks) {
                 float limit=(closeUp?2280f:2150f)*view.Zoom*DetailScale*precision;
@@ -234,7 +279,7 @@ namespace ReCivil
     internal sealed class Grove:IDisposable
     {
         readonly Material mat;
-        const int ModelCount=Pollinators.ButterflyWing+1;
+        const int ModelCount=Foliage.Sapling+1;
         readonly Mesh[] models=new Mesh[ModelCount];
         readonly Matrix4x4[][] draws=new Matrix4x4[ModelCount][];
         readonly int[] counts=new int[ModelCount];
@@ -254,7 +299,7 @@ namespace ReCivil
             mat=material;
             for(int i=0;i<models.Length;i++){
                 var b=i<10 || i>=14?new Batch():Timber.Model(i-10);
-                if(i>=Pollinators.Bloom)new Pollinators(b).Model(i);
+                if(i>=Pollinators.Bloom && i<=Pollinators.ButterflyWing)new Pollinators(b).Model(i);
                 else if(i<10 || i>=14)new Foliage(b).Model(i);
                 triangles[i]=b.Triangles;
                 models[i]=b.Upload("ReCivil plant "+i);draws[i]=new Matrix4x4[Limit];
@@ -265,7 +310,7 @@ namespace ReCivil
             DrawCalls++;Faces+=counts[i]*triangles[i];
             Graphics.DrawMeshInstanced(models[i],0,mat,draws[i],counts[i],null,
                 (i<3 || i>=8 && i<14 || i>=15 && i<18 ||
-                 i>=Foliage.RegionalFirst && i<Foliage.RegionalFirst+Foliage.RegionalCount)?ShadowCastingMode.On:ShadowCastingMode.Off,true,15,null,LightProbeUsage.Off,null);
+                 Foliage.NearRegional(i))?ShadowCastingMode.On:ShadowCastingMode.Off,true,15,null,LightProbeUsage.Off,null);
             counts[i]=0;
         }
         void Put(int i,Vector3 p,float yaw,float scale,Matrix4x4 world) {
@@ -378,6 +423,22 @@ namespace ReCivil
                         Queue(id,model);
                     }
                 }
+                if(!placedOnly && a.Understory!=null){
+                    float radius=(lite?52:115)*(.4f+.6f*precision);
+                    foreach(var item in a.Understory){
+                        var point=item.Position;
+                        float sq=(cam-point).sqrMagnitude;
+                        if(sq>=radius*radius || nearKsc && site.Excludes(ksc,point,3) || exclusions.Hides(point))continue;
+                        if(!view.Contains(world.MultiplyPoint3x4(point),2))continue;
+                        if(a.Burns!=null && a.CharAt(new Vector2(point.x,point.z),Time.time)>.35f)continue;
+                        float scale=item.Scale*Mathf.Clamp01((radius-Mathf.Sqrt(sq))*.08f);
+                        int id=item.Model;
+                        Put(id,point,item.Yaw,scale,world);
+                        Grass++;
+                        if(insects && edgeLight && !lite && sq<225*precision*precision && insectsDrawn<10 && (id==22 || id==23))
+                            Visit(id,point,item.Seed,scale,world);
+                    }
+                }
                 if(placedOnly || Mathf.Max(Mathf.Abs(cam.x),Mathf.Abs(cam.z))>half+57 || Mathf.Abs(cam.y-g.H(new Vector2(cam.x,cam.z)))>57 ||
                     (view.Focus-view.Origin).sqrMagnitude>1 && !view.Near(view.Focus,82))continue;
                 float now=Time.time;
@@ -392,6 +453,7 @@ namespace ReCivil
                     float h=g.H(p);
                     if(h<=0)continue;
                     var point=Batch.P(p,h-.055f);
+                    if(nearKsc && site.Excludes(ksc,point,3))continue;
                     float d=(cam-point).sqrMagnitude;if(d>tuft*tuft || exclusions.Hides(point) || !view.Contains(world.MultiplyPoint3x4(point),2))continue;
                     float fade=Mathf.Clamp01((tuft-Mathf.Sqrt(d))/14);
                     int id=n%41==0?4:3;
@@ -404,12 +466,9 @@ namespace ReCivil
                         id=n%3==0?Foliage.Scree:24;
                     }else if(!lite && id==3){
                         uint patch=Mix(unchecked((uint)((x>>2)*53197+(z>>2)*7907+g.Y)));
-                        if(h>1850 && n%7==0)id=24;
-                        else if(n%13==0 && h<2450)id=Pollinators.Bloom;
-                        else if((f&District.Forest)!=0 && n%5==0)id=21;
-                        else if((f&District.Meadow)!=0 && patch%5==1 && n%3==0)id=22+(int)(patch%2);
+                        id=Foliage.GroundCover(f,h,n,patch);
                     }
-                    if((id==3 || id==Pollinators.Bloom || id>=21 && id<=23 || id==Foliage.Tussock || id==Foliage.Thorn) && a.Burns!=null){
+                    if((id==3 || id==Pollinators.Bloom || id>=21 && id<=23 || id==Foliage.Tussock || id==Foliage.Thorn || id==Foliage.Sapling) && a.Burns!=null){
                         float burn=a.CharAt(p,now);
                         if(burn>.25f+.26f*((n>>16)&255)/255f)id=14;
                     }

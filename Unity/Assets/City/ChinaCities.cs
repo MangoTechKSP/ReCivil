@@ -5,6 +5,12 @@ namespace ReCivil {
         // The Bund elevations look toward the river. The two temple axes follow
         // the courtyards, not grid north. Positions are WGS84, dimensions in m.
         static readonly Mark[] ChinaCitiesSet={
+            new Mark("SHOneITC","One ITC, Shanghai",31.199667587,121.433386767,87,41.25f,114.914999f),
+            new Mark("SHTwoITC","Two ITC, Shanghai",31.198543014,121.431828261,37,86.5f,12.787041f),
+            new Mark("SHITCB","Three ITC Tower B",31.195169,121.429121,45,369.7f,25.071585f),
+            new Mark("SHITCA","Three ITC Tower A",31.195590,121.430173,39,220f,25.071585f),
+            new Mark("SHITCAndaz","Andaz Shanghai ITC",31.194832595,121.428330006,54,76.2f,25.071585f),
+            new Mark("SHITCMall","ITC Maison, Shanghai",31.196397541,121.429957998,166,56.5f,25.071585f),
             new Mark("SHMuseum","Shanghai Museum",31.230191,121.471034,72,29.5f,36.6f),
             new Mark("SHGrandTheatre","Shanghai Grand Theatre",31.231479,121.467312,79,40,127.5f),
             new Mark("SHParkHotel","Park Hotel Shanghai",31.235596,121.466995,42,83.8f,-139.3f),
@@ -24,6 +30,8 @@ namespace ReCivil {
         };
         bool BuildChinaCities(){
             switch(l.Id){
+                case "SHOneITC":case "SHTwoITC":NorthITC();break;
+                case "SHITCB":case "SHITCA":case "SHITCAndaz":case "SHITCMall":ThreeITC();break;
                 case "SHMuseum":SHBronze();break;
                 case "SHGrandTheatre":SHTheatre();break;
                 case "SHParkHotel":SHPark();break;

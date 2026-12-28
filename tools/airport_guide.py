@@ -5,13 +5,16 @@ import json
 from pathlib import Path
 from zipfile import ZipFile
 
-from stage_release import ROOT, digest, validate_version
+from stage_release import ROOT, digest, local_names
 
 
-def publish(folder):
-    version = folder.name
-    full = folder / f"ReCivil-Sol-{version}.zip"
+def publish(version):
+    label, archive_name = local_names(version)
+    folder = ROOT / "Releases" / label
+    full = folder / archive_name
     manifest = dict(line.split("  ")[::-1] for line in (folder / "SHA256SUMS.txt").read_text().splitlines())
+    if set(manifest) != {archive_name}:
+        raise ValueError("The guide must reference exactly one full installation")
     with ZipFile(full) as source:
         text = source.read("GameData/ReCivil/PluginData/airports.tsv").decode("ascii")
         extras = "GameData/ReCivil/docs/aprons.tsv"
@@ -29,16 +32,14 @@ def publish(folder):
         if len(groups[code]) != 6 or side not in ("1", "-1"):
             raise ValueError("Invalid apron at " + code)
         groups[code].append([int(side), float(lat), float(lon), float(heading)])
-    if parking and sum(len(site) == 7 for site in groups.values()) != 2660:
+    if parking and sum(len(site) == 7 for site in groups.values()) != 2661:
         raise ValueError("Apron catalog incomplete")
     links = []
     for name, sha in sorted(manifest.items()):
         package = folder / name
         if package.parent != folder or digest(package) != sha:
             raise ValueError(f"Check {name}")
-        label = name[8:-len(version)-5].replace("Cities-", "").replace("-", " ")
-        label = {"Sol": "Full installation", "Core": "Core plugin"}.get(label, label)
-        links.append(f'<a href="{html.escape(name)}" download>{html.escape(label)}'
+        links.append(f'<a href="{html.escape(name)}" download>Full installation'
                      f'<small>{package.stat().st_size/1048576:.1f} MiB</small></a>')
     gallery = []
     for name in ("Canopies", "Details", "Cities", "Fieldwork", "Geometry"):
@@ -60,5 +61,4 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("version")
     version = parser.parse_args().version
-    validate_version(version)
-    publish(ROOT / "Releases" / version)
+    publish(version)

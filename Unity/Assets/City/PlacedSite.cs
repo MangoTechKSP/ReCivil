@@ -54,7 +54,7 @@ namespace ReCivil
 
         // Keep all original vertices up to the first cut, then split the path
         // at each pair of intersections. An empty list removes the whole road.
-        static List<List<Vector2>> Trim(List<List<Vector2>> paths, Vector2 centre, float radius)
+        static List<List<Vector2>> Trim(List<List<Vector2>> paths, Vector2 centre, float radius, Grid.Clearance? box=null)
         {
             List<List<Vector2>> result = null;
             for (int p = 0; p < paths.Count; p++)
@@ -64,7 +64,10 @@ namespace ReCivil
                 for (int i = 1; i < path.Count; i++)
                 {
                     Vector2 a = path[i - 1], b = path[i];
-                    if (!Cut(a, b, centre, radius, out var enter, out var exit))
+                    float enter,exit;
+                    bool hit=box.HasValue ? box.Value.Cut(a,b,radius,out enter,out exit) :
+                        Cut(a,b,centre,radius,out enter,out exit);
+                    if (!hit)
                     {
                         if (run != null) run.Add(b);
                         continue;
@@ -79,7 +82,8 @@ namespace ReCivil
                         run.Add(Vector2.Lerp(a, b, exit));
                         run.Add(b);
                     }
-                    else if (Vector2.SqrMagnitude(b - centre) >= radius * radius) run.Add(b);
+                    else if (box.HasValue ? !box.Value.Contains(b,radius-.001f) :
+                        Vector2.SqrMagnitude(b - centre) >= radius * radius) run.Add(b);
                 }
                 if (result == null) continue;
                 if (run == null) result.Add(path);
@@ -88,9 +92,12 @@ namespace ReCivil
             return result ?? paths;
         }
 
-        public static List<Feature> ClearRoads(Grid g, List<Feature> data)
+        public static List<Feature> ClearRoads(Grid g,List<Feature> data)=>TrimRoads(g,data,null);
+        internal static List<Feature> TrimRoads(Grid g,List<Feature> data,List<RoadFloor> frontages)
         {
-            if (g.Sites == null || g.Sites.Length == 0) return data;
+            if ((g.Sites == null || g.Sites.Length == 0) && g.RouteExclusions==null &&
+                g.FloorSources==null && g.BridgeSources==null && frontages==null) return data;
+            List<RoadFloor> floors=null,bridges=null;
             var result = new List<Feature>(data.Count);
             foreach (var f in data)
             {
@@ -98,8 +105,34 @@ namespace ReCivil
                 var paths = f.Paths;
                 float width = District.Width(f.Class);
                 // District.Road extends each end to close cracks at junctions.
-                float margin = width * .5f + Mathf.Min(.86f, width * .16f);
-                foreach (var site in g.Sites)
+                float endCap = District.RoadExtension(width);
+                float margin = width * .5f + endCap;
+                // Reserve room for the longest vehicles and turning offsets.
+                if(g.RouteExclusions!=null)foreach(var zone in g.RouteExclusions){
+                    paths=Trim(paths,Vector2.zero,margin+16,zone);
+                    if(paths.Count==0)break;
+                }
+                if(paths.Count>0 && g.FloorSources!=null && f.Level>=0 && f.Bridge!="tunnel"){
+                    if(floors==null){
+                        floors=new List<RoadFloor>();
+                        foreach(var load in g.FloorSources)load(floors);
+                    }
+                    if(floors.Count>0)paths=RoadFloor.Trim(paths,floors,margin);
+                }
+                // The departures deck replaces only the mapped viaduct.
+                // Below it, surface vehicles and tunnels retain their routes.
+                if(paths.Count>0 && g.BridgeSources!=null && f.Bridge=="bridge" && f.Level>=0 && f.Level<=4){
+                    if(bridges==null){
+                        bridges=new List<RoadFloor>(g.BridgeSources.Count);
+                        foreach(var source in g.BridgeSources)bridges.Add(source());
+                    }
+                    // The two road surfaces meet along the direction of travel.
+                    // A half-width setback here would leave a hole at each end.
+                    paths=RoadFloor.Trim(paths,bridges,endCap,Math.Max(1,f.Level));
+                }
+                if(paths.Count>0 && frontages!=null && f.Level==0 && f.Bridge!="bridge" && f.Bridge!="tunnel")
+                    paths=RoadFloor.Trim(paths,frontages,margin);
+                if (g.Sites!=null) foreach (var site in g.Sites)
                 {
                     if (site == null || !(site.Radius > 0)) continue;
                     paths = Trim(paths, g.Local(site.Lat, site.Lon), site.Footprint + margin);
@@ -110,10 +143,11 @@ namespace ReCivil
                 else result.Add(new Feature {
                     Layer = f.Layer, Class = f.Class, Sub = f.Sub, Bridge = f.Bridge,
                     H = f.H, Min = f.Min, Type = f.Type, Year = f.Year, Level = f.Level,
-                    Oneway = f.Oneway, Survey = f.Survey, Hide = f.Hide, FromImage = f.FromImage,
+                    Oneway = f.Oneway, Survey = f.Survey, Hide = f.Hide, FromImage = f.FromImage, StreamedRoof=f.StreamedRoof,
                     Paths = paths
                 });
             }
+            if(bridges!=null && !g.Distant)BridgeGrade.Prepare(g,result,bridges);
             return result;
         }
 

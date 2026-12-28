@@ -29,7 +29,8 @@ namespace ReCivil {
             Vector3 corner=V(5,0,13);
             SoWall(mid[3],corner);
             SoWall(corner,east[7]);
-            SoPave(mid[3],corner,east[4],east[3]);
+            // Use the interior diagonal from the re-entrant corner.
+            SoPave(east[3],mid[3],corner,east[4]);
             for(int i=7;i>0;i--){
                 SoWall(east[i],east[i-1]);
                 if(i>4)m.Tri(World(corner+Vector3.up*SoFloor),World(east[i]+Vector3.up*SoFloor),World(east[i-1]+Vector3.up*SoFloor),SoGranite,15);
@@ -137,6 +138,9 @@ namespace ReCivil {
             if(flip)Quad(a,d,c,b,tint,style);
             else Quad(a,b,c,d,tint,style);
         }
+        void SoEnd(Batch target,Vector3 a,Vector3 b,Vector3 c,int tint,int style,bool flip){
+            target.Tri(World(a),World(flip?c:b),World(flip?b:c),tint,style);
+        }
         void SoPair(float z,float width,float back,float tail,float front,float peak,int ribs){
             Vector3 a=V(0,tail,back),b=V(0,peak,front);
             int n=far?5:ribs,segments=far?4:8;
@@ -189,15 +193,24 @@ namespace ReCivil {
                 SoFace(p,q,q-drop,p-drop,SoEdge,31,reverse);
                 Vector3 a=p-drop,b=q-drop;
                 if(far){
-                    SoFace(bottom,a,b,next,0x493c33,9,!reverse);
+                    if(k==1)SoEnd(m,bottom,b,next,0x493c33,9,reverse);
+                    else SoFace(bottom,a,b,next,0x493c33,9,reverse);
                 }else{
                     Vector3 recess=depth*Mathf.Min(1,(k-1)*.48f);
                     Vector3 recessB=depth*Mathf.Min(1,k*.48f);
-                    SoFace(bottom+recess,a+recess,b+recessB,next+recessB,0x473b2e,9,!reverse);
-                    Vector3 lower=Vector3.Lerp(bottom,a,.38f)+depth*.55f;
                     Vector3 lowerB=Vector3.Lerp(next,b,.38f)+depth*.55f;
-                    SoPane(bottom,lower,lowerB,next,reverse);
-                    SoPane(lower,a,b,lowerB,reverse);
+                    if(k==1){
+                        // The lining and both glass folds taper to the spring.
+                        // A full-depth fold here would turn a pane inside out.
+                        SoEnd(m,bottom,b+recessB,next+recessB,0x473b2e,9,!reverse);
+                        SoEnd(glass??m,bottom,lowerB,next,0xa08767,glass==null?3:0,reverse);
+                        SoEnd(glass??m,bottom,b,lowerB,0xa08767,glass==null?3:0,reverse);
+                    }else{
+                        SoFace(bottom+recess,a+recess,b+recessB,next+recessB,0x473b2e,9,!reverse);
+                        Vector3 lower=Vector3.Lerp(bottom,a,.38f)+depth*.55f;
+                        SoPane(bottom,lower,lowerB,next,reverse);
+                        SoPane(lower,a,b,lowerB,reverse);
+                    }
                     // Broad bronze fins rather than cylindrical per-pane tubes.
                     var bar=Vector3.up*.22f;
                     var mullion=Vector3.right*.11f;
@@ -228,7 +241,9 @@ namespace ReCivil {
                     Vector3 p=Vector3.Lerp(a,b,t)+V(0,4*t*(1-t)*(front.y-SoFloor),0);
                     m.Tri(World(last),World(sign<0?p:high),World(sign<0?high:p),j%2==0?0xe7e2da:0xece8de,8);
                     Vector3 lowA=V(last.x,SoFloor,last.z),lowB=V(p.x,SoFloor,p.z);
-                    SoFace(lowA,last,p,lowB,0x57473c,9,sign<0);
+                    if(j==1)SoEnd(m,lowA,p,lowB,0x57473c,9,sign<0);
+                    else if(j==n)SoEnd(m,lowA,last,p,0x57473c,9,sign<0);
+                    else SoFace(lowA,last,p,lowB,0x57473c,9,sign<0);
                     if(!far){
                         Beam(last,p,.22f,SoEdge,8,3);
                         if(j<n)Beam(lowB,p,.085f,SoBronze,16,3);

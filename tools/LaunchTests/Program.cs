@@ -10,25 +10,56 @@ namespace ReCivil {
     }
     static class Program {
         static void Check(bool ok,string message){if(!ok)throw new Exception(message);}
-        static void Main(string[] args){
+        static int Main(string[] args){
+            try { RunSuite(args); return 0; }
+            catch(Exception ex){
+                Console.Error.WriteLine("Launch checks failed. "+ex.GetType().FullName+" "+ex.Message);
+                if(ex.InnerException!=null)Console.Error.WriteLine(ex.InnerException.Message);
+                return 1;
+            }
+        }
+        static void RunSuite(string[] args){
             var root=args.Length==0?"GameData/ReCivil/PluginData":args[0];
             var strips=Runway.Read(Path.Combine(root,"airports.tsv"));
             var directory=new LaunchDirectory(strips,Path.Combine(root,"airport-names.tsv"));
             var hits=new List<LaunchEntry>();
             directory.Find("",null,hits);
-            Check(hits.Count==2763 && hits.Sum(h=>h.Strips.Count)==strips.Count,"Runway grouping");
+            Check(hits.Count==2766 && hits.Sum(h=>h.Strips.Count)==strips.Count,"Runway grouping");
+            var catalog=File.ReadLines(Path.Combine(root,"airport-names.tsv")).Select(row=>row.Split('\t')).ToDictionary(row=>row[0]);
+            Check(catalog.Count==hits.Count,"Airport translations keyed by identifier");
             foreach(var h in hits){
                 Check(h.Strips[0].Primary,"Primary strip: "+h.Id);
                 foreach(var r in h.Strips)foreach(var reverse in new[]{true,false})
                     Check(h.Resolve(r.Choice(reverse),out bool hit)==r && hit==reverse,"End: "+h.Id);
                 Check(h.Resolve("invalid",out _)==null,"Unsafe fallback: "+h.Id);
                 Check(h.Resolve(Runway.ApronChoice,out _)==h.Strips[0],"Apron: "+h.Id);
-                foreach(var language in Texts.Codes)Check(h.Label(language).Length>0,"Label: "+h.Id);
+                Check(catalog.TryGetValue(h.Id,out var labels) && labels.Length>=13,"Label row "+h.Id);
+                for(int i=0;i<Texts.Codes.Length;i++){
+                    string expected=labels[3+i];
+                    if(expected.Length==0)expected=h.Name;
+                    Check(!string.IsNullOrWhiteSpace(expected) && h.Label(Texts.Codes[i])==expected,
+                          "Airport label "+h.Id+" "+Texts.Codes[i]);
+                }
             }
             void Require(string query,params string[] codes){
                 directory.Find(query,null,hits);
                 foreach(var code in codes)Check(hits.Count(h=>h.Id==code)==1,"Search: "+query+" -> "+code);
             }
+            foreach(var id in new[]{"KTTS","KXMR","KVBG"}){
+                for(int i=0;i<Texts.Codes.Length;i++){
+                    var label=catalog[id][3+i];
+                    Check(!string.IsNullOrWhiteSpace(label),"Missing local airfield name "+id+" "+Texts.Codes[i]);
+                    directory.Find(label,null,hits);
+                    Check(hits.Count>0 && hits[0].Id==id,"Translated airfield lookup "+id+" "+Texts.Codes[i]);
+                }
+            }
+            Require("航天飞机跑道","KTTS");
+            Require("Skid Strip","KXMR");
+            Require("范登堡空军基地","KVBG");
+            Require("TTS","KTTS");
+            Require("Space Shuttle","KTTS");
+            Require("VBG","KVBG");
+            Require("XMR","KXMR");
             Require("北京","ZBAA","ZBAD");
             Require("上海","ZSPD","ZSSS");
             Require("浦東機場","ZSPD");
@@ -48,7 +79,7 @@ namespace ReCivil {
             var allCodes=new HashSet<string>(strips.Select(s=>s.Code));
             var empty=new HashSet<string>();
             var allStarts=DepartureStart.Selected(strips,allCodes,empty,false);
-            Check(allStarts.Count==7558 && allStarts.Select(s=>s.Key).Distinct().Count()==7558,"Unique ends");
+            Check(allStarts.Count==7564 && allStarts.Select(s=>s.Key).Distinct().Count()==7564,"Unique ends");
             Check(DepartureStart.Selected(strips,empty,empty,true).Count==0,"Default disabled");
             var rawPads=new LaunchDirectory(RocketPad.All);
             rawPads.Find("KSC39A",null,hits);
@@ -68,7 +99,7 @@ namespace ReCivil {
             Check(ui.Airports.Query=="PVG" && ui.Pads.Query=="KSC39A" && ui.Pads.Enabled.Count==1,"Independent columns");
             ui.Toggle(ui.Airports,selected);
             Check(ui.Airports.Enabled.Count==0 && ui.Pads.Enabled.Count==1 && ui.Favorites.Contains("ZSPD"),"Independent removal");
-            Console.WriteLine("PASS defaults, favorites, independent toggles and 7558 unique runway ends");
+            Console.WriteLine("PASS defaults, favorites, independent toggles and 7564 unique runway ends");
             var options=File.ReadLines(Path.Combine(root,"Names.tsv")).Select(line=>line.Split('\t'))
                 .Where(row=>RocketPad.All.Any(p=>p.Id==row[0])).ToDictionary(row=>row[0]);
             Check(options.Count==18 && options.Count==RocketPad.All.Length,"Pad locales");
@@ -99,7 +130,9 @@ namespace ReCivil {
             var fallback=new LaunchDirectory(strips,null);
             fallback.Find("JFK",null,hits);
             Check(hits[0].Id=="KJFK","Missing alias file");
-            Console.WriteLine("Launch search passed: 2,763 airports, both directions on every strip, "+combinations+" localized pad labels and aliases.");
+            PanelChecks.Run(root);
+            DeskChecks.Run(root,directory,pads);
+            Console.WriteLine("Launch search passed: 2,766 airports, both directions on every strip, "+combinations+" localized pad labels and aliases.");
         }
     }
 }
