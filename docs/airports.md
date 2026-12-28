@@ -38,3 +38,9 @@ These six original studies adapt recognizable architectural motifs to the common
 | LTFM, Istanbul | Pairs of shallow domical bays with blue roof lanterns |
 
 Only the primary strip requests the concourse. Distant models omit fine ribs and trim and retain the major roof profile. These additions use the shared geometry batch without texture downloads or per-frame animation.
+
+## Gate detail and visual approach cues
+
+A near terminal can have one or two static twin-engine aircraft. A tapered fuselage, angled wings, nacelles, cockpit windows, undercarriage and a boarding bridge share the airport mesh. The aircraft are scenery with no traffic logic or contact physics. They are omitted from distant terminals.
+
+At equipped runway ends, four lamps model a nominal three-degree visual glide path. Below all four thresholds the array is red. Climbing through 2.55, 2.85, 3.15 and 3.45 degrees changes successive lamps to white. Two white and two red lamps indicate the central band. The shader uses the camera position, so a detached camera can disagree with the craft. These illustrative lights do not reproduce surveyed equipment or guarantee terrain clearance.

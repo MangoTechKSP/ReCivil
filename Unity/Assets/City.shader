@@ -129,6 +129,17 @@ Shader "ReCivil/City"
             float edgeF=pow(1-saturate(abs(dot(N,V))),4);
             float3 R=mul((float3x3)unity_WorldToObject,reflect(-V,N));
             float2 env=float2(atan2(R.x,R.z)*.159155+.5,asin(clamp(R.y,-.999,.999))*.31831+.5);
+            UNITY_BRANCH if(kind==33) {
+                // The PAPI lamp threshold is a tangent, stored independently on each housing.
+                float3 localRay=mul((float3x3)unity_WorldToObject,V);
+                float slope=localRay.y/max(.0001,length(localRay.xz));
+                float white=smoothstep(seed-.00045,seed+.00045,slope);
+                float visible=smoothstep(.90,.97,dot(N,V));
+                half3 lamp=lerp(half3(1,.008,.002),half3(1,.96,.87),white);
+                o.Albedo=lamp*.32;
+                o.Emission=lamp*visible*(1.35+.9*night);
+                return;
+            }
             UNITY_BRANCH if(kind==32) {
                 // ETFE cells reflect the local sky above a diffuse blue membrane.
                 // UV y starts at the seam on each of the inflated triangular faces.

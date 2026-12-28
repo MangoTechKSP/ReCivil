@@ -69,6 +69,86 @@ namespace ReCivil {
                 }
                 return batch;
             }
+            const int Ivory=0xeee9db, Ink=0x282422;
+            // The stripe edges are shared boundaries in the coat itself.
+            // Warp paired rings together at the hip and taper at the belly.
+            void Coat(bool horse){
+                const int sides=24;
+                int n=horse?30:12;
+                Vector3 Point(int i,int j){
+                    float a=(j%sides)*(2*Mathf.PI/sides);
+                    float x=Mathf.Sin(a),y=Mathf.Cos(a),t=(float)i/n;
+                    if(horse){
+                        float sweep=(.044f-.099f*t)*y+.012f*Mathf.Sin(4.3f*y+i*.47f)*x*x;
+                        float tip=(i%2==0?1:-1)*.014f*Mathf.Clamp01((-y-.15f)*1.78f+.15f*Mathf.Sin(i*2.5f));
+                        t+=Mathf.Sin(Mathf.PI*t)*(sweep+tip);
+                    }
+                    float z=(t-.5f)*1.34f;
+                    float end=Mathf.Clamp01((Mathf.Abs(z)-.375f)/.295f);
+                    float arc=i==0 || i==n?0:Mathf.Sqrt(1-end*end);
+                    float hip=Mathf.Exp(-66*(z+.397f)*(z+.397f));
+                    float shoulder=Mathf.Exp(-54*(z-.373f)*(z-.373f));
+                    float w=(horse?.24f:.211f)+.024f*hip-.021f*shoulder;
+                    float h=(horse?.274f:.235f)+.021f*shoulder;
+                    return V(w*x*arc,h*y*arc+.063f*hip+.055f*shoulder,z);
+                }
+                var ring=new Vector3[sides];
+                for(int i=0;i<n;i++){
+                    var first=Point(i+1,0);
+                    var p=first;
+                    for(int j=0;j<sides;j++){
+                        int k=(j+1)%sides;
+                        var q=k==0?first:Point(i+1,k);
+                        int band=Math.Min(j,sides-j-1);
+                        int c=horse?(band<10 && i%2==0?Ink:Ivory):
+                            band>=8?Ivory:band==7?Hoof:band<2?0xa38161:0xc4a586;
+                        if(i==0)m.Tri(Point(0,0),p,q,c);
+                        else if(i+1==n)m.Tri(ring[j],p,ring[k],c);
+                        else m.Face(ring[j],p,q,ring[k],c);
+                        if(j>0)ring[j]=p;
+                        p=q;
+                    }
+                    ring[0]=first;
+                }
+                Beam(V(0,.113f,-.579f),V(0,-.26f,-.753f),.029f,horse?Ivory:Ink);
+                Loft(Ring(7,.014f,-.589f,0,1,0,-.79f),Ring(7,.052f,-.365f,0,1,0,-.773f),Ink);
+                Loft(Ring(7,.052f,-.365f,0,1,0,-.773f),Ring(7,.024f,-.239f,0,1,0,-.752f),Ink);
+            }
+            void ZebraNeck(){
+                Vector3 Section(int i,int j){
+                    float a=(j%16)*Mathf.PI/8;
+                    float t=i/16f,f=-Mathf.Cos(a),x=Mathf.Sin(a);
+                    return V((.182f-.083f*t)*x,
+                        -.087f+.625f*t+.056f*f+.008f*x*x*Mathf.Sin(i*.8f+a),
+                        .018f+.211f*t+(.191f-.098f*t)*f);
+                }
+                for(int i=0;i<16;i++){
+                    int color=i%2==0?Ink:Ivory;
+                    for(int j=0;j<16;j++)
+                        m.Face(Section(i,j),Section(i+1,j),Section(i+1,j+1),Section(i,j+1),color);
+                    // A bristled crest grows out of the dorsal seam.
+                    var tip=Section(i,0)+V(0,.068f,-.099f-.016f*Mathf.Cos(i*2));
+                    var next=Section(i+1,0)+V(0,.068f,-.099f-.016f*Mathf.Cos((i+1)*2));
+                    var lip=Vector3.right*.016f;
+                    for(int s=-1;s<=1;s+=2)
+                        m.Face(Section(i,s+16),Section(i+1,s+16),next+lip*s,tip+lip*s,color);
+                    m.Face(tip-lip,tip+lip,next+lip,next-lip,Ink);
+                }
+                Ball(0,.508f,.273f,.117f,.132f,Ivory,0,6,1.43f);
+                Loft(Ring(10,.093f,.322f,0,1.14f,0,.54f),Ring(10,.102f,.535f,0,1.15f,0,.323f),Ivory);
+                Ball(0,.333f,.535f,.096f,.084f,Ink,0,6,1.23f);
+                for(int s=-1;s<=1;s+=2){
+                    var root=V(.052f*s,.568f,.231f);
+                    var tip=V(.153f*s,.798f,.198f);
+                    var side=V(.045f*s,-.018f,0);
+                    var mid=(tip+root)*.5f;
+                    m.Face(root,mid+side,tip,mid-side,Ink);
+                    m.Tri(root,mid+side*.64f,tip+Vector3.forward*.012f,Ivory);
+                    Ball(.103f*s,.529f,.34f,.022f,.017f,Hoof,0,4);
+                    Ball(.051f*s,.356f,.626f,.018f,.012f,0x100e0d,0,4,.47f);
+                    Beam(V(.081f*s,.558f,.367f),V(.058f*s,.392f,.51f),.014f,Ink);
+                }
+            }
             void Body(int kind){
                 if(kind==Bison){
                     Ball(0,0,-.13f,.323f,.32f,0x754a31,0,6,1.96f);
@@ -85,38 +165,23 @@ namespace ReCivil {
                     Ball(0,0,-.464f,.197f,.239f,0x765743,0,4,1.11f);
                     return;
                 }
-                if(kind==Oryx){
-                    Ball(0,0,0,.245f,.244f,0xbfa183,0,6,2.89f);
-                    Ball(0,-.114f,0,.199f,.152f,0xefe4d1,0,4,2.77f);
-                    for(int s=-1;s<=1;s+=2)
-                        Beam(V(s*.201f,-.081f,-.416f),V(s*.201f,-.081f,.416f),.048f,Hoof);
-                    Beam(V(0,.052f,-.626f),V(0,-.48f,-.802f),.036f,Hoof);
+                if(kind==Oryx || kind==Zebra){
+                    Coat(kind==Zebra);
                     return;
                 }
-                int coat=kind==Impala?0xbc7638:kind==Zebra?0xe3ddca:kind==Caribou?0x716354:kind==Pronghorn?0xbf8754:Fur;
+                int coat=kind==Impala?0xbc7638:kind==Caribou?0x716354:kind==Pronghorn?0xbf8754:Fur;
                 Ball(0,0,0,.223f,.236f,coat,0,6,2.85f);
                 Ball(0,-.111f,.045f,.175f,.145f,Light,0,4,2.75f);
                 Ball(0,.01f,-.446f,.184f,.21f,coat,0,4,1.2f);
                 Ball(0,.02f,-.584f,.128f,.133f,Light,0,4,.92f);
                 Beam(V(0,.13f,-.583f),V(0,-.049f,-.72f),.039f,DarkCoat);
                 for(int side=-1;side<=1;side+=2){
-                    if(kind==Zebra){
-                        // A broken series of transverse black bands around the flank.
-                        for(int i=-4;i<=4;i++){
-                            float z=i*.105f,span=Mathf.Sqrt(1-z*z/.4f);
-                            for(int k=-3;k<4;k++){
-                                float a=k*.39f,b=a+.39f;
-                                Vector3 u=V(side*.23f*span*Mathf.Cos(a),.244f*span*Mathf.Sin(a),z+.027f*Mathf.Sin(a+i));
-                                Vector3 v=V(side*.23f*span*Mathf.Cos(b),.244f*span*Mathf.Sin(b),z+.027f*Mathf.Sin(b+i));
-                                Beam(u,v,.024f,Hoof);
-                            }
-                        }
-                    }else if(kind==Caribou){
-                        Ball(0,.056f,.351f,.237f,.252f,0xb1a28a,0,5,1.15f);
+                    if(kind==Caribou){
+                        if(side>0)Ball(0,.056f,.351f,.237f,.252f,0xb1a28a,0,5,1.15f);
                     }else if(kind==Pronghorn){
                         Ball(side*.095f,.014f,-.513f,.114f,.173f,0xf0e7d6,0,4,.89f);
                     }else if(kind==Impala){
-                        Beam(V(.124f,.12f,-.561f),V(.123f,-.121f,-.581f),.017f,DarkCoat);
+                        Beam(V(.124f*side,.12f,-.561f),V(.123f*side,-.121f,-.581f),.017f,DarkCoat);
                     }else if(kind==Doe){
                         for(int i=0;i<9;i++){
                             float z=i*.084f-.335f;
@@ -128,15 +193,19 @@ namespace ReCivil {
                 }
             }
             void Head(int kind){
+                if(kind==Zebra){ZebraNeck();return;}
                 if(kind==Bison){
                     Ball(0,.03f,.305f,.255f,.283f,0x3e2c23,0,6,1.35f);
                     Ball(0,-.098f,.569f,.164f,.143f,0x5e4330,0,4,1.17f);
                     Ball(0,-.143f,.701f,.128f,.072f,Hoof,0,4,.66f);
                     Drum(7,.024f,.113f,-.441f,-.165f,0x39251c,0,0,.482f);
                     for(int s=-1;s<=1;s+=2){
+                        Ball(s*.059f,-.12f,.784f,.025f,.015f,0x160e0a,0,4,.52f);
+                        Ball(s*.237f,.054f,.24f,.099f,.042f,DarkCoat,0,4,.61f);
                         var elbow=V(s*.338f,.155f,.374f);
                         Beam(V(s*.174f,.167f,.333f),elbow,.051f,Light);
-                        Beam(elbow,V(s*.368f,.316f,.37f),.029f,Light);
+                        Loft(Ring(7,.041f,.155f,0,1,elbow.x,elbow.z),
+                            Ring(7,.004f,.324f,0,1,s*.359f,.393f),Light);
                         Ball(s*.181f,.057f,.528f,.03f,.024f,Hoof,0,4);
                     }
                     return;
@@ -150,6 +219,8 @@ namespace ReCivil {
                     for(int s=-1;s<=1;s+=2){
                         Ball(s*.116f,.412f,.464f,.018f,.019f,Hoof,0,4);
                         Beam(V(.058f*s,.48f,.291f),V(.23f*s,.661f,.163f),.052f,DarkCoat);
+                        Ball(s*.055f,.303f,.795f,.022f,.014f,0x120f0d,0,4,.6f);
+                        Beam(V(s*.054f,.419f,.528f),V(s*.101f,.401f,.489f),.015f,0x996f4b);
                         var stem=V(.286f*s,.588f,.295f);
                         Beam(V(s*.06f,.49f,.389f),stem,.026f,Light);
                         Vector3 Palm(int j)=>V((.47f-.012f*j*j)*s,.75f-.012f*j*j,.29f+j*.079f);
@@ -172,14 +243,20 @@ namespace ReCivil {
                     for(int s=-1;s<=1;s+=2){
                         Beam(V(.095f*s,.566f,.253f),V(.044f*s,.394f,.51f),.029f,Hoof);
                         Beam(V(.04f*s,.562f,.219f),V(.215f*s,.657f,.142f),.041f,Light);
+                        Ball(s*.105f,.549f,.299f,.018f,.017f,0x151615,0,4);
                         var horn=V(.066f*s,.604f,.25f);
                         var mid=V(.113f*s,.956f,.005f);
                         Beam(horn,mid,.024f,Hoof);
-                        Beam(mid,V(.16f*s,1.377f,-.299f),.012f,Hoof);
+                        for(int j=0;j<9;j++){
+                            float t=.1f+j*.084f;
+                            Beam(Vector3.Lerp(horn,mid,t),Vector3.Lerp(horn,mid,t+.024f),.029f,0x52423a);
+                        }
+                        Loft(Ring(6,.022f,mid.y,0,1,mid.x,mid.z),
+                            Ring(6,.002f,1.377f,0,1,.16f*s,-.299f),Hoof);
                     }
                     return;
                 }
-                int coat=kind==Impala?0xbc7638:kind==Zebra?0xe3ddca:kind==Caribou?0x716354:kind==Pronghorn?0xbf8754:Fur;
+                int coat=kind==Impala?0xbc7638:kind==Caribou?0x716354:kind==Pronghorn?0xbf8754:Fur;
                 Loft(Ring(7,.16f,-.08f,0,1.13f),Ring(7,.09f,.47f,0,1.23f,0,.235f),coat);
                 Ball(0,.487f,.279f,.114f,.127f,coat,0,4,1.47f);
                 Beam(V(0,.48f,.326f),V(0,.385f,.56f),.073f,coat,0,7);
@@ -194,10 +271,6 @@ namespace ReCivil {
                     m.Face(ear,mid+right,tip,mid-right,coat);
                     m.Tri(ear,mid+.7f*right,tip+Vector3.forward*.004f,Light);
                     if(kind==Doe)continue;
-                    if(kind==Zebra){
-                        if(side>0)for(int j=0;j<8;j++)Beam(V(0,.055f*j,-.11f+.036f*j),V(0,.055f*j+.08f,-.19f+.036f*j),.034f,Hoof);
-                        continue;
-                    }
                     if(kind==Pronghorn){
                         var fork=V(side*.132f,.707f,.256f);
                         Beam(ear,fork,.026f,Hoof);

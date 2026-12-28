@@ -375,14 +375,49 @@ namespace ReCivil
                 if(premium)specialRoofCount++;
                 new Equipment(Details,P(ctr,top),heading).Build(premium,tank && premium);
             }
+            // Reserve a complete pair of panel racks or skip the lot. Keep the
+            // central equipment footprint free and stay inside the actual roof.
+            bool industrial=f.Class=="industrial" || f.Class=="warehouse" ||
+                f.Sub=="industrial" || f.Sub=="warehouse";
+            bool apartments=f.Class=="apartments" || f.Class=="residential" ||
+                f.Sub=="apartments" || f.Sub=="residential";
+            int stamp=Housing.All[key-1].Stamp;
+            if(StreetTriangles+168<=StreetBudget && SolarArrays<32 && !f.FromImage &&
+                f.Min==0 && height<48 && area>=420 && (industrial || (stamp&7)==1) &&
+                Fits(r,ctr,8)){
+                int before=Details.Triangles;
+                new Equipment(Details,P(ctr,top),G.Lat<0?Mathf.PI:0).Solar();
+                StreetTriangles+=Details.Triangles-before;
+                SolarArrays++;
+            }
             if(entranceCount>=96 || width<144 || height<12 || f.Min>0 || high-low>1.2f || f.FromImage)return;
             var centre=(left+right)*.5f;
             var normal=new Vector2(-frontAxis.y,frontAxis.x).normalized;
             if(!Fits(r,centre-.45f*normal,0) || Fits(r,centre+normal,0))return;
             float ground=G.H(centre);
             if(Mathf.Abs(ground-high)>1)return;
-            new Equipment(Details,P(centre,ground),heading).Entrance(style>=3,height,Mathf.Sqrt(width),c);
+            var facade=new Equipment(Details,P(centre,ground),heading);
+            facade.Entrance(style>=3,height,Mathf.Sqrt(width),c);
             entranceCount++;
+            // Restrict inferred residential details to unclassified low-rise parcels.
+            // A stair landing needs a straight lower wall and no return wing in its way.
+            if(industrial || (!apartments && (f.Class!="" && f.Class!="building" || f.Sub!="" ||
+                (stamp&3)!=0)) || top-ground<11.2f || height>39 || width<225 || width>4900 || StreetTriangles>=StreetBudget)return;
+            bool escape=G.Lat>40.69 && G.Lat<40.89 && G.Lon> -74.025 && G.Lon< -73.91 &&
+                height<=29 && (f.Year==0 || f.Year<1970);
+            int levels=Mathf.Clamp((int)((top-ground-7.8f)/3.25f)+1,2,escape?6:5);
+            // Worst-case costs include both end platforms and a folded access ladder.
+            int reserve=escape?levels*192+88:levels*134+48;
+            if(StreetTriangles+reserve>StreetBudget)return;
+            var tangent=frontAxis.normalized;
+            for(int i=-2;i<=2;i++){
+                var p=centre+tangent*(i*1.8f);
+                if(!Fits(r,p-normal*.6f,0) || Fits(r,p+normal*1.75f,0))return;
+            }
+            int start=Details.Triangles;
+            if(escape){facade.Escape(levels);FireEscapes++;}
+            else {facade.Balconies(levels,stamp,c);BalconyStacks++;}
+            StreetTriangles+=Details.Triangles-start;
         }
         float FromRaster(List<List<Vector2>> paths,Vector2 min,Vector2 max) {
             if(G.Lidar==null)return 0;
@@ -403,6 +438,13 @@ namespace ReCivil
             if(samples.Count<4)return 0;
             samples.Sort();return samples[(int)(samples.Count*.65f)];
         }
+        // Counts cover the additional street fittings only. Existing LOD, parent
+        // visibility, damage seed and draw batches stay in control of rendering.
+        public const int StreetBudget=18000;
+        public int StreetTriangles{get;private set;}
+        public int FireEscapes{get;private set;}
+        public int BalconyStacks{get;private set;}
+        public int SolarArrays{get;private set;}
         int entranceCount,specialRoofCount;
         class Equipment:Form {
             public Equipment(Batch m,Vector3 p,float angle):base(m,p,angle){}
@@ -428,6 +470,104 @@ namespace ReCivil
                     int n=Mathf.Min(4,(int)((frontage-1)/6.6f));
                     for(int i=-n;i<=n;i++)if(Mathf.Abs(i)>=2)
                         Box(.18f,.27f,-1,height-.16f,Steel,0,3.3f*i,.09f);
+                }
+            }
+            public void Solar(){
+                // Local +Z points north in the northern hemisphere. Each row rises
+                // away from the equator, with separate glass faces and a backplate.
+                for(int row=-1;row<=1;row+=2){
+                    float z=4.22f*row;
+                    for(int k=-1;k<=1;k++)
+                        Box(.11f,1.68f,0,.38f,Steel,0,k*4,z);
+                    var a=V(-5.57f,.39f,z-.97f);
+                    var u=V(11.14f,0,0);var v=V(0,.77f,1.94f);
+                    Quad(a,a+v,a+u+v,a+u,Steel);
+                    Quad(a,a+u,a+u+v,a+v,Dark);
+                    for(int j=0;j<10;j++){
+                        var p=a+u*((j+.022f)*.1f)+Vector3.up*.023f;
+                        var q=p+u*.095f;
+                        Quad(p,p+v,q+v,q,j%3==0?0x204157:0x17354d);
+                    }
+                    Beam(a+v,a+u+v,.049f,Steel,0,3);
+                    Beam(a,a+u,.049f,Steel,0,3);
+                }
+            }
+
+            public void Escape(int floors){
+                const int iron=0x393934;
+                const float pitch=3.25f;
+                for(int j=0;j<floors;j++){
+                    float y=5.19f+j*pitch;
+                    // The back walk and two end landings leave the stairwell open.
+                    Box(6.2f,.62f,y-.12f,y,iron,0,0,.31f);
+                    for(int side=-1;side<=1;side+=2){
+                        float x=side*2.55f;
+                        Box(1.1f,.93f,y-.12f,y,iron,0,x,1.08f);
+                        Beam(V(x,y-1.16f,0),V(x,y-.09f,1.43f),.057f,iron,0,3);
+                        Beam(V(side*3.05f,y+1.02f,0),V(side*3.05f,y+1.02f,1.54f),.046f,iron,0,3);
+                    }
+                    for(int k=-3;k<=3;k++)
+                        Beam(V(k*1.015f,y,1.52f),V(k*1.015f,y+1.02f,1.52f),.033f,iron,0,3);
+                    Beam(V(-3.05f,y+1.02f,1.52f),V(3.05f,y+1.02f,1.52f),.055f,iron,0,3);
+                    Beam(V(-3.05f,y,1.52f),V(3.05f,y,1.52f),.06f,iron,0,3);
+                    if(j==0)continue;
+                    int dir=j%2==0?-1:1;
+                    var low=V(-2*dir,y-pitch,.67f);
+                    var delta=V(4*dir,pitch,0);
+                    var across=V(0,0,.76f);
+                    for(int k=0;k<2;k++){
+                        var foot=low+across*k;
+                        Beam(foot,foot+delta,.065f,iron,0,3);
+                    }
+                    var rail=low+across+Vector3.up;
+                    Beam(rail,rail+delta,.044f,iron,0,3);
+                    for(int k=0;k<13;k++){
+                        var p=low+delta*(k/13f);
+                        var q=p+V(4*dir/13f,0,0);
+                        if(dir>0)Quad(p,p+across,q+across,q,iron);
+                        else Quad(q,q+across,p+across,p,iron);
+                        var rise=Vector3.up*(pitch/13);
+                        Quad(q,q+across,q+across+rise,q+rise,Dark);
+                    }
+                }
+                // Folded ladder ends above street level, clear of the door canopy.
+                for(int j=0;j<2;j++)
+                    Beam(V(2.33f+j*.53f,2.85f,2.49f),V(2.33f+j*.53f,5.61f,1.48f),.041f,iron,0,3);
+                for(int k=0;k<9;k++){
+                    var p=V(2.33f,2.93f+k*.31f,2.46f-k*.113f);
+                    Beam(p,p+V(.53f,0,0),.032f,iron,0,3);
+                }
+            }
+
+            public void Balconies(int floors,int stamp,int stone){
+                int fabric=(stamp&1)==0?0x976048:0x437568;
+                for(int j=0;j<floors;j++){
+                    float y=5.19f+j*3.25f;
+                    float x=(stamp&4)==0?0:j%2==0?-.68f:.68f;
+                    Box(4.77f,1.61f,y-.21f,y,stone,0,x,.77f);
+                    // A dark reveal behind the door frame adds depth without
+                    // modifying the parcel wall or its collision footprint.
+                    Box(2.61f,.088f,y,y+2.32f,0x374852,0,x,.046f);
+                    for(int side=-1;side<=1;side+=2){
+                        float a=x+side*2.28f;
+                        Box(.23f,.41f,y,y+2.44f,Pale,0,x+side*1.39f,.16f);
+                        Beam(V(a,y+.97f,0),V(a,y+.97f,1.54f),.049f,Dark,0,3);
+                        Box(.09f,1.42f,y,y+.75f,Glass,18,a,.77f);
+                    }
+                    for(int i=-2;i<=2;i++)
+                        Beam(V(x+i*1.14f,y,1.54f),V(x+i*1.14f,y+.97f,1.54f),.04f,Dark,0,3);
+                    Beam(V(x-2.31f,y+.97f,1.54f),V(x+2.31f,y+.97f,1.54f),.05f,Dark,0,3);
+                    Quad(V(x-2.3f,y+.06f,1.51f),V(x+2.3f,y+.06f,1.51f),
+                        V(x+2.3f,y+.78f,1.51f),V(x-2.3f,y+.78f,1.51f),Glass,18);
+                    if(j!=floors-1)continue;
+                    for(int i=0;i<8;i++){
+                        float u=x-2.16f+i*.54f;
+                        var a=V(u,y+2.66f,0);var b=V(u,y+2.24f,1.69f);
+                        int col=i%2==0?fabric:Pale;
+                        var across=V(.54f,0,0);
+                        Quad(a,b,b+across,a+across,col);
+                        Quad(b-Vector3.up*.17f,b+across-Vector3.up*.17f,b+across,b,col);
+                    }
                 }
             }
             public void Build(bool premium,bool tank) {

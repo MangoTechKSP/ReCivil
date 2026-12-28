@@ -31,11 +31,22 @@ namespace ReCivil {
         }
         public static void Run(){
             var output=Path.GetFullPath(Path.Combine(Application.dataPath,"../.."));
-            foreach(var id in new[]{"Bison","Moose","Oryx","Zebra","Ruin0","Ruin20","Ruin40","Ruin160","Clock","Pearl","Petronas","USCapitol","KDEN","EGLL","RJTT","OMDB","ZBAD","WSSS","ZBAA","VHHH","KLAX","LFPG","EDDF","KJFK","RKSI","LTFM",
+            foreach(var id in new[]{"Jet","Escape","Balcony","Bison","Moose","Oryx","Zebra","Ruin0","Ruin20","Ruin40","Ruin160","Clock","Pearl","Petronas","USCapitol","KDEN","EGLL","RJTT","OMDB","ZBAD","WSSS","ZBAA","VHHH","KLAX","LFPG","EDDF","KJFK","RKSI","LTFM",
                 "Fenchurch20","Leadenhall122","LloydsLondon","Orsay","NotreDameParis","PantheonParis","ArtScience","SingaporeFlyer","SupertreeGrove","TokyoMetroGov","Sensoji","ShinjukuPark","Seagram","GraceNY","Madison550","QVBSydney","SydneyTower","SydneyHall"}){
                 var b=new Batch();var glass=new Batch();
                 var site=Landmark.All.FirstOrDefault(s=>s.Id==id);
-                if(id=="Bison")b=Animal(WildlifeArt.Bison,.48f);
+                if(id=="Jet"){
+                    new ApronJet(b,0,1).Build();
+                    for(int i=0;i<b.V.Count;i++)b.V[i]-=Vector3.right*186;
+                }else if(id=="Escape" || id=="Balcony"){
+                    var grid=id=="Escape"?new Grid(4825,6158):new Grid(8200,8200);
+                    grid.Complexity=2;
+                    var lot=new Feature{Layer="building",Class="apartments",H=22};
+                    lot.Paths.Add(new System.Collections.Generic.List<Vector2>{new Vector2(-12,-15),new Vector2(-12,15),
+                        new Vector2(12,15),new Vector2(12,-15),new Vector2(-12,-15)});
+                    var district=new District(grid);district.Build(new System.Collections.Generic.List<Feature>{lot});
+                    b=district.Buildings;glass=district.Details;
+                }else if(id=="Bison")b=Animal(WildlifeArt.Bison,.48f);
                 else if(id=="Moose")b=Animal(WildlifeArt.Moose,1.19f);
                 else if(id=="Oryx")b=Animal(WildlifeArt.Oryx,.21f);
                 else if(id=="Zebra")b=Animal(WildlifeArt.Zebra,1.34f);
