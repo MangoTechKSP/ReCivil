@@ -1,6 +1,6 @@
 # Offline places and transfers
 
-ReCivil.dll embeds 854 settlements in 202 country codes and 26 languages plus 1,171 landmarks (1,094 in 16 metropolitan areas and 77 independent). All landmarks have English and both Chinese scripts.
+ReCivil.dll embeds 854 settlements in 202 country codes and 26 languages plus 1,177 landmarks (1,100 in 16 metropolitan areas and 77 independent). All landmarks have English and both Chinese scripts.
 
 ## Search and move
 
@@ -20,7 +20,7 @@ Only explicit online search sends terms to Photon independently of streaming. Re
 |---|---|
 | Settlement names | Public domain with SHA-256 verification [Natural Earth 1:10m Populated Places v5.1.2](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_10m_populated_places.geojson) · [naturalearthdata.com](https://www.naturalearthdata.com/about/terms-of-use/) |
 | Additional names | CC0 coordinates and revisions [Wikidata:Licensing](https://www.wikidata.org/wiki/Wikidata:Licensing) · [CC0](https://creativecommons.org/publicdomain/zero/1.0/) · [P625](https://www.wikidata.org/wiki/Property:P625) |
-| Model positions | 172 modern landmarks plus eight Beijing points with Names.tsv translations [Q9188](https://www.wikidata.org/wiki/Q9188) · [Q11208](https://www.wikidata.org/wiki/Q11208) · [Beijing-Cb](beijing-cbd.md) |
+| Model positions | 190 modern landmarks with Names.tsv translations [Q9188](https://www.wikidata.org/wiki/Q9188) · [Q11208](https://www.wikidata.org/wiki/Q11208) · [Beijing-Cb](beijing-cbd.md) |
 | Online results | Separate from offline data [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) · [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) |
 
 Catalog code uses AGPL v3. OpenCC converts Chinese during generation only. [OpenCC](https://github.com/yichen0831/opencc-python)

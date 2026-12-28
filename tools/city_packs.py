@@ -1,5 +1,7 @@
 """Split a complete ReCivil release into disjoint, independently installable ZIPs."""
 import argparse
+import csv
+import hashlib
 import math
 import re
 from collections import defaultdict
@@ -9,7 +11,21 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 PREFIX = "GameData/ReCivil/PluginData/"
 TILE = re.compile(r"(Atlas|LiDAR|Cover|Vision|Ortho|Trees)/(\d+-\d+)\.[a-z]+")
+MODEL = re.compile(r"Models/(\d+-\d+)-([a-zA-Z0-9_-]+)\.rcm")
 COUNT = 734
+
+
+def models(source):
+    data = source.read(PREFIX + "landmarks.csv").decode("utf-8-sig")
+    expected = {}
+    for row in csv.DictReader(data.splitlines()):
+        lat, lon = float(row["latitude"]), float(row["longitude"])
+        x = int((lon + 180) / 360 * 16384)
+        y = int((1 - math.asinh(math.tan(math.radians(lat))) / math.pi) * 8192)
+        expected[row["id"]] = f"{x}-{y}"
+    if len(expected) != 190:
+        raise ValueError("Incomplete model inventory")
+    return expected
 
 
 def region(tile):
@@ -32,6 +48,7 @@ def partition(source):
     groups = defaultdict(list)
     layers = defaultdict(set)
     seen = set()
+    pending = models(source)
     for item in source.infolist():
         if item.is_dir():
             continue
@@ -41,12 +58,25 @@ def partition(source):
             raise ValueError(f"Duplicate or unsafe release path: {name}")
         seen.add(key)
         match = TILE.fullmatch(name.removeprefix(PREFIX)) if name.startswith(PREFIX) else None
-        if match:
+        model = MODEL.fullmatch(name.removeprefix(PREFIX)) if name.startswith(PREFIX) else None
+        if model:
+            tile, site = model.groups()
+            blob = source.read(item)
+            if (pending.pop(site, None) != tile or not blob.startswith(b"RCM1" + bytes([len(site)]) + site.encode())
+                    or hashlib.sha256(blob[:-32]).digest() != blob[-32:]):
+                raise ValueError(f"Wrong or corrupt model: {name}")
+            layers["Models"].add(tile)
+            groups[region(tile)].append(name)
+        elif name.startswith(PREFIX + "Models/"):
+            raise ValueError(f"Unrecognized model file: {name}")
+        elif match:
             layer, tile = match.groups()
             layers[layer].add(tile)
             groups[region(tile)].append(name)
         else:
             groups["Core"].append(name)
+    if pending:
+        raise ValueError(f"Missing models: {sorted(pending)}")
     atlas = layers["Atlas"]
     if len(atlas) != COUNT or atlas != layers["Cover"] or not all(s <= atlas for s in layers.values()):
         raise ValueError("Incomplete atlas, missing cover, or orphaned regional data")
@@ -80,7 +110,8 @@ def split(path):
                         raise ValueError(f"Repeated or modified file: {name}")
                     written.add(name)
             tiles = sum(n.startswith(PREFIX + "Atlas/") for n in names)
-            print(f"{output.name}: {tiles} tiles, {len(names)} files")
+            count = sum(n.endswith(".rcm") for n in names)
+            print(f"{output.name}: {tiles} tiles, {count} models, {len(names)} files")
         expected = {i.filename for i in source.infolist() if not i.is_dir()}
         if written != expected:
             raise ValueError("Recombined files differ from the complete release")

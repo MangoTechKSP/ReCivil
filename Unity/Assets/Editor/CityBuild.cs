@@ -39,7 +39,54 @@ public static class CityBuild
         }
         src.Dispose();dst.Dispose();count.Dispose();Object.DestroyImmediate(mask);
     }
+    static void ValidateLandmarks() {
+        var normal=new Grid(4823,6160);
+        var folder=Path.Combine(data,"Models");
+        Directory.CreateDirectory(folder);
+        Require(Landmark.All.Length==190,"Landmark inventory");
+        var inventory=new List<string>{"id,name,latitude,longitude,height,near,transparent,far"};
+        Require(Landmark.All.Select(t=>t.Id).Distinct().Count()==Landmark.All.Length,"Duplicate landmark ID");
+        foreach(var l in Landmark.All) {
+            var b=new Batch();var pane=new Batch();var far=new Batch();
+            new Landmark(b,Vector3.zero,l,false,pane).Build();
+            new Landmark(far,Vector3.zero,l,true).Build();
+            var payload=Batch.EncodeModel(l,b,pane);
+            File.WriteAllBytes(Path.Combine(folder,Batch.ModelName(l)),payload);
+            var part=new District.Structure();
+            Require(Batch.LoadModel(folder,l,Vector3.zero,part),"Model load "+l.Id);
+            Require(Batch.EncodeModel(l,part.Near,part.Glass).SequenceEqual(payload),"Model round trip "+l.Id);
+            var offset=new Vector3(13.25f,7,-84);
+            Require(Batch.DecodeModel(payload,l,offset,part) && part.Near.V[0]==b.V[0]+offset,"Model origin "+l.Id);
+            var before=part.Near;
+            payload[payload.Length/2]^=1;
+            Require(!Batch.DecodeModel(payload,l,offset,part) && part.Near==before,"Corrupt model "+l.Id);
+            float h=b.V.Concat(pane.V).Max(v=>v.y);
+            var shell=new LandmarkShell(l.Id,b,far,pane);
+            var lots=new Housing(2500);
+            var record=lots.All;
+            int slot=lots.AddLandmark(shell,0);
+            var lot=record[slot-1];
+            var contact=shell.Extent.center;
+            var sim=new Collapse(normal,lot,contact,Vector3.right*10,1e9f,2);
+            Require(sim.MeshData.Triangles>0 && sim.Pieces>0 && sim.Total,"No fracture mesh "+l.Id);
+            sim.Advance(.1f);
+            sim.Settle();
+            Require(sim.MeshData.V.All(p=>p.sqrMagnitude<3e7f),"Invalid debris "+l.Id);
+            if(Landmark.UsesReducedMeshBudget(l)) {
+                Require(far.Triangles>0 && far.Triangles<=5000 && far.Triangles<=b.Triangles+pane.Triangles,"Far mesh budget "+l.Id+" "+far.Triangles);
+                Require(b.Triangles+pane.Triangles<=16000,"Near mesh budget "+l.Id+" "+(b.Triangles+pane.Triangles));
+                Require(Math.Abs(far.V.Max(v=>v.y)-l.Height)<1f,"Far height mismatch "+l.Id);
+            }
+            inventory.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                "{0},\"{1}\",{2},{3},{4},{5},{6},{7}",l.Id,l.Name.Replace("\"","\"\""),l.Lat,l.Lon,l.Height,
+                b.Triangles+pane.Triangles,pane.Triangles,far.Triangles));
+            Require(Math.Abs(h-l.Height)<1f,"Height mismatch: "+l.Id+" "+h);
+        }
+        File.WriteAllLines(Path.Combine(output,"landmarks.csv"),inventory.ToArray(),System.Text.Encoding.UTF8);
+        Debug.Log("ReCivil verified "+Landmark.All.Length+" packed models");
+    }
     static void Validate() {
+        ValidateLandmarks();
         // Run a complete build on the same kind of worker used during flight.
         var sample=new Grid(13721,6694);
         byte[] raw=Tile(sample);
@@ -70,12 +117,14 @@ public static class CityBuild
             var p=files[index];
             var xy=Path.GetFileNameWithoutExtension(p).Split('-');
             var g=new Grid(int.Parse(xy[0]),int.Parse(xy[1]));
+            g.ModelDirectory=Path.Combine(dataFolder,"Models");
             var d=new District(g);
             g.ReadLidar(dataFolder);
             var bytes=File.ReadAllBytes(p);
             bool hasOrtho=g.Ortho!=null,hasVision=g.Vision!=null,hasCover=g.Cover!=null;
             int points=g.TreePoints==null?0:g.TreePoints.Length/6;
             d.Build(Map.Read(bytes,g));
+            Require(d.LoadedModels==d.Special,"Missing packaged model "+g.Id);
             foreach(var plant in d.Plants)Require((d.Zone(new Vector2(plant.Position.x,plant.Position.z))&17)==0,"Tree in exclusion");
             foreach(var batch in new[]{d.Buildings,d.Details,d.Icons,d.Roads})
                 foreach(var v in batch.V)Require(v.sqrMagnitude<30000000,"Bad vertex "+p);
@@ -119,35 +168,6 @@ public static class CityBuild
             Require(historic.Length==destroyed.Count,"Historical towers must have distinct damage records");
             Debug.Log("ReCivil WTC historical="+retro+" marks "+zone.Special);
         }
-        var inventory=new List<string>{"id,name,latitude,longitude,height,near,transparent,far"};
-        Require(Landmark.All.Select(t=>t.Id).Distinct().Count()==Landmark.All.Length,"Duplicate landmark ID");
-        foreach(var l in Landmark.All) {
-            var b=new Batch();var pane=new Batch();var far=new Batch();
-            new Landmark(b,Vector3.zero,l,false,pane).Build();
-            new Landmark(far,Vector3.zero,l,true).Build();
-            float h=b.V.Concat(pane.V).Max(v=>v.y);
-            var shell=new LandmarkShell(l.Id,b,far,pane);
-            var lots=new Housing(2500);
-            var record=lots.All;
-            int slot=lots.AddLandmark(shell,0);
-            var lot=record[slot-1];
-            var contact=shell.Extent.center;
-            var sim=new Collapse(normal,lot,contact,Vector3.right*10,1e9f,2);
-            Require(sim.MeshData.Triangles>0 && sim.Pieces>0 && sim.Total,"No fracture mesh "+l.Id);
-            sim.Advance(.1f);
-            sim.Settle();
-            Require(sim.MeshData.V.All(p=>p.sqrMagnitude<3e7f),"Invalid debris "+l.Id);
-            if(Landmark.UsesReducedMeshBudget(l)) {
-                Require(far.Triangles>0 && far.Triangles<=5000 && far.Triangles<=b.Triangles+pane.Triangles,"Far mesh budget "+l.Id);
-                Require(b.Triangles+pane.Triangles<=16000,"Near mesh budget "+l.Id);
-                Require(Math.Abs(far.V.Max(v=>v.y)-l.Height)<1f,"Far height mismatch "+l.Id);
-            }
-            inventory.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "{0},\"{1}\",{2},{3},{4},{5},{6},{7}",l.Id,l.Name.Replace("\"","\"\""),l.Lat,l.Lon,l.Height,
-                b.Triangles+pane.Triangles,pane.Triangles,far.Triangles));
-            Require(Math.Abs(h-l.Height)<1f,"Height mismatch: "+l.Id+" "+h);
-        }
-        File.WriteAllLines(Path.Combine(output,"landmarks.csv"),inventory.ToArray(),System.Text.Encoding.UTF8);
         Require(landmarks==Landmark.All.Length,"Missing landmark tile "+landmarks);
         Require(lidar>1000,"Missing London raster heights");
         Require(buildings>25000 && roads>10000 && plants>1000,"Missing street geometry");

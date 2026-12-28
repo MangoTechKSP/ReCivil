@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Reflection;
@@ -162,7 +163,7 @@ class Probe {
         var ui=File.ReadAllLines(Path.Combine(args[2],"UI.tsv"));
         var states=File.ReadAllLines(Path.Combine(args[2],"Status.tsv"));
         var names=File.ReadAllLines(Path.Combine(args[2],"Names.tsv"));
-        if(ui.Length<174 || states.Length<39 || names.Length<163 || langs.Length!=10)throw new Exception("Localization incomplete");
+        if(ui.Length<174 || states.Length<39 || names.Length<201 || langs.Length!=10)throw new Exception("Localization incomplete");
         for(int i=0;i<langs.Length;i++){
             load.Invoke(null,new object[]{args[2],langs[i]});
             foreach(string row in ui.Concat(states)){
@@ -179,16 +180,31 @@ class Probe {
         Console.WriteLine("Localization OK. 10 languages, "+ui.Length+" labels, "+states.Length+" states, "+names.Length+" names");
         var runway=plugin.GetType("ReCivil.Runway",true);
         var rows=(IList)runway.GetMethod("Read",flags).Invoke(null,new object[]{Path.Combine(args[2],"airports.tsv")});
-        int hubs=0;
+        int hubs=0,iataCount=0,cityCount=0;
+        var airports=new HashSet<string>();
+        var rank=runway.GetMethod("SearchRank");
         foreach(object row in rows){
             double heading=(double)runway.GetField("Heading").GetValue(row);
             if(!(heading>=0 && heading<360))throw new Exception("Invalid runway bearing");
-            if((bool)runway.GetField("Primary").GetValue(row))hubs++;
+            if((bool)runway.GetField("Primary").GetValue(row)){
+                hubs++;
+                string iata=(string)runway.GetField("Iata").GetValue(row);
+                string city=(string)runway.GetField("Municipality").GetValue(row);
+                if(iata.Length>0){
+                    if(!airports.Add(iata) || iata.Length!=3 ||
+                        (int)rank.Invoke(row,new object[]{iata.ToLowerInvariant()})!=0)throw new Exception("Airport code "+iata);
+                    iataCount++;
+                }
+                if(city.Length>0){
+                    if((int)rank.Invoke(row,new object[]{city})<0)throw new Exception("Airport city "+city);
+                    cityCount++;
+                }
+            }
             object[] midpoint={.5,0.0,0.0};
             runway.GetMethod("At").Invoke(row,midpoint);
             if((double)runway.GetMethod("Range2").Invoke(row,new[]{midpoint[1],midpoint[2]})>.001)throw new Exception("Runway midpoint");
         }
-        if(rows.Count!=3779 || hubs!=2763)throw new Exception("Airport coverage");
+        if(rows.Count!=3779 || hubs!=2763 || iataCount!=2748 || cityCount!=2717)throw new Exception("Airport coverage");
         Console.WriteLine("Airport geometry passed: "+hubs+" airports, "+rows.Count+" runways");
         var tower=plugin.GetType("ReCivil.Starbase",true).GetMethod("Guidance",flags);
         Action<bool,bool,double,double,double,string> testTower=(armed,old,offset,rate,speed,expected)=>{

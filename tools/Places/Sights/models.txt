@@ -85,3 +85,15 @@ WashingtonArch Q2550491
 NYLibrary Q7013887
 GuggenheimNY Q201469
 RadioCity Q753437
+Orsay Q23402
+NotreDameParis Q2981
+PantheonParis Q188856
+ArtScience Q2744014
+SingaporeFlyer Q752407
+TokyoMetroGov Q111973
+Sensoji Q615183
+ShinjukuPark Q1348023
+Seagram Q737484
+QVBSydney Q54518
+SydneyTower Q827268
+SydneyHall Q1192985

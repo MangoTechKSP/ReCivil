@@ -39,14 +39,14 @@ with ZipFile(pkg) as z:
     payload='GameData/ReCivil/PluginData/'
     marks=list(csv.DictReader(z.read(payload+'landmarks.csv').decode('utf-8-sig').splitlines()))
     translated={line.split('\t')[0] for line in z.read(payload+'Names.tsv').decode('utf-8-sig').splitlines()}
-    assert len(marks)==len({row['id'] for row in marks})==172
+    assert len(marks)==len({row['id'] for row in marks})==190
     assert all(row['id'] in translated for row in marks)
     assert {'Sol-Configs','ReAtmo'} <= {entry['name'] for entry in meta['depends']}
     print(len(names),'files checked')
 digest=sha256(pkg.read_bytes()).hexdigest()
 meta.update(spec_version='v1.34',version=version,download_size=pkg.stat().st_size,
             download_hash={'sha256':digest.upper()},download_content_type='application/zip',
-            download=f"https://github.com/MangoTechKSP/ReCivil/releases/download/{version}/{pkg.name}")
+            download=f"https://github.com/MangoTechKSP/ReCivil/releases/download/v{version}/{pkg.name}")
 schema=json.loads(args.schema.read_text(encoding='utf-8-sig'))
 jsonschema.Draft4Validator(schema).validate(meta)
 dest=root/'.work'/f'ReCivil-{version}.ckan'

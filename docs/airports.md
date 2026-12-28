@@ -14,9 +14,9 @@ python tools/airports.py /path/to/csv-directory GameData/ReCivil/PluginData/airp
 
 The generator selects recognized paved surfaces, widths of 15–100 m and lengths of 800–6,500 m. Both named endpoints must be within 12 km of the airport reference point. The great-circle distance must agree with the reported length to within 20%. Missing geometry is skipped. Source coordinates are retained to seven decimal places, which does not imply survey accuracy.
 
-Each line contains 14 tab-separated fields without a header. Airports sort by OurAirports identifier, then runways by decreasing endpoint distance. The fields are identifier, airport name, country code, reference latitude and longitude, elevation in metres, low-end designator and its latitude and longitude, high-end designator and its latitude and longitude, width in metres and lighting flag (0 or 1). Angles are decimal degrees, positive north and east.
+Each line contains 16 tab-separated fields without a header. Airports sort by OurAirports identifier, then runways by decreasing endpoint distance. The fields are identifier, airport name, country code, reference latitude and longitude, elevation in metres, low-end designator and its latitude and longitude, high-end designator and its latitude and longitude, width in metres, lighting flag (0 or 1), IATA code and municipality. A dash denotes a missing IATA code or municipality. Search checks both codes, the airport name and the municipality. Exact codes appear first with the longest runway first. Angles are decimal degrees, positive north and east.
 
-The reference output has SHA-256 `10865d0650df3322944b65eba6872e3accc69741280522c71239d922a4e22224` with LF line endings.
+The reference output has SHA-256 `1d920dcece5400bcec7c4cadb1878bc68583b97930f139dcbd1e8337e5d7c7d0` with LF line endings.
 
 ## Terminal geometry
 

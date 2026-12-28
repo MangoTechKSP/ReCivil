@@ -15,6 +15,7 @@ namespace ReCivil
             public byte Flag;
         }
         public PlantRule[] Rules;
+        public string ModelDirectory;
         // Oriented footprints in the same local metre frame as mapped parcels.
         public struct Clearance {
             public readonly Vector2 Centre,Along,Right;

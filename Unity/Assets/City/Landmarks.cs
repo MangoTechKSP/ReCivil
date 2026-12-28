@@ -12,7 +12,29 @@ namespace ReCivil
             Id=id;Name=name;Lat=lat;Lon=lon;Radius=radius;Height=height;Angle=deg*Mathf.Deg2Rad;
         }
         public bool ModernPlaza=>Id=="WTC" || Id=="Oculus" || Id=="WTC3" || Id=="WTC4" || Id=="WTC7";
+        // Local half extents preserve adjacent parcels along narrow streets.
+        public Vector2 HalfSize {
+            get {
+                switch(Id){
+                    case "Orsay":return new Vector2(83,31);
+                    case "NotreDameParis":return new Vector2(28,65);
+                    case "PantheonParis":return new Vector2(42,55);
+                    case "QVBSydney":return new Vector2(16,96);
+                    case "SydneyHall":return new Vector2(26,47);
+                    case "Seagram":return new Vector2(29,39);
+                    case "GraceNY":return new Vector2(43,32);
+                    case "Madison550":return new Vector2(31,24);
+                    case "SydneyTower":return new Vector2(22,22);
+                    default:return Vector2.zero;
+                }
+            }
+        }
         public bool Contains(Vector2 p) {
+            var half=HalfSize;
+            if(half.x>0){
+                float c=Mathf.Cos(Angle),s=Mathf.Sin(Angle);
+                return Math.Abs(p.x*c+p.y*s)<half.x && Math.Abs(-p.x*s+p.y*c)<half.y;
+            }
             if(Id=="BrooklynBridge" || Id=="Oculus" || Id=="ESB") {
                 float a=p.x*Mathf.Cos(Angle)+p.y*Mathf.Sin(Angle),b=-p.x*Mathf.Sin(Angle)+p.y*Mathf.Cos(Angle);
                 if(Id=="ESB")return Math.Abs(a)<65 && Math.Abs(b)<29.5f;
@@ -32,7 +54,8 @@ namespace ReCivil
                 || Array.IndexOf(AncientSet,mark)>=0 || Array.IndexOf(OrientSet,mark)>=0 || Array.IndexOf(PacificSet,mark)>=0
                 || Array.IndexOf(NYModernSet,mark)>=0 || Array.IndexOf(NYCultureSet,mark)>=0
                 || Array.IndexOf(BeijingAxisSet,mark)>=0 || Array.IndexOf(BeijingPalaceSet,mark)>=0
-                || Array.IndexOf(BeijingCBDSet,mark)>=0 || Array.IndexOf(BeijingNorthSet,mark)>=0;
+                || Array.IndexOf(BeijingCBDSet,mark)>=0 || Array.IndexOf(BeijingNorthSet,mark)>=0
+                || Array.IndexOf(LondonParisSet,mark)>=0 || Array.IndexOf(AsiaHarborsSet,mark)>=0 || Array.IndexOf(CityCoresSet,mark)>=0;
         }
         static Landmark(){
             var sites=new System.Collections.Generic.List<Mark>(Core);
@@ -42,6 +65,7 @@ namespace ReCivil
             sites.AddRange(NYModernSet);sites.AddRange(NYCultureSet);
             sites.AddRange(BeijingAxisSet);sites.AddRange(BeijingPalaceSet);
             sites.AddRange(BeijingCBDSet);sites.AddRange(BeijingNorthSet);
+            sites.AddRange(LondonParisSet);sites.AddRange(AsiaHarborsSet);sites.AddRange(CityCoresSet);
             All=sites.ToArray();
         }
         static readonly Mark[] Core={
@@ -120,7 +144,7 @@ namespace ReCivil
             m.Seed=(int)(l.Lat*1000);
             if(BuildEurope() || BuildAsia() || BuildAmericas() || BuildGulf() || BuildAncient() || BuildOrient() || BuildPacific()
                || BuildNYModern() || BuildNYCulture() || BuildBeijingAxis() || BuildBeijingPalace()
-               || BuildBeijingCBD() || BuildBeijingNorth())return;
+               || BuildBeijingCBD() || BuildBeijingNorth() || BuildLondonParis() || BuildAsiaHarbors() || BuildCityCores())return;
             if(l==Brooklyn){BrooklynBridge();return;}
             switch(l.Id) {
                 case "Apple": Campus();break;
