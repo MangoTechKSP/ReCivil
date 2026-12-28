@@ -64,7 +64,7 @@ namespace ReCivil
             return rotation * forecast(Quaternion.Inverse(rotation) * up, time, 25, 25, false);
         }
 
-        public void Apply(Material mat, Transform tile)
+        public Vector3 Apply(Material mat, Transform tile)
         {
             // Co-located impacts share a forecast. Never retain a transform
             // belonging to an unloaded district.
@@ -88,6 +88,7 @@ namespace ReCivil
             }
             Vector3 flow = tile.InverseTransformDirection(wind);
             mat.SetVector(Wind, new Vector4(flow.x, 0, flow.z, 0));
+            return new Vector3(flow.x,0,flow.z);
         }
     }
 }

@@ -66,8 +66,50 @@ namespace ReCivil
                     else if(lat>30 && lat<44 && g.Lon>=-10 && g.Lon<40) variety=2;
                     else if(lat<26 && g.Lon>14 && g.Lon<44) variety=3;
                 }
+                // Never replace surveyed trees, manually planted specimens or species masks.
+                if((z&96)==0 && kind!=2){
+                    int regional=RegionalForm(d,p,h,kind,cluster);
+                    if(regional!=0)variety=regional;
+                }
                 d.Plants.Add(new Plant{Position=Batch.P(p,h-.45f),Kind=kind,Variety=variety,Size=.64f+(float)rand.NextDouble()*.64f,Yaw=(float)rand.NextDouble()*360});
             }
+        }
+        // Plant.Variety is independent of the three trunk/contact categories.
+        // Patches vary in composition without consuming a new random number in Scatter.
+        public const int RegionalCount=5, RegionalFirst=25;
+        public static int TreeModel(int variety,bool near){
+            if(variety>=4 && variety<4+RegionalCount)
+                return RegionalFirst+variety-4+(near?0:RegionalCount);
+            if(variety>=1 && variety<=3)return (near?14:17)+variety;
+            throw new ArgumentOutOfRangeException(nameof(variety));
+        }
+        static int RegionalForm(District d,Vector2 p,float elevation,int kind,float cluster){
+            Grid g=d.G;
+            double lat=g.Lat,lon=g.Lon;
+            uint sample;
+            unchecked{
+                sample=(uint)((int)(p.x*8)*71377 ^ (int)(p.y*8)*15731 ^ g.X*53117 ^ g.Y*27109);
+                sample=(sample^(sample>>16))*0x7feb352du;
+                sample^=sample>>15;
+            }
+            float roll=(sample&65535)/65536f;
+            if(kind==1){
+                // Pacific coastal conifers intermingle below the subalpine belt.
+                return lat>39 && lat<59 && lon> -137 && lon< -115 && elevation<1600 &&
+                    roll<.28f+.47f*cluster?7:0;
+            }
+            if(Math.Abs(lat)<30 && elevation<20 && g.Cover!=null){
+                int u=Mathf.Clamp((int)((p.x/g.Size+.5f)*256),0,255);
+                int v=Mathf.Clamp((int)((p.y/g.Size+.5f)*256),0,255);
+                if(g.Cover[v*256+u]==95)return 8;
+            }
+            if(lat< -15 && lat> -44 && lon>112 && lon<154 && roll<.45f+.49f*cluster)return 5;
+            if(lat>28 && lat<46 && lon>123 && lon<147 && elevation<1550 && roll<.16f+.48f*cluster)return 6;
+            if(Math.Abs(lat)>26 && Math.Abs(lat)<58 && elevation<1100 && roll<.56f){
+                var east=Vector2.right*19;var north=Vector2.up*19;
+                if(((d.Zone(p+east)|d.Zone(p-east)|d.Zone(p+north)|d.Zone(p-north))&District.Water)!=0)return 4;
+            }
+            return 0;
         }
         void Card(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int color,int style,float v0=0,float height=1) {
             m.Face(World(a),World(b),World(c),World(d),color,style,1,height,v0);
@@ -328,6 +370,143 @@ namespace ReCivil
                 }
             }
         }
+        // Near and distant forms share crown anchors and a trunk. Distant crowns
+        // use the existing anisotropic foliage kernels, without extra materials.
+        void Willow(bool close){
+            const int bark=0x655038;
+            var crotch=V(.36f,3.4f,-.17f);
+            Stem(V(0,-.65f,0),crotch,.45f,.31f,close?7:3,bark);
+            for(int i=0;i<9;i++){
+                float a=i*2.39996f;
+                var knuckle=crotch+Polar(1.9f,4.4f+.67f*Mathf.Sin(i),a);
+                var tip=knuckle+Polar(1.49f,.57f*Mathf.Cos(2*a),a);
+                int tint=i%3==0?0x8eae49:i%3==1?0x709b44:0x679145;
+                if(!close){
+                    Flock(tip-Vector3.up*1.74f,Vector3.up,3.73f,1.64f,tint,25);
+                    continue;
+                }
+                Stem(crotch,knuckle,.19f,.105f,4,bark);
+                Stem(knuckle,tip,.109f,.044f,3,bark);
+                Flock(knuckle,tip-knuckle,2.31f,1.61f,0x81aa4b,14);
+                for(int j=-1;j<=1;j++){
+                    var shoulder=tip+Polar(.85f,.37f,a+j*1.34f);
+                    float length=3.25f+.65f*(j+1)+.7f*Mathf.Sin(i*2.7f+j);
+                    var end=shoulder+Polar(.21f,-length,a);
+                    Stem(tip,shoulder,.049f,.026f,3,bark);
+                    Stem(shoulder,end,.03f,.006f,3,bark);
+                    Flock(Vector3.Lerp(shoulder,end,.24f),Vector3.down,length*.43f,.74f,tint,14);
+                    Flock(Vector3.Lerp(shoulder,end,.76f),Vector3.down,length*.42f,.49f,0x628538,14);
+                }
+            }
+            Flock(V(.23f,8.88f,0),Vector3.up,1.68f,3.19f,0x93ac52,close?14:25);
+        }
+
+        void Gum(bool close){
+            const int bark=0xc1b49f;
+            var knee=V(.14f,3.3f,-.21f);
+            var fork=V(-.56f,6.27f,.37f);
+            if(close){
+                Stem(V(0,-.62f,0),knee,.4f,.29f,7,0x9c8a70);
+                Stem(knee,fork,.31f,.22f,6,bark);
+            }else Stem(V(0,-.62f,0),fork,.36f,.18f,3,bark);
+            for(int i=0;i<8;i++){
+                float a=i*2.39996f,t=i/7f;
+                var joint=fork+Polar(1.83f-t,1.36f+t*2.66f,a);
+                var tip=joint+Polar(1.72f-t*.49f,.62f+.86f*t,a+.36f);
+                int tint=i%2==0?0x608473:0x77945b;
+                if(!close){Flock(tip,Polar(.43f,1,a),1.91f,1.83f,tint,25);continue;}
+                Stem(fork,joint,.14f,.073f,5,bark);
+                Stem(joint,tip,.081f,.04f,4,bark);
+                Flock(tip,Polar(.3f,-1,a),1.7f,1.25f,tint,14);
+                for(int j=0;j<4;j++){
+                    var twig=tip+Polar(1.19f,.56f*Mathf.Sin(i+j*2.8f),a+j*1.57f);
+                    Stem(tip,twig,.037f,.012f,3,0x8a7962);
+                    Flock(twig+Vector3.down*.44f,Polar(.54f,-1,a+j),1.27f,.68f,j==0?0x436e59:tint,14);
+                }
+            }
+        }
+
+        void Maple(bool close){
+            const int bark=0x604335;
+            var fork=V(.17f,2.36f,.09f);
+            Stem(V(0,-.63f,0),fork,.34f,.23f,close?7:3,bark);
+            for(int i=0;i<11;i++){
+                float t=i/10f,a=i*2.39996f;
+                var elbow=fork+Polar(1.65f-t,1.34f+3.4f*t,a);
+                var pad=elbow+Polar(2.1f-1.47f*t,.88f+1.49f*t,a+.16f);
+                int color=i<4?0x733536:i<8?0x9d4032:0xba5339;
+                if(!close){Flock(pad,Vector3.up,1.47f,2.43f,color,25);continue;}
+                Stem(fork,elbow,.146f,.074f,4,bark);
+                Stem(elbow,pad,.078f,.03f,3,bark);
+                Flock(pad,Polar(1,.09f,a),2.11f,1.14f,color,14);
+                for(int j=0;j<4;j++){
+                    var shoot=pad+Polar(1.32f,j*.24f-.27f,a+j*1.57f);
+                    Stem(pad,shoot,.03f,.008f,3,bark);
+                    Flock(shoot,shoot-pad,1.31f,.94f,j==3?0xcd683e:color,14);
+                }
+            }
+        }
+
+        void Cedar(bool close){
+            Stem(V(0,-.62f,0),V(.14f,13,0),.4f,.054f,close?8:3,0x804c35);
+            for(int tier=0;tier<8;tier++){
+                float t=tier/7f,r=3.1f-2.57f*t;
+                var core=V(.14f*t,3.74f+9.19f*t,0);
+                int green=tier<3?0x284e40:tier<6?0x36614e:0x507c55;
+                if(!close){
+                    Flock(core-Vector3.up*.38f,Vector3.up,1.8f,r*1.26f,green,26);
+                    continue;
+                }
+                for(int i=0;i<4;i++){
+                    float a=i*1.570796f+tier*2.39996f;
+                    var tip=core+Polar(r,-.55f-.29f*Mathf.Cos(a*3),a);
+                    Stem(core,tip,.089f,.019f,3,0x6e472f);
+                    Flock((core+tip)*.5f,tip-core,r*.92f,.86f,green,20);
+                    for(int j=-1;j<=1;j+=2){
+                        var spray=tip+Polar(.32f*r,-.14f,a+j*1.68f);
+                        Flock(spray,Polar(.64f,-1,a),1.14f,.71f,green,20);
+                    }
+                }
+            }
+            Flock(V(.16f,13,.02f),Vector3.up,1.34f,.61f,0x679056,close?20:26);
+        }
+
+        void Mangrove(bool close){
+            const int bark=0x72503b;
+            var fork=V(.07f,3.11f,0);
+            Stem(V(0,-.79f,0),fork,.35f,.24f,close?6:3,bark);
+            for(int i=0;i<8;i++){
+                float a=i*2.39996f;
+                var tip=fork+Polar(2.74f-i*.19f,2.51f+i*.34f,a);
+                int tint=i%2==0?0x557d32:0x456e38;
+                if(!close){Flock(tip,Vector3.up,1.87f,2.35f,tint,25);continue;}
+                // Stilt roots bend out of the trunk before plunging into the mud.
+                var joint=Polar(1.35f,1.45f+.32f*Mathf.Sin(a),a);
+                Stem(fork*.82f,joint,.157f,.109f,4,bark);
+                Stem(joint,Polar(1.86f,-.86f,a+.28f),.12f,.062f,4,bark);
+                Stem(fork,tip,.123f,.043f,4,bark);
+                Flock(tip,Vector3.up,1.51f,1.49f,tint,14);
+                for(int j=0;j<4;j++){
+                    var bud=tip+Polar(1.21f,.49f*Mathf.Cos(a+j),a+j*1.57f);
+                    Stem(tip,bud,.047f,.012f,3,bark);
+                    Flock(bud,bud-tip+Vector3.up*.61f,1.44f,.94f,j==1?0x68973e:tint,14);
+                }
+            }
+        }
+        public static void CheckRegionalModels(){
+            for(int i=0;i<RegionalCount;i++){
+                int high=0;
+                for(int lod=0;lod<2;lod++){
+                    var b=new Batch();
+                    int id=TreeModel(4+i,lod==0);
+                    new Foliage(b).Model(id);
+                    if(b.Triangles<8 || b.Triangles>(lod==0?680:32) || lod==1 && high<=b.Triangles)
+                        throw new InvalidOperationException("Regional canopy triangle count "+id+": "+b.Triangles);
+                    foreach(var p in b.V)if(!(p.sqrMagnitude<17*17))throw new InvalidOperationException("Regional canopy extent "+id);
+                    high=b.Triangles;
+                }
+            }
+        }
         // Folded leaflets and flower heads stay in one instanced batch per habitat.
         void Understory(int id){
             const int stem=0x61723c;
@@ -377,6 +556,18 @@ namespace ReCivil
             }
         }
         public void Model(int id) {
+            if(id>=RegionalFirst && id<RegionalFirst+2*RegionalCount){
+                bool close=id<RegionalFirst+RegionalCount;
+                hero=false;splatIndex=0;
+                switch((id-RegionalFirst)%RegionalCount){
+                    case 0:Willow(close);break;
+                    case 1:Gum(close);break;
+                    case 2:Maple(close);break;
+                    case 3:Cedar(close);break;
+                    case 4:Mangrove(close);break;
+                }
+                return;
+            }
             if(id>=21 && id<=24){Understory(id);return;}
             if(id>=15 && id<=20){Woodland(1+(id-15)%3,id<18);return;}
             hero=id==8 || id==9;

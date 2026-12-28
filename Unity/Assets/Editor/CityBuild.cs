@@ -430,11 +430,25 @@ public static class CityBuild
     public static void ReleaseChecks(){Build(false,true);}
     static void CivilChecks(){
         Flyway.Check();
+        Foliage.CheckRegionalModels();
+        var pose=new Matrix4x4[10];
+        for(int kind=0;kind<WildlifeArt.SpeciesCount;kind++){
+            var animal=new WildlifeArt.PoseState{Kind=kind,Size=1,Forward=Vector3.forward};
+            for(int i=0;i<10;i++){
+                var part=WildlifeArt.Sculpt.Build(WildlifeArt.Segment(kind,i));
+                Require(part.Triangles>0 && part.Triangles<4500,"Wildlife triangles "+kind+" "+part.Triangles);
+                for(int phase=0;phase<12;phase++){
+                    animal.Stride=phase*Mathf.PI/6;animal.Alert=phase<4?1:0;animal.Rest=phase>9?1:0;
+                    WildlifeArt.Articulate(animal,Matrix4x4.identity,pose);
+                    foreach(var v in part.V)Require(pose[i].MultiplyPoint3x4(v).sqrMagnitude<16,"Animal pose");
+                }
+            }
+        }
         var strip=new Grid.Clearance(new Vector2(-700,-700),new Vector2(700,700),60);
         Require(strip.Overlaps(new Vector2(100,120),new Vector2(150,140)),"Runway crossing");
         Require(!strip.Overlaps(new Vector2(-400,400),new Vector2(-380,420)),"Off-runway building");
         int peak=0;
-        foreach(string code in new[]{"KJFK","KDEN","ZBAD","ZBAA","WSSS","RJTT","LFPG","YSSY","EGLL","OMDB","FAOR"}){
+        foreach(string code in new[]{"KJFK","KDEN","ZBAD","ZBAA","WSSS","RJTT","LFPG","YSSY","EGLL","OMDB","FAOR","VHHH","KLAX","EDDF","RKSI","LTFM"}){
             var near=new Batch();var far=new Batch();
             AirfieldArt.Build(near,4500,60,"09L","27R",true,true,true,code);
             AirfieldArt.Build(far,4500,60,"09L","27R",true,true,false,code);

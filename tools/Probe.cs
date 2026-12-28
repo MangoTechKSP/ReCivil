@@ -178,6 +178,8 @@ class Probe {
             }
         }
         Console.WriteLine("Localization OK. 10 languages, "+ui.Length+" labels, "+states.Length+" states, "+names.Length+" names");
+        plugin.GetType("ReCivil.Wildlife",true).GetMethod("CheckBehavior").Invoke(null,null);
+        Console.WriteLine("Herd alert, species timing and habitat checks passed");
         var runway=plugin.GetType("ReCivil.Runway",true);
         var rows=(IList)runway.GetMethod("Read",flags).Invoke(null,new object[]{Path.Combine(args[2],"airports.tsv")});
         int hubs=0,iataCount=0,cityCount=0;
@@ -206,6 +208,18 @@ class Probe {
         }
         if(rows.Count!=3779 || hubs!=2763 || iataCount!=2748 || cityCount!=2717)throw new Exception("Airport coverage");
         Console.WriteLine("Airport geometry passed: "+hubs+" airports, "+rows.Count+" runways");
+        var fieldType=plugin.GetType("ReCivil.Airfields",true);
+        using(var fields=(IDisposable)Activator.CreateInstance(fieldType,new object[]{args[2]})){
+            var terminals=(IDictionary)fieldType.GetField("terminals",flags).GetValue(fields);
+            int reversed=0;
+            var named=new HashSet<string>("VHHH ZBAA KLAX EDDF RKSI LTFM KJFK WSSS YSSY KDEN RJTT OMDB ZBAD LFPG EGLL".Split(' '));
+            foreach(DictionaryEntry pair in terminals){
+                if((int)pair.Value<0)reversed++;
+                named.Remove((string)runway.GetField("Code").GetValue(pair.Key));
+            }
+            if(named.Count!=0 || reversed<5)throw new Exception("Airport fallback placement");
+            Console.WriteLine("Terminal clearances passed, "+terminals.Count+" terminals, "+reversed+" on alternate side");
+        }
         var tower=plugin.GetType("ReCivil.Starbase",true).GetMethod("Guidance",flags);
         Action<bool,bool,double,double,double,string> testTower=(armed,old,offset,rate,speed,expected)=>{
             object value=tower.Invoke(null,new object[]{armed,old,offset,86d,rate,speed,83.2d});
@@ -214,6 +228,12 @@ class Probe {
         testTower(true,false,1,-1,1,"hold");testTower(true,false,5,-1,1,"align");
         testTower(true,true,2,-1,1,"hold");testTower(true,false,40,-3,3,"approach");
         testTower(false,false,1,5,5,"launch");testTower(false,false,1,-1,1,"park");
+        var forecast=tower.DeclaringType.GetMethod("Forecast",flags);
+        var safe=tower.DeclaringType.GetMethod("InCorridor",flags);
+        double error=(double)forecast.Invoke(null,new object[]{.5d,0d,1d,0d});
+        if(error!=2.5 || (bool)safe.Invoke(null,new object[]{error,false}) ||
+            !(bool)safe.Invoke(null,new object[]{error,true}) || (bool)safe.Invoke(null,new object[]{double.NaN,true}))
+            throw new Exception("Tower predicted approach");
         var idxType=plugin.GetType("ReCivil.RunwayIndex",true);
         var idx=Activator.CreateInstance(idxType,new object[]{rows});
         var nearby=(IList)Activator.CreateInstance(rows.GetType());
@@ -222,6 +242,19 @@ class Probe {
             double lon=(double)runway.GetField("Lon").GetValue(strip);
             idxType.GetMethod("Query").Invoke(idx,new object[]{lat,lon-720,5000d,nearby});
             if(!nearby.Contains(strip))throw new Exception("Airport index wrap");
+            foreach(bool reverse in new[]{false,true}){
+                var choice=runway.GetMethod("Choice").Invoke(strip,new object[]{reverse});
+                object[] selectedEnd={choice,false};
+                if(!(bool)runway.GetMethod("IsChoice").Invoke(strip,selectedEnd) || (bool)selectedEnd[1]!=reverse)
+                    throw new Exception("Launch end selection "+choice);
+                object[] pos={reverse,0d,0d};
+                runway.GetMethod("Spawn").Invoke(strip,pos);
+                double d=Math.Sqrt((double)runway.GetMethod("Range2").Invoke(strip,new[]{pos[1],pos[2]}));
+                double length=(double)runway.GetField("Length").GetValue(strip);
+                if(Math.Abs(length*.5-d-105)>3)throw new Exception("Launch inset "+choice);
+                double bearing=(double)runway.GetMethod("Bearing").Invoke(strip,new object[]{reverse});
+                if(!(bearing>=0 && bearing<360))throw new Exception("Launch bearing");
+            }
         }
         Console.WriteLine("Tower guidance and geographic airport index passed");
         var source=Activator.CreateInstance(plugin.GetType("ReCivil.Source"),new object[]{args[2]});

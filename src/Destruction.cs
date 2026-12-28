@@ -107,12 +107,12 @@ namespace ReCivil {
             for(int i=moving.Count-1;i>=0;i--){
                 var a=moving[i];
                 var sim=a.Sim;
+                if(a.Dust)sim.SetWind(fireWeather.Apply(a.Dust,a.Area.Root.transform));
                 if(sim.Moving>0){sim.Advance(dt);sim.Sync(a.Moving);}
                 if(a.Dust){
                     sim.SyncSmoke(a.Smoke);
                     a.Age=sim.Moving>0?sim.Age:Mathf.Max(sim.Age,a.Age+Mathf.Min(dt,.16f));
                     a.Dust.SetFloat("_Age",a.Age);a.Dust.SetFloat("_Night",night);
-                    fireWeather.Apply(a.Dust,a.Area.Root.transform);
                     if(a.Age>sim.SmokeEnd && sim.Moving==0)a.ClearDust();
                 }
                 if(sim.Moving==0 && !a.Dust){a.Moving.UploadMeshData(true);moving.RemoveAt(i);}

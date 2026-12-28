@@ -185,6 +185,12 @@ namespace ReCivil
                 case "RJTT": WaveHall(span,bays);return true;
                 case "LFPG": BoardingPier(span,bays);return true;
                 case "YSSY": NorthLights(span,bays);return true;
+                case "VHHH": ChekLapKok(span,bays);return true;
+                case "ZBAA": CapitalDragon(span);return true;
+                case "KLAX": PacificGateway(span,bays);return true;
+                case "EDDF": FrankfurtRailHall(span);return true;
+                case "RKSI": IncheonWings(span);return true;
+                case "LTFM": IstanbulVaults(span,bays);return true;
                 default:return false;
             }
         }
@@ -302,6 +308,190 @@ namespace ReCivil
                 if(near){
                     Beam(b,b+d,.23f,White,0,4);
                     for(int j=0;j<=8;j++)Beam(b+d*(j/8f),c+d*(j/8f),.11f,Steel,0,3);
+                }
+            }
+        }
+
+        // Segment endpoints follow the front and rear eaves, in increasing Z.
+        // The edges share vertices geometrically, without overlapping fascia faces.
+        void RoofPanel(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int tint,
+                       bool left,bool right,bool start,bool end)
+        {
+            Quad(a,b,c,d,tint);
+            if(left)Skirt(a,b);
+            if(right)Skirt(c,d);
+            if(start)Skirt(d,a);
+            if(end)Skirt(b,c);
+        }
+
+        void ChekLapKok(float span,int bays)
+        {
+            // Continuous transverse silver vaults with inset linear roof lights.
+            int cuts=near?10:4;
+            for(int k=0;k<bays;k++){
+                float edge=k*44-span/2;
+                Vector3 Point(int i,float x){
+                    float t=(float)i/cuts;
+                    return V(x,18+26*t*(1-t),edge+44*t);
+                }
+                for(int j=0;j<cuts;j++){
+                    var a=Point(j,230);var b=Point(j+1,230);
+                    var c=Point(j+1,297);var d=Point(j,297);
+                    bool light=j==cuts/2;
+                    RoofPanel(a,b,c,d,light?0x6194a7:0xdde2df,true,true,
+                              j==0 && k==0,j==cuts-1 && k==bays-1);
+                    if(!near)continue;
+                    Beam(a,b,.28f,White,0,4);
+                    Beam(d,c,.28f,White,0,4);
+                    if(light)for(int q=1;q<10;q++){
+                        var shift=V(q*6.7f,.09f,0);
+                        Beam(a+shift,b+shift,.14f,Steel,0,4);
+                    }
+                }
+                if(!near)continue;
+                for(int side=-1;side<=1;side+=2){
+                    float x=side<0?230:297;
+                    var foot=V(x-side*.75f,0,edge+4);
+                    Beam(foot,V(x,18,edge),.42f,White);
+                    Beam(foot,V(x,22,edge+9),.36f,White);
+                }
+            }
+        }
+
+        void CapitalDragon(float span)
+        {
+            // A tapered gold carapace, vermilion eaves and diagonal daylight scales.
+            int n=near?24:8;
+            Vector3 Point(int i,float side){
+                float t=(float)i/n;
+                float envelope=1-Mathf.Abs(2*t-1);
+                float w=10+27*Mathf.Pow(Mathf.Abs(2*t-1),1.55f);
+                return V(264+w*side,19+9*envelope+(1-Mathf.Abs(side))*8,
+                         (t-.5f)*span*.98f);
+            }
+            for(int i=0;i<n;i++){
+                for(int j=0;j<4;j++){
+                    float u=-1+j*.5f;
+                    var a=Point(i,u);var b=Point(i+1,u);
+                    var c=Point(i+1,u+.5f);var d=Point(i,u+.5f);
+                    RoofPanel(a,b,c,d,j==0 || j==3?0xc68936:0xe7b957,j==0,j==3,i==0,i==n-1);
+                    if(j==0 || j==3){
+                        var p=j==0?a:d;var q=j==0?b:c;
+                        Beam(p,q,.68f,0xb73221,0,4);
+                        if(near && i%3==0)Beam(p,V(p.x,16.86f,p.z),.48f,0xac3023,0,5);
+                    }else if(near){
+                        Vector3 up=V(0,.34f,0);
+                        var p=a+(d-a)*.15f+up;
+                        var q=b+(c-b)*.85f+up;
+                        Beam(p,q,.65f,0x477784,0,4);
+                    }
+                }
+            }
+        }
+
+        void PacificGateway(float span,int bays)
+        {
+            // LAX's intersecting white arches and suspended saucer framed by wave roofs.
+            int n=near?24:10;
+            for(int side=-1;side<=1;side+=2){
+                for(int k=0;k<n;k++){
+                    Vector3 Tip(int j){
+                        float t=Mathf.PI*j/n;
+                        return V(264+31*Mathf.Cos(t),16.95f+32*Mathf.Sin(t),side*35*Mathf.Cos(t));
+                    }
+                    Beam(Tip(k),Tip(k+1),1.23f,White,0,near?8:4);
+                }
+                for(int j=0;j<bays/2;j++){
+                    float pitch=(span/2-42)/(bays/2);
+                    float z=side*(42+pitch*(j+.5f));
+                    var a=V(232,17.2f,z-pitch*.49f);var b=V(232,19,z+pitch*.49f);
+                    var peak=V(232,26,z+pitch*.24f);var d=V(64,0,0);
+                    RoofPanel(a,peak,peak+d,a+d,0xd2dcde,true,true,true,false);
+                    RoofPanel(peak,b,b+d,peak+d,0x4b8193,true,true,false,true);
+                }
+            }
+            Drum(n,4,3,17,30,Steel,0,264);
+            Drum(n,6,15,30,32,White,0,264);
+            Drum(n,13,13,32,36,0x315368,3,264);
+            Drum(n,16,10,36,37.5f,White,0,264);
+            Drum(n,10,3,37.5f,40,Steel,0,264);
+            if(near)for(int k=0;k<24;k++){
+                float a=k*Mathf.PI/12;
+                Beam(Polar(13,32,a)+V(264,0,0),Polar(13,36,a)+V(264,0,0),.18f,White,0,4);
+            }
+        }
+
+        void FrankfurtRailHall(float span)
+        {
+            // The long station-side building has rounded ends and horizontal ribbons.
+            int n=near?40:16;
+            Vector3[] Hull(float width,float depth,float y){
+                var points=Ring(n,1,y);
+                for(int i=0;i<n;i++){
+                    var p=points[i];
+                    float Shape(float t)=>(t<0?-1:1)*(float)System.Math.Sqrt(Mathf.Abs(t));
+                    points[i]=V(264+width*Shape(p.x),y,span*depth*Shape(p.z));
+                }
+                return points;
+            }
+            var last=Hull(23,.41f,17.05f);
+            for(int k=0;k<6;k++){
+                float spread=1-Mathf.Pow((k-2.5f)*.32f,2);
+                var next=Hull(27+5*spread,.45f+.04f*spread,21+k*2.8f);
+                Loft(last,next,k%2==0?0x607e8a:0xc8cdca,0,false);
+                if(near)for(int i=0;i<n;i+=2)Beam(last[i],next[i],.16f,White,0,4);
+                last=next;
+            }
+            Loft(last,Hull(19,.40f,37),0xc9d0d0);
+            for(int i=-1;i<=1;i++)
+                Box(19,span*.18f,37,37.32f,0x4e7584,0,264,i*span*.246f);
+        }
+
+        void IncheonWings(float span)
+        {
+            // Two swept metallic wings flank a blue glazed transport hall.
+            int n=near?18:6;
+            for(int side=-1;side<=1;side+=2){
+                Vector3 Point(int k,float u){
+                    float t=(float)k/n;
+                    float x=248+28*t+(18-10*t)*u;
+                    return V(x,18+11*(1-t*t)+6*(1-u*u),side*(21+t*(span*.49f-21)));
+                }
+                for(int k=0;k<n;k++)for(int j=0;j<4;j++){
+                    float u=j*.5f-1;
+                    int p=side==1?k:k+1,q=side==1?k+1:k;
+                    var a=Point(p,u);var b=Point(q,u);
+                    var c=Point(q,u+.5f);var d=Point(p,u+.5f);
+                    RoofPanel(a,b,c,d,j==1?0x7098a7:0xd0dadd,j==0,j==3,p==0 || p==n,q==0 || q==n);
+                    if(near && k%2==0)Beam(a,d,.26f,White,0,4);
+                }
+            }
+            var bottom=Ring(n*2,33,17.12f,0,.61f,264);
+            var rim=Ring(n*2,25,30,0,.53f,264);
+            Loft(bottom,rim,0x487887,3,false);
+            Loft(rim,Ring(n*2,8,37,0,.59f,264),0xb8cdd6);
+        }
+
+        void IstanbulVaults(float span,int bays)
+        {
+            // Paired shallow domes on square spring lines, with glazed crown lanterns.
+            int n=near?12:8;
+            for(int k=0;k<bays;k++)for(int side=-1;side<=1;side+=2){
+                float x=264+16*side,z=k*44+22-span/2;
+                var spring=Ring(n,1,17.08f,Mathf.PI/4);
+                for(int j=0;j<n;j++){
+                    var d=spring[j];
+                    float r=1/Mathf.Max(Mathf.Abs(d.x),Mathf.Abs(d.z));
+                    spring[j]=V(x+15.95f*r*d.x,17.08f,z+21.95f*r*d.z);
+                }
+                var crown=Ring(n,10,24,Mathf.PI/4,1.4f,x,z);
+                var light=Ring(n,4,26,Mathf.PI/4,1.4f,x,z);
+                Loft(spring,crown,0xbcc2be,0,false);
+                Loft(crown,light,White,0,false);
+                Loft(light,Ring(n,2,27,Mathf.PI/4,1.4f,x,z),0x528192,3);
+                if(near)for(int j=0;j<n;j+=3){
+                    Beam(spring[j],crown[j],.25f,Steel,0,4);
+                    Beam(crown[j],light[j],.19f,Gold,0,4);
                 }
             }
         }

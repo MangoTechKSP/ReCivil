@@ -17,7 +17,26 @@ namespace ReCivil {
         const float Rail=2.8f;
         bool armed,service,serviceReady,telemetry;
         float swivel=90,alignedTime;
-        double radius,vertical;
+        double radius,vertical,eastError,northError,forecastError;
+        float pinHeight;
+        public const double EastPadLongitude=Lon+65/100120.0;
+        public static double Forecast(double east,double north,double ve,double vn){
+            double x=east+ve*2,z=north+vn*2;
+            return Math.Sqrt(x*x+z*z);
+        }
+        public static bool InCorridor(double forecast,bool latched){
+            return forecast>=0 && forecast<=(latched?3:1.8);
+        }
+        public static void Reserve(Grid grid,bool east){
+            if(Math.Abs(grid.Lat-Lat)>.04 || Math.Abs(grid.Lon-Lon)>.05)return;
+            var p=grid.Local(Lat,Lon);
+            if(grid.Clearances==null)grid.Clearances=new List<Grid.Clearance>();
+            grid.Clearances.Add(new Grid.Clearance(p+new Vector2(0,-46),p+new Vector2(0,25),46));
+            if(east){
+                var pad=grid.Local(Lat,EastPadLongitude);
+                grid.Clearances.Add(new Grid.Clearance(pad-Vector2.up*24,pad+Vector2.up*24,48));
+            }
+        }
         string state="star.park";
         double altitude;
         bool tracking=true;
@@ -41,7 +60,7 @@ namespace ReCivil {
         }
         void ResetGuidance(){
             service=armed=serviceReady=telemetry=false;
-            alignedTime=0;state="star.park";observed=null;
+            alignedTime=0;pinHeight=0;state="star.park";observed=null;
         }
 
         public void Panel(){
@@ -51,8 +70,17 @@ namespace ReCivil {
             GUILayout.Label(Texts.T(state));
             if(telemetry)GUILayout.Label(Texts.T("star.offset")+"   "+radius.ToString("F1")+" m      "+
                 Texts.T("star.rate")+"   "+vertical.ToString("+0.0;-0.0;0.0")+" m/s");
+            if(telemetry){
+                GUILayout.Label("E "+eastError.ToString("+0.0;-0.0;0.0")+" m     N "+northError.ToString("+0.0;-0.0;0.0")+
+                    " m     "+Texts.T("star.predict")+" "+forecastError.ToString("F1")+" m");
+                GUILayout.Label(Texts.T("star.pin")+"    "+pinHeight.ToString("+0.0;-0.0;0.0")+" m");
+                GUI.enabled=enabled && !armed && !service;
+                pinHeight=Mathf.Round(GUILayout.HorizontalSlider(pinHeight,-50,80)*10)*.1f;
+                if(GUILayout.Button(Texts.T("star.zero")))pinHeight=0;
+                GUI.enabled=enabled;
+            }
             tracking=GUILayout.Toggle(tracking,Texts.T("star.auto"));
-            if(!tracking)armed=false;
+            if(!tracking){armed=false;alignedTime=0;}
             GUI.enabled=enabled && tracking && telemetry && !service && state!="star.launch";
             armed=GUILayout.Toggle(armed,Texts.T("star.arm"));
             GUI.enabled=enabled && serviceReady && !armed;
@@ -115,6 +143,10 @@ namespace ReCivil {
             if(ready && !FlightDriver.Pause){
                 observed=v;
                 Vector3 p=root.transform.InverseTransformPoint(v.transform.position);
+                eastError=p.x;northError=p.z;
+                var speedLocal=root.transform.InverseTransformDirection((Vector3)v.srf_velocity);
+                forecastError=Forecast(p.x,p.z,speedLocal.x,speedLocal.z);
+                float pin=p.y+pinHeight;
                 radius=Math.Sqrt((double)p.x*p.x+(double)p.z*p.z);
                 vertical=Vector3.Dot((Vector3)v.srf_velocity,(Vector3)up);
                 double speed=v.srfSpeed;
@@ -123,10 +155,13 @@ namespace ReCivil {
                 serviceReady=telemetry && radius<4 && speed<.5 && p.y>14 && p.y<135;
                 if(!serviceReady)service=false;
                 if(!telemetry)armed=false;
-                state=Guidance(armed,state=="star.hold",radius,p.y,vertical,speed,height);
+                bool held=state=="star.hold";
+                state=Guidance(armed,held,radius,pin,vertical,speed,height);
+                if(state=="star.hold" && !InCorridor(forecastError,held))state="star.align";
+                if(telemetry && radius<15 && vertical>1.5)state="star.launch";
                 if(state=="star.launch"){armed=service=false;tracking=true;}
                 if(tracking){
-                    targetHeight=armed?Mathf.Clamp(p.y-Rail,24,132):Park;
+                    targetHeight=armed?Mathf.Clamp(pin-Rail,24,132):Park;
                     targetAngle=Open;
                     if(state=="star.hold"){
                         alignedTime+=Mathf.Min(Time.deltaTime,.1f);

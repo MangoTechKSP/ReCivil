@@ -81,7 +81,31 @@ public static class ContactCheck {
             Check(Hit(new Vector3(17,160,0),Vector3.down),"roof");
         }finally{Object.DestroyImmediate(body);Object.DestroyImmediate(mesh);}
     }
+    static void DebrisCheck(){
+        var g=new Grid(4900,6160){Complexity=2};
+        var f=new Feature{Layer="building",H=24};f.Paths.Add(Square(11));
+        var d=new District(g);d.Build(new List<Feature>{f});
+        var lot=d.Housing.All.Single();
+        Collapse Make(int quality)=>new Collapse(g,lot,new Vector3(0,9,-11),Vector3.forward*36,1e6f,quality);
+        var calm=Make(2);var gust=Make(2);var lite=Make(0);
+        Check(calm.Shards==11 && lite.Shards==0,"material budget");
+        gust.SetWind(Vector3.right*18);
+        calm.Dust();gust.Dust();
+        var original=gust.MeshData.V.ToArray();
+        gust.Advance(0);Check(original.SequenceEqual(gust.MeshData.V),"paused fragments");
+        for(int i=0;i<16;i++){calm.Advance(.05f);gust.Advance(.05f);}
+        Check(gust.MeshData.V.Last().x>calm.MeshData.V.Last().x+.1f,"wind coupling");
+        gust.SetWind(new Vector3(float.NaN,0,0));
+        for(int i=0;i<320 && gust.Moving>0;i++)gust.Advance(.1f);
+        Check(gust.Moving==0 && gust.Landings>0 && gust.ImpactPuffs>0 && gust.ImpactPuffs<=48,"debris sleep");
+        Check(gust.MeshData.V.All(v=>v.y>=-.005f && v.sqrMagnitude<1e6f),"debris bounds");
+        // A panel must remain a rigid rectangle after it lands.
+        for(int i=1;i<4;i++)
+            Check(Mathf.Abs((original[i]-original[0]).magnitude-(gust.MeshData.V[i]-gust.MeshData.V[0]).magnitude)<.002f,"panel strain");
+        Debug.Log("ReCivil debris checks passed with "+gust.Landings+" landings and "+gust.Shards+" glass shards");
+    }
     public static void Run(){
+        DebrisCheck();
         LandmarkClearance();
         Foundations();
         var high=new Feature{Layer="building",H=125};
