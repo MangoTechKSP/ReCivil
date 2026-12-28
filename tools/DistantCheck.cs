@@ -5,7 +5,7 @@ using System.Linq;
 using UnityEngine;
 using Object=UnityEngine.Object;
 
-namespace ReCity {
+namespace ReCivil {
     // Test-only KSP adapters. Area itself and the mesh, bounds, renderer and texture
     // implementations run unmodified in a separate headless Unity editor process.
     sealed class CelestialBody {

@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // Optional launcher for ReCam and other flight tools. Opening the panel
     // never moves the vessel. Only a player confirmation can queue a move.
     public static class PositionApi {
@@ -17,7 +17,7 @@ namespace ReCity {
                 if(method?.ReturnType==typeof(bool))busy=(Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>),method);
                 else {
                     try{LegacyReCam.Install();busy=LegacyReCam.Busy;}
-                    catch(Exception e){Debug.LogWarning("[ReCity] ReCam toolbar unavailable: "+e.Message);}
+                    catch(Exception e){Debug.LogWarning("[ReCivil] ReCam toolbar unavailable: "+e.Message);}
                 }
                 break;
             }
@@ -26,7 +26,7 @@ namespace ReCity {
             if(instance!=scene)return;
             instance=null;busy=null;
             try{LegacyReCam.Uninstall();}
-            catch(Exception e){Debug.LogWarning("[ReCity] ReCam toolbar cleanup: "+e.Message);}
+            catch(Exception e){Debug.LogWarning("[ReCivil] ReCam toolbar cleanup: "+e.Message);}
         }
         internal static bool CameraBusy(){
             try{return busy!=null && busy();}

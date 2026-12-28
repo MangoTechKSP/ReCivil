@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] BeijingNorthSet={
-            new Mark("WaterCube","国家游泳中心 · 水立方",39.991578,116.384173,131,31,2.1f),
-            new Mark("DrumTower","北京鼓楼",39.939350,116.389745,35,46.7f,2.1f),
-            new Mark("BellTower","北京钟楼",39.941022,116.389640,27,47.9f,2.1f),
-            new Mark("Duanmen","端门",39.909003,116.391180,65,34.7f,2.1f)
+            new Mark("WaterCube","Beijing National Aquatics Center · Water Cube",39.991578,116.384173,131,31,2.1f),
+            new Mark("DrumTower","Beijing Drum Tower",39.939350,116.389745,35,46.7f,2.1f),
+            new Mark("BellTower","Beijing Bell Tower",39.941022,116.389640,27,47.9f,2.1f),
+            new Mark("Duanmen","Duanmen Gate",39.909003,116.391180,65,34.7f,2.1f)
         };
         bool BuildBeijingNorth(){
             switch(l.Id){

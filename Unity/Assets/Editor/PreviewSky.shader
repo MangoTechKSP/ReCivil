@@ -1,4 +1,4 @@
-Shader "ReCity/PreviewSky" {
+Shader "ReCivil/PreviewSky" {
  Properties { _Skyline("Sky",2D)="gray"{} }
  SubShader {
  Tags {"Queue"="Background" "RenderType"="Background" "PreviewType"="Skybox"}

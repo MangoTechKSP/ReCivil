@@ -1,13 +1,13 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] NYModernSet={
-            new Mark("Verre","西53街53号 · 玻璃塔",40.761821,-73.978156,22,320,-28.9f),
-            new Mark("Vessel","哈德逊广场 · 蜂巢楼梯",40.753804,-74.002161,24,46,-28.9f),
-            new Mark("Shed","哈德逊广场 · 谢德艺术中心",40.75328,-74.00271,26,36.6f,-28.9f),
-            new Mark("NYTimes","纽约时报大厦",40.755787,-73.989391,40,318.8f,-28.9f),
-            new Mark("WinterGarden","布鲁克菲尔德广场冬季花园",40.71309,-74.01527,32,37,82)
+            new Mark("Verre","53 West 53, Tower Verre",40.761821,-73.978156,22,320,-28.9f),
+            new Mark("Vessel","Vessel, Hudson Yards",40.753804,-74.002161,24,46,-28.9f),
+            new Mark("Shed","The Shed, Hudson Yards",40.75328,-74.00271,26,36.6f,-28.9f),
+            new Mark("NYTimes","The New York Times Building",40.755787,-73.989391,40,318.8f,-28.9f),
+            new Mark("WinterGarden","Winter Garden at Brookfield Place",40.71309,-74.01527,32,37,82)
         };
         bool BuildNYModern(){
             switch(l.Id){

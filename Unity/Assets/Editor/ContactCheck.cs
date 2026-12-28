@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using ReCity;
+using ReCivil;
 using UnityEngine;
-using Grid=ReCity.Grid;
+using Grid=ReCivil.Grid;
 using Object=UnityEngine.Object;
 
 public static class ContactCheck {
@@ -114,6 +114,6 @@ public static class ContactCheck {
         var placed=new District(g);
         placed.Build(new List<Feature>{high});
         Check(placed.Pads.Triangles>0 && placed.Count==0 && placed.Canopy.Groups.Single().Items.Single().Placed,"custom site and tree");
-        Debug.Log("ReCity Unity physics, roof, open court, building complexity, core timing and custom site passed");
+        Debug.Log("ReCivil Unity physics, roof, open court, building complexity, core timing and custom site passed");
     }
 }

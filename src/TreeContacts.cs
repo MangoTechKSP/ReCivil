@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // The broad phase visits only cells near loaded craft. Collider bounds
     // are cached once per physics step, never per tree. No PhysX tree bodies.
     internal sealed class TreeContacts {
@@ -84,7 +84,7 @@ namespace ReCity {
                         }
                     }
                 }
-            }catch(Exception e){failed=true;Debug.LogWarning("[ReCity] Tree contacts disabled: "+e);}
+            }catch(Exception e){failed=true;Debug.LogWarning("[ReCivil] Tree contacts disabled: "+e);}
         }
     }
 }

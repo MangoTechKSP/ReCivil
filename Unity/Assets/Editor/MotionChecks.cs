@@ -3,8 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using ReCity;
-using Grid=ReCity.Grid;
+using ReCivil;
+using Grid=ReCivil.Grid;
 using Object=UnityEngine.Object;
 
 public static class MotionChecks {
@@ -65,7 +65,7 @@ public static class MotionChecks {
         road.Step(0,Vector3.zero);Check(snap.SequenceEqual(road.Drivers.Select(x=>x.Position)),"pause");
         report.Add("tile "+d.G.Id+" 720 steps at 30 Hz, cars "+cars+" bikes "+bikes+" maximum path length in metres "+carDist+" / "+bikeDist+", steering "+steer+", lean "+roll+", pause passed, total editor test ms "+timer.ElapsedMilliseconds);
         File.WriteAllLines(Path.Combine(folder,"motion.txt"),report.ToArray());
-        Debug.Log("ReCity motion passed: "+string.Join(" | ",report));
+        Debug.Log("ReCivil motion passed: "+string.Join(" | ",report));
     }
     static GameObject Make(Transform parent,Mesh mesh,Material mat){
         var obj=new GameObject("Test",typeof(MeshFilter),typeof(MeshRenderer));
@@ -169,10 +169,10 @@ public static class MotionChecks {
             if(Math.Abs(reference[k].g-perturbed[k].g)>8)changed++;
         }
         RenderTexture.active=null;
-        Debug.Log("ReCity traffic facade lot "+lot.Id+" unstable pixels "+changed);
+        Debug.Log("ReCivil traffic facade lot "+lot.Id+" unstable pixels "+changed);
         Check(changed<50,"traffic facade atlas stability");
         cam.targetTexture=null;RenderTexture.ReleaseTemporary(rt);
         Object.DestroyImmediate(image);Object.DestroyImmediate(scene);models.Dispose();
-        Debug.Log("ReCity rolling, one-way traffic and pedal checks passed");
+        Debug.Log("ReCivil rolling, one-way traffic and pedal checks passed");
     }
 }

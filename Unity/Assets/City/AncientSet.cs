@@ -1,14 +1,14 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] AncientSet={
-            new Mark("ElJem","杰姆斗兽场",35.29639,10.70694,76,36,-32),
-            new Mark("Djenne","杰内大清真寺",13.90528,-4.55556,39,16,-86),
-            new Mark("Axum","阿克苏姆石碑",14.13222,38.71972,6,24,177),
-            new Mark("Khazneh","佩特拉卡兹尼神殿",30.32208,35.45154,24,39.1f,-59),
-            new Mark("Stonehenge","巨石阵",51.17886,-1.82618,19,6.6f,-49),
-            new Mark("BlueMosque","伊斯坦布尔蓝色清真寺",41.005385,28.976825,82,64,32)
+            new Mark("ElJem","Amphitheatre of El Jem",35.29639,10.70694,76,36,-32),
+            new Mark("Djenne","Great Mosque of Djenné",13.90528,-4.55556,39,16,-86),
+            new Mark("Axum","Obelisk of Axum",14.13222,38.71972,6,24,177),
+            new Mark("Khazneh","Al-Khazneh, Petra",30.32208,35.45154,24,39.1f,-59),
+            new Mark("Stonehenge","Stonehenge",51.17886,-1.82618,19,6.6f,-49),
+            new Mark("BlueMosque","Blue Mosque, Istanbul",41.005385,28.976825,82,64,32)
         };
         bool BuildAncient(){
             switch(l.Id){

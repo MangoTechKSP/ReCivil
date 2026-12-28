@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace ReCity {
+namespace ReCivil {
     // Worker-owned R8 coverage. Pixel (0,0) is the southwest corner.
     public sealed class LightFootprint {
         public const double Solid=500, Outer=530;

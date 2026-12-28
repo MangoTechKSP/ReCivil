@@ -4,7 +4,7 @@ using System.Reflection;
 using System.Linq.Expressions;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // Read only the last completed *local* view. Asking PlanetCollector.For to
     // construct a new one here could reset another mod's camera command buffers.
     internal sealed class AtmoSnow {
@@ -101,14 +101,14 @@ namespace ReCity {
                 try {
                     api=new Api(item.assembly);
                     Status="status.snowIdle";
-                    Debug.Log("[ReCity] ReAtmo snow map link ready");
+                    Debug.Log("[ReCivil] ReAtmo snow map link ready");
                 }catch(Exception e){Fail(e);}
                 break;
             }
         }
         void Fail(Exception e){
             api=null;Status="status.snowFail";
-            Debug.LogWarning("[ReCity] Snow link unavailable: "+e.GetBaseException().Message);
+            Debug.LogWarning("[ReCivil] Snow link unavailable: "+e.GetBaseException().Message);
         }
         public void Tick(CelestialBody body,bool visible,Material city,Material trees) {
             if(api==null && !applied)return;

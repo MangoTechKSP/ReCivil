@@ -1,12 +1,12 @@
 using System;
 using System.IO;
-using ReCity;
+using ReCivil;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
 public static class TimberCheck {
-    static void Check(bool ok){if(!ok)throw new Exception("ReCity near tree contact regression");}
+    static void Check(bool ok){if(!ok)throw new Exception("ReCivil near tree contact regression");}
     public static void Run(Material mat,Material sky,string output){
         for(int i=0;i<3;i++){
             var tree=new Canopy.Tree{Type=i,Local=Matrix4x4.identity,Centre=Vector3.up*6};
@@ -20,7 +20,7 @@ public static class TimberCheck {
             Check((snap.Pose(tree.Local,4).MultiplyPoint3x4(Vector3.up*8)-end).sqrMagnitude<.0001f);
             Check(Timber.Model(i).Triangles<700);
         }
-        Debug.Log("ReCity tree graze, high-speed sweep, overflight, snag and resting pose passed");
+        Debug.Log("ReCivil tree graze, high-speed sweep, overflight, snag and resting pose passed");
         var scene=new GameObject("Timber preview");
         var cam=new GameObject("Tree camera",typeof(Camera)).GetComponent<Camera>();
         cam.transform.position=new Vector3(10,6,23);cam.transform.LookAt(new Vector3(3.8f,5.2f,0));cam.fieldOfView=38;

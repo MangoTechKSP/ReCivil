@@ -1,5 +1,5 @@
-#ifndef RECITY_FACADE_INCLUDED
-#define RECITY_FACADE_INCLUDED
+#ifndef RECIVIL_FACADE_INCLUDED
+#define RECIVIL_FACADE_INCLUDED
 // Width in cycles per pixel, measured BEFORE wrapping or quantisation.
 // The integral alone is still a box filter: its contrast at Nyquist is
 // 2/pi. Roll off before two pixels per period and keep the DC component.

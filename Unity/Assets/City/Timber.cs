@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // No per-tree colliders. Test a moving part's swept bounds against the
     // trunk and canopy separately, so a wing can catch a low branch.
     public struct Timber {

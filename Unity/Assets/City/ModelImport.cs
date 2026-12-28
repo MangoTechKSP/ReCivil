@@ -5,7 +5,7 @@ using System.IO;
 using System.Text;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     // CPU only. Parse and validate the complete asset before touching either
     // destination batch, so an invalid custom model cannot spoil its district.

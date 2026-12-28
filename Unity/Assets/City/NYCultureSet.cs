@@ -1,14 +1,14 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         // Local +Z faces the primary street entrance.
         static readonly Mark[] NYCultureSet={
-            new Mark("StPatrickNY","纽约圣帕特里克大教堂",40.758503,-73.976130,63,100.4f,61.1f),
-            new Mark("WashingtonArch","华盛顿广场拱门",40.731238,-73.997098,11,23.47f,-28.9f),
-            new Mark("NYLibrary","纽约公共图书馆施瓦茨曼大楼",40.753193,-73.982221,73,38.18f,-118.9f),
-            new Mark("GuggenheimNY","纽约古根海姆博物馆",40.783011,-73.958887,36,41.59f,61.1f),
-            new Mark("RadioCity","无线电城音乐厅",40.759914,-73.979466,54,123.73f,61.1f)
+            new Mark("StPatrickNY","St. Patrick’s Cathedral, New York",40.758503,-73.976130,63,100.4f,61.1f),
+            new Mark("WashingtonArch","Washington Square Arch",40.731238,-73.997098,11,23.47f,-28.9f),
+            new Mark("NYLibrary","New York Public Library, Schwarzman Building",40.753193,-73.982221,73,38.18f,-118.9f),
+            new Mark("GuggenheimNY","Solomon R. Guggenheim Museum",40.783011,-73.958887,36,41.59f,61.1f),
+            new Mark("RadioCity","Radio City Music Hall",40.759914,-73.979466,54,123.73f,61.1f)
         };
         bool BuildNYCulture(){
             switch(l.Id){

@@ -20,6 +20,7 @@ class Probe {
         string k=args[0];
         roots=new[]{k+@"\KSP_x64_Data\Managed",k+@"\GameData\ParallaxContinued\Plugins",k+@"\GameData\000_Harmony",args[1]};
         AppDomain.CurrentDomain.AssemblyResolve+=Resolve;
+        if(File.Exists(Path.Combine(roots[1],"ParallaxContinued.dll"))){
         var asm=Assembly.LoadFrom(Path.Combine(roots[1],"ParallaxContinued.dll"));
         foreach(var s in new[]{"ScatterData parent scatter outputScatterDataBuffer ComputeDispatchArgs Cleanup",
                 "ScatterSystemQuadData quad quadScatters Reinitialize DetermineScatters","Scatter scatterName",
@@ -29,16 +30,18 @@ class Probe {
         }
         var size=(int)asm.GetType("Parallax.PositionData").GetMethod("Size",flags).Invoke(null,null);
         if(size!=32)throw new Exception("GPU layout");
-        var plugin=Assembly.LoadFrom(Path.Combine(roots[3],"ReCity.dll"));
-        var positionApi=plugin.GetType("ReCity.PositionApi",true);
+        Console.WriteLine("Parallax API checks passed");
+        }else Console.WriteLine("Standalone vegetation profile. Parallax is absent.");
+        var plugin=Assembly.LoadFrom(Path.Combine(roots[3],"ReCivil.dll"));
+        var positionApi=plugin.GetType("ReCivil.PositionApi",true);
         foreach(var name in new[]{"Open","Close","IsOpen"}){
             var entry=positionApi.GetMethod(name,BindingFlags.Public|BindingFlags.Static,null,Type.EmptyTypes,null);
             if(entry==null || entry.ReturnType!=typeof(bool))throw new Exception("PositionApi."+name);
         }
         if(plugin.GetReferencedAssemblies().Any(a=>a.Name=="ReCam") ||
-            !plugin.GetManifestResourceNames().Contains("ReCity.Places.gz"))
+            !plugin.GetManifestResourceNames().Contains("ReCivil.Places.gz"))
             throw new Exception("Quick Position must work without ReCam");
-        var rangeType=plugin.GetType("ReCity.BuildingRange",true);
+        var rangeType=plugin.GetType("ReCivil.BuildingRange",true);
         Func<double,double,int,object> range=(lat,lon,r)=>Activator.CreateInstance(rangeType,new object[]{lat,lon,r});
         Func<object,int,int,bool,bool> includes=(r,tx,ty,loaded)=>(bool)rangeType.GetMethod("Includes").Invoke(r,new object[]{tx,ty,loaded});
         int centre=8192;
@@ -79,7 +82,7 @@ class Probe {
         }
         if((int)rangeType.GetField("Radius").GetValue(range(51.5,0,1201))!=1201)throw new Exception("Manual precision");
         Console.WriteLine("Building range 500-25000 m, 99 stops, typed metres and km, 5 latitudes, retention and dateline passed");
-        Console.WriteLine("Parallax APIs OK. Stride "+size+". Types in ReCity "+plugin.GetTypes().Length);
+        Console.WriteLine("Types in ReCivil "+plugin.GetTypes().Length);
         string recam=Path.Combine(k,@"GameData\ReCam\Plugins\ReCam.dll");
         if(File.Exists(recam)){
             var camera=Assembly.LoadFrom(recam);
@@ -107,7 +110,7 @@ class Probe {
                 var getter=weather.GetType(name[0],true).GetProperty(name[1],BindingFlags.Static|BindingFlags.Public).GetGetMethod();
                 Delegate.CreateDelegate(typeof(Func<bool>),getter);
             }
-            var snow=plugin.GetType("ReCity.AtmoSnow+Api",true);
+            var snow=plugin.GetType("ReCivil.AtmoSnow+Api",true);
             Activator.CreateInstance(snow,new object[]{weather});
             Console.WriteLine("ReAtmo local weather and global snow map readers OK");
             Console.WriteLine("ReAtmo cloud and waterfall gate OK. "+weather.GetName().Version);
@@ -125,7 +128,7 @@ class Probe {
                sites.GetMethod("GetSiteByName",new[]{typeof(string)}).ReturnType.Name!="ConfigNode")throw new Exception("KSCSwitcher fallback");
             Console.WriteLine("KSCSwitcher live PQSCity selection fields OK. "+mod.GetName().Version);
         }
-        var zone=plugin.GetType("ReCity.VegetationBridge+Site",true);
+        var zone=plugin.GetType("ReCivil.VegetationBridge+Site",true);
         object baseArea=Activator.CreateInstance(zone);
         zone.GetField("Radius").SetValue(baseArea,1500f);
         var excludes=zone.GetMethod("Excludes");
@@ -151,7 +154,7 @@ class Probe {
         Console.WriteLine("Stock launcher, KSC polar, dateline, antipode and relocation checks OK");
         var refs=plugin.GetReferencedAssemblies().Select(a=>a.Name).ToArray();
         if(refs.Contains("ReAtmo") || refs.Contains("ReCam") || refs.Contains("KSCSwitcher") || refs.Contains("ParallaxContinued"))throw new Exception("Hard reference");
-        var words=plugin.GetType("ReCity.Texts",true);
+        var words=plugin.GetType("ReCivil.Texts",true);
         var load=words.GetMethod("Load",flags);
         var translate=words.GetMethod("T",new[]{typeof(string)});
         var nameOf=words.GetMethod("Name",flags);
@@ -169,14 +172,27 @@ class Probe {
             }
             foreach(string row in names){
                 var cols=row.Split('\t');
-                if(cols.Length!=10 || (string)nameOf.Invoke(null,new object[]{cols[0],"default"})!=(i==0?"default":cols[i]))
+                if(cols.Length!=11 || (string)nameOf.Invoke(null,new object[]{cols[0],"default"})!=cols[i+1])
                     throw new Exception("Place "+langs[i]+" / "+cols[0]);
             }
         }
         Console.WriteLine("Localization OK. 10 languages, "+ui.Length+" labels, "+states.Length+" states, "+names.Length+" names");
-        var source=Activator.CreateInstance(plugin.GetType("ReCity.Source"),new object[]{args[2]});
+        var runway=plugin.GetType("ReCivil.Runway",true);
+        var rows=(IList)runway.GetMethod("Read",flags).Invoke(null,new object[]{Path.Combine(args[2],"airports.tsv")});
+        int hubs=0;
+        foreach(object row in rows){
+            double heading=(double)runway.GetField("Heading").GetValue(row);
+            if(!(heading>=0 && heading<360))throw new Exception("Invalid runway bearing");
+            if((bool)runway.GetField("Primary").GetValue(row))hubs++;
+            object[] midpoint={.5,0.0,0.0};
+            runway.GetMethod("At").Invoke(row,midpoint);
+            if((double)runway.GetMethod("Range2").Invoke(row,new[]{midpoint[1],midpoint[2]})>.001)throw new Exception("Runway midpoint");
+        }
+        if(rows.Count!=3779 || hubs!=2763)throw new Exception("Airport coverage");
+        Console.WriteLine("Airport geometry passed: "+hubs+" airports, "+rows.Count+" runways");
+        var source=Activator.CreateInstance(plugin.GetType("ReCivil.Source"),new object[]{args[2]});
         if((long)source.GetType().GetProperty("CapacityMiB").GetValue(source,null)!=8192)throw new Exception("Default offline cache quota");
-        var grid=Activator.CreateInstance(plugin.GetType("ReCity.Grid"),new object[]{4824,6157});
+        var grid=Activator.CreateInstance(plugin.GetType("ReCivil.Grid"),new object[]{4824,6157});
         MethodInfo read=source.GetType().GetMethod("Read");
         foreach(bool network in new[]{true,false}) {
             var list=(IList)read.Invoke(source,new[]{grid,(object)network});

@@ -1,4 +1,4 @@
-Shader "ReCity/PreviewGround" {
+Shader "ReCivil/PreviewGround" {
  Properties { _MainTex("Land mask", 2D)="white"{} _Grass("Grass",2D)="white"{} _Concrete("Concrete",2D)="white"{} _Winter("Preview winter",float)=0 _Sand("Sand",float)=0 }
  SubShader {
   Tags {"RenderType"="Opaque"}

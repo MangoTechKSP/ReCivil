@@ -1,0 +1,186 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEngine;
+using Object=UnityEngine.Object;
+
+namespace ReCivil {
+    internal sealed class Airfields : IDisposable {
+        sealed class Strip {
+            internal Runway Row;
+            internal double Alt;
+            internal GameObject Root;
+            internal Mesh Mesh;
+            internal bool Detail;
+            internal BoxCollider Deck;
+            internal void Rebase(CelestialBody body){
+                Vector3 up=body.GetSurfaceNVector(Row.Lat,Row.Lon);
+                Vector3 east=body.GetSurfaceNVector(0,Row.Lon+90);
+                Vector3 north=Vector3.Cross(east,up).normalized;
+                Root.transform.SetPositionAndRotation(body.GetWorldSurfacePosition(Row.Lat,Row.Lon,Alt),
+                    Quaternion.LookRotation(north,up)*Quaternion.Euler(0,(float)Row.Heading,0));
+            }
+            internal void Release(){
+                if(Root){Root.SetActive(false);Object.Destroy(Root);}
+                if(Mesh)Object.Destroy(Mesh);
+            }
+        }
+        readonly List<Strip> live=new List<Strip>();
+        readonly List<Runway> nearby=new List<Runway>();
+        internal readonly List<Runway> Rows;
+        float scan;
+        double lastLat,lastLon;
+        public Airfields(string folder){Rows=Runway.Read(Path.Combine(folder,"airports.tsv"));}
+        // Guard the approximate concourse envelope against other surveyed centre lines.
+        bool Clear(Runway row){
+            double h=row.Heading*Math.PI/180;
+            foreach(var other in nearby){
+                if(row==other)continue;
+                double x=Runway.Delta(other.Lon-row.Lon)*111195*Math.Cos(row.Lat*Math.PI/180)-260*Math.Cos(h);
+                double z=(other.Lat-row.Lat)*111195+260*Math.Sin(h);
+                double a=other.Heading*Math.PI/180,s=Math.Sin(a),c=Math.Cos(a);
+                if(Math.Abs(x*c-z*s)<255+other.Width/2 && Math.Abs(x*s+z*c)<other.Length/2+240)return false;
+            }
+            return true;
+        }
+        internal static double Datum(CelestialBody body,Runway r){
+            double height=0;
+            // One level physical surface shared by the paint, the wheel collider and the spawn point.
+            for(int i=0;i<=12;i++){
+                r.At(i/12.0,out double lat,out double lon);
+                double y=body.TerrainAltitude(lat,lon,true);
+                if(!(y>=-12000 && y<20000))throw new InvalidDataException("Terrain unavailable at "+r.Code);
+                height=Math.Max(height,y);
+            }
+            return height+.24;
+        }
+        void Model(Strip item,Material material,bool detail){
+            var r=item.Row;
+            var art=new Batch();
+            AirfieldArt.Build(art,(float)r.Length,r.Width,r.Low,r.High,r.Lit,r.Primary && Clear(r),detail,r.Code);
+            Mesh next=art.Upload("ReCivil "+r.Code+" "+r.Low);
+            if(item.Mesh)Object.Destroy(item.Mesh);
+            item.Mesh=next;
+            item.Root.GetComponent<MeshFilter>().sharedMesh=next;
+            item.Root.GetComponent<MeshRenderer>().sharedMaterial=material;
+            item.Detail=detail;
+        }
+        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces){
+            if(!active){Dispose();return;}
+            if(Time.unscaledTime>=scan || Math.Abs(lat-lastLat)>.025 || Math.Abs(Runway.Delta(lon-lastLon))>.025){
+                lastLat=lat;lastLon=lon;
+                scan=Time.unscaledTime+.65f;
+                nearby.Clear();
+                int limit=lite?5:12;
+                double radius=lite?6500:12500;
+                foreach(var row in Rows){
+                    if(Math.Abs(row.Lat-lat)>.15)continue;
+                    if(row.Range2(lat,lon)<radius*radius)nearby.Add(row);
+                }
+                nearby.Sort((a,b)=>a.Range2(lat,lon).CompareTo(b.Range2(lat,lon)));
+                if(nearby.Count>limit)nearby.RemoveRange(limit,nearby.Count-limit);
+                for(int i=live.Count-1;i>=0;i--)if(!nearby.Contains(live[i].Row)){
+                    live[i].Release();live.RemoveAt(i);
+                }
+            }
+            // Bound mesh construction and terrain reads to one strip per frame.
+            bool built=false;
+            foreach(var r in nearby){
+                Strip item=null;
+                foreach(var s in live)if(s.Row==r){item=s;break;}
+                double d=r.Range2(lat,lon);
+                double cutoff=(lite?1900:4100)+(item!=null && item.Detail?550:0);
+                bool detail=d<cutoff*cutoff;
+                if(item==null){
+                    if(built)continue;
+                    item=new Strip{Row=r,Alt=Datum(earth,r),Root=new GameObject("ReCivil "+r.Code+" "+r.Low,typeof(MeshFilter),typeof(MeshRenderer))};
+                    live.Add(item);
+                    item.Root.layer=15;
+                    item.Deck=item.Root.AddComponent<BoxCollider>();
+                    item.Deck.size=new Vector3(r.Width,.45f,(float)r.Length);
+                    item.Deck.center=new Vector3(0,-.225f,0);
+                }
+                if(!built && (!item.Mesh || item.Detail!=detail)){Model(item,material,detail);built=true;}
+                item.Deck.enabled=surfaces;
+                item.Rebase(earth);
+            }
+        }
+        public void Dispose(){
+            foreach(var item in live)item.Release();
+            live.Clear();nearby.Clear();scan=0;
+        }
+    }
+    public sealed partial class Flight {
+        Airfields fields;
+        readonly Starbase starbase=new Starbase();
+        bool airVisible,airDeck,airMenu,stockDepartures;
+        string airQuery="";
+        readonly List<Runway> matches=new List<Runway>();
+        readonly HashSet<string> launch=new HashSet<string>(StringComparer.Ordinal);
+        void StartFields(){
+            airVisible=Read("airfields",1)!=0;
+            stockDepartures=Read("sph",0)!=0;
+            airDeck=Read("runwayContact",0)!=0;
+            foreach(string key in PlayerPrefs.GetString(Preference+"departures","").Split(','))
+                if(key.Length>0)launch.Add(key);
+            try{fields=new Airfields(Folder);FindFields();}
+            catch(Exception e){Debug.LogWarning("[ReCivil] Airport data unavailable: "+e.Message);}
+        }
+        void FindFields(){
+            matches.Clear();
+            string query=airQuery.Trim();
+            foreach(var row in fields.Rows){
+                if(query.Length==0?!launch.Contains(row.Code):
+                    row.Code.IndexOf(query,StringComparison.OrdinalIgnoreCase)<0 && row.Name.IndexOf(query,StringComparison.OrdinalIgnoreCase)<0)continue;
+                if(string.Equals(query,row.Code,StringComparison.OrdinalIgnoreCase))matches.Insert(0,row);
+                else if(matches.Count<16)matches.Add(row);
+            }
+        }
+        void Departure(Runway r,bool reverse){
+            double f=Math.Min(.25,105/r.Length);
+            r.At(reverse?1-f:f,out double lat,out double lon);
+            SetCoords(lat,lon);
+            headingText=((r.Heading+(reverse?180:0))%360).ToString("0.##",Inv);
+            double height=18;
+            if(airVisible && airDeck){
+                height+=Math.Max(0,Airfields.Datum(earth,r)-Math.Max(0,earth.TerrainAltitude(lat,lon,true)));
+            }
+            heightText=Math.Ceiling(height).ToString(Inv);pitchText="0";easeDown=true;
+            airMenu=false;scroll=Vector2.zero;
+        }
+        void Departures(){
+            if(fields==null)return;
+            if(GUILayout.Button((airMenu?"−  ":"+  ")+Texts.T("air.departures")+"  ·  "+launch.Count))airMenu=!airMenu;
+            if(!airMenu)return;
+            bool stock=GUILayout.Toggle(stockDepartures,Texts.T("air.sph"));
+            if(stock!=stockDepartures){
+                stockDepartures=stock;
+                PlayerPrefs.SetInt(Preference+"sph",stock?1:0);
+                PlayerPrefs.Save();
+            }
+            GUILayout.Label(Texts.T("air.find"),dim);
+            GUI.SetNextControlName("recivil-place-airport");
+            string next=GUILayout.TextField(airQuery,64);
+            if(next!=airQuery){airQuery=next;FindFields();}
+            for(int i=0;i<matches.Count && i<16;i++){
+                var r=matches[i];
+                GUILayout.BeginHorizontal();
+                bool selected=launch.Contains(r.Code);
+                bool flip=GUILayout.Button(selected?"★":"☆",GUILayout.Width(36));
+                GUILayout.Label(r.Code+" · "+r.Name,caption,GUILayout.ExpandWidth(true));
+                if(GUILayout.Button(r.Low,GUILayout.Width(55)))Departure(r,false);
+                if(GUILayout.Button(r.High,GUILayout.Width(55)))Departure(r,true);
+                GUILayout.EndHorizontal();
+                if(flip){
+                    if(selected)launch.Remove(r.Code);else launch.Add(r.Code);
+                    PlayerPrefs.SetString(Preference+"departures",string.Join(",",launch));
+                    PlayerPrefs.Save();FindFields();break;
+                }
+            }
+            if(GUILayout.Button("Starbase  ·  "+Texts.T("star.title"))){
+                SetCoords(Starbase.Lat,Starbase.Lon);heightText="220";headingText="0";pitchText="90";easeDown=false;
+                airMenu=false;scroll=Vector2.zero;
+            }
+        }
+    }
+}

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         const int JmSilver=0xc1c7c8, JmLight=0xf9eacd;
         // One quadrant from the NW to NE corner. Projecting piers stay on

@@ -9,7 +9,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 root = pathlib.Path(__file__).resolve().parents[1]
-out = root / 'GameData/ReCity/PluginData/Atlas'
+out = root / 'GameData/ReCivil/PluginData/Atlas'
 work = root / '.work'
 places = {
     'Brooklyn':(40.685493,-73.977743,1), 'EastRiver':(40.7061,-73.9969,1),
@@ -54,7 +54,7 @@ def ll(x,y):
     return x/N*360-180, math.degrees(math.atan(math.sinh(math.pi*(1-2*y/N))))
 def request(url, **params):
     with requests.Session() as s:
-        s.headers.update({'User-Agent':'ReCity-KSP/0.1 (city scenery data builder)'})
+        s.headers.update({'User-Agent':'ReCivil-KSP/0.1 (city scenery data builder)'})
         s.mount('https://',HTTPAdapter(max_retries=Retry(total=3,backoff_factor=1,status_forcelist=[429,500,502,503,504])))
         r = s.get(url,params=params,timeout=55)
         r.raise_for_status()

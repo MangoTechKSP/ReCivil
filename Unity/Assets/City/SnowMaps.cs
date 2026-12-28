@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // Shared by flight and the editor render checks. Never own or release
     // ReAtmo's rolling textures, which swap on every new weather bake.
     public struct SnowMaps {

@@ -2,7 +2,7 @@
 // Only the test executable is named BDArmory, so discovery follows the shipping path.
 using System;
 using System.Runtime.CompilerServices;
-using ReCity;
+using ReCivil;
 using UnityEngine;
 using Settings=BDArmory.Settings.BDArmorySettings;
 

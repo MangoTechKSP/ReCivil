@@ -1,6 +1,6 @@
-# Offline city names for ReCity
+# Offline city names for ReCivil
 
-ReCity embeds [Places.tsv](../../src/Places/Places.tsv) in the plugin. Looking up a city in this file works entirely offline. No download, account or API key is needed to play.
+ReCivil embeds [Places.tsv](../../src/Places/Places.tsv) in the plugin. Looking up a city in this file works entirely offline. No download, account or API key is needed to play.
 
 The catalog contains 854 cities and populated places across 202 country and territory codes. Each row has names in the 12 UI languages, plus 14 other languages. Some languages share the same spelling. Aliases include additional local scripts and common forms such as NYC, Peking and 杜拜. The entries mark representative locations within cities. The coordinates do not identify clear landing areas.
 
@@ -8,7 +8,7 @@ The catalog contains 854 cities and populated places across 202 country and terr
 
 - [Natural Earth, populated places at 1:10m](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) supplies most names and coordinates. The [v5.1.2 GeoJSON](https://github.com/nvkelso/natural-earth-vector/blob/v5.1.2/geojson/ne_10m_populated_places.geojson) is pinned by SHA-256 in the generator. Natural Earth releases these data into the [public domain](https://www.naturalearthdata.com/about/terms-of-use/).
 - [Wikidata structured data](https://www.wikidata.org/wiki/Wikidata:Licensing) supplies the P625 coordinates of the first 16 cities and the coordinates and labels for Wenchang, Jiuquan, Cape Canaveral and Cupertino. Wikidata releases its structured data under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). The generator records each item ID and revision, for example [Shanghai, Q8686](https://www.wikidata.org/w/index.php?title=Q8686&oldid=2588335818).
-- ReCity supplements these names with alternative spellings, translations and local aliases. The two-letter region codes follow the source. SO and the user-assigned XK replace the two missing codes for Hargeisa and Pristina.
+- ReCivil supplements these names with alternative spellings, translations and local aliases. The two-letter region codes follow the source. SO and the user-assigned XK replace the two missing codes for Hargeisa and Pristina.
 
 ## Rebuild and verify
 

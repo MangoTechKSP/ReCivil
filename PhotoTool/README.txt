@@ -1,19 +1,7 @@
-ReCityPhoto · 本机地标照片搜索
+ReCivilPhoto is an optional local photo search helper.
 
-把 ReCityPhoto 整个目录放在 KSP 根目录，保持它和 GameData 同级。不要单独复制 exe 或把 _internal 里的 DLL 放进 GameData。此工具只在调用时载入模型，完成搜索后即退出。
+Install the complete ReCivilPhoto folder next to GameData. Keep the bundled libraries outside GameData. Start the helper from ReCivil or run ReCivilPhoto.exe and select a PNG, JPEG, WebP, BMP or TIFF file. The shorter edge must be at least 16 pixels. The longer edge must not exceed 32,768 pixels and the total image size must not exceed 48 megapixels.
 
-在游戏里启动识别，或直接双击 ReCityPhoto.exe。选择一张本地 PNG、JPEG、WebP、BMP 或 TIFF 图片。为控制内存，最短边需至少 16 像素，最长边不超过 32768 像素，总像素不超过 4800 万。请让目标建筑尽量占满画面，必要时自行裁掉大面积界面、天空及黑边。夜间截图会同时比较原始亮度和本机提亮后的特征。工具不改动原图，不上传图片，不把文件名、位置或 EXIF 信息写入结果。
+Crop excess sky, black borders and interface panels. The model compares local images against the landmark index and exits after the search. A score ranks candidates and does not express statistical confidence. Confirm a match manually. Night views, similar buildings and extreme close-ups may yield false matches.
 
-识别范围涵盖 163 个候选，包括 153 个常规地标、9 处瀑布和旧世贸中心。旧世贸中心在游戏中默认关闭，仍可通过照片查找。1.2.0 新增五角大楼，补充悉尼歌剧院的白天轮廓，并更新帝国大厦东侧视角。
-
-纽约新增 10 个候选。现代建筑包括西 53 街 53 号玻璃塔、哈德逊广场蜂巢楼梯、谢德艺术中心、纽约时报大厦和布鲁克菲尔德广场冬季花园。文化地标包括圣帕特里克大教堂、华盛顿广场拱门、纽约公共图书馆施瓦茨曼大楼、古根海姆博物馆和无线电城音乐厅。
-
-分数表示候选之间的相对匹配程度，不能用作真实地理坐标或统计置信度。暗光、相似楼群、局部特写及未收录目标都可能产生误判。weak 表示匹配不确定。请核对候选后手动选择。
-
-默认输出 GameData/ReCity/PluginData/PhotoResult.txt，以 UTF-8 编码，每行依次为 ID、0 至 1 的分数、英文说明，用 TAB 分隔。第三列以 weak 开头时请重点核实。取消选择不会覆盖上次结果。可用命令行参数 --output 指定目标文件，并传入图片路径跳过文件选择。--quiet 不弹提示。退出码 0 表示完成或取消，2 表示读取、推理或写入失败。
-
-运行时仅使用 CPU 和本地模型，不需要 Python、CUDA 或网络。视觉模型基于 OpenAI CLIP ViT-B/32，采用 Xenova 的量化 ONNX 版本。索引由六组文字描述的预计算特征和工具发布时 ReCity 部分白天预览图的低分辨率轮廓特征构成。使用封装在软件目录中的 ONNX Runtime、Python、Pillow、NumPy 等组件。参见 CLIP-LICENSE.txt 和 Licenses 子目录。
-
-模型来源
-https://github.com/openai/CLIP
-https://huggingface.co/Xenova/clip-vit-base-patch32
+See the project README for build instructions. The core distribution does not include the helper or its model weights.

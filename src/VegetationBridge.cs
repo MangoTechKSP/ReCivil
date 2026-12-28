@@ -5,12 +5,12 @@ using System.Reflection;
 using HarmonyLib;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     // No assembly reference to Parallax. Refuse to patch unknown layouts. Never modify its terrain, PQS or configuration.
     internal sealed class VegetationBridge : IDisposable
     {
-        const string Owner="mangotech.recity.localvegetation";
+        const string Owner="mangotech.recivil.localvegetation";
         static VegetationBridge active;
         readonly Harmony harmony=new Harmony(Owner);
         readonly ComputeShader filter;
@@ -28,6 +28,8 @@ namespace ReCity
         int kernel,siteKernel;
         public int Mode=1,Passes;
         public bool Ready {get;private set;}
+        readonly bool standalone;
+        public bool CanPlant=>Ready || standalone;
         public int Waiting=>queue.Count;
         static FieldInfo Field(Type t,string n)=>AccessTools.Field(t,n)??throw new MissingFieldException(t.Name,n);
         static MethodInfo Method(Type t,string n)=>AccessTools.Method(t,n,Type.EmptyTypes)??throw new MissingMethodException(t.Name,n);
@@ -35,6 +37,7 @@ namespace ReCity
             filter=cs;tiles=areas;
             try {
                 var data=AccessTools.TypeByName("Parallax.ScatterData");
+                standalone=data==null;
                 if(data==null || !cs || !SystemInfo.supportsComputeShaders)return;
                 var type=AccessTools.TypeByName("Parallax.ScatterSystemQuadData");
                 var component=AccessTools.TypeByName("Parallax.ScatterComponent");
@@ -49,8 +52,8 @@ namespace ReCity
                 active?.Dispose();
                 harmony.Patch(compute,prefix:new HarmonyMethod(typeof(VegetationBridge),nameof(BeforeDispatch)));
                 Ready=true;active=this;
-                Debug.Log("[ReCity] Parallax local GPU filter ready");
-            } catch(Exception ex) {Debug.LogWarning("[ReCity] Vegetation integration unavailable: "+ex.Message);}
+                Debug.Log("[ReCivil] Parallax local GPU filter ready");
+            } catch(Exception ex) {Debug.LogWarning("[ReCivil] Vegetation integration unavailable: "+ex.Message);}
         }
         // A fresh appended buffer leaves the native position format and count semantics untouched.
         static void BeforeDispatch(object __instance) {
@@ -61,7 +64,7 @@ namespace ReCity
         }
         void Failed(Exception ex) {
             Ready=false;
-            Debug.LogWarning("[ReCity] Filter disabled: "+ex.GetBaseException());
+            Debug.LogWarning("[ReCivil] Filter disabled: "+ex.GetBaseException());
         }
         static bool Touch(PQ q,Area a) {
             if(!q || !q.meshRenderer || !a.Root)return false;
@@ -154,7 +157,8 @@ namespace ReCity
                 (next.Centre(body)-old.Centre(body)).sqrMagnitude<4))return;
             Ksc=next;
             if(next.Enabled)Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "[ReCity] KSC tree exclusion {0:F6}, {1:F6}, radius {2:F0} m",next.Latitude,next.Longitude,next.Radius));
+                "[ReCivil] KSC tree exclusion {0:F6}, {1:F6}, radius {2:F0} m",next.Latitude,next.Longitude,next.Radius));
+            if(!Ready)return;
             var all=(IDictionary)dict.GetValue(null);
             if(all==null)return;
             foreach(DictionaryEntry kv in all){
@@ -226,9 +230,10 @@ namespace ReCity
             } catch(Exception ex){Failed(ex);}
         }
         public void Tick(CelestialBody body,bool enabled) {
-            if(!Ready)return;
+            if(!CanPlant)return;
             try {
                 RefreshSite(body,enabled);
+                if(!Ready)return;
                 if(queue.Count==0)return;
                 var all=(IDictionary)dict.GetValue(null);
                 for(int i=0;i<3 && queue.Count>0;i++) {

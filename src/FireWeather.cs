@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     internal sealed class FireWeather
     {
@@ -43,7 +43,7 @@ namespace ReCity
                 }
                 catch (Exception ex)
                 {
-                    Debug.LogWarning("[ReCity] ReAtmo fire wind compatibility: " + ex.GetBaseException().Message);
+                    Debug.LogWarning("[ReCivil] ReAtmo fire wind compatibility: " + ex.GetBaseException().Message);
                 }
                 break;
             }
@@ -83,7 +83,7 @@ namespace ReCity
                     if (localWind != null) localWind = null;
                     else forecast = null;
                     wind = Vector3.zero;
-                    Debug.LogWarning("[ReCity] Smoke wind fallback: " + ex.GetBaseException().Message);
+                    Debug.LogWarning("[ReCivil] Smoke wind fallback: " + ex.GetBaseException().Message);
                 }
             }
             Vector3 flow = tile.InverseTransformDirection(wind);

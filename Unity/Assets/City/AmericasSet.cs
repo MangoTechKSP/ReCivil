@@ -1,23 +1,23 @@
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class Landmark
     {
         static readonly Mark[] AmericasSet={
-            new Mark("Corcovado","里约基督像",-22.95194,-43.21056,16,38,-87),
-            new Mark("USCapitol","美国国会大厦",38.8898,-77.0091,124,88,90),
-            new Mark("Pentagon","五角大楼",38.871000,-77.055962,242,23.5f,8.16f),
-            new Mark("Kukulkan","库库尔坎金字塔",20.682889,-88.568611,41,30,-19),
-            new Mark("Costanera","圣地亚哥大塔",-33.41694,-70.60667,40,300,13),
-            new Mark("Biosphere","蒙特利尔生物圈",45.5140917,-73.5314944,39,62,24),
-            new Mark("BAObelisco","布宜诺斯艾利斯方尖碑",-34.60361,-58.38167,6,67.5f,7),
-            new Mark("Latino","拉丁美洲塔",19.43389,-99.14056,26,182,7),
-            new Mark("CairoTower","开罗塔",30.04583,31.22444,17,187),
-            new Mark("HassanII","哈桑二世清真寺",33.6085,-7.6327,135,210,-31),
-            new Mark("KICC","肯雅塔国际会议中心",-1.28861,36.82306,70,105,12),
-            new Mark("Maqam","阿尔及尔烈士纪念碑",36.74583,3.06972,40,92),
-            new Mark("Brasilia","巴西国会大厦",-15.79972,-47.86417,112,100,83)
+            new Mark("Corcovado","Christ the Redeemer",-22.95194,-43.21056,16,38,-87),
+            new Mark("USCapitol","United States Capitol",38.8898,-77.0091,124,88,90),
+            new Mark("Pentagon","The Pentagon",38.871000,-77.055962,242,23.5f,8.16f),
+            new Mark("Kukulkan","Temple of Kukulcán",20.682889,-88.568611,41,30,-19),
+            new Mark("Costanera","Gran Torre Santiago",-33.41694,-70.60667,40,300,13),
+            new Mark("Biosphere","Montreal Biosphere",45.5140917,-73.5314944,39,62,24),
+            new Mark("BAObelisco","Obelisk of Buenos Aires",-34.60361,-58.38167,6,67.5f,7),
+            new Mark("Latino","Torre Latinoamericana",19.43389,-99.14056,26,182,7),
+            new Mark("CairoTower","Cairo Tower",30.04583,31.22444,17,187),
+            new Mark("HassanII","Hassan II Mosque",33.6085,-7.6327,135,210,-31),
+            new Mark("KICC","Kenyatta International Convention Centre",-1.28861,36.82306,70,105,12),
+            new Mark("Maqam","Martyrs' Memorial",36.74583,3.06972,40,92),
+            new Mark("Brasilia","National Congress of Brazil",-15.79972,-47.86417,112,100,83)
         };
         bool BuildAmericas() {
             switch(l.Id) {
@@ -113,6 +113,27 @@ namespace ReCity
                 float a=i*.19f,b=a+.19f;
                 Drum(n,15*Mathf.Cos(a),15*Mathf.Cos(b),52+21*Mathf.Sin(a),52+21*Mathf.Sin(b),White);
                 if(!far)for(int j=0;j<18;j++)Beam(Polar(15*Mathf.Cos(a),52+21*Mathf.Sin(a),j*.349066f),Polar(15*Mathf.Cos(b),52+21*Mathf.Sin(b),j*.349066f),.21f,AmStone);
+            }
+            if(!far){
+                // Deep shadows behind the drum colonnade, a ring of projecting
+                // capitals, and a balustrade beneath the ribbed dome.
+                for(int i=0;i<36;i++){
+                    float a=i*Mathf.PI/18;
+                    var p=Polar(16,0,a);
+                    Drum(8,.91f,.78f,34,34.8f,Pale,0,p.x,p.z);
+                    Drum(8,.59f,.94f,45.1f,45.96f,White,0,p.x,p.z);
+                    var bay=Polar(15.11f,0,a+Mathf.PI/36);
+                    Box(.23f,1.27f,36,43.8f,0x50575a,18,bay.x,bay.z,a+Mathf.PI/36);
+                    for(int j=0;j<3;j++){
+                        var post=Polar(16.63f,0,a+j*Mathf.PI/54);
+                        Box(.22f,.22f,47.97f,49.13f,White,0,post.x,post.z);
+                    }
+                    Beam(Polar(16.63f,49.15f,a),Polar(16.63f,49.15f,a+Mathf.PI/18),.17f,White,0,4);
+                }
+                for(int i=0;i<12;i++){
+                    var p=Polar(3.11f,0,i*Mathf.PI/6);
+                    Drum(6,.24f,.19f,72.97f,79.25f,White,0,p.x,p.z);
+                }
             }
             Drum(12,4,4,72,73,Pale);
             Drum(12,2.7f,2.7f,73,79,AmLamp,5);

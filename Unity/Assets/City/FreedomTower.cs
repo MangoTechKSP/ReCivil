@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         // The eight faces of the tower are planar. The long edges alternately
         // meet a corner of the 200 ft podium and one of the 150 ft roof square.

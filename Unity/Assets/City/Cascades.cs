@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed class FallSite {
         public readonly string Id,Name;
@@ -57,23 +57,23 @@ namespace ReCity
         // Explicit crest traces are simplified east/north offsets from OSM geometry.
         // The other sites use measured widths and approximate river directions.
         public static readonly FallSite[] All={
-            new FallSite("Niagara","尼亚加拉 · 马蹄瀑布",43.077305,-79.075620,57,670,337,
+            new FallSite("Niagara","Niagara Falls · Horseshoe Falls",43.077305,-79.075620,57,670,337,
                 0x635852,0x2c968e,6.1f,0,
                 -213,153, -175,111, -139,63, -95,22, -52,-6, -6,-15, 46,-7, 79,8, 94,43, 96,96, 88,139, 70,177, 66,225, 79,267, 94,292),
-            new FallSite("Victoria","维多利亚瀑布",-17.924440,25.856670,108,1708,190,
+            new FallSite("Victoria","Victoria Falls",-17.924440,25.856670,108,1708,190,
                 0x61483c,0x428176,5,0,
                 723,-169, 602,-134, 440,-101, 238,-47, 66,-22, -41,15, -159,49, -343,42, -512,57, -691,95, -864,145, -952,172),
-            new FallSite("Iguazu","伊瓜苏 · 魔鬼咽喉",-25.695590,-54.436340,82,150,330,
+            new FallSite("Iguazu","Iguazu Falls · Devil’s Throat",-25.695590,-54.436340,82,150,330,
                 0x62483a,0x7b8667,4.45f,0,
                 -289,321, -264,249, -210,183, -156,84, -123,35, -99,-7, -99,-39, -53,-40, -4,-37, 41,-58, 49,-28, 57,14, 68,38, 29,85, -1,98, -15,129, -14,165, -36,216, -78,423),
-            new FallSite("Angel","安赫尔瀑布 · 主落差",5.967500,-62.535560,807,150,73,
+            new FallSite("Angel","Angel Falls · Main drop",5.967500,-62.535560,807,150,73,
                 0x865e4b,0x669a96,3.7f,7, -108,209, -65,148, -21,87),
-            new FallSite("Kaieteur","凯厄图尔瀑布",5.175000,-59.480500,226,113,33,0x835c48,0x8a7958,5.4f,13),
-            new FallSite("Huangguoshu","黄果树瀑布",25.992000,105.666000,77.8f,101,265,
+            new FallSite("Kaieteur","Kaieteur Falls",5.175000,-59.480500,226,113,33,0x835c48,0x8a7958,5.4f,13),
+            new FallSite("Huangguoshu","Huangguoshu Waterfall",25.992000,105.666000,77.8f,101,265,
                 0x686150,0x538d78,4,0, 22,-4, 29,23, 20,47, 24,71, 12,94),
-            new FallSite("Skogafoss","斯科加瀑布",63.532111,-19.511139,60,25,209,0x4c504a,0x497e82,2.3f,1.2f),
-            new FallSite("Dettifoss","黛提瀑布",65.814667,-16.384472,45,100,337,0x57504e,0x777c78,5.8f,6.8f),
-            new FallSite("Rhine","莱茵瀑布",47.677220,8.615830,23,150,275,
+            new FallSite("Skogafoss","Skógafoss",63.532111,-19.511139,60,25,209,0x4c504a,0x497e82,2.3f,1.2f),
+            new FallSite("Dettifoss","Dettifoss",65.814667,-16.384472,45,100,337,0x57504e,0x777c78,5.8f,6.8f),
+            new FallSite("Rhine","Rhine Falls",47.677220,8.615830,23,150,275,
                 0x666456,0x2e8381,7.4f,0, -1,-42, 21,-15, 16,17, 21,48, 37,67, 53,73, 42,78, 30,89, 28,95, 34,117, 22,136, 18,143)
         };
 
@@ -95,7 +95,7 @@ namespace ReCity
             return new Vector4(direction.x,direction.y,direction.z,beam);
         }
         public static Material MaterialFor(Shader shader,bool spray) {
-            var m=new Material(shader){name=spray?"ReCity spray":"ReCity cataract",hideFlags=HideFlags.HideAndDontSave};
+            var m=new Material(shader){name=spray?"ReCivil spray":"ReCivil cataract",hideFlags=HideFlags.HideAndDontSave};
             m.renderQueue=spray?3003:2012;
             m.SetFloat("_Depth",spray?0:1);
             m.SetFloat("_Dst",spray?10:0); // OneMinusSrcAlpha / Zero

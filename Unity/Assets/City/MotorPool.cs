@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
-namespace ReCity
+namespace ReCivil
 {
     // Local pose and rolling radii in metres. The same pose builder is used in editor tests.
     public sealed class MotorPool:Form,IDisposable
@@ -22,7 +22,7 @@ namespace ReCity
             mat=shared;properties=new MaterialPropertyBlock();paintKey=Shader.PropertyToID("_Auto");
             for(int i=0;i<Models;i++){
                 var batch=Make(i);faces[i]=batch.Triangles;
-                models[i]=batch.Upload("ReCity transport "+i);
+                models[i]=batch.Upload("ReCivil transport "+i);
                 bool car=i<4 || i==7 || i>=11;
                 int cap=car?128:512;
                 draws[i]=new Matrix4x4[cap];

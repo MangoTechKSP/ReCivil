@@ -1,4 +1,4 @@
-Shader "ReCity/Cascade"
+Shader "ReCivil/Cascade"
 {
     Properties {
         _Clock("Simulation seconds",Float)=0
@@ -9,7 +9,7 @@ Shader "ReCity/Cascade"
         [HideInInspector] _Dst ("Target",Float)=0
     }
     SubShader {
-        Tags {"Queue"="Geometry+12" "RenderType"="Opaque" "ReCityShader"="Cascade"}
+        Tags {"Queue"="Geometry+12" "RenderType"="Opaque" "ReCivilShader"="Cascade"}
         Cull Off
         Blend [_Src] [_Dst]
         ZWrite [_Depth]

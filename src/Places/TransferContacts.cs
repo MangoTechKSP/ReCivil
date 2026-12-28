@@ -1,4 +1,4 @@
-namespace ReCity
+namespace ReCivil
 {
     internal static class TransferContacts
     {

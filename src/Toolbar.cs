@@ -1,7 +1,7 @@
 using KSP.UI.Screens;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Flight {
         ApplicationLauncherButton cityButton;
         Texture2D cityIcon;
@@ -59,7 +59,7 @@ namespace ReCity {
         static Texture2D MakeCityIcon(){
             const int size=38;
             var icon=new Texture2D(size,size,TextureFormat.RGBA32,false){
-                name="ReCity skyline",hideFlags=HideFlags.HideAndDontSave,
+                name="ReCivil skyline",hideFlags=HideFlags.HideAndDontSave,
                 wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
             };
             var pixels=new Color32[size*size];

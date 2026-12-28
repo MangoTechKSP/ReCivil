@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
-namespace ReCity
+namespace ReCivil
 {
     // Standalone scenery. No network access or tile data required. The public ReAtmo
     // properties are read on the main thread, including while the effect is hidden.
@@ -39,7 +39,7 @@ namespace ReCity
         }
         public AtmoFalls(Shader shader) {
             try{
-                if(!shader || !shader.isSupported)throw new InvalidOperationException("Missing ReCity/Cascade");
+                if(!shader || !shader.isSupported)throw new InvalidOperationException("Missing ReCivil/Cascade");
                 foreach(var item in AssemblyLoader.loadedAssemblies){
                     if(item.name!="ReAtmo")continue;
                     usable=Getter(item.assembly,"ReAtmo.ReAtmoLoader","Ready");
@@ -50,12 +50,12 @@ namespace ReCity
                 solid=Cascades.MaterialFor(shader,false);
                 spray=Cascades.MaterialFor(shader,true);
                 Ready=usable() && switched();
-                Debug.Log("[ReCity] ReAtmo public waterfall link ready");
+                Debug.Log("[ReCivil] ReAtmo public waterfall link ready");
             }catch(Exception e){Fail(e);}
         }
         void Fail(Exception e) {
             failed=true;Ready=false;Clear();
-            Debug.LogWarning("[ReCity] Waterfall rendering disabled: "+e.GetBaseException().Message);
+            Debug.LogWarning("[ReCivil] Waterfall rendering disabled: "+e.GetBaseException().Message);
         }
         static FallSite Nearest(CelestialBody body,Vector3 focus){
             FallSite hit=null;
@@ -94,9 +94,9 @@ namespace ReCity
             if(parent){parent.SetActive(false);Object.Destroy(parent);}
             if(solidMesh)Object.Destroy(solidMesh);
             if(sprayMesh)Object.Destroy(sprayMesh);
-            parent=new GameObject("ReCity waterfall "+site.Id){layer=15};
-            solidMesh=data.Solid.Upload("ReCity waterfall cliff and water");
-            sprayMesh=data.Spray.Upload("ReCity waterfall mist");
+            parent=new GameObject("ReCivil waterfall "+site.Id){layer=15};
+            solidMesh=data.Solid.Upload("ReCivil waterfall cliff and water");
+            sprayMesh=data.Spray.Upload("ReCivil waterfall mist");
             Bind("Overfall",solidMesh,solid);
             Bind("Mist",sprayMesh,spray);
             level=jobFar?1:0;

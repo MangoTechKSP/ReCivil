@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         const int EsStone=0xd7cbb7,EsTrim=0x98958e,EsRoof=0x716c64,EsMetal=0xb6b5ae;
         const float EsTurn=Mathf.PI*.5f;

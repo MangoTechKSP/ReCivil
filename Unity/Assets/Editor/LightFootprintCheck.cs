@@ -1,8 +1,8 @@
 using System;
 using System.Collections.Generic;
-using ReCity;
+using ReCivil;
 using UnityEngine;
-using Grid=ReCity.Grid;
+using Grid=ReCivil.Grid;
 
 public static class LightFootprintCheck {
     static void Check(bool valid,string description){

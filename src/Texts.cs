@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 
-namespace ReCity {
+namespace ReCivil {
     // Readers on the tile and prefetch threads see a complete immutable table.
     internal static class Texts {
         public static readonly string[] Codes={"zh-cn","en-us","zh-tw","ja","ru","es-es","fr-fr","de","it-it","pt-br"};
@@ -13,7 +13,7 @@ namespace ReCity {
         static volatile Dictionary<string,string> names=new Dictionary<string,string>();
         static string[][] messages,sites;
         static string previous;
-        public static string Language{get;private set;}="zh-cn";
+        public static string Language{get;private set;}="en-us";
         public static void Load(string folder,string lang){
             if(previous!=folder){
                 var ui=new List<string[]>();var spots=new List<string[]>();
@@ -22,7 +22,7 @@ namespace ReCity {
                     if(!File.Exists(path))continue;
                     foreach(var line in File.ReadLines(path,Encoding.UTF8)){
                         var v=line.Split('\t');
-                        if(v.Length==(file=="Names"?10:11) && v[0].Length!=0)(file=="Names"?spots:ui).Add(v);
+                        if(v.Length==11 && v[0].Length!=0)(file=="Names"?spots:ui).Add(v);
                     }
                 }
                 messages=ui.ToArray();sites=spots.ToArray();previous=folder;
@@ -37,7 +37,7 @@ namespace ReCity {
             var text=new Dictionary<string,string>(StringComparer.Ordinal);
             var places=new Dictionary<string,string>(StringComparer.Ordinal);
             foreach(var row in messages)text[row[0]]=row[index+1].Length==0?row[2]:row[index+1];
-            if(index>0)foreach(var row in sites)places[row[0]]=row[index].Length==0?row[1]:row[index];
+            foreach(var row in sites)places[row[0]]=row[index+1].Length==0?row[2]:row[index+1];
             names=places;dict=text;Language=Codes[index];
         }
         public static string Name(string id,string fallback)=>names.TryGetValue(id,out var result)?result:fallback;

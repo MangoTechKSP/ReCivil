@@ -1,14 +1,14 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] OrientSet={
-            new Mark("AngkorWat","吴哥窟",13.41250,103.86690,125,65),
-            new Mark("Borobudur","婆罗浮屠",-7.607874,110.203751,63,35.4f),
-            new Mark("Shwedagon","仰光大金塔",16.798354,96.149705,64,112),
-            new Mark("Himeji","姬路城",34.83944,134.69389,45,46.4f),
-            new Mark("Dayan","西安大雁塔",34.219842,108.959354,26,64.1f),
-            new Mark("Boudha","博达哈大佛塔",27.72139,85.36194,41,36)
+            new Mark("AngkorWat","Angkor Wat",13.41250,103.86690,125,65),
+            new Mark("Borobudur","Borobudur",-7.607874,110.203751,63,35.4f),
+            new Mark("Shwedagon","Shwedagon Pagoda",16.798354,96.149705,64,112),
+            new Mark("Himeji","Himeji Castle",34.83944,134.69389,45,46.4f),
+            new Mark("Dayan","Giant Wild Goose Pagoda",34.219842,108.959354,26,64.1f),
+            new Mark("Boudha","Boudhanath Stupa",27.72139,85.36194,41,36)
         };
         bool BuildOrient(){
             switch(l.Id){

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class Landmark
     {
@@ -117,10 +117,49 @@ namespace ReCity
                 Beam(V(0,62,6.5f),V(0,62,6.7f),3.55f,White,5,32);
                 Beam(V(0,62,6.8f),V(0,64.8f,6.8f),.15f,Dark);
                 Beam(V(0,62,6.8f),V(2,61,6.8f),.17f,Dark);
+                if(!far)WestminsterDial();
                 SpireCorner(6,6);
             }
             Loft(Rect(14,14,69),Rect(6,6,81),Dark);
             Box(6,6,81,85,Gold,2);Loft(Rect(7,7,85),Rect(.2f,.2f,96),Dark);
+        }
+        // All dial elements sit in front of the open cylindrical surround.
+        // Winding faces away from the shaft, including the inset opal glass.
+        void WestminsterDial(){
+            const int ink=0x183452;
+            Vector3 Dial(float angle,float r,float depth)=>
+                V(r*Mathf.Sin(angle),62+r*Mathf.Cos(angle),depth);
+            for(int i=0;i<60;i++){
+                float a=i*Mathf.PI/30,b=(i+1)*Mathf.PI/30;
+                m.Tri(World(V(0,62,6.69f)),World(Dial(b,3.54f,6.69f)),World(Dial(a,3.54f,6.69f)),0xf2edcf,5);
+                Quad(Dial(a,3.38f,6.71f),Dial(b,3.38f,6.71f),Dial(b,3.62f,6.71f),Dial(a,3.62f,6.71f),Gold);
+                Quad(Dial(a,2.34f,6.71f),Dial(b,2.34f,6.71f),Dial(b,2.4f,6.71f),Dial(a,2.4f,6.71f),ink);
+                float wide=i%5==0?.022f:.011f,inner=i%5==0?3.14f:3.22f;
+                Quad(Dial(a-wide,inner,6.73f),Dial(a+wide,inner,6.73f),
+                    Dial(a+wide,3.38f,6.73f),Dial(a-wide,3.38f,6.73f),ink);
+                if(i%5==0)Beam(Dial(a,.28f,6.72f),Dial(a,2.34f,6.72f),.027f,ink,0,4);
+            }
+            string[] hours={"XII","I","II","III","IV","V","VI","VII","VIII","IX","X","XI"};
+            for(int i=0;i<12;i++){
+                float a=i*Mathf.PI/6;
+                Vector3 tangent=V(Mathf.Cos(a),-Mathf.Sin(a),0);
+                for(int j=0;j<hours[i].Length;j++){
+                    char c=hours[i][j];
+                    var offset=tangent*((j-(hours[i].Length-1)*.5f)*.264f);
+                    var lo=Dial(a,2.5f,6.74f)+offset;
+                    var hi=Dial(a,3.08f,6.74f)+offset;
+                    if(c=='I')Beam(lo,hi,.046f,ink,0,4);
+                    else for(int sign=-1;sign<=1;sign+=2)
+                        Beam(lo-tangent*(c=='V'?0:sign*.102f),hi+tangent*(sign*.102f),.041f,ink,0,4);
+                }
+            }
+            for(int side=-1;side<=1;side+=2){
+                Box(.63f,.57f,54.6f,69.15f,Pale,0,side*5.93f,6.53f);
+                for(int j=0;j<4;j++)Box(.27f,.38f,3,54.85f,0xd6bb89,0,side*(1.35f+j*1.36f),6.04f);
+                Beam(V(side*5.5f,69,5.51f),V(side*2.45f,81,2.46f),.13f,Gold);
+            }
+            Box(13.54f,.68f,54.52f,55.17f,Pale,0,0,6.42f);
+            Box(13.54f,.56f,67.91f,68.26f,Gold,0,0,6.47f);
         }
         void SpireCorner(float x,float z) {Drum(6,.9f,.05f,68,77,Gold,0,x,z);}
         void Taj() {

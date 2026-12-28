@@ -1,4 +1,4 @@
-"""Build ReCity's offline city index with Python 3.9+ and the standard library."""
+"""Build ReCivil's offline city index with Python 3.9+ and the standard library."""
 import argparse
 import hashlib
 import json

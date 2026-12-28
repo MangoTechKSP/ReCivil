@@ -1,5 +1,5 @@
 using UnityEngine;
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         void WorldSites(){
             switch(l.Id){

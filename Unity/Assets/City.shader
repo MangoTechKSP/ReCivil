@@ -1,4 +1,4 @@
-Shader "ReCity/City"
+Shader "ReCivil/City"
 {
     Properties {
         [HideInInspector] _RCWeather ("Snow sources",Vector)=(0,0,0,0)
@@ -21,7 +21,7 @@ Shader "ReCity/City"
         _Lawn ("Lawn",2D)="white"{}
     }
     SubShader {
-        Tags { "ReCityShader"="City" "RenderType"="Opaque" "Queue"="Geometry+4" }
+        Tags { "ReCivilShader"="City" "RenderType"="Opaque" "Queue"="Geometry+4" }
         Cull Off
         CGPROGRAM
         #pragma surface surf Standard fullforwardshadows addshadow vertex:vert

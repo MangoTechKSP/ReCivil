@@ -1,14 +1,14 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] GulfSet={
-            new Mark("Kingdom","王国中心",24.711428,46.67441,44,302.3f,18),
-            new Mark("Faisaliah","费萨利亚中心",24.690253,46.68508,46,267,18),
-            new Mark("Kuwait","科威特塔",29.39000,48.00306,55,187),
-            new Mark("Bahrain","巴林世贸中心",26.23917,50.58139,77,240,-17),
-            new Mark("Torch","多哈火炬塔",25.262472,51.444833,33,300),
-            new Mark("CapitalGate","首都之门",24.418637,54.434692,47,160,6)
+            new Mark("Kingdom","Kingdom Centre",24.711428,46.67441,44,302.3f,18),
+            new Mark("Faisaliah","Al Faisaliah Centre",24.690253,46.68508,46,267,18),
+            new Mark("Kuwait","Kuwait Towers",29.39000,48.00306,55,187),
+            new Mark("Bahrain","Bahrain World Trade Center",26.23917,50.58139,77,240,-17),
+            new Mark("Torch","Aspire Tower · The Torch Doha",25.262472,51.444833,33,300),
+            new Mark("CapitalGate","Capital Gate",24.418637,54.434692,47,160,6)
         };
         bool BuildGulf() {
             switch(l.Id) {

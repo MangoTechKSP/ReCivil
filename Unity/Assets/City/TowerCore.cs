@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Collapse {
         public int CoreSegments {get;private set;}
         public float CoreReleaseDelay(float elevation){

@@ -1,4 +1,4 @@
-"""Rebuild Wikidata landmark records for ReCity. Python 3.10+, requests."""
+"""Rebuild Wikidata landmark records for ReCivil. Python 3.10+, requests."""
 from pathlib import Path
 import json, time, sys, requests, math
 BASE=Path(__file__).resolve().parent
@@ -23,7 +23,7 @@ CITIES={
 'Cairo':('EG',30.045,31.236,23),
 }
 SESSION=requests.Session()
-SESSION.headers['User-Agent']='ReCityGeo/1.0 (https://github.com/MangoTechKSP/ReCity)'
+SESSION.headers['User-Agent']='ReCivilGeo/1.0 (https://github.com/MangoTechKSP/ReCivil)'
 def fetch(url,params):
     for attempt in range(4):
         try:
@@ -58,7 +58,7 @@ def candidates(city):
     print(city,len(places),flush=True)
     target.write_text('\n'.join(f'{qid} {name}' for qid,name in places.items()),encoding='utf8')
 if __name__=='__main__' and (len(sys.argv)<2 or sys.argv[1] not in ('discover','fetch','build') or (sys.argv[1]=='build' and len(sys.argv)!=3)):
-    raise SystemExit('Usage: catalog.py discover | fetch | build <ReCity landmarks.csv>')
+    raise SystemExit('Usage: catalog.py discover | fetch | build <ReCivil landmarks.csv>')
 if __name__=='__main__' and sys.argv[1]=='discover':
     for city in CITIES:
         try:candidates(city)
@@ -152,14 +152,14 @@ def build():
     models={r['id']:r for r in csv.DictReader(Path(sys.argv[2]).read_text(encoding='utf-8-sig').splitlines())}
     # Make the exact names shown in the landmark browser searchable too.
     # Keep Wikidata aliases for users of the earlier combined destinations.
-    ui_file=BASE.parents[2]/'GameData'/'ReCity'/'PluginData'/'Names.tsv'
-    ui_tags='en zh-tw ja ru es fr de it pt'.split()
+    ui_file=BASE.parents[2]/'GameData'/'ReCivil'/'PluginData'/'Names.tsv'
+    ui_tags='zh-cn en zh-tw ja ru es fr de it pt'.split()
     ui_names={}
     for row in csv.reader(ui_file.read_text(encoding='utf-8-sig').splitlines(),delimiter='\t'):
         if not row or row[0].startswith('#'):continue
         assert len(row)==len(ui_tags)+1,row[0]
         ui_names[row[0]]=dict(zip(ui_tags,row[1:]))
-    # ReCity 1.1.1 predates this model. Prefer its published coordinates once available.
+    # ReCivil 1.1.1 predates this model. Prefer its published coordinates once available.
     models.setdefault('Pentagon',dict(name='五角大楼',latitude='38.871000',longitude='-77.055962'))
     out=[]
     seen_ids=set()
@@ -238,5 +238,5 @@ def build():
     path=BASE.parent.parent.parent/'src'/'Places'/'Sights.tsv'
     path.parent.mkdir(exist_ok=True)
     path.write_bytes(('\n'.join(out)+'\n').encode('utf8'))
-    print(len(out),'landmarks',len(used),'ReCity models',path.stat().st_size,'bytes')
+    print(len(out),'landmarks',len(used),'ReCivil models',path.stat().st_size,'bytes')
 if __name__=='__main__' and sys.argv[1]=='build':build()

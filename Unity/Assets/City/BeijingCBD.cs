@@ -1,15 +1,15 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         // Centroids fitted to the local z14 footprints in WGS84. Towers A
         // and B sit on different blocks, with B crossing the x tile seam.
         static readonly Mark[] BeijingCBDSet={
-            new Mark("GuomaoA","中国国际贸易中心三期A座",39.910975,116.452366,41,330),
-            new Mark("GuomaoB","中国国际贸易中心三期B座",39.911523,116.454590,45,296,-.8f),
-            new Mark("Yintai","北京银泰中心",39.905920,116.453060,115,250),
-            new Mark("JingGuang","京广中心",39.918888,116.454395,41,208),
-            new Mark("Fortune","财富中心三期 · 北京财富金融中心",39.916441,116.454297,40,265,-.7f)
+            new Mark("GuomaoA","China World Trade Center Tower 3A",39.910975,116.452366,41,330),
+            new Mark("GuomaoB","China World Trade Center Tower 3B",39.911523,116.454590,45,296,-.8f),
+            new Mark("Yintai","Beijing Yintai Centre",39.905920,116.453060,115,250),
+            new Mark("JingGuang","Jing Guang Centre",39.918888,116.454395,41,208),
+            new Mark("Fortune","Beijing Fortune Financial Center",39.916441,116.454297,40,265,-.7f)
         };
         bool BuildBeijingCBD(){
             switch(l.Id){

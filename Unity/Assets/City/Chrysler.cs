@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         const int ChBrick=0xe3dfd2,ChBand=0x434750,ChChrome=0xc8c6bd;
         const float ChQuarter=Mathf.PI*.5f;

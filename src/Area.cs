@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
-namespace ReCity
+namespace ReCivil
 {
     internal sealed class Area:IDisposable
     {
@@ -84,13 +84,13 @@ namespace ReCity
                 Highest=Mathf.Max(Highest,lot.Top);Lowest=Mathf.Min(Lowest,lot.Floor);
             }
             Lamps=d.Lamps;StreamedBuildings=d.StreamedBuildings;
-            if(d.SiteError!=null)Debug.LogWarning("[ReCity] "+d.SiteError);
-            Root=new GameObject("ReCity "+G.Id);
+            if(d.SiteError!=null)Debug.LogWarning("[ReCivil] "+d.SiteError);
+            Root=new GameObject("ReCivil "+G.Id);
             Root.layer=15;
             Rebase(body);
             try {
                 if(Flags!=null){
-                    Mask=new Texture2D(District.Pixels,District.Pixels,TextureFormat.R8,false,true){name="ReCity zones "+G.Id,filterMode=FilterMode.Point};
+                    Mask=new Texture2D(District.Pixels,District.Pixels,TextureFormat.R8,false,true){name="ReCivil zones "+G.Id,filterMode=FilterMode.Point};
                     Mask.LoadRawTextureData(Flags);Mask.Apply(false,true);
                 }
                 if(d.Pads.Triangles>0){
@@ -128,7 +128,7 @@ namespace ReCity
             if(b.V.Count==0)return null;
             var go=new GameObject(label,typeof(MeshFilter),typeof(MeshRenderer)){layer=15};
             go.transform.SetParent(Root.transform,false);
-            var mesh=b.Upload("ReCity "+label,label=="Site surface");meshes.Add(mesh);
+            var mesh=b.Upload("ReCivil "+label,label=="Site surface");meshes.Add(mesh);
             go.GetComponent<MeshFilter>().sharedMesh=mesh;
             var r=go.GetComponent<MeshRenderer>();r.sharedMaterial=mat;
             r.receiveShadows=true;
@@ -144,7 +144,7 @@ namespace ReCity
         }
         GameObject DamageRoot(ref GameObject parent){
             if(!parent){
-                parent=new GameObject("ReCity local damage"){layer=15};
+                parent=new GameObject("ReCivil local damage"){layer=15};
                 parent.transform.SetParent(Root.transform,false);
             }
             return parent;
@@ -232,10 +232,10 @@ namespace ReCity
     internal sealed class Grove:IDisposable
     {
         readonly Material mat;
-        readonly Mesh[] models=new Mesh[15];
-        readonly Matrix4x4[][] draws=new Matrix4x4[15][];
-        readonly int[] counts=new int[15];
-        readonly int[] triangles=new int[15];
+        readonly Mesh[] models=new Mesh[21];
+        readonly Matrix4x4[][] draws=new Matrix4x4[21][];
+        readonly int[] counts=new int[21];
+        readonly int[] triangles=new int[21];
         const int CloseLimit=3;
         readonly Matrix4x4[] crowns=new Matrix4x4[CloseLimit];
         readonly int[] types=new int[CloseLimit];
@@ -250,17 +250,17 @@ namespace ReCity
         public Grove(Material material) {
             mat=material;
             for(int i=0;i<models.Length;i++){
-                var b=i<10 || i==14?new Batch():Timber.Model(i-10);
-                if(i<10 || i==14)new Foliage(b).Model(i);
+                var b=i<10 || i>=14?new Batch():Timber.Model(i-10);
+                if(i<10 || i>=14)new Foliage(b).Model(i);
                 triangles[i]=b.Triangles;
-                models[i]=b.Upload("ReCity plant "+i);draws[i]=new Matrix4x4[Limit];
+                models[i]=b.Upload("ReCivil plant "+i);draws[i]=new Matrix4x4[Limit];
             }
         }
         void Flush(int i) {
             if(counts[i]==0)return;
             DrawCalls++;Faces+=counts[i]*triangles[i];
             Graphics.DrawMeshInstanced(models[i],0,mat,draws[i],counts[i],null,
-                (i<3 || i>=8 && i<14)?ShadowCastingMode.On:ShadowCastingMode.Off,true,15,null,LightProbeUsage.Off,null);
+                (i<3 || i>=8 && i<14 || i>=15 && i<18)?ShadowCastingMode.On:ShadowCastingMode.Off,true,15,null,LightProbeUsage.Off,null);
             counts[i]=0;
         }
         void Put(int i,Vector3 p,float yaw,float scale,Matrix4x4 world) {
@@ -336,6 +336,7 @@ namespace ReCity
                         if(id<3)Near++;
                         Trees++;
                         var model=world*tree.Local;
+                        if(tree.Variety>0){Queue((id<3?14:17)+tree.Variety,model);continue;}
                         if(id<2 && (tree.Centre-cam).sqrMagnitude<55*55){
                             float d=(world.MultiplyPoint3x4(tree.Centre)-view.Origin).sqrMagnitude;
                             if(d<specimen*specimen){Nearest(id,model,d,lite?1:CloseLimit);continue;}

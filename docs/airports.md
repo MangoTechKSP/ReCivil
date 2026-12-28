@@ -1,0 +1,19 @@
+# Airport catalog
+
+The snapshot covers 2,763 scheduled airports and 3,779 open paved runways across 228 country and territory codes. It includes 1,059 of 1,151 large airports and 1,704 of 2,119 medium airports with scheduled service in this snapshot. The source does not label international routes. Domestic airports are included. Names are ASCII renderings of source names.
+
+[OurAirports](https://ourairports.com/data/) releases its data into the public domain without a guarantee of accuracy. See the [field definitions](https://ourairports.com/help/data-dictionary.html). This scenery is for simulation only.
+
+## Rebuild offline
+
+Save [airports.csv and runways.csv from the December 28, 2026 snapshot](https://github.com/davidmegginson/ourairports-data/tree/7cf29349e536fcd4dc270ae90e8472df23cbf703) in a local directory. From the repository root, run the following command with Python 3.9 or newer.
+
+```sh
+python tools/airports.py /path/to/csv-directory GameData/ReCivil/PluginData/airports.tsv
+```
+
+The generator selects recognized paved surfaces, widths of 15–100 m and lengths of 800–6,500 m. Both named endpoints must be within 12 km of the airport reference point. The great-circle distance must agree with the reported length to within 20%. Missing geometry is skipped. Source coordinates are retained to seven decimal places, which does not imply survey accuracy.
+
+Each line contains 14 tab-separated fields without a header. Airports sort by OurAirports identifier, then runways by decreasing endpoint distance. The fields are identifier, airport name, country code, reference latitude and longitude, elevation in metres, low-end designator and its latitude and longitude, high-end designator and its latitude and longitude, width in metres and lighting flag (0 or 1). Angles are decimal degrees, positive north and east.
+
+The reference output has SHA-256 `10865d0650df3322944b65eba6872e3accc69741280522c71239d922a4e22224` with LF line endings.

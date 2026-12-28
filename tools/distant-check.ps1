@@ -1,4 +1,4 @@
-param([string]$Editor='E:\MangoTech\unity\2019.4.18f1\Editor\Unity.exe')
+param([string]$Editor='E:\unity\editor\2019.4.18f1\Editor\Unity.exe')
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $work=Join-Path $root ('.work\distant-'+[Guid]::NewGuid().ToString('N'))
@@ -14,10 +14,10 @@ Copy-Item -LiteralPath "$PSScriptRoot\DistantCheck.cs" -Destination $source
 # The isolated editor test supplies a local coordinate frame in place of the game's planet.
 $area=[IO.File]::ReadAllText("$root\src\Area.cs")
 [IO.File]::WriteAllText("$source\Area.cs","using Vector3d=UnityEngine.Vector3;`n"+$area)
-[IO.File]::WriteAllText("$work\data.txt","$root\GameData\ReCity\PluginData")
+[IO.File]::WriteAllText("$work\data.txt","$root\GameData\ReCivil\PluginData")
 $log=Join-Path $work 'distant.log'
 Write-Output "Log $log"
-$task=Start-Process -FilePath $Editor -ArgumentList @('-batchmode','-nographics','-quit','-projectPath',('"{0}"' -f $work),'-executeMethod','ReCity.DistantCheck.Run','-logFile',('"{0}"' -f $log)) -WindowStyle Hidden -PassThru
+$task=Start-Process -FilePath $Editor -ArgumentList @('-batchmode','-nographics','-quit','-projectPath',('"{0}"' -f $work),'-executeMethod','ReCivil.DistantCheck.Run','-logFile',('"{0}"' -f $log)) -WindowStyle Hidden -PassThru
 $task.WaitForExit()
 Get-Content -LiteralPath $log | Select-String '^DistantCheck |error CS|Exception:|Aborting'
 if($task.ExitCode -ne 0 -or !(Select-String -LiteralPath $log -Pattern '^DistantCheck PASS' -Quiet)){

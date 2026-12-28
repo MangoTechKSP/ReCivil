@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         // Stadium coordinates use the long axis of the pitch as local X. Constant
         // angular spacing lets the facade, terraces and roof share support lines.

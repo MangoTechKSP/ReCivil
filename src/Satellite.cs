@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Threading;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Source {
         readonly SemaphoreSlim imagerySlot=new SemaphoreSlim(1,1);
         public volatile bool EnableRoofs;

@@ -1,4 +1,4 @@
-Shader "ReCity/Probe" {
+Shader "ReCivil/Probe" {
     Properties {
         _Missing ("Removed buildings",2D)="black"{}
         _HasDamage ("Damage",Float)=0

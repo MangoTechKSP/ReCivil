@@ -1,8 +1,8 @@
-using static ReCity.Batch;
+using static ReCivil.Batch;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class District {
         // The mapped east and west courtyards have hundreds of individual
         // footprints. Reserve the main halls and the surrounding walls separately.

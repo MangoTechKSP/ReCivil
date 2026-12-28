@@ -1,4 +1,4 @@
-Shader "ReCity/SkyHistory" {
+Shader "ReCivil/SkyHistory" {
     Properties {
         _MainTex("Camera",2D)="black"{}
         _History("Last sky",2D)="black"{}

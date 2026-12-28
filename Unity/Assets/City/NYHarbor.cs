@@ -1,19 +1,19 @@
 using System;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class Landmark
     {
         public static readonly Mark[] Harbor={
-            new Mark("Liberty","自由女神像",40.689251,-74.044531,49,93,32.7f),
-            new Mark("Oculus","世贸中心交通枢纽 · Oculus",40.711545,-74.011413,57,47,-40.7f),
-            new Mark("Woolworth","伍尔沃斯大厦",40.712388,-74.008190,33,241.4f,-31.6f),
-            new Mark("Wall40","华尔街40号",40.706965,-74.009692,25,283,-37),
-            new Mark("Spruce8","云杉街8号 · 盖里大厦",40.710909,-74.005664,32,265.2f,38.7f),
-            new Mark("BrooklynTower","布鲁克林塔",40.690553,-73.982249,22,315.3f,26.1f),
-            new Mark("Williamsburgh","威廉斯堡储蓄银行钟楼",40.685493,-73.977743,27,156,6.8f),
-            new Mark("Hudson30","泽西市高盛大厦",40.713014,-74.033788,43,238,-6)
+            new Mark("Liberty","Statue of Liberty",40.689251,-74.044531,49,93,32.7f),
+            new Mark("Oculus","World Trade Center Oculus",40.711545,-74.011413,57,47,-40.7f),
+            new Mark("Woolworth","Woolworth Building",40.712388,-74.008190,33,241.4f,-31.6f),
+            new Mark("Wall40","40 Wall Street",40.706965,-74.009692,25,283,-37),
+            new Mark("Spruce8","8 Spruce Street (New York by Gehry)",40.710909,-74.005664,32,265.2f,38.7f),
+            new Mark("BrooklynTower","The Brooklyn Tower",40.690553,-73.982249,22,315.3f,26.1f),
+            new Mark("Williamsburgh","Williamsburgh Savings Bank Tower",40.685493,-73.977743,27,156,6.8f),
+            new Mark("Hudson30","Goldman Sachs Tower, Jersey City",40.713014,-74.033788,43,238,-6)
         };
         public static bool HarborModel(Batch b,Vector3 p,Mark item,bool far,Batch glazing=null) {
             bool known=false;

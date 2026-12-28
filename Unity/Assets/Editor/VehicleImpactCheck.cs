@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using ReCity;
+using ReCivil;
 using UnityEditor;
 using UnityEngine;
 using Object=UnityEngine.Object;
@@ -14,7 +14,7 @@ public static class VehicleImpactCheck
     static Traffic Street(int kind,out Driver d){
         var road=new Feature{Layer="transportation",Class="primary",Oneway=1};
         road.Paths.Add(new List<Vector2>{new Vector2(0,-460),new Vector2(0,460)});
-        var flow=new Traffic(new ReCity.Grid(13721,6694),new List<Feature>{road});
+        var flow=new Traffic(new ReCivil.Grid(13721,6694),new List<Feature>{road});
         flow.Step(.02f,Vector3.zero);
         d=flow.Drivers.Find(item=>(item.Kind==4)==(kind==4));
         Check(d!=null,"spawn "+kind);
@@ -143,7 +143,7 @@ public static class VehicleImpactCheck
                 }
             }
             using(var models=new WalkerPool(fleet)){
-                var city=new District(new ReCity.Grid(ReCity.Grid.N/2,ReCity.Grid.N/2));
+                var city=new District(new ReCivil.Grid(ReCivil.Grid.N/2,ReCivil.Grid.N/2));
                 var roadData=new Feature{Layer="transportation",Class="minor"};
                 roadData.Paths.Add(new List<Vector2>{new Vector2(-34,0),new Vector2(34,0)});
                 var walkers=new Walkers(city,new List<Feature>{roadData});

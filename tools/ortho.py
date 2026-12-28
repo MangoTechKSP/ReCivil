@@ -1,4 +1,4 @@
-"""Classify 8-bit RGB or RGB+NIR orthoimagery into ReCity's south-origin surface mask.
+"""Classify 8-bit RGB or RGB+NIR orthoimagery into ReCivil's south-origin surface mask.
 
 Read local files with --source file.tif [file2.tif ...] or use --naip for
 the public USDA National Agriculture Imagery Program COGs via Microsoft's
@@ -269,7 +269,7 @@ def build(tiles,inputs,lanes=False):
                 print('No coverage',x,y)
                 continue
             result=classify(image)
-            # EPSG:3857 uses north-up rasters. ReCity's row zero is at the south.
+            # EPSG:3857 uses north-up rasters. ReCivil's row zero is at the south.
             write_product(dest/f'{x}-{y}.ort',result[::-1].tobytes())
             if lanes:publish_lanes(x,y,result)
             print(x,y,'unknown / canopy / paved / grass %',

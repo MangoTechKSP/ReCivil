@@ -2,14 +2,14 @@ using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
-namespace ReCity {
+namespace ReCivil {
     // ReAtmo composites atmosphere and volume clouds at BeforeForwardAlpha.
     // Reproject the sky from the finished frame into local east/up/north directions.
     // Colour stays on the GPU. No readback, persistent camera or extra cloud pass.
     public sealed class SkyHistory:IDisposable {
         const CameraEvent Point=CameraEvent.AfterForwardAlpha;
         readonly Material city,glass,project;
-        readonly CommandBuffer blit=new CommandBuffer{name="ReCity sky directions"};
+        readonly CommandBuffer blit=new CommandBuffer{name="ReCivil sky directions"};
         readonly Camera.CameraCallback after;
         Camera attached;
         RenderTexture history,write;
@@ -72,7 +72,7 @@ namespace ReCity {
                 blit.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
                 previousFrame=Time.frameCount;attached=cam;
                 cam.AddCommandBuffer(Point,blit);Camera.onPostRender+=after;
-            }catch(Exception e){disabled=true;Stop();Debug.LogWarning("[ReCity] Sky fallback: "+e.Message);}
+            }catch(Exception e){disabled=true;Stop();Debug.LogWarning("[ReCivil] Sky fallback: "+e.Message);}
         }
         static void Release(Object obj){
             if(Application.isPlaying)Object.Destroy(obj);else Object.DestroyImmediate(obj);

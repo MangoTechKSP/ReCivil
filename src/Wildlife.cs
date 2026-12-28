@@ -4,18 +4,18 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
-namespace ReCity {
+namespace ReCivil {
     // All transforms are relative to the terrain tile. Floating-origin shifts
     // never change an animal's trail, its gait, or a recorded resting position.
     internal sealed class Wildlife : IDisposable {
         const int DrawLimit=24;
-        const int Doe=0, Buck=1, Impala=2, Shin=6, Thigh=7;
+        const int Doe=0, Buck=1, Impala=2, Zebra=3, Caribou=4, Pronghorn=5, SpeciesCount=6, Shin=2*SpeciesCount, Thigh=Shin+1;
         readonly Dictionary<Area,List<Animal>> herds=new Dictionary<Area,List<Animal>>();
         readonly List<Area> expired=new List<Area>();
         readonly Dictionary<long,Animal> fallen=new Dictionary<long,Animal>();
-        readonly Mesh[] models=new Mesh[8];
-        readonly Matrix4x4[][] matrices=new Matrix4x4[8][];
-        readonly int[] counts=new int[8];
+        readonly Mesh[] models=new Mesh[Thigh+1];
+        readonly Matrix4x4[][] matrices=new Matrix4x4[Thigh+1][];
+        readonly int[] counts=new int[Thigh+1];
         readonly Material material;
         public int Visible {get;private set;}
         public int Killed=>fallen.Count;
@@ -25,11 +25,21 @@ namespace ReCity {
             public long Key;
             public int Kind;
             public float Size,Phase,Travel,Stride,Clock,Speed,Radius,Rest,Roll,Side;
-            public Vector2 Centre;
+            public Vector2 Centre,Route;
+            public float Alert,Offset,Progress,Drive;
+            public int Escape;
+            // The entire corridor is validated during placement. Turning back
+            // along it keeps a startled herd out of water and off the road.
+            public void Warn(Vector3 source,float radius) {
+                if(Dead || (Feet-source).sqrMagnitude>radius*radius)return;
+                Alert=4;
+                if(Route.sqrMagnitude>0)
+                    Escape=Vector2.Dot(new Vector2(Feet.x-source.x,Feet.z-source.z),Route)<0?-1:1;
+            }
             public Vector3 Feet,Forward;
             public bool Dead,Excluded;
 
-            public void Step(Grid g,float dt){
+            public void Step(Grid g,float dt,double time){
                 if(Dead){
                     Roll=Mathf.Min(1,Roll+dt*1.6f);
                     return;
@@ -38,15 +48,37 @@ namespace ReCity {
                 // Pause to graze between walks. Ramp speed before moving the hooves.
                 float grazing=Mathf.Sin(Clock*.31f+Phase);
                 Rest=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.33f,.75f,grazing));
-                float step=Speed*dt*(1-Rest);
+                Alert=Mathf.Max(0,Alert-dt);
+                float panic=Mathf.Clamp01(Alert);
+                float distance=Route.magnitude;
+                float movement=0;
+                if(distance>0){
+                    // Follow the herd to the other feeding ground and rest
+                    // at either end. Time is universal, not tied to frame rate.
+                    float target=Mathf.Clamp01(.5f+.76f*Mathf.Sin((float)(time%720)*.008726646f+Offset))*distance;
+                    if(panic>0)target=Escape<0?0:distance;
+                    float delta=target-Progress;
+                    Drive=Mathf.MoveTowards(Drive,Mathf.Clamp(delta,-1,1)*(1.15f+panic*3.3f),dt*5);
+                    float next=Mathf.Clamp(Progress+Drive*dt,0,distance);
+                    movement=next-Progress;
+                    Progress=next;
+                }
+                float commute=Mathf.Clamp01(Mathf.Abs(Drive));
+                Rest*=1-Mathf.Max(panic,commute);
+                float step=(Speed+panic*3)*dt*(1-Rest)*(1-.89f*commute);
                 Travel+=step;
-                Stride+=step*(Mathf.PI*2/(1.32f*Size));
+                Stride+=(step+Mathf.Abs(movement))*(Mathf.PI*2/(1.32f*Size));
                 float a=Phase+Travel/Radius;
                 var radial=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
                 Vector2 p=Centre+radial*Radius;
                 Vector2 tangent=new Vector2(-radial.y,radial.x);
+                if(distance>0){
+                    p+=Route*(Progress/distance);
+                    if(Mathf.Abs(movement)>.00001f)tangent=(Route*(movement/distance)+tangent*step).normalized;
+                }
                 Feet=Batch.P(p,g.H(p));
-                Forward=Batch.P(tangent,g.H(p+tangent*.5f)-g.H(p-tangent*.5f)).normalized;
+                var look=Batch.P(tangent,g.H(p+tangent*.5f)-g.H(p-tangent*.5f)).normalized;
+                Forward=Forward==Vector3.zero?look:Vector3.RotateTowards(Forward,look,dt*4,0);
             }
         }
 
@@ -66,6 +98,9 @@ namespace ReCity {
                 park=true;
                 return Buck;
             }
+            if(lat>=56 && lat<73 && ((lon>=-168 && lon<=-59) || (lon>=11 && lon<=39)))return Caribou;
+            if(lat>=30 && lat<=51 && lon>=-115 && lon< -95)return Pronghorn;
+            if(lat>=-22 && lat<=-8 && lon>=21 && lon<=36)return Zebra;
             if(lat>=26 && lat<=49 && lon>=-95 && lon<=-69)return Buck;
             if(lat>=41 && lat<=45.6 && lon>=139 && lon<=146)return Doe;
             if(lat>=-4.5 && lat<=-1 && lon>=34 && lon<=37)return Impala;
@@ -138,17 +173,30 @@ namespace ReCity {
                     if((centre-other.Centre).sqrMagnitude<45*45){separated=false;break;}
                 if(!separated)continue;
                 int members=rng.Next(2,5);
+                if(kind==Impala && rng.Next(3)==0)kind=Zebra;
+                float bearing=(float)rng.NextDouble()*6.283185f;
+                var axis=new Vector2(Mathf.Sin(bearing),Mathf.Cos(bearing));
+                float cycle=(float)rng.NextDouble()*6.283185f;
                 for(int member=0;member<members && herd.Count<12;member++){
-                    var p=centre+new Vector2(14*(member%2),14*(member/2));
+                    var p=centre+new Vector2(-axis.y,axis.x)*(14*member);
                     float radius=3.5f+(float)rng.NextDouble()*2.5f;
                     if(!Open(area,p,radius,park))continue;
+                    // Extra two metres of mask overlap cover the gap
+                    // between successive samples, including diagonal travel.
+                    int length=0;
+                    for(int i=0;i<=180;i+=4){
+                        if(!Open(area,p+axis*i,radius+2,park))break;
+                        length=i;
+                    }
                     long key=baseId+herd.Count;
                     var animal=new Animal{
+                        Route=length>=28?axis*length:Vector2.zero,Offset=cycle,
                         Kind=kind==Buck && member>0?Doe:kind,Key=key,Centre=p,Radius=radius,
                         Phase=(float)rng.NextDouble()*6.28f,Size=.83f+(float)rng.NextDouble()*.23f,
                         Clock=(float)rng.NextDouble()*18,Speed=.72f+(float)rng.NextDouble()*.64f
                     };
-                    animal.Step(grid,0);
+                    animal.Size*=kind==Zebra?1.31f:kind==Caribou?1.18f:kind==Pronghorn?.88f:1;
+                    animal.Step(grid,0,0);
                     herd.Add(fallen.TryGetValue(key,out var previous)?previous:animal);
                 }
             }
@@ -157,7 +205,7 @@ namespace ReCity {
 
         void Pose(int id,Matrix4x4 model){
             if(!models[id]){
-                models[id]=Sculpt.Build(id).Upload("ReCity wildlife "+id);
+                models[id]=Sculpt.Build(id).Upload("ReCivil wildlife "+id);
                 matrices[id]=new Matrix4x4[DrawLimit*(id>=Shin?4:1)];
             }
             matrices[id][counts[id]++]=model;
@@ -175,9 +223,9 @@ namespace ReCity {
             var attitude=Quaternion.LookRotation(a.Forward,Vector3.up)*Quaternion.AngleAxis(a.Side*fall*90,Vector3.forward);
             var world=map*Matrix4x4.TRS(anchor,attitude,Vector3.one*a.Size);
             Pose(a.Kind,world);
-            float bow=Mathf.Lerp(114*a.Rest+3*Mathf.Sin(a.Clock*1.8f),42,fall);
+            float bow=Mathf.Lerp(-13*Mathf.Clamp01(a.Alert)+114*a.Rest+3*Mathf.Sin(a.Clock*1.8f),42,fall);
             var neck=Quaternion.Euler(bow,10*Mathf.Sin(a.Clock*.79f)*(1-fall),0);
-            Pose(a.Kind+3,world*Matrix4x4.TRS(new Vector3(0,.055f,.387f),neck,Vector3.one));
+            Pose(a.Kind+SpeciesCount,world*Matrix4x4.TRS(new Vector3(0,.055f,.387f),neck,Vector3.one));
             for(int side=-1;side<=1;side+=2){
                 for(int front=-1;front<=1;front+=2){
                     float phase=a.Stride+(side<0?Mathf.PI:0)+(front<0?2.13f:0);
@@ -201,6 +249,7 @@ namespace ReCity {
             if(!SystemInfo.supportsInstancing)return;
             float radius=lite?175:350;
             int budget=lite?8:DrawLimit;
+            double time=Planetarium.GetUniversalTime();
             var spaceCentre=site.Enabled?site.Centre(earth):Vector3.zero;
             foreach(var area in areas){
                 if(area.G.Distant)continue;
@@ -216,7 +265,7 @@ namespace ReCity {
                 var map=root.localToWorldMatrix;
                 var ksc=site.Enabled?root.InverseTransformPoint(spaceCentre):Vector3.zero;
                 foreach(var a in herd){
-                    a.Step(grid,Mathf.Clamp(dt,0,.12f));
+                    a.Step(grid,Mathf.Clamp(dt,0,.12f),time);
                     a.Excluded=site.Excludes(ksc,a.Feet,2);
                     if(a.Excluded || Visible>=budget || (a.Feet-local).sqrMagnitude>radius*radius)continue;
                     Vector3 point=map.MultiplyPoint3x4(a.Feet);
@@ -255,7 +304,7 @@ namespace ReCity {
         public void Sweep(List<Area> areas,CelestialBody earth){
             if(herds.Count==0 || FlightGlobals.VesselsLoaded==null)return;
             foreach(var v in FlightGlobals.VesselsLoaded){
-                if(!v || !v.loaded || v.packed || v.isEVA || v.mainBody!=earth || v.heightFromTerrain>120 || v.srfSpeed<3)continue;
+                if(!v || !v.loaded || v.packed || v.mainBody!=earth || v.heightFromTerrain>120)continue;
                 Vector3 delta=(Vector3)v.srf_velocity*Mathf.Min(Time.fixedDeltaTime,.1f);
                 float reach=v.vesselSize.magnitude+delta.magnitude+3;
                 foreach(var area in areas){
@@ -264,7 +313,9 @@ namespace ReCity {
                     var centre=local.MultiplyPoint3x4((Vector3)v.CoM);
                     var travel=local.MultiplyVector(delta);
                     foreach(var a in herd){
-                        if(a.Dead || a.Excluded || (a.Feet-centre).sqrMagnitude>reach*reach)continue;
+                        if(a.Dead || a.Excluded)continue;
+                        a.Warn(centre,v.isEVA?12:Mathf.Min(90,17+reach+(float)v.srfSpeed*.5f));
+                        if(v.isEVA || v.srfSpeed<3 || (a.Feet-centre).sqrMagnitude>reach*reach)continue;
                         if(!Strike(a,v,local,travel))continue;
                         a.Side=Vector3.Dot(travel,Vector3.Cross(Vector3.up,a.Forward))>0?-1:1;
                         a.Dead=true;
@@ -291,8 +342,8 @@ namespace ReCity {
             public static Batch Build(int id){
                 var batch=new Batch();
                 var art=new Sculpt(batch);
-                if(id<3)art.Body(id);
-                else if(id<6)art.Head(id-3);
+                if(id<SpeciesCount)art.Body(id);
+                else if(id<Shin)art.Head(id-SpeciesCount);
                 else if(id==Thigh)art.Drum(6,.094f,.042f,-.09f,1.06f,Fur);
                 else{
                     art.Drum(5,.042f,.024f,-.04f,.91f,DarkCoat);
@@ -301,14 +352,29 @@ namespace ReCity {
                 return batch;
             }
             void Body(int kind){
-                int coat=kind==Impala?0xbc7638:Fur;
+                int coat=kind==Impala?0xbc7638:kind==Zebra?0xe3ddca:kind==Caribou?0x716354:kind==Pronghorn?0xbf8754:Fur;
                 Ball(0,0,0,.223f,.236f,coat,0,6,2.85f);
                 Ball(0,-.111f,.045f,.175f,.145f,Light,0,4,2.75f);
                 Ball(0,.01f,-.446f,.184f,.21f,coat,0,4,1.2f);
                 Ball(0,.02f,-.584f,.128f,.133f,Light,0,4,.92f);
                 Beam(V(0,.13f,-.583f),V(0,-.049f,-.72f),.039f,DarkCoat);
                 for(int side=-1;side<=1;side+=2){
-                    if(kind==Impala){
+                    if(kind==Zebra){
+                        // A broken series of transverse black bands around the flank.
+                        for(int i=-4;i<=4;i++){
+                            float z=i*.105f,span=Mathf.Sqrt(1-z*z/.4f);
+                            for(int k=-3;k<4;k++){
+                                float a=k*.39f,b=a+.39f;
+                                Vector3 u=V(side*.23f*span*Mathf.Cos(a),.244f*span*Mathf.Sin(a),z+.027f*Mathf.Sin(a+i));
+                                Vector3 v=V(side*.23f*span*Mathf.Cos(b),.244f*span*Mathf.Sin(b),z+.027f*Mathf.Sin(b+i));
+                                Beam(u,v,.024f,Hoof);
+                            }
+                        }
+                    }else if(kind==Caribou){
+                        Ball(0,.056f,.351f,.237f,.252f,0xb1a28a,0,5,1.15f);
+                    }else if(kind==Pronghorn){
+                        Ball(side*.095f,.014f,-.513f,.114f,.173f,0xf0e7d6,0,4,.89f);
+                    }else if(kind==Impala){
                         Beam(V(.124f,.12f,-.561f),V(.123f,-.121f,-.581f),.017f,DarkCoat);
                     }else if(kind==Doe){
                         for(int i=0;i<9;i++){
@@ -321,7 +387,7 @@ namespace ReCity {
                 }
             }
             void Head(int kind){
-                int coat=kind==Impala?0xbc7638:Fur;
+                int coat=kind==Impala?0xbc7638:kind==Zebra?0xe3ddca:kind==Caribou?0x716354:kind==Pronghorn?0xbf8754:Fur;
                 Loft(Ring(7,.16f,-.08f,0,1.13f),Ring(7,.09f,.47f,0,1.23f,0,.235f),coat);
                 Ball(0,.487f,.279f,.114f,.127f,coat,0,4,1.47f);
                 Beam(V(0,.48f,.326f),V(0,.385f,.56f),.073f,coat,0,7);
@@ -336,6 +402,23 @@ namespace ReCity {
                     m.Face(ear,mid+right,tip,mid-right,coat);
                     m.Tri(ear,mid+.7f*right,tip+Vector3.forward*.004f,Light);
                     if(kind==Doe)continue;
+                    if(kind==Zebra){
+                        if(side>0)for(int j=0;j<8;j++)Beam(V(0,.055f*j,-.11f+.036f*j),V(0,.055f*j+.08f,-.19f+.036f*j),.034f,Hoof);
+                        continue;
+                    }
+                    if(kind==Pronghorn){
+                        var fork=V(side*.132f,.707f,.256f);
+                        Beam(ear,fork,.026f,Hoof);
+                        Beam(fork,V(side*.115f,.795f,.214f),.016f,Hoof);
+                        Beam(fork,V(side*.14f,.738f,.32f),.009f,Hoof);
+                        continue;
+                    }
+                    if(kind==Caribou){
+                        var crown=V(side*.29f,.89f,-.04f);
+                        Beam(ear,crown,.027f,Light);
+                        for(int i=0;i<5;i++)Beam(crown,V(side*(.31f+.04f*i),1.04f+.048f*i,.1f*i-.14f),.014f,Light);
+                        continue;
+                    }
                     var root=V(.065f*side,.56f,.26f);
                     var bend=V(.183f*side,.799f,.144f);
                     var peak=V(.244f*side,.983f,.246f);

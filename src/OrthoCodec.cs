@@ -4,7 +4,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // Worker-side Windows imagery decoding. The stream, GDI+ session and bitmap
     // belong to a single call and never cross the main-thread Unity boundary.
     internal static class OrthoCodec {

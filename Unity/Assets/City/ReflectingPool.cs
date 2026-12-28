@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     // The pool surface spans the existing PQS mesh. A ray intersection in
     // the material supplies the recessed waterfall walls without terrain cuts.
     internal sealed class ReflectingPool:Form {

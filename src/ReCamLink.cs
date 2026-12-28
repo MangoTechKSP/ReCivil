@@ -3,7 +3,7 @@ using System.Reflection;
 using UnityEngine;
 using Object=UnityEngine.Object;
 
-namespace ReCity
+namespace ReCivil
 {
     // Optional, read-only binding. ReCam owns projection, input, replay and camera lifetimes.
     internal sealed class ReCamLink
@@ -40,7 +40,7 @@ namespace ReCity
                         vertical=Bind<float>(api,"VerticalFovDegrees");horizontal=Bind<float>(api,"HorizontalFovDegrees");
                         focal=Bind<float>(api,"FocalLengthMm");density=Bind<float>(api,"PixelsPerRadian");
                         live=Bind<bool>(api,"IsActive");
-                        Debug.Log("[ReCity] ReCam CameraApi v1 available");return;
+                        Debug.Log("[ReCivil] ReCam CameraApi v1 available");return;
                     }
                     // Only 0.1.x predates the public interface.
                     var ver=entry.assembly.GetName().Version;
@@ -57,7 +57,7 @@ namespace ReCity
         }
         void Disable(Exception ex){
             disabled=true;current=null;Aiming=false;
-            Debug.LogWarning("[ReCity] Camera link falling back to local view: "+ex.GetBaseException().Message);
+            Debug.LogWarning("[ReCivil] Camera link falling back to local view: "+ex.GetBaseException().Message);
         }
         public void Read(CelestialBody body,ViewCone view,bool allow,Transform fallback){
             float now=Time.unscaledTime;

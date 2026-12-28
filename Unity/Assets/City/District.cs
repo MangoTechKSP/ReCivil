@@ -1,9 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using static ReCity.Batch;
+using static ReCivil.Batch;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class District
     {
@@ -354,8 +354,33 @@ namespace ReCity
                 return;
             }
             Fill(paths,Block,top,roof);
-            if(!palace && !G.Distant && !ancientPlaza && G.Complexity>=2 && area>320 && paths.Count==1 && height>7 && Fits(r,ctr,3))
-                new Equipment(Details,P(ctr,top)).Build();
+            if(palace || G.Distant || ancientPlaza || G.Complexity<2 || area<=180 || paths.Count!=1 || height<=7)return;
+            // The detail batch shares the parent lot ID, damage mask and culling distance.
+            // Choose the longest uninterrupted bay and align the plant with the same wall.
+            var edge=r[r.Count-1];Vector2 left=edge,right=edge;
+            float width=0;
+            foreach(var point in r){
+                float length=(point-edge).sqrMagnitude;
+                if(length>width){left=edge;right=point;width=length;}
+                edge=point;
+            }
+            var frontAxis=right-left;
+            float heading=Mathf.Atan2(frontAxis.y,frontAxis.x);
+            bool tank=G.Lat>40.55 && G.Lat<40.91 && G.Lon> -74.06 && G.Lon< -73.73 &&
+                height>=18 && height<=97 && (Housing.All[key-1].Stamp&3)==0;
+            if(area>320 && Fits(r,ctr,3)){
+                bool premium=specialRoofCount<48 && height>=15 && (tank || height>55);
+                if(premium)specialRoofCount++;
+                new Equipment(Details,P(ctr,top),heading).Build(premium,tank && premium);
+            }
+            if(entranceCount>=96 || width<144 || height<12 || f.Min>0 || high-low>1.2f || f.FromImage)return;
+            var centre=(left+right)*.5f;
+            var normal=new Vector2(-frontAxis.y,frontAxis.x).normalized;
+            if(!Fits(r,centre-.45f*normal,0) || Fits(r,centre+normal,0))return;
+            float ground=G.H(centre);
+            if(Mathf.Abs(ground-high)>1)return;
+            new Equipment(Details,P(centre,ground),heading).Entrance(style>=3,height,Mathf.Sqrt(width),c);
+            entranceCount++;
         }
         float FromRaster(List<List<Vector2>> paths,Vector2 min,Vector2 max) {
             if(G.Lidar==null)return 0;
@@ -376,11 +401,61 @@ namespace ReCity
             if(samples.Count<4)return 0;
             samples.Sort();return samples[(int)(samples.Count*.65f)];
         }
+        int entranceCount,specialRoofCount;
         class Equipment:Form {
-            public Equipment(Batch m,Vector3 p):base(m,p){}
-            public void Build() {
+            public Equipment(Batch m,Vector3 p,float angle):base(m,p,angle){}
+            // Deep-set glazing between stone jambs, with transom, handles and canopy.
+            public void Entrance(bool office,float height,float frontage,int stone) {
+                float span=office?8.4f:5.4f,half=span*.5f;
+                int frame=office?0x445765:0x4a4037;
+                Box(span,.11f,-.85f,3.56f,frame,0,0,.05f);
+                Quad(V(-half,.12f,.12f),V(half,.12f,.12f),V(half,3.43f,.12f),V(-half,3.43f,.12f),Glass,18);
+                Box(span,.45f,-.86f,.1f,0x8a857e,0,0,.2f);
+                Box(span,.15f,2.48f,2.59f,frame,0,0,.14f);
+                Box(.09f,.14f,.1f,2.49f,frame,0,0,.14f);
+                for(int side=-1;side<=1;side+=2){
+                    Box(.38f,.46f,-.88f,3.66f,stone,0,half*side,.17f);
+                    Box(.1f,.14f,.1f,3.52f,frame,0,1.15f*side,.14f);
+                    Box(.046f,.065f,.88f,1.66f,office?Steel:Gold,0,.17f*side,.23f);
+                    if(office)Box(.09f,.14f,.1f,3.52f,frame,0,2.68f*side,.14f);
+                    Beam(V(2.25f*side,4.49f,.03f),V(2.25f*side,3.64f,1.73f),.035f,Steel,0,4);
+                }
+                Box(span+.65f,1.88f,3.48f,3.65f,office?0x6d8387:0x555e53,0,0,.91f);
+                Box(span+.71f,.12f,3.39f,3.68f,frame,0,0,1.85f);
+                if(office){
+                    int n=Mathf.Min(4,(int)((frontage-1)/6.6f));
+                    for(int i=-n;i<=n;i++)if(Mathf.Abs(i)>=2)
+                        Box(.18f,.27f,-1,height-.16f,Steel,0,3.3f*i,.09f);
+                }
+            }
+            public void Build(bool premium,bool tank) {
+                if(tank){
+                    // Timber cistern on a four-leg steel trestle, with hoops and a pitched cap.
+                    for(int i=-1;i<=1;i+=2){
+                        for(int j=-1;j<=1;j+=2)
+                            Box(.17f,.17f,-.08f,1.89f,Dark,0,1.12f*i,1.12f*j);
+                        Beam(V(-1.12f,0,1.12f*i),V(1.12f,1.77f,1.12f*i),.072f,Dark,0,4);
+                        Box(3.42f,.24f,1.73f,1.93f,Dark,0,0,1.12f*i);
+                    }
+                    Drum(16,1.78f,1.78f,1.92f,5.48f,0x856849);
+                    for(int i=0;i<5;i++)
+                        Loft(Ring(16,1.81f,2.04f+i*.79f),Ring(16,1.81f,2.11f+i*.79f),Dark,0,false);
+                    Drum(16,1.99f,.15f,5.47f,6.44f,0x535656);
+                    Drum(8,.11f,.11f,0,5.2f,Dark,0,1.95f);
+                    Beam(V(1.95f,5.12f,0),V(1.66f,5.12f,0),.11f,Dark);
+                    return;
+                }
                 Box(4.5f,3,0,1.6f,0x90938d);
-                for(int i=-1;i<=1;i+=2)Drum(8,.75f,.75f,1.6f,1.82f,0x484f52,0,i);
+                for(int i=-1;i<=1;i+=2){
+                    Drum(8,.75f,.75f,1.6f,1.82f,0x484f52,0,i);
+                    if(!premium)continue;
+                    Drum(12,.16f,.16f,1.82f,1.9f,Steel,0,i);
+                    for(int j=0;j<3;j++)
+                        Box(1.41f,.055f,1.83f,1.87f,0x858c88,0,i,0,j*Mathf.PI/3);
+                    Box(3.84f,.1f,.21f,1.38f,Dark,0,0,1.51f*i);
+                    for(int j=0;j<4;j++)
+                        Box(3.88f,.15f,.31f+j*.27f,.38f+j*.27f,Steel,0,0,1.56f*i);
+                }
                 Beam(V(2,0,1),V(2,4,1),.09f,Steel);
             }
         }

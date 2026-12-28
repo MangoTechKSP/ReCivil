@@ -1,15 +1,15 @@
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     public sealed partial class Landmark
     {
         // NYC survey footprint centroids, z14 / 4823 / 6160. Each parcel
         // follows its own street alignment, including the Greenwich Street skew.
         public static readonly Mark[] TradePlaza={
-            new Mark("WTC3","世界贸易中心三号楼",40.7109781,-74.0116604,49,328.88f,-27),
-            new Mark("WTC4","世界贸易中心四号楼",40.7103162,-74.0119941,43,297.79f,-29.7f),
-            new Mark("WTC7","世界贸易中心七号楼",40.7134134,-74.0120753,36,225.86f,-30.4f)
+            new Mark("WTC3","3 World Trade Center",40.7109781,-74.0116604,49,328.88f,-27),
+            new Mark("WTC4","4 World Trade Center",40.7103162,-74.0119941,43,297.79f,-29.7f),
+            new Mark("WTC7","7 World Trade Center",40.7134134,-74.0120753,36,225.86f,-30.4f)
         };
         public static bool TradeModel(Batch b,Vector3 p,Mark item,bool far)
         {

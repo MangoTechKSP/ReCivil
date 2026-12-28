@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using Object=UnityEngine.Object;
 
-namespace ReCity {
+namespace ReCivil {
     // Per-flight burn history in body coordinates. No part, collider, or PQS
     // references are retained by a scar. Unloaded districts cost no meshes.
     internal sealed class BurnSites:IDisposable {
@@ -51,7 +51,7 @@ namespace ReCity {
                     if(Mathf.Max(Mathf.Abs(local.x),Mathf.Abs(local.z))>area.G.Size*.5f)continue;
                     Ignite(area,local,r,0);break;
                 }
-            }catch(Exception e){Debug.LogWarning("[ReCity] Ground burn skipped: "+e.Message);}
+            }catch(Exception e){Debug.LogWarning("[ReCivil] Ground burn skipped: "+e.Message);}
         }
         public void Ignite(Area area,Vector3 p,float radius,float delay){
             if(!Enabled || area.Flags==null)return;
@@ -128,7 +128,7 @@ namespace ReCity {
                 if(batch.Triangles>0){
                     Fit(a,t.Centre,f.Radius,batch);
                     if(a.Burns==null)a.Burns=new List<Area.Burn>();
-                    a.Burns.Add(new Area.Burn{Pattern=scar,Mesh=batch.Upload("ReCity charcoal"),Born=f.Born,Seed=f.Seed});
+                    a.Burns.Add(new Area.Burn{Pattern=scar,Mesh=batch.Upload("ReCivil charcoal"),Born=f.Born,Seed=f.Seed});
                 }
                 break;
             }

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     // One worker-side bake per district. Poles join the road mesh, and its
     // vertex alpha stores the street-level illumination beneath each fixture.

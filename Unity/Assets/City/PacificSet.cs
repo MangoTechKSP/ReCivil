@@ -1,15 +1,15 @@
 using UnityEngine;
 
-namespace ReCity {
+namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] PacificSet={
-            new Mark("MachuPicchu","马丘比丘",-13.16333,-72.54556,125,24,-15),
-            new Mark("Teotihuacan","特奥蒂瓦坎太阳金字塔",19.69228,-98.84350,146,65.5f,74.5f),
-            new Mark("Tikal","蒂卡尔美洲豹神庙",17.22205,-89.62306,30,47,82),
-            new Mark("TikalII","蒂卡尔面具神庙",17.22221,-89.62415,34,38,-98),
-            new Mark("Tongariki","阿胡汤加里基摩艾石像群",-27.12583,-109.27694,51,10.5f,24),
-            new Mark("Exhibition","墨尔本皇家展览馆",-37.80467,144.97150,76,68,172),
-            new Mark("Beehive","惠灵顿蜂巢大厦",-41.27844,174.77663,32,72)
+            new Mark("MachuPicchu","Machu Picchu",-13.16333,-72.54556,125,24,-15),
+            new Mark("Teotihuacan","Pyramid of the Sun, Teotihuacan",19.69228,-98.84350,146,65.5f,74.5f),
+            new Mark("Tikal","Temple of the Great Jaguar, Tikal",17.22205,-89.62306,30,47,82),
+            new Mark("TikalII","Tikal Temple II",17.22221,-89.62415,34,38,-98),
+            new Mark("Tongariki","Ahu Tongariki",-27.12583,-109.27694,51,10.5f,24),
+            new Mark("Exhibition","Royal Exhibition Building, Melbourne",-37.80467,144.97150,76,68,172),
+            new Mark("Beehive","The Beehive, Wellington",-41.27844,174.77663,32,72)
         };
         bool BuildPacific(){
             switch(l.Id){

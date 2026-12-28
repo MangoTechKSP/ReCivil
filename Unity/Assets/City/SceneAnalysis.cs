@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace ReCity
+namespace ReCivil
 {
     /// <summary>Find an interesting terrain patch in a bottom-up RGBA frame.
     /// This is a visual priority hint, not semantic object recognition.</summary>

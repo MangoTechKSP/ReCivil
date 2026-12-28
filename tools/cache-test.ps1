@@ -8,7 +8,7 @@ $project=Join-Path $work 'CacheTest.csproj'
 # The standalone test has no flight add-on to initialise the UI language.
 $entry=Join-Path $work 'CacheTest.zh.cs'
 $code=Get-Content -LiteralPath "$PSScriptRoot\CacheTest.cs" -Raw -Encoding utf8
-$init='ReCity.Texts.Load(Path.GetDirectoryName(Path.GetDirectoryName(args[1])),"zh-cn");'
+$init='ReCivil.Texts.Load(Path.GetDirectoryName(Path.GetDirectoryName(args[1])),"zh-cn");'
 $code.Replace('root=args[0];',$init+'root=args[0];') | Set-Content -LiteralPath $entry -Encoding utf8
 @"
 <Project Sdk="Microsoft.NET.Sdk">
@@ -28,5 +28,5 @@ $code.Replace('root=args[0];',$init+'root=args[0];') | Set-Content -LiteralPath 
 & dotnet build $project -c Release --nologo
 if($LASTEXITCODE){throw 'Cache test compilation failed'}
 $dir=Join-Path $work ([Guid]::NewGuid().ToString('N'))
-& "$work\bin\Release\net472\CacheTest.exe" $dir "$root\GameData\ReCity\PluginData\Atlas\4824-6157.rcz" | Tee-Object -FilePath "$work\results.txt"
+& "$work\bin\Release\net472\CacheTest.exe" $dir "$root\GameData\ReCivil\PluginData\Atlas\4824-6157.rcz" | Tee-Object -FilePath "$work\results.txt"
 if($LASTEXITCODE){throw 'Cache tests failed'}
