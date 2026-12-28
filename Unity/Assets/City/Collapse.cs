@@ -8,7 +8,7 @@ namespace ReCivil {
     public sealed partial class Collapse:Form {
         struct Frag {
             public Vector3 C,Velocity,Axis,Move,Pivot,FaceNormal,Surface;
-            public float Touch,Reach;
+            public float Touch,Reach,Bed;
             public bool Glazing;
             public int First,End;
             public float Wait,Angle,Spin,Bottom,Ground;
@@ -26,6 +26,36 @@ namespace ReCivil {
         Vector3 wind;
         public int Shards{get;private set;}
         public int Landings{get;private set;}
+        // A bounded, per-collapse height field approximates support from settled
+        // rubble without a rigidbody or pairwise collision check for each fragment.
+        const int BedSide=33;
+        const float BedPitch=3,MaxBed=1.2f;
+        float[] rubble;
+        public float PeakBed{get;private set;}
+        public int SupportedPieces{get;private set;}
+        bool Cell(Vector2 point,out int index,out float fx,out float fz){
+            Vector2 q=(point-lot.Centre)/BedPitch+Vector2.one*(BedSide/2);
+            int x=Mathf.FloorToInt(q.x),z=Mathf.FloorToInt(q.y);
+            index=z*BedSide+x;fx=q.x-x;fz=q.y-z;
+            return (uint)x<BedSide-1 && (uint)z<BedSide-1;
+        }
+        float Bed(Vector2 p){
+            if(rubble==null || !Cell(p,out int i,out float x,out float z))return 0;
+            float a=rubble[i]+(rubble[i+1]-rubble[i])*x;
+            int j=i+BedSide;
+            float b=rubble[j]+(rubble[j+1]-rubble[j])*x;
+            return a+(b-a)*z;
+        }
+        void Deposit(Frag b){
+            if(quality!=2 || b.Chip || !Cell(Flat(b.C+b.Move),out int i,out float x,out float z))return;
+            if(rubble==null)rubble=new float[BedSide*BedSide];
+            float depth=b.Heavy?.31f:.15f;
+            Add(i,(1-x)*(1-z));Add(i+1,x*(1-z));Add(i+BedSide,(1-x)*z);Add(i+BedSide+1,x*z);
+            void Add(int n,float weight){
+                float h=Mathf.Min(MaxBed,rubble[n]+weight*depth);
+                rubble[n]=h;PeakBed=Mathf.Max(PeakBed,h);
+            }
+        }
         public void SetWind(Vector3 flow){
             flow.y=0;
             wind=flow.sqrMagnitude<1e6f?Vector3.ClampMagnitude(flow,45):Vector3.zero;
@@ -349,9 +379,12 @@ namespace ReCivil {
                     b.Velocity=wind+air/(1+elapsed*drag*air.magnitude);
                     b.Move+=b.Velocity*elapsed;b.Angle+=b.Spin*elapsed;b.Pivot=b.C+b.Move;
                     b.Ground=grid.H(Flat(b.Pivot));
+                    b.Bed=b.Pivot.y<=b.Ground+b.Bottom+MaxBed?Bed(Flat(b.Pivot)):0;
+                    b.Ground+=b.Bed;
                     if(b.Pivot.y<=b.Ground+b.Bottom && b.Velocity.y<0){
                         if(!b.Landed){
                             b.Landed=true;b.Touch=Age;Landings++;
+                            if(b.Bed>.025f)SupportedPieces++;
                             b.Surface=GroundNormal(b.Pivot);
                             if(!b.Chip && b.Velocity.y< -3.5f)
                                 Cloud(V(b.Pivot.x,b.Ground+.8f,b.Pivot.z),true,-b.Velocity.y);
@@ -364,7 +397,9 @@ namespace ReCivil {
                         if(incoming<0){
                             var slide=b.Velocity-normal*incoming;
                             float bounce=b.Heavy?.068f:b.Glazing?.19f:b.Chip?.31f:.16f;
-                            float friction=b.Heavy?.69f:b.Chip?.39f:.53f;
+                            // Loose rubble dissipates energy and limits sliding.
+                            float friction=(b.Heavy?.69f:b.Chip?.39f:.53f)+b.Bed*.12f;
+                            bounce*=1-b.Bed*.32f;
                             slide=Vector3.MoveTowards(slide,Vector3.zero,-incoming*(1+bounce)*friction);
                             b.Velocity=slide-normal*(incoming*bounce);
                         }
@@ -378,6 +413,7 @@ namespace ReCivil {
                         b.Asleep=true;
                         Moving--;
                     }
+                    if(b.Asleep)Deposit(b);
                     pieces[i]=b;
                 }
             }
@@ -386,18 +422,20 @@ namespace ReCivil {
         Vector3 GroundNormal(Vector3 point){
             if(quality==0)return Vector3.up;
             var at=Flat(point);
-            return V(grid.H(at-Vector2.right)-grid.H(at+Vector2.right),2,
-                grid.H(at-Vector2.up)-grid.H(at+Vector2.up)).normalized;
+            float Height(Vector2 p)=>grid.H(p)+Bed(p);
+            return V(Height(at-Vector2.right)-Height(at+Vector2.right),2,
+                Height(at-Vector2.up)-Height(at+Vector2.up)).normalized;
         }
         public void Settle(){
             for(int i=0;i<pieces.Count;i++){
                 var b=pieces[i];if(b.Asleep)continue;
                 float fall=Mathf.Sqrt(Mathf.Max(.1f,(b.C.y-b.Ground)*.2f));
                 b.Move=b.Velocity*Mathf.Min(4,fall);
-                b.Ground=grid.H(Flat(b.C+b.Move));
+                b.Bed=Bed(Flat(b.C+b.Move));
+                b.Ground=grid.H(Flat(b.C+b.Move))+b.Bed;
                 b.Move.y=b.Ground+b.Bottom-b.C.y;
                 b.Angle=b.Spin*fall;b.Asleep=true;b.Landed=true;
-                b.Surface=GroundNormal(b.C+b.Move);pieces[i]=b;
+                b.Surface=GroundNormal(b.C+b.Move);Deposit(b);pieces[i]=b;
             }
             Age=23;Moving=0;Pose();
         }
@@ -426,7 +464,7 @@ namespace ReCivil {
                         float clearance;
                         if(b.Asleep && quality>0){
                             var corner=b.C+b.Move+q*delta;
-                            clearance=corner.y-grid.H(Flat(corner));
+                            clearance=corner.y-grid.H(Flat(corner))-b.Bed;
                         }else clearance=b.C.y+b.Move.y-b.Ground+Vector3.Dot(delta,localUp)/b.Surface.y;
                         lift=Mathf.Max(lift,.025f-clearance);
                     }

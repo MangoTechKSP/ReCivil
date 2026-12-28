@@ -23,4 +23,12 @@ Each region contains Models, Atlas and Cover files plus available LiDAR, Vision,
 
 ## Release verification
 
-Run `python tools/city_packs.py .work/ReCivil-Sol-1.3.7.zip` with Python 3.9 or newer. The splitter writes Core and seven regional archives alongside the input. It fixes ordering, timestamps and permissions, rejects corrupt models, misplaced anchors, duplicate paths and orphan layers, then reopens every output and compares each extracted file byte for byte with the full release. It only publishes the local ZIPs after checking that the combined paths exactly match the input file set.
+Run `python tools/city_packs.py .work/ReCivil-Sol-1.3.8.zip` with Python 3.9 or newer. The splitter writes Core and seven regional archives alongside the input. It fixes ordering, timestamps and permissions, rejects corrupt models, misplaced anchors, duplicate paths and orphan layers, then reopens every output and compares each extracted file byte for byte with the full release. It only publishes the local ZIPs after checking that the combined paths exactly match the input file set.
+
+## Landmark close-ups in 1.3.8
+
+- **China-Taiwan** includes Taipei 101. The stepped shaft carries paired cloud scrolls, facade fins, horizontal bands and open coin medallions.
+- **Americas** includes the Seattle Space Needle. Paired curved legs frame the lift rails and cars. The deck has a perimeter rail and a ribbed underside.
+- **South-Asia-Gulf-SEA** includes Marina Bay Sands. Swept tower wings and high links support the long park deck with a rounded overhang, pool and terrace details.
+
+These are original exterior meshes with simpler distant versions. The three near meshes contain 15,128, 6,540 and 10,470 triangles respectively. The counts include the separate glazing pass where present.

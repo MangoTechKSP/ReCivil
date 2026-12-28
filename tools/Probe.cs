@@ -186,7 +186,7 @@ class Probe {
         }
         Console.WriteLine("Localization OK. 10 languages, "+ui.Length+" labels, "+states.Length+" states, "+names.Length+" names");
         plugin.GetType("ReCivil.Wildlife",true).GetMethod("CheckBehavior").Invoke(null,null);
-        Console.WriteLine("Herd alert, species timing and habitat checks passed");
+        Console.WriteLine("Herd alert, shared migration, impact response, species timing and habitat checks passed");
         var climateType=plugin.GetType("ReCivil.ClimateMap",true);
         var climateData=Activator.CreateInstance(climateType,new object[]{Path.Combine(args[2],"climate.rcc")});
         var gridType=plugin.GetType("ReCivil.Grid",true);
@@ -242,7 +242,7 @@ class Probe {
         using(var fields=(IDisposable)Activator.CreateInstance(fieldType,new object[]{args[2]})){
             var terminals=(IDictionary)fieldType.GetField("terminals",flags).GetValue(fields);
             int reversed=0;
-            var named=new HashSet<string>("VHHH ZBAA KLAX EDDF RKSI LTFM KJFK WSSS YSSY KDEN RJTT OMDB ZBAD LFPG EGLL".Split(' '));
+            var named=new HashSet<string>("LEMD OTHH VTBS KIAD VHHH ZBAA KLAX EDDF RKSI LTFM KJFK WSSS YSSY KDEN RJTT OMDB ZBAD LFPG EGLL".Split(' '));
             foreach(DictionaryEntry pair in terminals){
                 if((int)pair.Value<0)reversed++;
                 named.Remove((string)runway.GetField("Code").GetValue(pair.Key));

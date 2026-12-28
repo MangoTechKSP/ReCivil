@@ -28,6 +28,8 @@ namespace ReCivil {
             public Vector2 Centre,Route;
             public float Offset,Progress,Drive;
             public int Escape;
+            public float Delay,Duration;
+            public Vector3 Origin;
             // The entire corridor is validated during placement. Turning back
             // along it keeps a startled herd out of water and off the road.
             public void Warn(Vector3 source,float radius,float duration=4) {
@@ -46,6 +48,10 @@ namespace ReCivil {
                 if(Dead){
                     Roll=Mathf.Min(1,Roll+dt*1.6f);
                     return;
+                }
+                if(Duration>0 && dt>0){
+                    Delay-=dt;
+                    if(Delay<=0){Warn(Origin,Mathf.Infinity,Duration);Duration=0;}
                 }
                 Clock+=dt;
                 // Pause to graze between walks. Ramp speed before moving the hooves.
@@ -136,8 +142,38 @@ namespace ReCivil {
         static bool Relay(int group,int otherGroup,float separation2,bool down,bool excluded)=>
             !down && !excluded && group==otherGroup && separation2<36*36;
 
+        // Keep the migratory members of a group on the shortest validated
+        // corridor. Local grazers have no safe corridor and stay in their clearing.
+        static int SharedRoute(int length,int common)=>length<28?common:Math.Min(length,common);
+        static float Response(float distance,bool total){
+            float range=total?210:78;
+            return distance>=0 && distance<range?(total?3:1.5f)+(1-distance/range)*(total?4:2):0;
+        }
+        public void Disturb(Vector3 world,bool total){
+            foreach(var pair in herds){
+                var a=pair.Key;
+                if(!a.Root || pair.Value.Count==0)continue;
+                Vector3 source=a.Root.transform.InverseTransformPoint(world);
+                float reach=a.G.Size*.5f+210;
+                if(Mathf.Abs(source.x)>reach || Mathf.Abs(source.z)>reach)continue;
+                foreach(var animal in pair.Value){
+                    if(animal.Dead || animal.Excluded)continue;
+                    float distance=(animal.Feet-source).magnitude;
+                    float duration=Response(distance,total);
+                    if(duration<=0 || duration<=animal.Duration)continue;
+                    float travel=distance/343f;
+                    if(animal.Duration<=0 || travel<animal.Delay)animal.Delay=travel;
+                    animal.Duration=duration;animal.Origin=source;
+                }
+            }
+        }
+
         // Standalone check for the assembly probe. No Unity engine calls.
         public static void CheckBehavior(){
+            if(SharedRoute(0,480)!=480 || SharedRoute(27,180)!=180 || SharedRoute(148,480)!=148 ||
+                SharedRoute(280,148)!=148 || Response(0,true)!=7 || Response(210,true)!=0 ||
+                Response(78,false)!=0 || Response(165,true)<=0 || Response(10,true)<=Response(60,true) ||
+                Response(float.NaN,false)!=0)throw new InvalidOperationException("Group passage or disturbance");
             if(Species(44.61,-110.54,out _)!=Bison || Species(43.75,-103.4,out _)!=Bison ||
                 Species(61.24,-149.88,out _)!=Moose || Species(58.3,14.8,out _)!=Moose ||
                 Species(-24.2,20.1,out _)!=Oryx || Species(40,-104,out _)!=Pronghorn ||
@@ -226,6 +262,7 @@ namespace ReCivil {
                 float bearing=(float)rng.NextDouble()*6.283185f;
                 var axis=new Vector2(Mathf.Sin(bearing),Mathf.Cos(bearing));
                 float cycle=(float)rng.NextDouble()*6.283185f;
+                int first=herd.Count,common=480;
                 for(int member=0;member<members && herd.Count<12;member++){
                     var p=centre+new Vector2(-axis.y,axis.x)*(14*member);
                     float radius=3.5f+(float)rng.NextDouble()*2.5f;
@@ -247,9 +284,15 @@ namespace ReCivil {
                         Clock=(float)rng.NextDouble()*18,Speed=.72f+(float)rng.NextDouble()*.64f
                     };
                     animal.Size*=kind==Bison?1.53f:kind==Moose?1.47f:kind==Oryx?1.12f:kind==Zebra?1.31f:kind==Caribou?1.18f:kind==Pronghorn?.88f:1;
+                    common=SharedRoute(length,common);
+                    herd.Add(fallen.TryGetValue(key,out var previous)?previous:animal);
+                }
+                for(int k=first;k<herd.Count;k++){
+                    var animal=herd[k];
+                    if(animal.Dead)continue;
+                    if(animal.Route.sqrMagnitude>0)animal.Route=axis*common;
                     animal.Progress=RouteTarget(now,animal.Route.magnitude,animal.Offset);
                     animal.Step(grid,0,now);
-                    herd.Add(fallen.TryGetValue(key,out var previous)?previous:animal);
                 }
             }
             return herd;

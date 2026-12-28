@@ -246,6 +246,57 @@ namespace ReCivil
                 for(int j=0;j<4;j++)Beam(Rotate(V(25,h,25),j*1.5708f),Rotate(V(33,h+43,33),j*1.5708f),1,Gold);
             }
             Box(35,35,396,437,Glass,4);Box(25,25,437,449,Steel);Spire(449,508,4);
+            if(far)return;
+            // Eight flared sections. Each curtain-wall rib follows the changing
+            // radius rather than projecting straight through the cornices.
+            float saved=yaw;
+            for(int face=0;face<4;face++){
+                yaw=saved+face*Mathf.PI*.5f;
+                for(int tier=0;tier<8;tier++){
+                    float h=100+tier*37;
+                    for(int i=-5;i<=5;i++){
+                        float u=i/6f;
+                        Beam(V(u*25.5f,h,25.58f),V(u*31,h+36.9f,31.07f),
+                            i%3==0?.26f:.135f,0x6aafa8,0,4);
+                    }
+                    for(int j=1;j<8;j++){
+                        float w=25.5f+5.5f*j/8;
+                        Box(2*w,.57f,h+j*4.625f-.24f,h+j*4.625f+.12f,0x456966,0,0,w+.04f);
+                    }
+                    // Paired cloud scrolls sit proud of the facade below each lip.
+                    for(int side=-1;side<=1;side+=2){
+                        var last=V(0,h+27,30.3f);
+                        for(int k=0;k<=10;k++){
+                            float a=k*.56f,r=3.42f-.219f*k;
+                            var next=V(side*(3.18f+r*Mathf.Sin(a)),h+31-r*Mathf.Cos(a),31.34f);
+                            Beam(last,next,.38f,0xa1cdb0,0,4);
+                            last=next;
+                        }
+                    }
+                }
+                for(int i=-4;i<=4;i++){
+                    Beam(V(i*7.32f,-2,37.81f),V(i*5.13f,99,27.17f),.35f,0x7fb5a5);
+                    Box(.43f,.46f,396,437,Steel,0,i*3.91f,17.61f);
+                }
+                // Round coin medallion with an open square center.
+                Vector3 Coin(int i,bool outer){
+                    float a=i*Mathf.PI/16,c=Mathf.Cos(a),b=Mathf.Sin(a);
+                    float r=outer?8.4f:2.61f/Mathf.Max(Mathf.Abs(b),Mathf.Abs(c));
+                    float y=84+r*b;
+                    return V(r*c,y,38.5f-y*.10476f);
+                }
+                for(int i=0;i<32;i++){
+                    var a=Coin(i,true);var b=Coin(i+1,true);
+                    Quad(a,b,Coin(i+1,false),Coin(i,false),0xbfa06a);
+                    Beam(a,b,.37f,Gold,0,4);
+                    Beam(Coin(i,false),Coin(i+1,false),.22f,0xf2ce84,0,4);
+                }
+            }
+            yaw=saved;
+            for(int i=0;i<6;i++){
+                float r=5.72f-.68f*i;
+                Drum(16,r,r,449+i*8,450+i*8,0x89b2ae);
+            }
         }
         void Tapered() {
             Drum(8,47,29,-5,525,0x8199a6,3);Drum(8,29,7,525,599.1f,Steel,3);
@@ -255,7 +306,60 @@ namespace ReCivil
                 Beam(Polar(29,525,a),Polar(7,599,a),1,Steel,5);
             }
         }
+        void SeattleNeedle(){
+            // Paired steel members pinch inward before fanning out under the saucer.
+            Drum(24,5.4f,4.35f,-4,139,White);
+            Drum(32,16,14,-2,6,0x496477,3);
+            Drum(32,16.7f,16.45f,6,7,White);
+            Drum(32,10.5f,14,28,29.4f,Pale);
+            Drum(32,14,14,29.4f,32.8f,0x506975,18);
+            Drum(32,14.48f,14.6f,32.8f,33.63f,White);
+            for(int leg=0;leg<3;leg++){
+                float a=leg*Mathf.PI*2/3;
+                var side=Polar(1,0,a+Mathf.PI*.5f);
+                var feet=Polar(17,0,a);
+                Drum(12,4.3f,3.65f,-3,1.16f,0x9b998e,15,feet.x,feet.z);
+                Vector3 Post(float t,int sign){
+                    float bend=t-.61f;
+                    return Polar(6.66f+(bend>0?53:28)*bend*bend,t*141,a)
+                        +side*(sign*(1.47f+8*bend*bend));
+                }
+                for(int j=0;j<13;j++){
+                    float t=j/13f,u=(j+1f)/13;
+                    for(int sign=-1;sign<=1;sign+=2){
+                        Beam(Post(t,sign),Post(u,sign),1.09f,White,0,8);
+                        Beam(Post(t,sign)+side*(sign*.98f),Post(u,sign)+side*(sign*.98f),.15f,Steel);
+                    }
+                    Beam(Post(t,-1),Post(t,1),.45f,Pale,0,6);
+                }
+                float track=a+Mathf.PI/3;
+                for(int sign=-1;sign<=1;sign+=2){
+                    var guide=Polar(5.32f,0,track+sign*.19f);
+                    Beam(guide,guide+Vector3.up*136,.16f,Dark);
+                }
+                var car=Polar(5.6f,39+leg*28,track);
+                Drum(8,1.49f,1.49f,car.y,car.y+4.7f,0xda9d3e,0,car.x,car.z);
+                Drum(8,1.53f,1.53f,car.y+1.3f,car.y+3.82f,Glass,18,car.x,car.z);
+            }
+            Drum(48,8.8f,20.1f,134,143,White);
+            Drum(48,20.3f,21.83f,143,148,0x415663,18);
+            Drum(48,22.4f,23.1f,148,149.15f,White);
+            Drum(48,19,20.27f,149.15f,154,0x678896,18);
+            Drum(48,22,25.8f,154,155.37f,White);
+            Drum(48,25.8f,10,155.37f,161.58f,0xd7d8d4);
+            Drum(32,10.1f,6,161.58f,163.1f,White);
+            for(int j=0;j<48;j++){
+                float a=j*Mathf.PI/24;
+                Beam(Polar(20.33f,143,a),Polar(21.9f,148,a),.124f,Steel);
+                Beam(Polar(22.6f,149,a),Polar(23.11f,152,a),.089f,White);
+                Beam(Polar(23.11f,152,a),Polar(23.11f,152,a+Mathf.PI/24),.074f,Steel);
+                Beam(Polar(25.79f,155.42f,a),Polar(10,161.61f,a),.14f,White);
+                if(j%2==0)Beam(Polar(8.9f,133.88f,a),Polar(20.18f,143,a),.29f,Steel);
+            }
+            Spire(163,184,2);
+        }
         void Observation() {
+            if(!far && l.Id=="Needle"){SeattleNeedle();return;}
             bool cn=l.Id=="CN";float h=cn?338:144;
             Drum(16,cn?21:6,6,-4,h,Pale);
             for(int i=0;i<3;i++){
@@ -288,7 +392,57 @@ namespace ReCivil
             }
             for(int i=0;i<2;i++)Beam(V(-24,300,i*3+21),V(-24,367.4f,i*3+21),.62f,Steel);
         }
+        void SkyPark(){
+            for(int tower=-1;tower<=1;tower++){
+                float x=tower*92;
+                Box(58,24,-4,192,0x73909b,4,x);
+                Vector3[] Floor(float t,float outboard=0){
+                    float arc=1-t;
+                    return Rect(58+outboard*2,13+5*arc+outboard*2,196*t-4,x,16+23*arc*arc);
+                }
+                for(int j=0;j<24;j++){
+                    float a=j/24f,b=(j+1)/24f;
+                    Loft(Floor(a),Floor(b),0x89a2ac,3,false);
+                    Loft(Floor(b-.006f,.42f),Floor(b,.42f),White,0,true);
+                    float y=196*b-4;
+                    Box(58.4f,1.56f,y-.57f,y,Pale,0,x,-12.56f);
+                    for(int i=0;i<=8;i++){
+                        float u=x-28+7*i;
+                        Beam(V(u,196*a-4,22.6f+2.5f*(1-a)+23*(1-a)*(1-a)),
+                             V(u,y,22.6f+2.5f*(1-b)+23*(1-b)*(1-b)),.21f,White,0,4);
+                    }
+                }
+                for(int j=-4;j<=4;j++)Box(.42f,1.6f,-3,192,Steel,0,x+6.82f*j,-12.17f);
+                for(int j=0;j<3;j++)Box(42,22,15+21*j,17+21*j,Glass,18,x,18);
+            }
+            // Two semicircular end caps extend past the outer hotel cores.
+            Vector3[] Rim(float y,float radius,float run){
+                var ring=new Vector3[34];
+                for(int i=0;i<34;i++){
+                    float angle=(i%17)*Mathf.PI/16+(i<17?0:Mathf.PI);
+                    ring[i]=V(9+(i<17?run:-run)+radius*Mathf.Sin(angle),y,6+radius*Mathf.Cos(angle));
+                }
+                return ring;
+            }
+            Loft(Rim(192,19,133),Rim(201,24,143),Pale);
+            Loft(Rim(201,24,143),Rim(204,24,143),0x516c77,18);
+            Loft(Rim(204,24.35f,143),Rim(205,24.35f,143),White);
+            var rail=Rim(206.3f,23.7f,143);
+            for(int i=0;i<34;i++){
+                Beam(rail[i]-Vector3.up*1.32f,rail[i],.094f,Steel);
+                Beam(rail[i],rail[(i+1)%34],.11f,Steel);
+            }
+            for(int s=-1;s<=1;s+=2)for(int j=-14;j<=14;j++)
+                Beam(V(9+j*10,205,6+s*23.7f),V(9+j*10,206.3f,6+s*23.7f),.08f,Steel);
+            Box(154,11,205,205.52f,0x5abac6,0,10,-10);
+            for(int j=-6;j<=6;j++){
+                Box(16,6,205,205.55f,0x638046,0,10+j*20,18);
+                Box(14,5,205.55f,207,0x456841,0,10+j*20,18);
+                for(int i=0;i<4;i++)Box(2.13f,4.1f,205,205.58f,0xc9b491,0,4+j*20+i*3.6f,1);
+            }
+        }
         void Marina() {
+            if(!far){SkyPark();return;}
             for(int i=-1;i<=1;i++) {
                 float x=i*92;
                 Box(58,24,-4,192,0x73909b,4,x);

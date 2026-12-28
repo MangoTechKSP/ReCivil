@@ -231,6 +231,10 @@ namespace ReCivil
                 case "EDDF": FrankfurtRailHall(span);return true;
                 case "RKSI": IncheonWings(span);return true;
                 case "LTFM": IstanbulVaults(span,bays);return true;
+                case "KIAD": DullesCanopy(span,bays);return true;
+                case "LEMD": BarajasBays(span,bays);return true;
+                case "OTHH": HamadShell(span);return true;
+                case "VTBS": BangkokPier(span,bays);return true;
                 default:return false;
             }
         }
@@ -533,6 +537,124 @@ namespace ReCivil
                     Beam(spring[j],crown[j],.25f,Steel,0,4);
                     Beam(crown[j],light[j],.19f,Gold,0,4);
                 }
+            }
+        }
+
+        // Dulles: a suspended asymmetric cross-section between outward-leaning
+        // concrete pylons. Keep the end glass and the dip visible at distance.
+        void DullesCanopy(float span,int bays)
+        {
+            int cuts=near?14:6;
+            float end=span*.5f;
+            Vector3 Section(int i,float z){
+                float t=(float)i/cuts;
+                return V(232+64*t,34-44*t+37*t*t,z);
+            }
+            for(int i=0;i<cuts;i++){
+                var a=Section(i,-end);var b=Section(i,end);
+                var c=Section(i+1,end);var d=Section(i+1,-end);
+                RoofPanel(a,b,c,d,0xd8d2be,i==0,i==cuts-1,true,true);
+                if(near){
+                    Beam(a,d,.34f,White,0,4);
+                    Beam(b,c,.34f,White,0,4);
+                }
+            }
+            for(int i=0;i<=(near?2*bays:bays);i++){
+                float z=-end+44*i*(near?.5f:1);
+                for(int side=-1;side<=1;side+=2){
+                    var peak=Section(side<0?0:cuts,z);
+                    var foot=V(264+side*28.4f,0,z);
+                    var tip=peak+V(.55f*side,2.3f,0);
+                    Beam(foot,tip,.78f,0xbdb9ae,0,4);
+                    if(near)Beam(tip,Section(side<0?2:cuts-2,z),.16f,Steel,0,3);
+                }
+            }
+        }
+
+        // Madrid T4: warm scalloped soffits and a sequence of coloured forks.
+        static readonly int[] BarajasColours={
+            0x385897,0x2878a3,0x319c9b,0x719940,0xd6ad22,0xdb7c21,0xd75231,0xb43343
+        };
+        void BarajasBays(float span,int bays)
+        {
+            int cuts=near?8:4;
+            for(int k=0;k<bays;k++){
+                float z=k*44-span*.5f;
+                int colour=BarajasColours[k*7/(bays-1)];
+                Vector3 Eave(int i,float x){
+                    float t=(float)i/cuts;
+                    return V(x,23-4.6f*Mathf.Cos(2*Mathf.PI*t),z+44*t);
+                }
+                for(int i=0;i<cuts;i++){
+                    var a=Eave(i,232);var b=Eave(i+1,232);
+                    var c=Eave(i+1,296);var d=Eave(i,296);
+                    RoofPanel(a,b,c,d,0xd8c69d,true,true,
+                              k==0 && i==0,k==bays-1 && i==cuts-1);
+                    var drop=V(0,.98f,0);
+                    var lip=V(-.09f,0,0);
+                    Quad(a-drop+lip,b-drop+lip,b+lip,a+lip,0xbe7d42);
+                    if(near)Beam(a,b,.23f,White,0,3);
+                }
+                for(int j=0;j<(near?2:1);j++){
+                    float x=near?250+28*j:264;
+                    Drum(near?8:5,3.5f,2.6f,26.95f,28.3f,0x63818a,3,x,z+22);
+                }
+                var fork=V(231.55f,13,z+22);
+                Beam(V(231.55f,0,z+22),fork,.62f,colour,0,4);
+                Beam(fork,Eave(cuts/4,231.55f),.48f,colour,0,4);
+                Beam(fork,Eave(3*cuts/4,231.55f),.48f,colour,0,4);
+            }
+        }
+
+        // Doha: a long crest rolls toward the apron. The glazed band follows
+        // the shifting ridge and the roof tapers to a low lip at either end.
+        void HamadShell(float span)
+        {
+            int n=near?20:8;
+            Vector3 Skin(int j,int k){
+                float t=(float)j/n,u=k/6f;
+                float rise=Mathf.Sin(Mathf.PI*t);
+                float crest=.4f+.18f*Mathf.Sin(2*Mathf.PI*t);
+                // Shift the intermediate panels while keeping the two edges fixed.
+                u+=(crest-.4f)*4*u*(1-u);
+                float a=u-crest;
+                float y=18+rise*(17-27*a*a)+2.5f*Mathf.Cos(2*Mathf.PI*u)*rise;
+                return V(264+(u-.5f)*(52+12*rise),y,(t-.5f)*span);
+            }
+            for(int i=0;i<n;i++){
+                const int band=2;
+                for(int k=0;k<6;k++){
+                    var a=Skin(i,k);var b=Skin(i+1,k);
+                    var c=Skin(i+1,k+1);var d=Skin(i,k+1);
+                    RoofPanel(a,b,c,d,k==band?0x608597:0xc0cdd2,
+                              k==0,k==5,i==0,i==n-1);
+                    if(near && i%4==2)Beam(a,d,.24f,White,0,4);
+                    if(near && k==0)Beam(a,b,.36f,Steel,0,4);
+                }
+            }
+        }
+
+        // Bangkok: exposed elliptical steel arches over alternating membrane
+        // and glass bays, each membrane dipping between adjacent arches.
+        void BangkokPier(float span,int bays)
+        {
+            int n=near?10:6;
+            Vector3 Cross(int i,int j){
+                float angle=Mathf.PI*i/n;
+                float r=(j&1)==0?1:.87f;
+                return V(264-31*r*Mathf.Cos(angle),17.45f+18*r*Mathf.Sin(angle),22*j-span*.5f);
+            }
+            for(int i=0;i<n;i++){
+                for(int j=0;j<2*bays;j++){
+                    var a=Cross(i,j);var b=Cross(i,j+1);
+                    var c=Cross(i+1,j+1);var d=Cross(i+1,j);
+                    bool window=(j/2)%3==1;
+                    RoofPanel(a,b,c,d,window?0x618897:0xebe7d9,
+                              i==0,i==n-1,j==0,j==2*bays-1);
+                    if((j&1)==0 && (near || j%4==0))
+                        Beam(a,d,.43f,0x53606a,0,3);
+                }
+                Beam(Cross(i,2*bays),Cross(i+1,2*bays),.43f,Steel,0,3);
             }
         }
 

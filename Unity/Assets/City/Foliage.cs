@@ -106,8 +106,11 @@ namespace ReCivil
             float roll=(sample&65535)/65536f;
             if(kind==1){
                 // Pacific coastal conifers intermingle below the subalpine belt.
-                return lat>39 && lat<59 && lon> -137 && lon< -115 && elevation<1600 &&
-                    roll<.28f+.47f*cluster?7:0;
+                bool pacific=lat>39 && lat<59 && lon> -137 && lon< -115;
+                bool japan=lat>30 && lat<41 && lon>129 && lon<142;
+                if(elevation<1600 && pacific && roll<.28f+.47f*cluster)return 7;
+                if(elevation<1250 && japan && roll<.18f+.49f*cluster)return 7;
+                return 0;
             }
             if(Math.Abs(lat)<30 && elevation<20 && g.Cover!=null){
                 int u=Mathf.Clamp((int)((p.x/g.Size+.5f)*256),0,255);
@@ -115,11 +118,18 @@ namespace ReCivil
                 if(g.Cover[v*256+u]==95)return 8;
             }
             if(lat< -15 && lat> -44 && lon>112 && lon<154 && roll<.45f+.49f*cluster)return 5;
-            if(lat>28 && lat<46 && lon>123 && lon<147 && elevation<1550 && roll<.16f+.48f*cluster)return 6;
+            // Favor streamside crowns over upland forms. A second independent
+            // sample lets nearby patches mix rather than replacing every tree.
+            float blend=(sample>>16)/65536f;
             if(Math.Abs(lat)>26 && Math.Abs(lat)<58 && elevation<1100 && roll<.56f){
                 var east=Vector2.right*19;var north=Vector2.up*19;
                 if(((d.Zone(p+east)|d.Zone(p-east)|d.Zone(p+north)|d.Zone(p-north))&District.Water)!=0)return 4;
             }
+            if(elevation<1550 && lat>28 && lat<46 && lon>123 && lon<147 && roll<.16f+.48f*cluster)return 6;
+            if(elevation<1200 && lat>38 && lat<49 && lon> -90 && lon< -65 && blend<.07f+.37f*cluster)return 6;
+            if(lat>48 && lat<66 && lon> -10 && lon<55 && elevation<1200 && blend<.26f*cluster)return 1;
+            if(elevation<1350 && lat>6 && lat<27 && lon>68 && lon<83 &&
+               (g.Climate==3 || g.Climate==6) && blend<.25f+.44f*cluster)return 3;
             return 0;
         }
         void Card(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int color,int style,float v0=0,float height=1) {
@@ -405,6 +415,7 @@ namespace ReCivil
                     var end=shoulder+Polar(.21f,-length,a);
                     Stem(tip,shoulder,.049f,.026f,3,bark);
                     Stem(shoulder,end,.03f,.006f,3,bark);
+                    if(j!=0)Blade(end,Polar(.48f,-1,a+j),.37f,a+j,tint,true);
                     Flock(Vector3.Lerp(shoulder,end,.24f),Vector3.down,length*.43f,.74f,tint,14);
                     Flock(Vector3.Lerp(shoulder,end,.76f),Vector3.down,length*.42f,.49f,0x628538,14);
                 }
@@ -419,6 +430,16 @@ namespace ReCivil
             if(close){
                 Stem(V(0,-.62f,0),knee,.4f,.29f,7,0x9c8a70);
                 Stem(knee,fork,.31f,.22f,6,bark);
+                // Curl narrow lengths of shed outer bark away from the trunk.
+                for(int i=0;i<7;i++){
+                    float a=i*2.4f;
+                    var start=Vector3.Lerp(knee,fork,.24f+.104f*i)+Polar(.21f,0,a);
+                    var curl=start+Polar(.19f,-.41f,a);
+                    var end=curl+Polar(.06f,-.37f-.14f*(i%3),a+.76f);
+                    var w=Polar(.053f,0,a+1.57f);
+                    Quad(start-w,start+w,curl+w,curl-w,0x937350,10);
+                    m.Tri(World(curl-w),World(curl+w),World(end),0xb39975,10);
+                }
             }else Stem(V(0,-.62f,0),fork,.36f,.18f,3,bark);
             for(int i=0;i<8;i++){
                 float a=i*2.39996f,t=i/7f;
@@ -432,6 +453,8 @@ namespace ReCivil
                 for(int j=0;j<4;j++){
                     var twig=tip+Polar(1.19f,.56f*Mathf.Sin(i+j*2.8f),a+j*1.57f);
                     Stem(tip,twig,.037f,.012f,3,0x8a7962);
+                    for(int s=-1;s<=1;s+=2)
+                        Blade(twig,Polar(.75f,-1,a+j*1.57f+s*.89f),.39f,a+j+s,tint,true);
                     Flock(twig+Vector3.down*.44f,Polar(.54f,-1,a+j),1.27f,.68f,j==0?0x436e59:tint,14);
                 }
             }
@@ -453,6 +476,14 @@ namespace ReCivil
                 for(int j=0;j<4;j++){
                     var shoot=pad+Polar(1.32f,j*.24f-.27f,a+j*1.57f);
                     Stem(pad,shoot,.03f,.008f,3,bark);
+                    if(j%2==0){
+                        // Paired winged seeds hang beneath the branch tip.
+                        for(int s=-1;s<=1;s+=2){
+                            var tip=shoot+Polar(.165f*s,-.135f,a+1.57f);
+                            var w=Polar(.041f,0,a);
+                            Quad(shoot,tip+w,tip-Vector3.up*.068f,tip-w,0xd9964a,10);
+                        }
+                    }
                     Flock(shoot,shoot-pad,1.31f,.94f,j==3?0xcd683e:color,14);
                 }
             }
@@ -475,6 +506,12 @@ namespace ReCivil
                     Flock((core+tip)*.5f,tip-core,r*.92f,.86f,green,20);
                     for(int j=-1;j<=1;j+=2){
                         var spray=tip+Polar(.32f*r,-.14f,a+j*1.68f);
+                        // A folded evergreen fan bridges each floating spray.
+                        var basePt=Vector3.Lerp(core,tip,.69f);
+                        var fold=Vector3.Lerp(tip,spray,.44f)+Vector3.up*.13f;
+                        m.Tri(World(basePt),World(fold),World(tip),green,10);
+                        m.Tri(World(basePt),World(spray),World(fold),0x3b664b,10);
+                        m.Tri(World(tip),World(fold),World(spray),green,10);
                         Flock(spray,Polar(.64f,-1,a),1.14f,.71f,green,20);
                     }
                 }
@@ -495,6 +532,11 @@ namespace ReCivil
                 var joint=Polar(1.35f,1.45f+.32f*Mathf.Sin(a),a);
                 Stem(fork*.82f,joint,.157f,.109f,4,bark);
                 Stem(joint,Polar(1.86f,-.86f,a+.28f),.12f,.062f,4,bark);
+                var toe=Polar(1.97f,-.63f,a-.32f);
+                var knee=Polar(1.72f,.69f,a-.17f);
+                Stem(joint,knee,.089f,.062f,3,bark);
+                Stem(knee,toe,.066f,.035f,3,0x56402d);
+                Stem(Polar(2.37f,-.52f,a),Polar(2.32f,.32f+.24f*Mathf.Sin(a),a),.069f,.011f,3,bark);
                 Stem(fork,tip,.123f,.043f,4,bark);
                 Flock(tip,Vector3.up,1.51f,1.49f,tint,14);
                 for(int j=0;j<4;j++){
@@ -505,6 +547,16 @@ namespace ReCivil
             }
         }
         public static void CheckRegionalModels(){
+            foreach(int id in new[]{2,4,7,22,23}){
+                var mesh=new Batch();
+                new Foliage(mesh).Model(id);
+                int ceiling=id==2?650:id==4?18:id==7?32:128;
+                float extent=id==2 || id==7?13:2;
+                if(mesh.Triangles<1 || mesh.Triangles>ceiling)
+                    throw new InvalidOperationException("Plant budget "+id+": "+mesh.Triangles);
+                foreach(var v in mesh.V)if(!(v.sqrMagnitude<extent*extent))
+                    throw new InvalidOperationException("Plant bounds "+id);
+            }
             for(int i=0;i<RegionalCount;i++){
                 int high=0;
                 for(int lod=0;lod<2;lod++){
@@ -544,12 +596,20 @@ namespace ReCivil
                 for(int i=0;i<7;i++){
                     var foot=Polar(.13f+i*.11f,0,2.4f*i);
                     var top=foot+Polar(.09f,.39f+.055f*(i%4),2.4f*i);
-                    var s=V(.013f,0,.008f);
+                    var s=Polar(.012f,0,2.4f*i+1.57f);
                     Quad(foot-s,foot+s,top+s,top-s,stem,12);
+                    for(int sign=-1;sign<=1;sign+=2){
+                        var node=Vector3.Lerp(foot,top,sign<0?.36f:.61f);
+                        var mid=node+Polar(.067f*sign,.069f,i*2.4f);
+                        Quad(node,mid+s*2,node+Polar(.15f*sign,.11f,i*2.4f),mid-s*2,0x64853e,12);
+                    }
                     for(int j=0;j<5;j++){
-                        var a=Polar(.072f,.02f,j*1.256637f);
-                        var b=Polar(.072f,.02f,j*1.256637f+.92f);
-                        m.Tri(World(top),World(top+a),World(top+b),id==22?0xefd469:0xb395cc,12);
+                        float a=j*1.256637f+i*2.4f;
+                        float lift=id==22?.024f:.081f;
+                        var shoulder=top+Polar(.061f,lift*.67f,a);
+                        var width=Polar(.033f,0,a+1.57f);
+                        var tip=top+Polar(id==22?.099f:.065f,lift,a);
+                        Quad(top,shoulder+width,tip,shoulder-width,id==22?0xf2cf58:0xb497db,12);
                     }
                     m.Tri(World(top+V(-.027f,.012f,-.02f)),World(top+V(0,.012f,.032f)),World(top+V(.027f,.012f,-.02f)),0xba741b,12);
                 }
@@ -627,7 +687,20 @@ namespace ReCivil
                 if(id==0 || id==5)Oak(near);else Spruce(near);
             }else if(id==2 || id==7){
                 var top=V(.8f,9,0);
-                Beam(V(0,0,0),top,.245f,0x80684c,0,near?6:3);
+                if(!near)Stem(V(0,-.59f,0),top,.32f,.205f,3,0x80684c);
+                else{
+                    Vector3 Trunk(float t)=>V(.8f*t*t,9.55f*t-.55f,.26f*Mathf.Sin(t*Mathf.PI));
+                    for(int i=0;i<13;i++){
+                        float t=i/13f,r=.347f-.146f*t;
+                        var lo=Trunk(t);var hi=Trunk((i+1)/13f);
+                        Stem(lo,hi,r,r-.011f,6,0x897050);
+                        Stem(lo,Vector3.Lerp(lo,hi,.12f),r+.026f,r+.012f,6,0x64503c);
+                    }
+                    for(int i=0;i<6;i++){
+                        var root=top+Polar(.125f,-.27f,i*1.0472f);
+                        Stem(root,root+Polar(.58f,-.33f,i*1.0472f),.16f,.051f,4,0x85602f);
+                    }
+                }
                 int n=near?17:6;
                 for(int j=0;j<n;j++) {
                     float a=j*2.4f;
@@ -637,6 +710,8 @@ namespace ReCivil
                     int col=j%2==0?0x5c7a35:0x416435;
                     if(!near)Card(top-w,top+w,end+w,end-w,col,21);
                     else {
+                        Stem(top,mid,.065f,.028f,3,0x727d35);
+                        Stem(mid,end,.029f,.006f,3,0x8b9743);
                         Card(top-w,top+w,mid+w,mid-w,col,21,0,.5f);
                         Card(mid-w,mid+w,end+w,end-w,col,21,.5f,.5f);
                     }
@@ -651,7 +726,12 @@ namespace ReCivil
                     int color=id==14?(j%3==0?0x372c22:0x191818):(j%3==0?0x929348:0x74833b);
                     m.Tri(World(p-w),World(p+w),World(q),color,12);
                 }
-            }else Drum(4,.25f,.15f,-.045f,.17f,0x827769,0,0,0,.74f);
+            }else{
+                var baseRing=Ring(6,.267f,-.078f,.26f,.71f);
+                var ridge=Ring(6,.162f,.123f,.53f,.66f,.048f,-.016f);
+                ridge[2].y+=.066f;ridge[3].y+=.038f;
+                Loft(baseRing,ridge,0x827769);
+            }
         }
     }
 }
