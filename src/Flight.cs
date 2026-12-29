@@ -190,7 +190,7 @@ namespace ReCivil
             if(bundle)bundle.Unload(true);
         }
         void Remove(int i) {
-            Area a=areas[i];resident.Remove(Key(a.G));areas.RemoveAt(i);solids.Detach(a);destruction.Detach(a);a.Dispose();
+            Area a=areas[i];resident.Remove(Key(a.G));areas.RemoveAt(i);if(a.HasPlatform)platforms.Remove(a);solids.Detach(a);destruction.Detach(a);a.Dispose();
         }
         Destruction destruction;
         readonly GreatWallScene wall=new GreatWallScene();
@@ -298,16 +298,21 @@ namespace ReCivil
             bool cabin=PositionApi.CabinActive;
             if(cabin && ShowingPosition)HidePosition();
             PositionTick();
-            if(page!=7 || !ShowingPosition || !Application.isFocused || !material)LeaveLaunchSites();
-            if(rangeLocked && (!panel || hidden || (page!=0 && page!=7) || languages || MapView.MapIsEnabled || !Application.isFocused))RangeLock(false);
-            UpdateStreaming();
+            if(!navigation.UsesDirectory || !ShowingPosition || !Application.isFocused || !material)LeaveLaunchSites();
+            if(rangeLocked && (!panel || hidden || (page!=0 && page<6) || languages || MapView.MapIsEnabled || !Application.isFocused))RangeLock(false);
+            bool map=MapView.MapIsEnabled;
+            if(!map)UpdateStreaming();
             if(!cabin && !placeTyping && !deskTyping && Application.isFocused &&
                (Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt)) && Input.GetKeyDown(KeyCode.Y) &&
-               !InputLockManager.IsLocked(ControlTypes.KEYBOARDINPUT))SetPanel(!panel);
+               !InputLockManager.IsLocked(ControlTypes.KEYBOARDINPUT)){
+                if(panel)SetPanel(false);else OpenBrowser();
+            }
             TickSiteEditor();
             var v=FlightGlobals.ActiveVessel;
             bool flight=show && v && v.mainBody==earth && earth.pqsController && FlightGlobals.ready;
-            if(bridge.Tick(earth,show && FlightGlobals.ready))Reload();
+            bool contacts=solidBuildings && !damage;
+            if((!map || contacts || airDeck) && bridge.Tick(earth,show && FlightGlobals.ready))Reload();
+            if(!map && mapSleeping)refresh=0;
             bool focused=flight && lens.Aiming && direct && !MapView.MapIsEnabled;
             destruction.Burns.Enabled=flight && damage && !MapView.MapIsEnabled;
             if(focused!=aimed){refresh=0;aimed=focused;}
@@ -323,7 +328,7 @@ namespace ReCivil
                 // use the hidden camera's (0, 0) sentinel for a local scan.
                 bool followVessel=localDeck || !localScene && active;
                 fields?.Tick(earth,material,followVessel?v.latitude:centreLat,followVessel?v.longitude:centreLon,
-                    (active || localDeck) && airVisible,lite,localDeck,taxiDeck,bridge.Ksc,DetailFraction,localScene);
+                    (active || localDeck) && airVisible,lite,localDeck,taxiDeck,bridge.Ksc,DetailFraction,localScene,contacts);
             }catch(Exception ex){
                 fields?.Dispose();airVisible=false;lastError=ex.Message;
                 Debug.LogWarning("[ReCivil] Airfields suspended: "+ex.Message);
@@ -339,6 +344,10 @@ namespace ReCivil
             }
             try {
                 if(!active) {
+                    if(map && mapSleeping){
+                        if(areas.Count==0 && jobs.Count==0)return;
+                        cityLights?.Clear();
+                    }
                     for(int i=areas.Count-1;i>=0;i--)Remove(i);
                     ClearJobs();wanted.Clear();desired.Clear();pending.Clear();refresh=0;
                     status=show?Texts.T("Awaiting low flight · Sol Earth"):Texts.T("Paused");
@@ -378,7 +387,9 @@ namespace ReCivil
         }
         void LateUpdate() {
             if(!material)return;
-            bool render=!MapView.MapIsEnabled && FlightCamera.fetch!=null;
+            if(MapView.MapIsEnabled){MapFrame();return;}
+            mapSleeping=false;
+            bool render=FlightCamera.fetch!=null;
             var v=FlightGlobals.ActiveVessel;
             if(render)lens.Read(earth,view,direct && show && v && v.mainBody==earth && FlightGlobals.ready && v.altitude<60000,FlightCamera.fetch.transform);
             scene.Tick(earth,view,render?FlightCamera.fetch.mainCamera:null,active && render && recognise);
@@ -391,7 +402,7 @@ namespace ReCivil
                 cloudMirror.Tick(null,Quaternion.identity,false,light);
                 Reflect(false,light);return;
             }
-            if(!FlightDriver.Pause && !transfer.Busy && !MapView.MapIsEnabled){
+            if(!FlightDriver.Pause && !transfer.Busy){
                 try{destruction.Flush(lite);}
                 catch(Exception ex){bdaDamage=false;Debug.LogError("[ReCivil] Weapon damage paused: "+ex);}
             }
@@ -662,7 +673,7 @@ namespace ReCivil
                             Remove(areas.IndexOf(j.Replace));
                             refresh=0;
                         }
-                        areas.Add(a);resident[Key(a.G)]=a;destruction.Attach(a);
+                        areas.Add(a);if(a.HasPlatform)platforms.Add(a);resident[Key(a.G)]=a;destruction.Attach(a);
                         if(!string.IsNullOrEmpty(j.Build.Result.SiteError))siteNote=j.Build.Result.SiteError;
                         Debug.Log("[ReCivil] "+a.G.Id+" buildings="+a.Buildings+" roads="+a.Routes+" landmarks="+a.Landmarks+" trees="+a.Canopy.Count);
                     } catch(Exception e){Failed(j,e);}
@@ -709,14 +720,14 @@ namespace ReCivil
             g.Heights[n]=(float)(Math.Max(0,h)-(dx*dx+dz*dz)*g.Size*g.Size/(2*earth.Radius));
         }
         void OnGUI() {
-            if(hidden || !enabled || !material || MapView.MapIsEnabled || (page==7 && !Application.isFocused))return;
+            if(hidden || !enabled || !material || MapView.MapIsEnabled || (page>=6 && !Application.isFocused))return;
             if(panel) {
                 if(Event.current.type==EventType.Layout)ApplyNavigation();
                 rect=GUILayout.Window(GetInstanceID(),rect,Window,"ReCivil   /   Sol Earth   ·   Alt + Y",GUILayout.Width(Mathf.Min(navigation.Width,Screen.width)),GUILayout.Height(Mathf.Min(navigation.Height,Screen.height)));
                 rect.x=Mathf.Clamp(rect.x,0,Mathf.Max(0,Screen.width-rect.width));
                 rect.y=Mathf.Clamp(rect.y,0,Mathf.Max(0,Screen.height-rect.height));
-                if(page==7 && Event.current.type==EventType.Repaint)
-                    RangeLock(ShowingPosition && Application.isFocused && (deskTyping || rect.Contains(Event.current.mousePosition)));
+                if(page>=6 && Event.current.type==EventType.Repaint)
+                    RangeLock(ShowingPosition && Application.isFocused && (deskTyping || placeTyping || rect.Contains(Event.current.mousePosition)));
             }
         }
     }

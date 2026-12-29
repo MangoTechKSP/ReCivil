@@ -170,6 +170,8 @@ static class Program
         LinkedSite("New York","Two Manhattan West",40.75204345,-73.99809355,"OSM413056165","2 Manhattan West");
         book.Search("",hits);
         Check(hits.Count==854+1206,"offline catalog size");
+        Check(hits.Count(p=>p.Category==DestinationCategory.Cities)==854,"town rows");
+        Check(hits.Count(p=>p.Category==DestinationCategory.Buildings)==1206,"all sight rows");
         using(var data=typeof(PlaceBook).Assembly.GetManifestResourceStream("ReCivil.Places.gz"))
             Console.WriteLine("PASS {0} checks, {1} places, {2} bytes",checks,hits.Count,data.Length);
     }

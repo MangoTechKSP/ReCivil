@@ -12,6 +12,7 @@ import re
 import xml.etree.ElementTree as ET
 import yaml
 import jsonschema
+from stage_release import validate_entries
 
 root=Path(__file__).resolve().parents[1]
 project=ET.parse(root/'ReCivil.csproj')
@@ -31,13 +32,11 @@ if "-beta." in version:
 else:
     assert re.fullmatch(pattern,pkg.name), 'NetKAN release filename filter'
 with ZipFile(pkg) as z:
+    validate_entries(z)
     names=z.namelist()
-    assert len(names)==len({n.casefold() for n in names})
     assert z.testzip() is None
     for path in names:
-        assert '..' not in path.split('/') and '\\' not in path
         assert sum(path.startswith(d['file']+'/') for d in meta['install'])==1, path
-        assert '/Cache/' not in path and not path.endswith(('.pdb','.exe','.tmp'))
     for path in ['GameData/ReCivil/Plugins/ReCivil.dll','GameData/ReCivil/LICENSE',
                  'GameData/ReCivil/PluginData/recivil.bundle','GameData/ReCivil/PluginData/canopy.rct','GameData/ReCivil/PluginData/climate.rcc','GameData/ReCivil/PluginData/airports.tsv']:
         assert z.getinfo(path).file_size>0

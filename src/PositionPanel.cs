@@ -30,9 +30,7 @@ namespace ReCivil
 
         internal bool OpenPosition(){
             if(!isActiveAndEnabled || hidden || !EarthScene || PositionApi.CameraBusy())return false;
-            LeaveLaunchSites();pendingSite=null;
-            navigation.Open(6);scroll=Vector2.zero;groundPick=false;resetPanelFocus=true;
-            RangeLock(false);SetPanel(true);return true;
+            OpenBrowser();return true;
         }
         internal bool HidePosition(){
             if(!ShowingPosition)return false;
@@ -308,7 +306,8 @@ namespace ReCivil
                 }
                 if(GUI.Button(slot,GUIContent.none,placeRow))
                 {
-                    SetCoords(row.Lat,row.Lon,row);
+                    row.CoordinatesAt(Planetarium.GetUniversalTime(),out double lat,out double lon);
+                    SetCoords(lat,lon,row);
                     scroll=Vector2.zero;
                 }
                 if(Event.current.type!=EventType.Repaint)continue;
@@ -317,7 +316,7 @@ namespace ReCivil
                 if(selection==row)GUI.color=new Color(.53f,.95f,1);
                 GUI.Label(new Rect(slot.x+9,slot.y,slot.width-w-14,slot.height),description,placeName);
                 GUI.color=tint;
-                GUI.Label(new Rect(slot.xMax-w-7,slot.y,w,slot.height),row.CoordinatesText,placeDetail);
+                GUI.Label(new Rect(slot.xMax-w-7,slot.y,w,slot.height),DestinationBrowser.Coordinates(row,Planetarium.GetUniversalTime()),placeDetail);
             }
         }
         GUIStyle placeName;

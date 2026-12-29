@@ -5,31 +5,36 @@ namespace ReCivil {
         internal const int Count=8;
         internal int Page {get;private set;}
         internal bool Languages {get;private set;}
-        internal int Width=>Page==7 && !Languages?894:618;
+        internal bool Coordinates {get;private set;}
+        internal bool UsesDirectory=>!Languages && (Page==7 || Page==6 && !Coordinates);
+        internal int Width=>Page>=6 && !Languages?894:618;
         internal int Height=>(Page==6 || Page==7) && !Languages?772:542;
         int target=-1;
-        bool overlay;
+        bool overlay,pendingCoordinates;
         string locale;
 
         internal void Select(int page){
             if((uint)page>=Count)return;
-            target=page;overlay=false;locale=null;
+            target=page;overlay=pendingCoordinates=false;locale=null;
+        }
+        internal void EditCoordinates(){
+            Select(6);pendingCoordinates=true;
         }
         internal void ToggleLanguages(){
-            target=Page;overlay=!Languages;locale=null;
+            target=Page;overlay=!Languages;pendingCoordinates=Coordinates;locale=null;
         }
         internal void Choose(string code){
-            Select(Page);locale=code;
+            Select(Page);pendingCoordinates=Coordinates;locale=code;
         }
         internal bool Layout(out string selected){
             selected=locale;
             if(target<0)return false;
-            Page=target;Languages=overlay;
+            Page=target;Languages=overlay;Coordinates=pendingCoordinates;
             target=-1;locale=null;
             return true;
         }
         internal void Close(){
-            target=-1;Languages=overlay=false;locale=null;
+            target=-1;Languages=overlay=Coordinates=pendingCoordinates=false;locale=null;
         }
         // External callers expect the new position state synchronously.
         internal void Open(int page){

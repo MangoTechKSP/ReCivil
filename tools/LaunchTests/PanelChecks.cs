@@ -53,7 +53,7 @@ namespace ReCivil {
             int count=0;
             foreach(string lang in Texts.Codes){
                 Texts.Load(root,lang);
-                foreach(string key in new[]{"City","Nature","Cache","Sites","launch.imagery","Site editor","Position","launch.title","Save & close","nature.local","cape.access","cape.extend","cape.stow","site.validating","site.busy"})
+                foreach(string key in new[]{"City","Nature","Cache","Sites","launch.imagery","Site editor","Position","browse.title","browse.back","browse.strips","browse.padDetails","launch.title","Save & close","nature.local","cape.access","cape.extend","cape.stow","site.validating","site.busy"})
                     Check(labels.TryGetValue(key,out var row) && row.Length==Texts.Codes.Length+1 &&
                         !string.IsNullOrWhiteSpace(row[1+Texts.LanguageIndex(lang)]) &&
                         Texts.T(key)==row[1+Texts.LanguageIndex(lang)],lang+" "+key);
@@ -64,7 +64,7 @@ namespace ReCivil {
                     route.Select(to);
                     Check(route.Page==from && width==route.Width && height==route.Height,"size changed in click");
                     Check(route.Layout(out string code) && route.Page==to && code==null,"tab");
-                    Check(route.Width==(to==7?894:618) && route.Height==(to>=6?772:542),"layout");
+                    Check(route.Width==(to>=6?894:618) && route.Height==(to>=6?772:542),"layout");
                     Check(!route.Layout(out code),"replayed navigation");
                     route.ToggleLanguages();
                     Check(!route.Languages && route.Layout(out code) && route.Languages,"language overlay");
@@ -78,6 +78,19 @@ namespace ReCivil {
                     Check(!route.Layout(out code) && route.Page==to,"close with pending site");
                     route.ToggleLanguages();route.Open(6);
                     Check(route.Page==6 && !route.Languages && !route.Layout(out code),"ReCam");
+                    Check(route.UsesDirectory && !route.Coordinates,"browser keeps focus between frames");
+                    route.EditCoordinates();
+                    Check(route.UsesDirectory && !route.Coordinates,"defer coordinate form");
+                    route.Layout(out code);
+                    Check(route.Coordinates && !route.UsesDirectory,"coordinate form releases launch controls");
+                    route.ToggleLanguages();route.Layout(out code);
+                    route.ToggleLanguages();route.Layout(out code);
+                    Check(route.Coordinates && !route.Languages,"back from language chooser");
+                    route.ToggleLanguages();route.Layout(out code);
+                    route.Choose(lang);route.Layout(out code);
+                    Check(route.Coordinates && !route.Languages,"translate coordinate form");
+                    route.Select(6);route.Layout(out code);
+                    Check(route.UsesDirectory && !route.Coordinates,"explicit browser back");
                     route.Select(-1);route.Select(8);
                     Check(!route.Layout(out code),"invalid tab");
                     count++;

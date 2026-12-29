@@ -295,3 +295,26 @@ cape.extend	展开人员通道臂	Extend crew access arm	展開乘員通道臂	�
 cape.access	附近的人员通道臂	Nearby crew access arms	附近的乘員通道臂	付近の搭乗用アーム	Ближайшие посадочные галереи	Brazos de acceso cercanos	Passerelles d’accès à proximité	Zugangsarme in der Nähe	Bracci di accesso vicini	Braços de acesso próximos
 site.validating	正在检查 OBJ 模型…	Checking the OBJ model…	正在檢查 OBJ 模型…	OBJ モデルを確認中…	Проверка модели OBJ…	Comprobando el modelo OBJ…	Vérification du modèle OBJ…	OBJ-Modell wird geprüft…	Verifica del modello OBJ…	Verificando o modelo OBJ…
 site.busy	上一次模型检查尚未结束，请稍后重试。	The previous model check is finishing. Try again shortly.	上一次模型檢查尚未結束，請稍後再試。	前のモデルの確認が終わるまでお待ちください。	Дождитесь окончания предыдущей проверки модели.	Espera a que termine la comprobación anterior y vuelve a intentarlo.	Attendez la fin de la vérification précédente, puis réessayez.	Die letzte Modellprüfung läuft noch. Bitte gleich erneut versuchen.	Attendi il termine della verifica precedente e riprova.	Aguarde o fim da verificação anterior e tente novamente.
+browse.title	目的地	Destinations	目的地	目的地	Места	Destinos	Destinations	Reiseziele	Destinazioni	Destinos
+browse.cities	城市	Cities	城市	都市	Города	Ciudades	Villes	Städte	Città	Cidades
+browse.airports	机场	Airports	機場	空港	Аэропорты	Aeropuertos	Aéroports	Flughäfen	Aeroporti	Aeroportos
+browse.pads	火箭发射场	Rocket pads	火箭發射場	ロケット発射場	Космодромы	Bases espaciales	Bases spatiales	Startplätze	Basi spaziali	Bases espaciais
+browse.migration	动物迁徙地	Migration areas	動物遷徙地	動物の移動域	Миграции	Migraciones	Migrations	Tierwanderung	Migrazioni	Migrações
+browse.nature	自然景观	Natural landmarks	自然景觀	自然の名所	Природа	Sitios naturales	Sites naturels	Naturdenkmäler	Siti naturali	Sítios naturais
+browse.hint	名称、别名、ICAO 或 IATA	Name, alias, ICAO or IATA	名稱、別名、ICAO 或 IATA	名称、別名、ICAO、IATA	Название, код ICAO или IATA	Nombre, alias, ICAO o IATA	Nom, alias, OACI ou IATA	Name, Alias, ICAO oder IATA	Nome, alias, ICAO o IATA	Nome, apelido, ICAO ou IATA
+browse.manual	输入坐标	Coordinates	輸入座標	座標入力	Координаты	Coordenadas	Coordonnées	Koordinaten	Coordinate	Coordenadas
+browse.results	个结果	results	個結果	件	найдено	resultados	résultats	Treffer	risultati	resultados
+browse.unavailable	无法读取目录	Catalog unavailable	無法讀取目錄	一覧を読み込めません	Каталог недоступен	Catálogo no disponible	Catalogue indisponible	Katalog nicht verfügbar	Catalogo non disponibile	Catálogo indisponível
+browse.pick	浏览分类或搜索目的地。	Browse a category or search for a place.	瀏覽分類或搜尋目的地。	分類から選ぶか、目的地を検索してください。	Выберите категорию или найдите место.	Elige una categoría o busca un lugar.	Parcourez une catégorie ou cherchez un lieu.	Kategorie wählen oder Ort suchen.	Scegli una categoria o cerca un luogo.	Escolha uma categoria ou procure um lugar.
+browse.seasonal	当前迁徙位置（估算）	Estimated group position	目前遷徙位置（估算）	群れの推定位置	Примерное положение стада	Posición estimada	Position estimée	Geschätzter Standort	Posizione stimata	Posição estimada
+browse.coordinates	纬度和经度	Latitude and longitude	緯度與經度	緯度・経度	Широта и долгота	Latitud y longitud	Latitude et longitude	Breiten- und Längengrad	Latitudine e longitudine	Latitude e longitude
+browse.enable	启用起点	Enable starts	啟用起點	出発地点を有効化	Включить старты	Activar salidas	Activer les départs	Starts aktivieren	Attiva partenze	Ativar partidas
+browse.disable	禁用起点	Disable starts	停用起點	出発地点を無効化	Отключить старты	Desactivar salidas	Désactiver les départs	Starts deaktivieren	Disattiva partenze	Desativar partidas
+browse.confirm	可先检查坐标和高度。确认后才会移动载具。	Review coordinates and altitude before confirming a move.	可先檢查座標與高度。確認後才會移動載具。	移動を確定する前に座標と高度を確認できます。	Перед перемещением проверьте координаты и высоту.	Comprueba las coordenadas y la altura antes de confirmar.	Vérifiez les coordonnées et l’altitude avant de confirmer.	Koordinaten und Höhe vor dem Bestätigen prüfen.	Controlla coordinate e quota prima di confermare.	Confira as coordenadas e a altitude antes de confirmar.
+browse.flightOnly	可在飞行界面定位载具。	Position a vessel in flight view.	可在飛行畫面定位載具。	飛行画面で機体を移動できます。	Перемещение доступно в полёте.	El traslado está disponible en vuelo.	Déplacement disponible en vol.	Versetzen ist in der Flugansicht verfügbar.	Spostamento disponibile in volo.	Posicionamento disponível em voo.
+browse.prepare	定位到这里	Set destination	定位到這裡	目的地に設定	Задать цель	Fijar destino	Définir la destination	Ziel festlegen	Imposta meta	Definir destino
+browse.back	返回目的地	Back to destinations	返回目的地	目的地に戻る	К списку мест	Volver a destinos	Retour aux destinations	Zurück zu Reisezielen	Torna alle destinazioni	Voltar aos destinos
+browse.strips	查看跑道	View runways	查看跑道	滑走路を見る	Взлётные полосы	Ver pistas	Voir les pistes	Pisten anzeigen	Vedi piste	Ver pistas
+browse.padDetails	查看发射台	View pad	查看發射台	発射台を見る	Стартовый стол	Ver plataforma	Voir le pas de tir	Startrampe	Vedi rampa	Ver plataforma
+browse.mount	定位到发射台上空	View above pad	定位到發射台上空	発射台上空へ	Над площадкой	Sobre la plataforma	Au-dessus du pas de tir	Über der Rampe	Sopra la rampa	Sobre a plataforma
+browse.vab	VAB 发射起点	VAB launch start	VAB 發射起點	VAB 発射地点	Старт VAB	Salida del VAB	Départ du VAB	VAB-Startort	Partenza VAB	Partida do VAB

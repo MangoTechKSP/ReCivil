@@ -9,12 +9,25 @@ try {
     $refs = 'mscorlib','System','System.Core','System.Drawing','System.IO.Compression' |
         ForEach-Object { "/r:$framework\$_.dll" }
     $files = @('tools/preview/LaunchReview.cs', 'tools/LaunchTests/Program.cs',
-        'tools/LaunchTests/DeskChecks.cs', 'tools/LaunchTests/MigrationChecks.cs', 'src/MigrationRoute.cs', 'tools/LaunchTests/VehicleChecks.cs', 'src/VehicleCamera.cs', 'tools/LaunchTests/PanelChecks.cs', 'src/PanelRoute.cs', 'src/SiteValidation.cs', 'src/DepartureStart.cs', 'src/Runway.cs',
-        'src/LaunchDesk.cs', 'src/LaunchDirectory.cs', 'src/DestinationIndex.cs',
+        'tools/LaunchTests/DestinationChecks.cs', 'tools/LaunchTests/DeskChecks.cs', 'tools/LaunchTests/MigrationChecks.cs', 'src/MigrationRoute.cs', 'tools/LaunchTests/VehicleChecks.cs', 'tools/LaunchTests/BindingChecks.cs', 'src/PositionApi.cs', 'src/VehicleCamera.cs', 'tools/LaunchTests/PanelChecks.cs', 'src/PanelRoute.cs', 'src/SiteValidation.cs', 'src/DepartureStart.cs', 'src/Runway.cs',
+        'src/LaunchDesk.cs', 'src/DestinationBrowser.cs', 'src/LaunchDirectory.cs', 'src/DestinationIndex.cs',
         'src/RocketPad.cs', 'src/Texts.cs', 'src/Places/Coordinates.cs',
         'src/Places/PlaceBook.cs', 'Unity/Assets/City/PadFamily.cs')
     New-Item -Path '.work/review' -ItemType Directory -Force | Out-Null
-    & dotnet exec $compiler.FullName /noconfig /nologo /optimize+ /langversion:7.3 /nostdlib @refs /main:ReCivil.Review /out:.work\review\UiReview.exe @files
+    $locations = Join-Path $root '.work/review/ReCivilPlaces.gz'
+    $stream = [System.IO.File]::Create($locations)
+    try {
+        $zip = [System.IO.Compression.GzipStream]::new($stream,[System.IO.Compression.CompressionMode]::Compress)
+        $writer = [System.IO.StreamWriter]::new($zip,[System.Text.UTF8Encoding]::new($false))
+        try {
+            foreach ($file in 'src/Places/Places.tsv','src/Places/Sights.tsv') {
+                foreach ($line in [System.IO.File]::ReadLines((Join-Path $root $file))) {
+                    if ($line.Length) { $writer.WriteLine($line) }
+                }
+            }
+        } finally { $writer.Dispose() }
+    } finally { $stream.Dispose() }
+    & dotnet exec $compiler.FullName "/resource:$locations,ReCivil.Places.gz" /noconfig /nologo /optimize+ /langversion:7.3 /nostdlib @refs /main:ReCivil.Review /out:.work\review\UiReview.exe @files
     if ($LASTEXITCODE) { throw 'Launch review compilation failed' }
     & .\.work\review\UiReview.exe
     if ($LASTEXITCODE) { throw 'Launch review failed' }

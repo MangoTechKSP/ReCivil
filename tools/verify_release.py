@@ -8,7 +8,7 @@ import posixpath
 from urllib.parse import unquote, urlsplit
 import struct
 from zipfile import ZipFile
-from stage_release import ROOT, digest, inventory, validate_version
+from stage_release import ROOT, digest, validate_entries, validate_version
 
 WORK = ROOT / ".work"
 
@@ -37,22 +37,19 @@ def verify(version):
     validate_version(version)
     full = WORK / f"ReCivil-Sol-{version}.zip"
     packages = [full]
-    inventory(full)
     prefix = "GameData/ReCivil/"
     with ZipFile(full) as source:
+        validate_entries(source)
         files = source.namelist()
         verify_links(files, source.read)
-        aliases = {prefix + "README.md": ROOT / "README.md",
+        aliases = {prefix + "LICENSE": ROOT / "LICENSE",
+                   prefix + "README.md": ROOT / "README.md",
                    prefix + "Plugins/ReCivil.dll": ROOT / "bin/Release/net472/ReCivil.dll"}
         if any(name not in files for name in aliases):
             raise ValueError("Missing executable plugin or README")
         if sum(n.endswith(".rcz") for n in files) != 734 or sum(n.endswith(".rcm") for n in files) < 926:
             raise ValueError("Tile or model inventory is incomplete")
         for name in files:
-            if not name.startswith(prefix) or "/Cache/" in name or name.lower().endswith((".exe", ".tmp", ".pdb", ".msi", ".bat", ".cmd", ".ps1")):
-                raise ValueError(name)
-            if name.endswith(".dll") and name not in aliases:
-                raise ValueError(name)
             data = source.read(name)
             if (ROOT / name).read_bytes() != data or (name in aliases and aliases[name].read_bytes() != data):
                 raise ValueError(f"Stale packaged file {name}")

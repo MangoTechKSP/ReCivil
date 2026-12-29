@@ -26,11 +26,12 @@ namespace ReCivil {
         readonly GUIStyle input=new GUIStyle(GUI.skin.textField){
             alignment=TextAnchor.MiddleLeft,fontSize=14,padding=new RectOffset(9,9,1,1)
         };
-        // Only the two equal-width name columns use this cache. Keep full
-        // names for the selected detail row and for multilingual searches.
+        // The browser and the departure columns share the same painter.
         readonly Dictionary<string,string> captions=new Dictionary<string,string>(StringComparer.Ordinal);
         readonly GUIContent measure=new GUIContent();
+        int captionWidth;
         string SiteCaption(string name,int width){
+            if(width!=captionWidth){captionWidth=width;captions.Clear();}
             if(captions.TryGetValue(name,out var cached))return cached;
             if(captions.Count>=96)captions.Clear();
             measure.text=name;
@@ -82,7 +83,7 @@ namespace ReCivil {
             if(result.Length==0 && GUI.GetNameOfFocusedControl()!=key)Label(x+10,y,w-20,32,hint,0x98adbf,13);
             return result;
         }
-        internal static bool Typing=>GUI.GetNameOfFocusedControl()=="ReCivil.PadQuery" || GUI.GetNameOfFocusedControl()=="ReCivil.AirQuery";
+        internal static bool Typing=>GUI.GetNameOfFocusedControl()==DestinationBrowser.Field || GUI.GetNameOfFocusedControl()=="ReCivil.PadQuery" || GUI.GetNameOfFocusedControl()=="ReCivil.AirQuery";
         void HandleNavigation(LaunchDesk desk){
             var e=Event.current;
             if(e.type==EventType.KeyDown && Typing && string.IsNullOrEmpty(UnityEngine.Input.compositionString) &&
@@ -148,6 +149,10 @@ namespace ReCivil {
         Rect rect=new Rect(65,55,894,618);
         Vector2 scroll;
         LaunchDesk desk;
+        readonly DestinationView destinations=new DestinationView();
+        bool showDepartures;
+        Place launchSelection;
+        bool exitDepartures;
         DeskGui painter;
         Task<LaunchDirectory> directory;
         const string Lock="ReCivil.LaunchDesk";
@@ -175,6 +180,7 @@ namespace ReCivil {
             var source=LaunchCatalog.Read(true);
             if(source!=directory)desk=null;
             directory=source;visible=true;resetFocus=true;
+            showDepartures=exitDepartures=false;launchSelection=null;scroll=Vector2.zero;
         }
         void ReleaseDesk(){typing=false;resetFocus=true;SetBlock(false);}
         void CloseDesk(){visible=false;ReleaseDesk();}
@@ -198,7 +204,7 @@ namespace ReCivil {
         }
         void OnGUI(){
             if(!visible || hidden || !Application.isFocused){ReleaseDesk();return;}
-            rect=GUILayout.Window(GetInstanceID(),rect,DeskWindow,"ReCivil   /   "+Texts.T("launch.title"),
+            rect=GUILayout.Window(GetInstanceID(),rect,DeskWindow,"ReCivil   /   "+Texts.T(showDepartures?"launch.title":"browse.title"),
                 GUILayout.Width(Mathf.Min(Screen.width,894)),GUILayout.Height(Mathf.Min(Screen.height,618)));
             rect.x=Mathf.Clamp(rect.x,0,Mathf.Max(0,Screen.width-rect.width));
             rect.y=Mathf.Clamp(rect.y,0,Mathf.Max(0,Screen.height-rect.height));
@@ -208,15 +214,25 @@ namespace ReCivil {
             if(resetFocus){GUI.FocusControl(null);resetFocus=false;}
             float width=Mathf.Min(Screen.width,894);
             bool close=WindowChrome.Close(width);
-            scroll=GUILayout.BeginScrollView(scroll,GUILayout.ExpandHeight(true));
             // Only swap the loading placeholder for controls at a layout boundary.
             if(desk==null && Event.current.type==EventType.Layout && directory!=null &&
                directory.Status==TaskStatus.RanToCompletion)
                 desk=LaunchCatalog.Create(directory.Result,LaunchSettings.Airports(),LaunchSettings.Pads());
-            if(desk==null)GUILayout.Label(directory!=null && directory.IsFaulted?
+            if(Event.current.type==EventType.Layout && (exitDepartures || launchSelection!=null)){
+                showDepartures=!exitDepartures && desk!=null;
+                if(showDepartures)desk.Select(launchSelection.Rocket,launchSelection.LaunchCode);
+                launchSelection=null;exitDepartures=false;scroll=Vector2.zero;GUI.FocusControl(null);
+            }
+            if(painter==null)painter=new DeskGui();
+            scroll=GUILayout.BeginScrollView(scroll,GUILayout.ExpandHeight(true));
+            if(!showDepartures){
+                destinations.Paint(painter,desk,false,width);
+                if(destinations.Browser.LaunchRequest!=null)launchSelection=destinations.Browser.LaunchRequest;
+                destinations.Browser.Cancel();
+            }else if(desk==null)GUILayout.Label(directory!=null && directory.IsFaulted?
                 directory.Exception.GetBaseException().Message:Texts.T("Searching…"));
             else{
-                if(painter==null)painter=new DeskGui();
+                if(GUILayout.Button("‹   "+Texts.T("browse.back")))exitDepartures=true;
                 painter.Paint(desk);
                 var site=painter.LayoutDetail;
                 if(site!=null){

@@ -39,3 +39,20 @@ Use the same save, camera, field of view and time of day. Record frame time, mai
 ## Close scenery and debris
 
 Orbit Taipei 101, Marina Bay Sands and the Seattle Space Needle. Revisit from a distant tile and confirm that railings and facade details disappear cleanly. Inspect the base of a mangrove and a willow crown from ground level. Compare the foliage shader with the solid cards on the CPU review sheet. For a repeatable impact on an ordinary building, compare late panel contacts at maximum damage detail and medium detail. Check that the rubble stays fixed during a floating-origin shift.
+
+## Map view
+
+Load a large city at low altitude in external flight view. Pan the camera with the default range, then repeat with 25 km. Open the map for 30 seconds and return to the same craft. Record the transition frames separately from steady map frame times. Compare against the same save with ReCivil disabled, using matching terrain, weather, time warp and view settings.
+
+- Verify that traffic, buildings, falling debris and smoke stay hidden. Return during a collapse and check that debris resumes without a jump in simulation time.
+- Repeat with an occupied user platform, a runway deck and a taxi apron. Test low-speed building contacts with destruction off. Check the Starbase support procedure independently.
+- Change vessels, go on rails and leave the low-flight region. Check that the old airport and coverage mask never appear at the new location.
+- With Mirage coverage installed, verify that the map shows the original global night lighting. Return to a stationary city, then repeat after damaging a building or moving away.
+
+The offline checks count calls to the real map and airfield logic against simulated Unity objects. They exercise visibility, transforms, contacts, parking, rescan and mask invalidation. They cannot predict a frame rate. Run each PowerShell script in a fresh PowerShell 7 process from the repository root.
+
+```powershell
+pwsh -NoProfile -File tools/MapTests/MapFrameChecks.ps1
+pwsh -NoProfile -File tools/MapTests/AirfieldsChecks.ps1
+dotnet run --project tools/MapTests/MaskChecks.csproj -c Release
+```

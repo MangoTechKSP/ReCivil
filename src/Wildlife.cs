@@ -13,9 +13,9 @@ namespace ReCivil {
         readonly Dictionary<Area,List<Animal>> herds=new Dictionary<Area,List<Animal>>();
         readonly List<Area> expired=new List<Area>();
         readonly Dictionary<long,Animal> fallen=new Dictionary<long,Animal>();
-        readonly Mesh[] models=new Mesh[HareFoot+1];
-        readonly Matrix4x4[][] matrices=new Matrix4x4[HareFoot+1][];
-        readonly int[] counts=new int[HareFoot+1];
+        readonly Mesh[] models=new Mesh[MeshCount];
+        readonly Matrix4x4[][] matrices=new Matrix4x4[MeshCount][];
+        readonly int[] counts=new int[MeshCount];
         readonly List<Animal> shownLocalAnimals=new List<Animal>();
         readonly Material material;
         public int Visible {get;private set;}
@@ -107,6 +107,7 @@ namespace ReCivil {
                 }
                 Clock+=dt;
                 if(Key<0){FollowFront(g,dt,time);return;}
+                if(Kind>=Elephant && Kind<=Sheep){WalkResident(this,g,dt);return;}
                 if(Kind==Hare){
                     Alert=Mathf.Max(0,Alert-dt);
                     Brace=Mathf.Max(0,Brace-dt);
@@ -196,7 +197,8 @@ namespace ReCivil {
             return (float)Math.Max(0,Math.Min(1,fraction))*length;
         }
         static float Burst(int kind)=>kind==Bison?2.7f:kind==Moose?3.8f:kind==Oryx?5.2f:3.3f;
-        static float StartleDelay(int kind)=>kind==Hare?.24f:kind==Bison?.83f:kind==Moose?.49f:kind==Oryx?.16f:0;
+        static float StartleDelay(int kind)=>kind==Elephant?.63f:kind==Hippo?.48f:
+            kind==Sheep?.18f:kind==Lion || kind==Lioness?.33f:kind==Hare?.24f:kind==Bison?.83f:kind==Moose?.49f:kind==Oryx?.16f:0;
         static bool Relay(int group,int otherGroup,float separation2,bool down,bool excluded)=>
             !down && !excluded && group==otherGroup && separation2<36*36;
 
@@ -228,6 +230,10 @@ namespace ReCivil {
 
         // Standalone check for the assembly probe. No Unity engine calls.
         public static void CheckBehavior(){
+            if(!GrazingCountry(52.4,-3.8) || !GrazingCountry(-45.7,169.3) ||
+                GrazingCountry(51.445,-.271) || !RiverCountry(-15.73,29.31) ||
+                !Savanna(-1.47,35.02) || Savanna(1.29,103.86) || StartleDelay(Elephant)<=StartleDelay(Sheep))
+                throw new InvalidOperationException("Resident ranges or reaction timing");
             if(!HareRange(52.1,.4) || !HareRange(50,10) || HareRange(35,140) ||
                 HareRange(61,12) || StartleDelay(Hare)<=0 || Relay(-1,0,1,false,false))
                 throw new InvalidOperationException("Hare range or alarm");
@@ -358,6 +364,7 @@ namespace ReCivil {
                     animal.Step(grid,0,now);
                 }
             }
+            Residents(area,herd,baseId);
             TryHare(area,herd,baseId);
             RestoreTravellers(grid,herd);
             return herd;
@@ -442,14 +449,15 @@ namespace ReCivil {
                 foreach(var a in herd){
                     a.Step(grid,Mathf.Clamp(dt,0,.12f),time);
                     bool hare=a.Kind==Hare;
-                    bool blocked=site.Excludes(ksc,a.Feet,2);
-                    a.Excluded=hare || a.Key<0 || blocked;
+                    bool localAnimal=a.Kind>=Hare || a.Key<0;
+                    bool blocked=site.Excludes(ksc,a.Feet,a.Kind==Elephant?4:2);
+                    a.Excluded=localAnimal || blocked;
                     float limit=hare?(lite?55:95):radius;
                     if(blocked || Visible>=budget || (a.Feet-local).sqrMagnitude>limit*limit)continue;
                     Vector3 point=map.MultiplyPoint3x4(a.Feet);
-                    if(!view.Contains(point,hare?1:a.Kind==Moose?4:3) || !view.Near(point,limit))continue;
+                    if(!view.Contains(point,hare?1:a.Kind==Elephant?5:a.Kind==Moose?4:3) || !view.Near(point,limit))continue;
                     DrawAnimal(a,map);
-                    if(hare || a.Key<0){a.Excluded=false;shownLocalAnimals.Add(a);}
+                    if(localAnimal){a.Excluded=false;shownLocalAnimals.Add(a);}
                     Visible++;
                 }
             }
@@ -463,10 +471,7 @@ namespace ReCivil {
         }
 
         static bool Strike(Animal animal,Vessel vessel,Matrix4x4 local,Vector3 movement){
-            var centre=animal.Feet+Vector3.up*((animal.Kind==Hare?HareLift(animal):.72f)*animal.Size);
-            var body=(animal.Kind==Hare?new Vector3(.104f,.135f,.272f):
-                animal.Kind==Bison?new Vector3(.4f,.56f,.9f):
-                animal.Kind==Moose?new Vector3(.33f,.69f,.91f):new Vector3(.33f,.48f,.79f))*animal.Size;
+            Body(animal,out var centre,out var body);
             var rotation=Quaternion.Inverse(Quaternion.LookRotation(animal.Forward,Vector3.up));
             var relative=Matrix4x4.Rotate(rotation)*local;
             foreach(var part in vessel.parts){
@@ -505,7 +510,8 @@ namespace ReCivil {
                                 (peer.Feet-a.Feet).sqrMagnitude,peer.Dead,peer.Excluded))continue;
                             peer.Warn(centre,Mathf.Infinity,2.6f);
                         }
-                        if(v.isEVA || v.srfSpeed<3 || (a.Feet-centre).sqrMagnitude>reach*reach)continue;
+                        float extent=a.Kind==Elephant?reach+1:reach;
+                        if(v.isEVA || v.srfSpeed<3 || (a.Feet-centre).sqrMagnitude>extent*extent)continue;
                         if(!Strike(a,v,local,travel))continue;
                         a.Side=Vector3.Dot(travel,Vector3.Cross(Vector3.up,a.Forward))>0?-1:1;
                         a.Dead=true;

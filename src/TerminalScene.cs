@@ -156,6 +156,9 @@ namespace ReCivil {
                 grid.FloorSources.Add(floors=>source.Floors(field,origin,corner,floors));
             }
         }
+        internal void Hide(){
+            foreach(var item in visible)Area.ShowSurface(item.Root,false,ref item.MapHidden);
+        }
         internal void Scan(RunwayIndex index,double lat,double lon,bool lite,float precision,VegetationBridge.Site stock){
             double radius=lite?6300:12600;
             index.Query(lat,lon,radius+10500,candidates);
