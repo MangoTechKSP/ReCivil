@@ -8,12 +8,16 @@ Search for Three ITC, Xujiahui Center Tower B, ITC T1, ITC T2, ITC Maison or And
 
 | Game ID | WGS84 latitude, longitude | Target height | Near triangles, including glass | Far triangles |
 |---|---|---:|---:|---:|
-| SHITCB | 31.195169, 121.429121 | 369.7 m | 87,420 | 5,244 |
-| SHITCA | 31.195590, 121.430173 | 220 m | 55,332 | 3,948 |
-| SHITCAndaz | 31.194832595, 121.428330006 | 76.2 m | 23,233 | 2,558 |
-| SHITCMall | 31.196397541, 121.429957998 | 56.5 m | 58,936 | 4,020 |
+| SHITCB | 31.195169, 121.429121 | 369.7 m | 105,476 | 5,692 |
+| SHITCA | 31.195590, 121.430173 | 220 m | 72,204 | 4,396 |
+| SHITCAndaz | 31.194832595, 121.428330006 | 76.2 m | 28,379 | 3,090 |
+| SHITCMall | 31.196397541, 121.429957998 | 56.5 m | 60,896 | 4,212 |
 
 The pair of offices shares a 25.071585° east-to-north baseline. Their centres are 110.47 m apart in the game frame. The roof edges, back faces, mullions, exposed crown grille and equipment make four distinct raised petals around each recessed service roof. The long bowed seams are separate from the horizontal ribbons. The office bases use inset entries and glazed canopies. The hotel follows the asymmetric two-wing rooflines and bronze screen, while the mall has rolled rims, terraces, projecting fins, shopfronts, elevated links, skylights and a cushion-and-rib ETFE canopy above the inner walk. The bronze screen and architectural letters are geometric. No photographic textures are distributed.
+
+### Viewing the offices
+
+Pass above the two towers to see the recessed plant decks, fan housings, perimeter grilles and framing on the backs of the four crown petals. At street level, inspect the canopy connections, revolving doors and the bronze hotel screen. Look through an occupied bay at night and move sideways. A room's ceiling, back wall, blinds and foreground furniture separate as the viewing angle changes. The room layouts and light colours are illustrative. A distance filter removes the small details before they start to shimmer. The two towers have 14,040 and 8,424 near triangles assigned to powered glazing respectively.
 
 ### Sources and limits
 
@@ -36,8 +40,8 @@ Each of these two buildings has a local coordinate system, ground contact and da
 
 | Game ID | WGS84 latitude, longitude | Model height | Near triangles, including glass | Far triangles |
 |---|---|---:|---:|---:|
-| SHOneITC | 31.199667587, 121.433386767 | 41.25 m | 74,184 | 4,774 |
-| SHTwoITC | 31.198543014, 121.431828261 | 86.54 m | 49,939 | 1,867 |
+| SHOneITC | 31.199667587, 121.433386767 | 41.25 m | 70,272 | 4,054 |
+| SHTwoITC | 31.198543014, 121.431828261 | 86.54 m | 50,311 | 1,989 |
 
 * At One ITC the long canopy turns with the retail frontage. Above the two bronze entrances, three sets of diagonal bars overlap at different depths. Two rounded offices stand on either side of a curved diamond-grid skylight. The roof has six planted pockets and a screened plant room. The [developer’s portfolio](https://www.shkp.com/en-US/our-business/mainland-and-other-properties/itc), [early views and site diagram](https://www.shkp.com/sites/assets/files/qty2018q1sc.pdf#page=26), [street photographs](https://www.smartshanghai.com/venue/19049/one_itc_huashan_lu) and [entrance views](https://www.sohu.com/a/394856216_799233) informed the massing, curtain wall and shopfronts.
 * At Two ITC, a crease above the recessed ground floor changes the slope of the facade. Paired metal bands follow the rounded corners. The projecting canopy, forecourt, flags and treed strip draw on the [street elevation](https://images.smartshanghai.com.cn/uploads/repository/2025/01/13/4cf8612a-8dc2-49ac-9eaa-402e5dca1378.jpg) and [SHKP presentation](https://www.shkp.com/sites/assets/files/2019-01/presentation_en_1.pdf#page=37). The 17 visible office bands exclude the lobby and mechanical crown. They represent the exterior rhythm. The [reported 21 levels](https://www.21hu.cn/property/itc%E5%9B%BD%E8%B4%B8%E6%B1%87) do not establish the floor heights or the division between occupied and service floors.

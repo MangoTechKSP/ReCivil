@@ -166,9 +166,9 @@ namespace ReCivil
             return r;
         }
         public void Reflect(StreetProbe probe,Vector3 offset){
-            if(boxes && boxes.enabled)probe.Add(boxes.GetComponent<MeshFilter>().sharedMesh,offset,missing);
+            if(boxes && boxes.enabled)probe.Add(boxes.GetComponent<MeshFilter>().sharedMesh,offset,missing,facilityKey!=null);
             if(facilityParts!=null)foreach(var r in facilityParts)
-                if(r && r.enabled)probe.Add(r.GetComponent<MeshFilter>().sharedMesh,offset,missing);
+                if(r && r.enabled)probe.Add(r.GetComponent<MeshFilter>().sharedMesh,offset,missing,facilityKey!=null);
             if(farMarks)probe.Add(farMarks.GetComponent<MeshFilter>().sharedMesh,offset);
             if(structures!=null)foreach(var part in structures.Values)
                 if(!part.Damaged && part.Far)probe.Add(part.Far.GetComponent<MeshFilter>().sharedMesh,offset);

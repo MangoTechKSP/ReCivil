@@ -28,7 +28,8 @@ def files(*sources):
 def catalog():
     assets = ROOT / "Unity/Assets"
     shared = files(CITY / "Geometry.cs", assets / "City.shader", assets / "Glass.shader",
-                   *sorted(assets.glob("*.cginc")))
+                   assets / "Probe.shader", CITY / "SkyHistory.cs", CITY / "StreetProbe.cs",
+                   ROOT / "src/Area.cs", *sorted(assets.glob("*.cginc")))
     # RCM stores the near mesh. The far model is built by C# at runtime.
     # Hash source once so a change to a shared builder reopens old reviews
     # even when the distant triangle count happens to stay the same.

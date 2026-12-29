@@ -49,22 +49,9 @@ Shader "ReCivil/City"
         UNITY_DECLARE_TEX2D_NOSAMPLER(_Apartment);
         UNITY_DECLARE_TEX2D_NOSAMPLER(_Roof);
         UNITY_DECLARE_TEX2D_NOSAMPLER(_Lawn);
-        sampler2D _Skyline, _Tree;
-        samplerCUBE _District;
-        float _UseDistrict, _UseSky;
-        sampler2D _SkySeen;
-        float3 reflected(float3 ray,float2 uv,float roughness){
-            float3 sky=tex2Dbias(_Skyline,float4(uv,0,.6+roughness)).rgb*lerp(1,.068,_Night);
-            if(_UseSky>.5){
-                half4 actual=tex2Dlod(_SkySeen,float4(uv,0,0));
-                sky=lerp(sky,actual.rgb,saturate(actual.a));
-            }
-            if(_UseDistrict>.5){
-                float4 scene=texCUBElod(_District,float4(ray,roughness));
-                sky=lerp(sky,scene.rgb,saturate(scene.a*1.21)*.89);
-            }
-            return sky;
-        }
+        sampler2D _Tree;
+        #include "Glazing.cginc"
+        #include "Office.cginc"
         #define ATLAS(tex,coord) UNITY_SAMPLE_TEX2D_SAMPLER(tex,_Curtain,coord)
         #ifdef UNITY_SEPARATE_TEXTURE_SAMPLER
             #define RC_WALL(tex,uv,dx,dy) tex.SampleGrad(sampler_Curtain,uv,dx,dy)
@@ -155,8 +142,8 @@ Shader "ReCivil/City"
             float3 V=normalize(_WorldSpaceCameraPos-i.worldPos);
             float3 N=normalize(i.worldNormal);
             float edgeF=pow(1-saturate(abs(dot(N,V))),4);
-            float3 R=mul((float3x3)unity_WorldToObject,reflect(-V,N));
-            float2 env=float2(atan2(R.x,R.z)*.159155+.5,asin(clamp(R.y,-.999,.999))*.31831+.5);
+            float3 R=normalize(mul((float3x3)unity_WorldToObject,reflect(-V,N)));
+            float2 env=rcSkyUV(R);
             UNITY_BRANCH if(kind==50) {
                 // At each quarter one more band changes to next hour's
                 // colour. UV.y is the band number, independent of lot IDs.
@@ -232,9 +219,11 @@ Shader "ReCivil/City"
                 float3 viewRay=mul((float3x3)unity_WorldToObject,V);
                 float2 offset=float2(dot(viewRay,lateral),viewRay.y)*(.51/max(.29,abs(dot(N,V))));
                 float2 rooms=p/3-offset;
-                float2 area=fwidth(rooms);
+                float2 area=w/3;
                 float distant=rcDistant(area);
-                float2 office=floor(rooms)+floor(seed*37)+round(wall.xz*61);
+                // The occupants stay in fixed suites. Only the image inside a
+                // window shifts when the camera passes a corner.
+                float2 office=floor(p/3)+round(seed)*37+round(wall.xz*61);
                 float schedule=noise21(office);
                 float warm=noise21(office+float2(41,7));
                 float blinds=rcStripe(rooms.y-.58,.75,area.y);
@@ -246,7 +235,13 @@ Shader "ReCivil/City"
                 float variation=lerp(.82+.25*schedule,.945,distant);
                 o.Albedo=lerp(base*(.59+.26*variation-.13*apron),float3(.46,.54,.59),joints);
                 o.Emission=sky*(.34+.53*edgeF)*(.32+.68*mask)*variation;
-                o.Emission+=night*mask*occupied*lamp*(.2+.205*blinds+.53*ceiling)*(1-roof);
+                float glow=.2+.205*blinds+.53*ceiling;
+                UNITY_BRANCH if(_Night>.001){
+                    float2 slope=rcSightLine(p,i.worldPos,V,N);
+                    glow=rcRoomLight(p/3,float2(4.95,3.9),w/3,slope,
+                                     occupied*(1-edgeF)*(1-roof),warm,schedule,glow);
+                }
+                o.Emission+=night*mask*occupied*lamp*glow*(1-roof)*(1-.72*edgeF);
                 o.Metallic=.31+.27*joints;
                 o.Smoothness=.82-.31*joints;
                 return;
@@ -373,7 +368,17 @@ Shader "ReCivil/City"
                     float3 interior=base*lerp(.58+.14*shade,.65,fade);
                     o.Albedo=lerp(interior,trim,frame);
                     o.Emission=sky*(.35+edgeF*.38)*(1-.57*frame);
-                    o.Emission+=night*(float3(1,.79,.51)*lit*.53*(1-frame)+
+                    float glow=.53;
+                    UNITY_BRANCH if(_Night>.001){
+                        float2 slope=rcSightLine(bay,i.worldPos,V,N);
+                        float2 rooms=bay/float2(3,1);
+                        float plan=noise21(floor(rooms)+round(seed));
+                        float zone=1-smoothstep(.055,.21,max(fw.x/3,fw.y));
+                        lit=lerp(lit,step(.762,plan),zone);
+                        glow=rcRoomLight(rooms,float2(4.38,3.99),fw/float2(3,1),slope,
+                                         lit*(1-edgeF),plan,shade,glow);
+                    }
+                    o.Emission+=night*(float3(1,.79,.51)*lit*glow*(1-frame)+
                         float3(1,.88,.68)*frame*(.11+upper*1.15));
                     o.Metallic=.32;o.Smoothness=.58;
                 } else {
@@ -437,7 +442,8 @@ Shader "ReCivil/City"
                 float farBlend=rcDistant(fw);
                 float h=noise21(idx+seed), row=noise21(float2(seed,idx.y));
                 float2 distort=(frac(cell)-.5)*.006+(float2(h,row)-.5)*.004;
-                float3 reflection=reflected(R+float3(distort.x,distort.y,0)*(1-farBlend),env+distort*(1-farBlend),glass?.35:1.1);
+                float3 bent=normalize(R+float3(R.z*distort.x,distort.y,-R.x*distort.x)*(1-farBlend));
+                float3 reflection=reflected(bent,rcSkyUV(bent),glass?.38+.55*farBlend:1.1);
                 // The baked blinds and mullions can beat against the analytic
                 // window pattern even when the procedural frames are filtered.
                 // Widen the mip footprint only on the undersampled axis.
@@ -492,7 +498,24 @@ Shader "ReCivil/City"
                                         lerp(noise21(group+float2(0,1)),noise21(group+1),mix.x),mix.y);
                     distant*=1+(occupied-.5)*groupWeight*.94;
                 }
-                o.Emission+=night*pane*lerp(lamp*lit*shade*(.46+.59*row),distant,farBlend);
+                float glow=shade*(.46+.59*row);
+                UNITY_BRANCH if(glass && _Night>.001){
+                    float2 roomScale=float2(4,1);
+                    float2 suites=cell/roomScale;
+                    float2 ray=rcSightLine(cell,i.worldPos,V,N);
+                    float tenant=noise21(floor(suites)+seed+float2(27,5));
+                    // Each suite shares a lighting circuit. Close blinds can
+                    // still vary independently between neighbouring panes.
+                    float suiteOn=step(.57,tenant*.83+row*.17+.036)*step(.12,row);
+                    float prominent=1-smoothstep(.055,.21,max(fw.x/4,fw.y));
+                    lit=lerp(lit,suiteOn,prominent);
+                    glow=rcRoomLight(suites,float2(6.6,3.9),fw/roomScale,ray,
+                                     lit*(1-edgeF),tenant,h,glow);
+                    // Interior light is transmitted through the pane. A
+                    // grazing view is dominated by the specular reflection.
+                    glow*=1-.72*edgeF;
+                }
+                o.Emission+=night*pane*lerp(lamp*lit*glow,distant,farBlend);
                 o.Occlusion=lerp(.54,1,smoothstep(-.4,6,p.y));
             } else if(kind==5) {
                 o.Emission=base*night*1.42;o.Smoothness=.45;
@@ -534,7 +557,7 @@ Shader "ReCivil/City"
                 float2 panel=p/(kind==16?float2(1.08,1.84):float2(2.1,3.4));
                 float strip=rcJoint(panel,fwidth(panel),.014);
                 o.Albedo=lerp(base,float3(.65,.68,.72),strip*.67);
-                o.Emission=reflected(R,env,.45)*(kind==16?.17:.47);
+                o.Emission=reflected(R,env,.45)*(kind==16?.17:.36+.47*edgeF)*(1-.52*strip);
                 o.Metallic=.36;o.Smoothness=.63;
             } else if(kind==17) {
                 float2 grooves=p*float2(9,.3);

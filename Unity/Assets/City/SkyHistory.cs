@@ -24,6 +24,7 @@ namespace ReCivil {
         static RenderTexture Map(){
             var texture=new RenderTexture(512,256,0,RenderTextureFormat.ARGB32){
                 filterMode=FilterMode.Bilinear,wrapMode=TextureWrapMode.Clamp,hideFlags=HideFlags.HideAndDontSave};
+            texture.wrapModeU=TextureWrapMode.Repeat;
             if(!texture.Create()){Release(texture);throw new InvalidOperationException("Sky history unavailable");}
             return texture;
         }

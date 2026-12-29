@@ -44,7 +44,7 @@ namespace ReCivil {
             cmd.ClearRenderTarget(true,true,Color.clear);
             return true;
         }
-        public void Add(Mesh mesh,Vector3 origin,Texture hidden=null){
+        public void Add(Mesh mesh,Vector3 origin,Texture hidden=null,bool bySection=false){
             if(!mesh)return;
             Vector3 offset=origin-eye;
             var bounds=mesh.bounds;
@@ -52,7 +52,7 @@ namespace ReCivil {
             var d=bounds.center+offset;
             if((face%2==0?d[face/2]:-d[face/2])+bounds.extents[face/2]<38)return;
             props.Clear();props.SetFloat("_Side",face);props.SetFloat("_Night",night);props.SetFloat("_Intensity",intensity);
-            if(hidden){props.SetTexture("_Missing",hidden);props.SetFloat("_HasDamage",1);}
+            if(hidden){props.SetTexture("_Missing",hidden);props.SetFloat("_HasDamage",bySection?2:1);}
             cmd.DrawMesh(mesh,Matrix4x4.Translate(offset),probe,0,0,props);
         }
         public bool End(float now){

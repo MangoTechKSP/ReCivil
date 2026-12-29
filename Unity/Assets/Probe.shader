@@ -37,7 +37,7 @@ Shader "ReCivil/Probe" {
                     o.pos.z=o.pos.w-o.pos.z;
                 #endif
                 if(_HasDamage>.5){
-                    float k=v.texcoord1.y;
+                    float k=_HasDamage>1.5?v.texcoord2.x:v.texcoord1.y;
                     float2 st=(float2(fmod(k,256),floor(k/256))+.5)/256;
                     if(tex2Dlod(_Missing,float4(st,0,0)).r>.5)o.pos=float4(0,0,-1,-1);
                 }
@@ -48,17 +48,21 @@ Shader "ReCivil/Probe" {
             }
             half4 frag(data i):SV_Target {
                 half3 rgb=i.tint.rgb;
-                float2 cell=i.uv.xy/float2(2.6,3.6);
+                float kind=round(i.uv.z);
+                float2 pitch=(kind==3 || kind==4)?float2(1.65,3.9):
+                    (kind==48?float2(3,3):(kind==47?float2(2.1,3.4):float2(2.6,3.6)));
+                float2 cell=i.uv.xy/pitch;
                 float2 fw=fwidth(cell);
                 float lit=step(.64,frac(dot(floor(cell),float2(.2314,.7431))+round(i.uv.w)*.73));
                 float win=rcStripe(cell.x-.5,.73,fw.x)*rcStripe(cell.y-.5,.73,fw.y);
                 float fade=rcDistant(fw);
-                float kind=round(i.uv.z);
                 float3 light=0;
-                if(kind==5 || kind==31)light=i.tint.rgb;
+                if(kind==5 || kind==31 || kind==50)light=i.tint.rgb;
                 else if((kind>0 && kind<=4)||kind==25||kind==28)light=float3(1,.71,.43)*win*lerp(lit,.36,fade);
+                else if(kind==44 || kind==47 || kind==48 || kind==49)light=float3(.81,.87,.93)*win*lerp(lit,.36,fade);
+                else if(kind==32)light=i.tint.rgb*float3(.15,.41,.84)*.78;
                 else if(kind==29 || kind==30)light=float3(1,.88,.68)*(kind==29?.41:.79);
-                rgb=lerp(rgb*(1-.31*win),rgb*.135+light*.87*_Intensity,_Night);
+                rgb=lerp(rgb*(1-.31*win),rgb*.135+light*.87*_Intensity*i.tint.a,_Night);
                 #ifndef UNITY_COLORSPACE_GAMMA
                     rgb=GammaToLinearSpace(rgb);
                 #endif

@@ -160,6 +160,9 @@ namespace ReCivil {
                     float west=Mathf.Clamp01((-p.x-13)/5);
                     p.x+=turn*(.96f*crease-.35f*t)-west*1.34f*crease;
                     p.z+=Mathf.Clamp01((-p.z-13)/10)*(.3f-1.3f*crease);
+                    // Pull the entrance-side return away from the flags as
+                    // it rises. Its lowest bend is three floors above the lobby.
+                    if(i>=38)p.z+=5.75f*t-1.45f*crease;
                     ring[i]=At(p,y);
                 }
                 return ring;
@@ -232,7 +235,6 @@ namespace ReCivil {
                 }
             }
             void Court(){
-                Box(9.02f,18.59f,-.92f,.21f,Paving,41,20.98f,16.5f);
                 for(int i=0;i<2;i++){
                     Box(.45f,18.96f+.36f*i,-.69f,.135f-.081f*i,Satin,41,25.69f+i*.418f,16.5f);
                     Box(.092f,19.01f+.36f*i,.096f-i*.081f,.132f-i*.081f,Zinc,41,25.88f+i*.418f,16.5f);
@@ -268,6 +270,8 @@ namespace ReCivil {
                 Between(podium,soffit,0x385363,18);
                 Between(soffit,Shift(GongPlan,.05f,lobby-.36f),0x46515a,41);
                 CircleLip(GongPlan,lobby-.36f,lobby,.08f,DarkAlloy);
+                Box(6.48f,17.38f,5.9f,6.12f,DarkAlloy,41,19.8f,16.38f);
+                Box(9.02f,18.59f,-.92f,.21f,Paving,41,20.98f,16.5f);
                 if(detail){
                     for(int i=0;i<soffit.Length;i++){
                         var a=soffit[i];var b=soffit[(i+1)%soffit.Length];
@@ -284,14 +288,13 @@ namespace ReCivil {
                     }
                     // Faceted steel entry canopy on Gongcheng Road. The
                     // glazing sits behind the soffit and the two edge beams.
-                    Box(6.48f,17.38f,5.9f,6.12f,DarkAlloy,41,19.8f,16.38f);
                     for(int i=0;i<9;i++){
                         float z=8.31f+2.01f*i;
                         Beam(V(16.6f,5.79f,z),V(23.16f,5.79f,z),.106f,Satin,41,5);
                         if(i<8)Beam(V(16.6f,5.755f,z),V(23.06f,5.755f,z+2.01f),.052f,Zinc,41,4);
                     }
                     Beam(V(23.06f,5.93f,7.69f),V(23.06f,5.93f,25.07f),.113f,Satin,41,5);
-                    Beam(V(22.76f,5.71f,7.79f),V(22.76f,5.71f,24.97f),.052f,0xffe0ae,39,5);
+                    Beam(V(22.76f,5.71f,7.79f),V(22.76f,5.71f,24.97f),.052f,0xffe0ae,5,5);
                     Court();
                     EntranceGlass(11.96f);EntranceGlass(17.28f);
                 }
@@ -309,10 +312,12 @@ namespace ReCivil {
                         CircleLip(lower,y-1.425f,y-1.32f,.072f,Spandrel);
                         CircleLip(ring,y-.37f,y-.313f,.097f,Zinc);
                     }
+                    FrontFold(previous,ring);
                     previous=ring;i=stop;
                 }
                 var roof=Section(top);
                 Between(previous,roof,0x526b80,18);
+                FrontFold(previous,roof);
                 CircleLip(roof,top-.19f,top,.082f,Satin);
                 Deck(Shift(roof,0,top-2.88f),GongRoof,0x9b9d99);
                 ServiceBank(0,17,top-2.88f,6);
@@ -357,6 +362,16 @@ namespace ReCivil {
                 }
             }
 
+            void FrontFold(Vector3[] a,Vector3[] b){
+                // The broad sloping return continues across the horizontal
+                // rails and dies into the crown over the recessed entrance.
+                var lower=Shift(a,.219f,a[0].y);var upper=Shift(b,.219f,b[0].y);
+                for(int i=38;i<41;i++)
+                    Quad(lower[i],lower[i+1],upper[i+1],upper[i],i==38?Zinc:DarkAlloy,41);
+                var u=a[38]+Vector3.right*.236f;var v=b[38]+Vector3.right*.236f;
+                Beam(u,v,.158f,Satin,41,detail?6:4);
+                if(detail)Beam(u+Vector3.right*.144f,v+Vector3.right*.144f,.049f,0xc9e4ef,5,4);
+            }
             void Wing(float x,float z,float w,float d,bool south){
                 const float y0=15.4f,rise=4.38f;
                 const int floors=5;
@@ -374,28 +389,59 @@ namespace ReCivil {
                     }
                     // Silver eaves fold around only the outer corner of each
                     // wing. Their trailing ends recede toward the dark return.
-                    var outer=Shift(plan,1.05f,y);
+                    var outer=Shift(plan,1.07f,y);
                     var back=Shift(plan,-.036f,y);
-                    var roll=new Vector3[plan.Length];
+                    // Trim the two straight runs at the sloping end jambs.
+                    // An unbroken ring would turn the glass returns into bands.
                     for(int j=0;j<plan.Length;j++){
-                        var p=plan[j];
-                        float dx=(p.x-x)*(south?-1:1);
-                        float dz=p.z-z;
-                        float u=Mathf.Clamp01((dx+dz+9.4f+i*1.05f)/6.1f);
-                        float r=.12f+.87f*u*u*(3-2*u);
-                        roll[j]=Vector3.Lerp(back[j],outer[j],r);
-                    }
-                    var lip=Shift(roll,.045f,y+.56f);
-                    Between(roll,lip,Pearl,41);
-                    Between(lip,Shift(plan,-.025f,y+.56f),Zinc,41);
-                    Between(back,roll,DarkAlloy,41);
-                    if(detail){
-                        var beak=Shift(roll,.047f,y+.085f);
-                        Between(beak,Shift(roll,.052f,y+.132f),0xffecbf,39);
-                        Between(Shift(plan,.036f,y-.26f),Shift(plan,.036f,y-.01f),DarkAlloy,41);
+                        int next=(j+1)%plan.Length;
+                        float u=(plan[j].x-x)*(south?-1:1),v=plan[j].z-z;
+                        float du=(plan[next].x-plan[j].x)*(south?-1:1),dv=plan[next].z-plan[j].z;
+                        float low=0,high=1;
+                        bool Trim(float start,float step){
+                            if(Mathf.Abs(step)<.001f)return start>=0;
+                            if(step>0)low=Mathf.Max(low,-start/step);
+                            else high=Mathf.Min(high,-start/step);
+                            return high-low>.001f;
+                        }
+                        if(!Trim(u+10.3f-.7f*i,du) || !Trim(v+17.2f-.96f*i,dv))continue;
+                        var a=Vector3.Lerp(outer[j],outer[next],low);
+                        var b=Vector3.Lerp(outer[j],outer[next],high);
+                        var c=Vector3.Lerp(back[j],back[next],high);
+                        var e=Vector3.Lerp(back[j],back[next],low);
+                        var h=Y*.56f;
+                        Quad(a,b,b+h,a+h,Pearl,41);
+                        Quad(a+h,b+h,c+h,e+h,Zinc,41);
+                        Quad(e,c,b,a,DarkAlloy,41);
+                        if(low>0)Quad(e,a,a+h,e+h,DarkAlloy,41);
+                        if(high<1)Quad(b,c,c+h,b+h,DarkAlloy,41);
+                        if(!detail)continue;
+                        var inset=Edge(a,b)*.014f+Y*.085f;
+                        Quad(a+inset,b+inset,b+inset+Y*.069f,a+inset+Y*.069f,0xf8eaca,5);
+                        Quad(e+Edge(a,b)*.08f-Y*.26f,c+Edge(a,b)*.08f-Y*.26f,
+                            c+Edge(a,b)*.08f,e+Edge(a,b)*.08f,DarkAlloy,41);
                     }
                 }
                 float eave=y0+floors*rise;
+                // Silver scissor edge over a deep glass reveal. The two
+                // wings face one another across the diamond roof.
+                float dir=south?-1:1;
+                Vector3 Return(float y,float u,float outboard){
+                    float t=(y-y0)/(eave-y0);
+                    return V(x+dir*(-10.43f+3.5f*t+u),y,z+d*.5f+outboard);
+                }
+                for(int j=0;j<floors;j++){
+                    float lo=y0+rise*j,hi=lo+rise;
+                    var a=Return(lo,0,.94f);var b=Return(hi,0,.94f);
+                    var c=Return(lo,-1.68f,.09f);var e=Return(hi,-1.68f,.09f);
+                    if(south)Quad(a,c,e,b,0x2f4c5b,18);else Quad(c,a,b,e,0x2f4c5b,18);
+                    Beam(a,b,.149f,Pearl,41,detail?6:4);
+                    if(detail){
+                        Beam(c,e,.081f,DarkAlloy,41,4);
+                        Beam(a,c,.077f,Zinc,41,4);
+                        Beam(a+Vector3.forward*.139f,b+Vector3.forward*.139f,.035f,0xddecf0,5,4);
+                    }
+                }
                 var roof=Shift(plan,-.17f,eave+3.95f);
                 var screen=Shift(plan,-.17f,eave+.56f);
                 Between(screen,roof,0x415d6d,18);
@@ -485,10 +531,45 @@ namespace ReCivil {
                 Vector3 P(float u,float y,float v)=>centre+axis*u+Y*y+n*v;
                 float w=width*.5f;
                 Box(width+.6f,3.35f,4.28f,4.51f,Zinc,41,x,z,angle);
-                Box(width,1.94f,4.53f,10.77f,0x886c46,39,x,z,angle);
+                Box(width,1.94f,4.53f,10.77f,0x977548,39,x,z,angle);
                 for(int side=-1;side<=1;side+=2){
                     var p=P(w*side,0,.82f);
                     Box(.44f,1.16f,-.2f,11.88f,DarkAlloy,41,p.x,p.z,angle);
+                }
+                // The rolled fascia deepens above the two gates. Each
+                // neighbouring display turns through a quarter circle before
+                // meeting the door reveal.
+                var paving=P(0,0,1.39f);
+                Box(width+9.09f,2.91f,-.67f,.377f,Paving,41,paving.x,paving.z,angle);
+                var crown=P(0,0,1.65f);
+                Box(width+.93f,1.51f,10.16f,12.44f,0x96856f,41,crown.x,crown.z,angle);
+                int steps=detail?10:4;
+                for(int side=-1;side<=1;side+=2){
+                    Vector3 Curve(int j,float rise){
+                        float t=j/(float)steps;
+                        float u=w+.03f+1.74f*(1-Mathf.Cos(t*HalfPi));
+                        float v=.92f+1.74f*Mathf.Sin(t*HalfPi);
+                        float up=10.13f+1.79f*Mathf.Sin(t*HalfPi);
+                        if(j>steps){
+                            u=w+4.46f;v=.74f;up=11.92f;
+                        }
+                        return P(side*u,.38f+rise*(up-.38f),v);
+                    }
+                    for(int j=0;j<=steps;j++){
+                        int left=side>0?j:j+1,right=side>0?j+1:j;
+                        var a=Curve(left,0);var b=Curve(right,0);
+                        var c=Curve(right,1);var d=Curve(left,1);
+                        Quad(a,b,c,d,side<0?0x384e60:0x415966,18);
+                        Quad(d,c,At(c,12.36f),At(d,12.36f),0xa5947a,41);
+                        if(!detail)continue;
+                        Beam(d,c,.083f,Brass,41,5);
+                        Beam(d-Y*.094f,c-Y*.094f,.034f,0xf7e3b9,5,4);
+                        if(j%3==0)Beam(Curve(j,0),Curve(j,1),.057f,DarkAlloy,41,5);
+                        for(int k=0;k<3;k++){
+                            float h=3.86f+2.58f*k;
+                            Beam(At(a,h),At(b,h),.054f,DarkAlloy,41,4);
+                        }
+                    }
                 }
                 if(!detail)return;
                 // Double leaf bronze doors, recessed jambs and a strip of
@@ -510,14 +591,15 @@ namespace ReCivil {
                         for(int s=0;s<2;s++)Beam(P(t,.92f+1.27f*s,1.04f),P(t,.92f+1.27f*s,1.19f),.037f,Zinc,41,5);
                     }
                 }
-                // The diamond screen has three depths. Clip every diagonal at
+                // Vary the angle and pitch of each bronze strip. Clip it at
                 // the reveal to keep the entrance edges clean.
                 for(int layer=0;layer<3;layer++){
                     float z0=1.05f+.102f*layer;
-                    float slope=layer==0?.52f:layer==1?-1.28f:1.83f;
+                    float mean=layer==0?.47f:layer==1?-1.28f:1.83f;
                     for(int k=-12;k<=12;k++){
-                        float b=7.6f+k*(layer==0?.87f:1.19f)+.2f*Mathf.Sin(k*2.6f);
-                        float first=(4.62f-b)/slope,last=(10.71f-b)/slope;
+                        float slope=mean*(1+.63f*Mathf.Sin(k*2.471f+.92f*layer));
+                        float b=7.6f+k*(layer==0?.78f:1.08f)+.27f*Mathf.Sin(k*2.6f);
+                        float first=(4.62f-b)/slope,last=(10.13f-b)/slope;
                         float left=Mathf.Max(-w,Mathf.Min(first,last)),right=Mathf.Min(w,Mathf.Max(first,last));
                         if(right-left<.09f)continue;
                         Beam(P(left,slope*left+b,z0),P(right,slope*right+b,z0),layer==0?.038f:.052f,
@@ -527,7 +609,7 @@ namespace ReCivil {
                 for(int i=0;i<12;i++){
                     var p=P((i-5.5f)*width/12,7.63f,.99f);
                     Beam(At(p,4.6f),At(p,10.71f),.033f,0x755a39,41,4);
-                    Drum(8,.063f,.063f,4.16f,4.305f,0xffe2a8,39,p.x+.38f*n.x,p.z+.38f*n.z);
+                    Drum(8,.063f,.063f,4.16f,4.305f,0xffe2a8,5,p.x+.38f*n.x,p.z+.38f*n.z);
                 }
                 for(int i=0;i<3;i++){
                     var p=P(0,0,1.91f+i*.374f);
@@ -535,22 +617,37 @@ namespace ReCivil {
                     var v=P(0,0,2.33f+i*.374f);
                     Box(width+1.89f+i*.83f,.036f,.32f-.13f*i,.366f-.13f*i,Brass,39,v.x,v.z,angle);
                 }
-                // Three letters on separate standoffs above the storefront.
-                void Stroke(float a,float lo,float b,float hi){
-                    Beam(P(-a,lo,1.47f),P(-b,hi,1.47f),.095f,Pearl,41,6);
-                }
-                var plaque=P(0,0,1.34f);
-                Box(3.95f,.15f,4.55f,5.99f,Shadow,41,plaque.x,plaque.z,angle);
-                Stroke(-1.4f,4.82f,-1.4f,5.77f);
-                Stroke(-.34f,4.82f,-.34f,5.76f);Stroke(-.91f,5.76f,.23f,5.76f);
-                for(int i=0;i<13;i++){
-                    float a=.71f+i*.374f,b=a+.374f;
-                    Stroke(1.21f+.5f*Mathf.Cos(a),5.3f+.49f*Mathf.Sin(a),1.21f+.5f*Mathf.Cos(b),5.3f+.49f*Mathf.Sin(b));
-                    if(i>0){
-                        var join=P(-1.21f-.5f*Mathf.Cos(a),5.3f+.49f*Mathf.Sin(a),1.47f);
-                        Ball(join.x,join.y,join.z,.092f,.092f,Pearl,41,6);
+                // Two scales of the One monogram. The roundel contains the
+                // small ITC inscription, with the n and e beside it.
+                void One(float height,float size,float reach){
+                    Vector3 L(float u,float v)=>P(-u*size,height+v*size,reach);
+                    void Stroke(float a,float b,float c,float d,float r,int col,int kind){
+                        Beam(L(a,b),L(c,d),r*size,col,kind,6);
+                    }
+                    for(int j=0;j<24;j++){
+                        float a=j*Mathf.PI/12,b=(j+1)*Mathf.PI/12;
+                        var u=L(-1+.49f*Mathf.Cos(a),.5f+.49f*Mathf.Sin(a));
+                        var v=L(-1+.49f*Mathf.Cos(b),.5f+.49f*Mathf.Sin(b));
+                        m.Tri(World(L(-1,.5f)),World(v),World(u),0xfaf0d9,5);
+                    }
+                    void Ink(float a,float b,float c,float d){
+                        Beam(L(a,b)+n*.025f,L(c,d)+n*.025f,.029f*size,DarkAlloy,41,5);
+                    }
+                    Ink(-1.27f,.34f,-1.27f,.66f);Ink(-1.16f,.66f,-.94f,.66f);
+                    Ink(-1.05f,.66f,-1.05f,.34f);Ink(-.68f,.66f,-.87f,.66f);
+                    Ink(-.87f,.66f,-.87f,.34f);Ink(-.87f,.34f,-.68f,.34f);
+                    void WhiteBar(float a,float b,float c,float d)=>Stroke(a,b,c,d,.089f,0xf8edda,5);
+                    WhiteBar(-.29f,.04f,-.29f,.93f);WhiteBar(-.29f,.74f,.02f,.9f);
+                    WhiteBar(.02f,.9f,.25f,.89f);WhiteBar(.25f,.89f,.38f,.73f);WhiteBar(.38f,.73f,.38f,.04f);
+                    WhiteBar(.65f,.5f,1.46f,.5f);
+                    for(int j=0;j<16;j++){
+                        float a=j*.344f-.034f,b=a+.412f;
+                        WhiteBar(1.06f+.41f*Mathf.Cos(a),.5f+.42f*Mathf.Sin(a),
+                            1.06f+.41f*Mathf.Cos(b),.5f+.42f*Mathf.Sin(b));
                     }
                 }
+                One(10.49f,1.48f,2.47f);
+                One(4.64f,.81f,1.53f);
             }
             void ShopFront(){
                 int[] display={0x40566a,0x837664,0x4b6b77,0xab896c,0x506774,0x564b48};
@@ -662,7 +759,7 @@ namespace ReCivil {
                             Beam(At(post,13.44f),post,.038f,DarkAlloy,41,4);
                         }
                     }
-                    Between(Shift(Mall,2.34f,12.72f),Shift(Mall,2.34f,12.81f),0xffdfa6,39);
+                    Between(Shift(Mall,2.34f,12.72f),Shift(Mall,2.34f,12.81f),0xffdfa6,5);
                     for(int i=0;i<frame.Length;i++){
                         int j=(i+1)%frame.Length;
                         int n=Mathf.Max(1,Mathf.RoundToInt((frame[j]-frame[i]).magnitude/1.96f));

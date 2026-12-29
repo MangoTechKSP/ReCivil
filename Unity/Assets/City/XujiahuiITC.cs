@@ -119,6 +119,40 @@ namespace ReCivil {
             void Course(float lo,float hi,float inset,float topInset,int tint,int style){
                 Skin(Wall(lo,inset),Wall(hi,topInset),tint,style,false,(int)lo);
             }
+            // Each occupied floor maps to one row of the lit curtain wall.
+            // Measure the bays on each face, so the moving seam cannot restart
+            // the interior pattern and the corners keep their own pane count.
+            void OfficeWindows(float lo,float hi,int row,int floors,int tint,bool large){
+                var bottom=Wall(lo,near?.048f:0);
+                var top=Wall(hi,near?.048f:0);
+                int side=bottom.Length/4,arc=near?7:3;
+                int straight=large?22:19,round=large?5:4;
+                float width=2*(half-corner);
+                for(int k=0;k<4;k++){
+                    var axis=Side(Vector3.right,k);
+                    float Column(int i){
+                        if(i>=side-arc)return straight+round*(i-side+arc)/(float)arc;
+                        return straight*(.5f+Vector3.Dot(axis,bottom[k*side+i])/width);
+                    }
+                    for(int i=0;i<side;i++){
+                        int j=k*side+i,next=(j+1)%bottom.Length;
+                        float u=Column(i),v=Column(i+1);
+                        m.Face(World(bottom[j]),World(bottom[next]),World(top[next]),World(top[j]),
+                            tint,3,(v-u)*1.65f,floors*3.9f,row*3.9f,((large?0:33)+k*(straight+round)+u)*1.65f);
+                    }
+                }
+            }
+            void Tenancies(Vector3[] lower,Vector3[] upper,int row,int levels,float pitch,int colour,int firstBay=0){
+                float along=firstBay*1.65f;
+                for(int i=0;i<lower.Length;i++){
+                    int j=(i+1)%lower.Length;
+                    float d=(lower[i]-lower[j]).magnitude;
+                    float bays=d<pitch ? d/pitch : Mathf.RoundToInt(d/pitch);
+                    m.Face(World(lower[i]),World(lower[j]),World(upper[j]),World(upper[i]),
+                        colour,3,bays*1.65f,3.9f*levels,3.9f*row,along);
+                    along+=bays*1.65f;
+                }
+            }
             void Curve(int k,float a,float b){
                 float u=Sweep(a),v=Sweep(b),gap=.395f/(half-corner)*.5f;
                 var p=Face(k,u-gap,a,.09f);var r=Face(k,v-gap,b,.09f);
@@ -139,9 +173,19 @@ namespace ReCivil {
                 var crown=Wall(lobby,-1.8f);
                 Skin(glazing,crown,0x476577,18,true);
                 Skin(crown,Wall(lobby,0),Tin,41);
+                Porch(2);Porch(0);
                 if(!near)return;
                 var service=Round(0,0,half*1.07f,half*.98f,2.9f,0);
                 Band(service,.23f,lobby,0x826f62,34);
+                // Recessed strips on the lobby ceiling, visible through glass.
+                var soffit=Wall(lobby-.11f,-1.98f);
+                Lid(soffit,Stone,41,true);
+                for(int k=0;k<4;k++)for(int i=0;i<3;i++){
+                    float reach=half-4.18f-i*2.11f;
+                    var a=Side(V(-reach+.22f,lobby-.17f,reach),k);
+                    var b=Side(V(reach-.22f,lobby-.17f,reach),k);
+                    Beam(a,b,.072f,0xffdc95,5,4);
+                }
                 for(int k=0;k<4;k++){
                     float a=half-corner;
                     int count=(int)(2*a/2.45f);
@@ -154,14 +198,8 @@ namespace ReCivil {
                         var p=Side(V(j*a*.43f,1.16f,half-5.47f),k);
                         Drum(10,.67f,.78f,.23f,lobby,0xd2d2c8,42,p.x,p.z);
                     }
-                    var line=Face(k,.5f,.24f,-1.34f);
-                    Drum(16,2.22f,2.22f,.23f,4.92f,0x486778,18,line.x,line.z);
-                    Drum(16,2.31f,2.37f,4.91f,5.16f,Alu,41,line.x,line.z);
-                    for(int j=-4;j<=4;j++){
-                        float rad=Pi*j/8;
-                        var p=line+Side(V(2.24f*Mathf.Sin(rad),0,2.24f*Mathf.Cos(rad)),k);
-                        Beam(p,H(p,4.96f),.054f,Alu,41,4);
-                    }
+                    var line=Face(k,.5f,.24f,-.86f);
+                    RevolvingDoor(line,Side(Vector3.forward,k),2.17f,4.93f,Alu);
                     for(int j=-2;j<=2;j++)if(j!=0){
                         var s=Side(V(j*3.87f,.22f,half+2.24f),k);
                         Drum(8,.138f,.113f,s.y,1.08f,Tin,41,s.x,s.z);
@@ -173,29 +211,72 @@ namespace ReCivil {
                         Quad(u,v,v+Up*.21f,u+Up*.21f,Nickel,41);
                     }
                 }
-                Porch(2);Porch(0);
+            }
+            // Leave both openings clear and turn four framed leaves about
+            // the spindle. Side screens occupy just the two fixed arcs.
+            void RevolvingDoor(Vector3 centre,Vector3 outward,float radius,float head,int trim){
+                float y=centre.y;
+                if(!near){
+                    Drum(8,radius,radius,y,head,0x516b77,18,centre.x,centre.z);
+                    Drum(8,radius+.09f,radius+.09f,head,head+.28f,trim,41,centre.x,centre.z);
+                    return;
+                }
+                var tangent=Vector3.Cross(Up,outward);
+                Vector3 Point(float r,float a,float h){
+                    return H(centre+r*(outward*Mathf.Cos(a)+tangent*Mathf.Sin(a)),h);
+                }
+                Drum(24,radius+.07f,radius+.07f,y,y+.066f,Nickel,41,centre.x,centre.z);
+                Drum(24,radius+.11f,radius+.11f,head,head+.32f,trim,41,centre.x,centre.z);
+                Drum(24,radius+.124f,radius+.124f,head+.038f,head+.088f,0xffdfa4,5,centre.x,centre.z);
+                Drum(10,.09f,.09f,y+.066f,head,trim,41,centre.x,centre.z);
+                for(int k=0;k<4;k++){
+                    float t=k*Q+.41f;
+                    var a=Point(.086f,t,y+.088f);var b=Point(radius-.105f,t,y+.088f);
+                    Glaze(a,b,H(b,head),H(a,head),0x93b0bd);
+                    Beam(b,H(b,head),.054f,trim,41,5);
+                    Beam(H(a,y+1.04f),H(b,y+1.04f),.042f,trim,41,5);
+                    Beam(a,b,.054f,trim,41,4);
+                }
+                for(int k=0;k<2;k++)for(int j=0;j<10;j++){
+                    float a=k*Pi+.711f+j*(Pi-1.422f)/10;
+                    var u=Point(radius,a,y+.067f);var v=Point(radius,a+(Pi-1.422f)/10,y+.067f);
+                    Glaze(u,v,H(v,head),H(u,head),0x8daab2);
+                    if(j==0 || j==5)Beam(u,H(u,head),.052f,trim,41,5);
+                    if(j==9)Beam(v,H(v,head),.052f,trim,41,5);
+                    Beam(H(u,y+1.12f),H(v,y+1.12f),.027f,Alu,41,4);
+                }
             }
             void Porch(int side){
-                // The two wing tips sweep up the curtain wall jambs.
-                int segments=28;
-                Vector3 Point(int j,float q){
-                    float t=j*2f/segments-1;
+                // Subdivide the swept glass in both directions. The steep
+                // springing at the jambs rolls out into a shallow leading edge.
+                int across=near?28:10,rows=near?6:2;
+                Vector3 Point(int j,int r){
+                    float t=j*2f/across-1,q=r/(float)rows;
                     float z=half-1.45f+q*(5.25f+2.48f*(1-t*t));
+                    float curl=(1-q)*(1-q)*(1-q);
                     return Side(V(t*(half-8.2f)*(1+.083f*q),
-                        7.03f+(lobby-6.08f)*t*t*(1-.87f*q)+.36f*q*q,z),side);
+                        7.03f+(lobby-6.08f)*t*t*(.13f+.87f*curl)+.36f*q*q,z),side);
                 }
-                for(int j=0;j<segments;j++){
-                    var a=Point(j,0);var b=Point(j+1,0);
-                    var c=Point(j+1,1);var d=Point(j,1);
-                    Quad(a,d,c,b,0xbad5dc,16);
-                    var drop=.096f*Up;
-                    Quad(a-drop,b-drop,c-drop,d-drop,0x819fa7,16);
-                    Quad(d-drop,c-drop,c,d,Alu,41);
+                for(int j=0;j<across;j++)for(int r=0;r<rows;r++){
+                    var a=Point(j,r);var b=Point(j+1,r);
+                    var c=Point(j+1,r+1);var d=Point(j,r+1);
+                    var drop=Up*.087f;
+                    Glaze(a,d,c,b,0xbad5dc);
+                    Glaze(a-drop,b-drop,c-drop,d-drop,0x819fa7);
                     if(j==0)Quad(a-drop,d-drop,d,a,Nickel,41);
-                    if(j==segments-1)Quad(c-drop,b-drop,b,c,Nickel,41);
-                    Beam(d,c,.15f,Alu,41,6);
-                    if((j&1)==0)Beam(a,d,.077f,Nickel,41,4);
-                    if(j==4 || j==24)Beam(H(d,.22f),d,.177f,Alu,41,6);
+                    if(j==across-1)Quad(c-drop,b-drop,b,c,Nickel,41);
+                    if(near){
+                        if(j%2==0)Beam(a,d,j%4==0?.13f:.081f,Nickel,41,5);
+                        if(j==across-1)Beam(b,c,.13f,Nickel,41,5);
+                        Beam(a,b,r%2==0?.078f:.046f,Alu,41,4);
+                    }
+                    if(r!=rows-1)continue;
+                    Quad(d-drop,c-drop,c,d,Alu,41);
+                    Beam(d,c,.148f,Alu,41,near?6:4);
+                    if(near){
+                        Beam(d-.153f*Up,c-.153f*Up,.046f,0xffe0aa,5,4);
+                        if(j==4 || j==24)Beam(H(d,.22f),d,.177f,Alu,41,6);
+                    }
                 }
             }
             public void Office(bool large){
@@ -219,11 +300,13 @@ namespace ReCivil {
                     int tint=plant?0x7a969f:(i/6)%3==0?0x47728c:(i/6)%3==1?0x4c7890:0x507992;
                     if(near){
                         Course(y,y+.24f,0,.048f,0x364f64,41);
-                        Course(y+.24f,top-.66f,.048f,.048f,tint,plant?40:18);
+                        if(plant)Course(y+.24f,top-.66f,.048f,.048f,tint,40);
+                        else OfficeWindows(y+.24f,top-.66f,i,count,tint,large);
                         Course(top-.66f,top-.23f,.048f,.067f,plant?0x455d70:0x385773,41);
                         Course(top-.23f,top,.067f,0,plant?Nickel:Alu,41);
                     }else{
-                        Course(y,top-.37f,0,0,tint,plant?40:18);
+                        if(plant)Course(y,top-.37f,0,0,tint,40);
+                        else OfficeWindows(y,top-.37f,i,count,tint,large);
                         Course(top-.37f,top,0,0,plant?Nickel:0x99b6bf,41);
                     }
                     for(int k=0;k<4;k++){
@@ -262,27 +345,96 @@ namespace ReCivil {
                 Lid(baseRing,Deck,41);
                 Skin(baseRing,edge,0x7297a9,18,near);
                 Skin(edge,inner,Alu,41);
-                Skin(inner,At(inner,shoulder),0x4b6a79,16,near);
+                if(near)Skin(inner,At(inner,shoulder),0x4b6a79,16,true);
                 Lip(edge,near?.153f:.164f,Alu);
-                if(!near)return;
+                // A second rolled edge and its recessed lighting follow each
+                // petal all the way down to the valley between adjacent faces.
                 for(int i=0;i<n;i++){
                     int j=(i+1)%n;
-                    float h=Mathf.Min(edge[i].y,edge[j].y)-shoulder;
-                    if(edge[i].y>shoulder+.37f)Beam(baseRing[i],edge[i],.098f,Nickel,41,5);
-                    for(int r=1;r*3.1f<h;r++){
-                        float y=shoulder+r*3.1f;
-                        var a=Vector3.Lerp(baseRing[i],edge[i],(y-shoulder)/(edge[i].y-shoulder));
-                        var b=Vector3.Lerp(baseRing[j],edge[j],(y-shoulder)/(edge[j].y-shoulder));
-                        Beam(a,b,.086f,Rail,41,4);
+                    var a=H(edge[i]*1.005f,edge[i].y-.24f);var b=H(edge[j]*1.005f,edge[j].y-.24f);
+                    Quad(a,b,b+Up*.144f,a+Up*.144f,0xcde5ea,5);
+                    if(!near)continue;
+                    Beam(inner[i],inner[j],.103f,Rail,41,4);
+                    float h0=edge[i].y-shoulder,h1=edge[j].y-shoulder;
+                    if(h0>.4f){
+                        Beam(baseRing[i],edge[i],.112f,Nickel,41,5);
+                        if(i%2==0){
+                            var heel=H(inner[i]*.961f,shoulder+.065f);
+                            Beam(heel,inner[i],.128f,Rail,41,5);
+                            Beam(heel,baseRing[i]+Up*.065f,.124f,Alu,41,4);
+                        }
+                    }
+                    // Clip the end of every horizontal rail to the sloping
+                    // profile. This avoids the empty wedge beside each valley.
+                    for(float y=1.97f;y<Mathf.Max(h0,h1)-.09f;y+=1.97f){
+                        Vector3 RailPoint(int k,float h){
+                            if(y<=h)return Vector3.Lerp(baseRing[k],edge[k],y/h);
+                            return Vector3.Lerp(edge[i],edge[j],(y-h0)/(h1-h0));
+                        }
+                        var x=RailPoint(i,h0);var z=RailPoint(j,h1);
+                        if((x-z).sqrMagnitude<.001f)continue;
+                        Beam(x,z,.09f,Rail,41,4);
+                        if(i%2==0 && Mathf.Min(h0,h1)>y+.4f){
+                            var back=H(x*.972f,x.y);
+                            Beam(x,back,.068f,Alu,41,4);
+                        }
                     }
                 }
-                var plant=Round(0,0,half*1.13f,half*.91f,2.49f,shoulder);
-                Band(plant,shoulder,shoulder+1.53f,0x728187,40,true);
+                RoofPlant();
+            }
+            void RoofPlant(){
+                float y=shoulder;
+                var curb=Round(0,0,half*1.23f,half*1.02f,2.49f,y);
+                Band(curb,y,y+1.53f,0x728187,40,true);
+                if(!near){
+                    for(int j=-1;j<=1;j+=2)Box(23,7.33f,y+1.53f,y+2.73f,Rail,41,0,j*4.81f);
+                    return;
+                }
+                // Maintenance track and safety rail, set in from the outer
+                // curtain so the shadowed gap is visible from below and above.
+                for(int r=0;r<2;r++){
+                    var rail=Round(0,0,2*half-8-r*1.26f,2*half-8-r*1.26f,corner-.96f,y+.29f);
+                    Lip(rail,.094f,Alu);
+                    if(r>0)continue;
+                    Lip(At(rail,y+1.27f),.054f,Tin);
+                    Lip(At(rail,y+.814f),.042f,Tin);
+                    for(int i=0;i<rail.Length;i++){
+                        var p=rail[i];var q=rail[(i+1)%rail.Length];
+                        int count=Mathf.Max(1,Mathf.CeilToInt((q-p).magnitude/3.57f));
+                        for(int t=0;t<count;t++){
+                            var post=Vector3.Lerp(p,q,(float)t/count);
+                            Beam(H(post,y),H(post,y+1.27f),.06f,Tin,41,4);
+                        }
+                    }
+                }
                 for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j+=2){
                     float x=k*7.93f,z=j*4.82f;
-                    Box(6.7f,6.81f,shoulder+1.52f,shoulder+2.17f,0x919c9e,40,x,z);
-                    Drum(12,2.33f,2.47f,shoulder+2.17f,shoulder+2.69f,Rail,41,x,z);
-                    Drum(12,2.07f,2.07f,shoulder+2.68f,shoulder+2.75f,Shadow,40,x,z);
+                    Box(7.12f,7.38f,y+1.53f,y+2.29f,0x919c9e,40,x,z);
+                    Drum(20,2.79f,2.63f,y+2.29f,y+2.92f,Tin,41,x,z);
+                    Drum(20,2.48f,2.48f,y+2.918f,y+2.94f,Shadow,40,x,z);
+                    Drum(12,.64f,.51f,y+2.94f,y+3.19f,Alu,41,x,z);
+                    var hub=V(x,y+3.04f,z);
+                    for(int t=0;t<8;t++){
+                        float a=t*Pi*.25f;
+                        Quad(hub+Polar(.48f,0,a),hub+Polar(2.31f,0,a+.08f),
+                            hub+Polar(2.28f,.084f,a-.23f),hub+Polar(.48f,.084f,a-.36f),Nickel,41);
+                    }
+                    for(int t=-3;t<=3;t++){
+                        float w=Mathf.Sqrt(6.55f-t*t*.4225f);
+                        Beam(V(x-w,y+3.23f,z+.65f*t),V(x+w,y+3.23f,z+.65f*t),.041f,Rail,41,4);
+                    }
+                    Lip(Ring(20,2.61f,y+3.21f,0,1,x,z),.059f,Alu);
+                }
+                for(int side=-1;side<=1;side+=2){
+                    float z=side*(half*.51f+2.02f);
+                    Box(13.51f,3.51f,y,y+2.74f,Rail,40,0,z);
+                    Box(13.82f,3.78f,y+2.74f,y+3.01f,Nickel,41,0,z);
+                    for(int h=0;h<7;h++)Box(13.37f,.21f,y+.37f+h*.33f,y+.48f+h*.33f,Alu,41,0,z+side*1.78f);
+                    for(int j=-1;j<=1;j+=2){
+                        var p=V(j*6.32f,y+3.02f,z);
+                        Drum(8,.131f,.11f,p.y,p.y+.54f,Rail,41,p.x,z);
+                        Drum(8,.132f,.117f,p.y+.54f,p.y+.71f,0xcf4532,5,p.x,z);
+                    }
                 }
             }
 
@@ -299,13 +451,44 @@ namespace ReCivil {
                 var link=Round(36.81f,5.4f,24.85f,20.27f,4.61f,0,0,-.075f);
                 Band(link,-.94f,.47f,Granite,34,true);
                 Band(link,.47f,11.56f,0x60868b,18);
-                Band(link,11.56f,13.53f,0xbfc4ba,41,true);
+                // The low entrance gallery bows down at midspan and carries
+                // sweeping bronze ribbons on the Hongqiao Road elevation.
+                var cap=At(link,13.53f);
+                for(int i=0;i<cap.Length;i++)cap[i].y+=1.24f*Mathf.Pow((cap[i].x-36.81f)/12.43f,2);
+                Skin(At(link,11.56f),cap,0xbfc4ba,41);Lid(cap,Nickel,41);
                 Band(Round(36.81f,5.4f,24.85f,20.27f,4.61f,0,.21f,-.075f),11.18f,11.52f,Amber,41);
+                Vector3 Front(float x,float y,float off){
+                    return V(36.81f,0,5.4f)+Rotate(V(x,y,-10.135f-off),-.075f);
+                }
+                var porte=Front(.61f,0,1.63f);
+                var landing=Round(porte.x,porte.z,11.8f,5.07f,1.55f,0,0,-.075f);
+                Band(landing,-.84f,.469f,Granite,34,true);
+                Box(10.8f,3.79f,4.59f,4.93f,Stone,41,porte.x,porte.z,-.075f);
+                for(int i=-1;i<=1;i+=2){
+                    var p=Front(.61f+i*2.13f,.473f,.92f);
+                    RevolvingDoor(p,Rotate(Vector3.back,-.075f),1.64f,3.86f,Amber);
+                }
                 if(near){
-                    for(int j=-4;j<=4;j++){
-                        float x=36.81f+j*2.24f,z=-4.86f-(x-36.81f)*.075f;
-                        Beam(V(x,.48f,z),V(x,11.24f,z),.071f,Alu,41,4);
+                    for(int j=-5;j<=5;j++){
+                        var p=Front(j*1.52f,.48f,.043f);
+                        Beam(p,H(p,11.24f),.061f,Alu,41,4);
                     }
+                    for(int i=0;i<8;i++){
+                        Vector3 Ribbon(float t){
+                            float y=7.64f+.33f*i+1.31f*Mathf.Sin(t*Pi*2.12f+i*.27f)+.51f*Mathf.Sin(t*Pi*4+i*.32f);
+                            return Front(15.62f*(t-.5f),y,.136f+.013f*i);
+                        }
+                        for(int j=0;j<22;j++){
+                            var a=Ribbon(j/22f);var b=Ribbon((j+1)/22f);
+                            Quad(b,a,a+.122f*Up,b+.122f*Up,i%4==0?0xecce98:Amber,i%4==0?5:41);
+                        }
+                    }
+                    for(int j=-1;j<=1;j+=2){
+                        var p=Front(.61f+j*4.68f,-.17f,2.86f);
+                        Drum(12,.148f,.148f,p.y,4.59f,Nickel,41,p.x,p.z);
+                    }
+                    var lip=Front(.61f,0,3.54f);
+                    Box(10.42f,.052f,4.66f,4.77f,0xffdfad,5,lip.x,lip.z,-.075f);
                     for(int j=0;j<5;j++)Box(3.67f,5.24f,55.54f,56.11f,Deck,40,-12.18f+j*4.58f,-8.72f);
                     Lettering("ANDAZ",V(3.12f,68.63f,-.32f),3.52f,0xf8e9c6);
                     for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j+=2){
@@ -325,9 +508,13 @@ namespace ReCivil {
                 for(int row=0;row<count;row++){
                     float a=low+pitch*row,b=low+pitch*(row+1);
                     int col=row>=11?0x35485b:row%3==0?0x495b6a:0x405465;
-                    Band(contour,a,b-.73f,col,18);
+                    Tenancies(At(contour,a),At(contour,b-.73f),row,1,1.74f,col,rear?0:30);
                     Band(contour,b-.73f,b,0x343f49,41);
                     if(near)Band(line,b-.29f,b-.08f,Amber,41);
+                    if(row%2==0 || near){
+                        var strip=Round(x,z,w,d,r,0,.165f);
+                        Band(strip,b-.16f,b-.095f,0xd5ad76,5);
+                    }
                     if(near){
                         var edge=At(line,b-.08f);
                         Skin(edge,At(contour,b-.08f),Copper,41);
@@ -338,7 +525,10 @@ namespace ReCivil {
                             if(rear && (i+row+14)%4==0)continue;
                             float side=rear?1:-1;
                             float pz=z+side*(d*.5f+.071f);
-                            Box(2.82f,.118f,a+.41f,b-1.13f,(row+i+10)%4==0?0x927453:0x536976,18,px,pz);
+                            var u=V(px-1.41f,a+.41f,pz);var v=V(px+1.41f,a+.41f,pz);
+                            if(side<0){var swap=u;u=v;v=swap;}
+                            Glaze(u,v,H(v,b-1.13f),H(u,b-1.13f),0x8a9d9f);
+                            Beam(u,v,.042f,Copper,41,4);
                         }
                     }
                 }
@@ -393,9 +583,8 @@ namespace ReCivil {
                     Quad(a,V(a.x,a.y,-20.18f),V(b.x,b.y,-20.18f),b,Amber,41);
                 }
                 for(int j=0;j<3;j++){
-                    float x=-17.14f+4.21f*j;
-                    Drum(12,1.98f,1.98f,.24f,4.46f,0x4f6469,18,x,-24.61f);
-                    Drum(12,2.06f,2.06f,4.46f,4.72f,Copper,41,x,-24.61f);
+                    float x=-18.08f+3.99f*j;
+                    RevolvingDoor(V(x,.24f,-26.03f),Vector3.back,1.84f,4.46f,Copper);
                 }
                 if(near)for(int j=0;j<11;j++)Drum(7,.092f,.092f,.22f,1.11f,Alu,41,-18.13f+2.54f*j,-29.35f);
             }
@@ -403,7 +592,7 @@ namespace ReCivil {
                 for(int i=0;i<text.Length;i++){
                     float x=centre.x+(i-(text.Length-1)*.5f)*h*.94f;
                     Vector3 P(float u,float v){return V(x+h*u,centre.y+h*v,centre.z);}
-                    void Edge(float a,float b,float c,float d){Beam(P(a,b),P(c,d),h*.042f,color,42,5);}
+                    void Edge(float a,float b,float c,float d){Beam(P(a,b),P(c,d),h*.042f,color,5,5);}
                     switch(text[i]){
                         case 'A':Edge(-.37f,0,0,1);Edge(0,1,.37f,0);Edge(-.23f,.39f,.23f,.39f);break;
                         case 'N':Edge(-.33f,0,-.33f,1);Edge(-.33f,1,.33f,0);Edge(.33f,0,.33f,1);break;
@@ -446,7 +635,7 @@ namespace ReCivil {
                 Band(foot,-1.61f,.22f,Granite,34,true);
                 var lower=Path(.22f,-1.3f);
                 var shoulder=Path(13.44f,-.88f);
-                Skin(lower,shoulder,type==0?0x7f9ca1:0x64818a,18);
+                Tenancies(lower,shoulder,0,2,2.53f,type==0?0x7f9ca1:0x64818a,36*type);
                 if(near){
                     var run=Path(0,-1.12f);
                     for(int i=0;i<run.Length;i++){
@@ -470,7 +659,7 @@ namespace ReCivil {
                 var upper=Path(mid,-step);
                 Skin(landing,upper,0x9facae,34);
                 var eave=Path(roof-.64f,-step);
-                Skin(upper,eave,type==0?0x758493:type==2?0x6f8392:0x617987,18);
+                Tenancies(upper,eave,3,Mathf.Max(1,Mathf.RoundToInt((roof-mid)/4.7f)),type==2?1.27f:1.74f,type==0?0x758493:type==2?0x6f8392:0x617987,36*type);
                 if(near){
                     for(int i=0;i<upper.Length;i++){
                         int k=(i+1)%upper.Length;
@@ -637,6 +826,10 @@ namespace ReCivil {
                 Band(drum,.22f,14.74f,0x82a0a8,18,true);
                 var sign=Round(201.05f,-31.55f,15.98f,14.76f,6.74f,0);
                 Band(sign,14.74f,24.87f,Stone,42,true,true);
+                var step=Round(180.11f,-41.57f,18.22f,6.01f,2.74f,0);
+                Band(step,-1.3f,.219f,Granite,34,true);
+                for(int k=-1;k<=1;k++)
+                    RevolvingDoor(V(180.11f+4.39f*k,.22f,-41.63f),Vector3.back,1.94f,4.19f,Amber);
                 if(!near)return;
                 for(int i=0;i<voile.Length;i++){
                     int j=(i+1)%voile.Length;
@@ -667,10 +860,15 @@ namespace ReCivil {
                     var p=V(180.11f+2.16f*k,.22f,-40.64f);
                     Beam(p,H(p,12.78f),.114f,k%2==0?Stone:Amber,41,5);
                 }
-                for(int k=-1;k<=1;k++){
-                    float x=180.11f+4.39f*k;
-                    Drum(12,1.96f,1.96f,.22f,4.19f,0x607985,18,x,-41.15f);
-                    Drum(12,2.07f,2.07f,4.19f,4.54f,Amber,41,x,-41.15f);
+                for(int i=-3;i<=3;i++){
+                    var p=V(180.11f+i*2.18f,4.97f,-40.69f);
+                    var q=V(p.x,4.79f,-44.11f+.41f*Mathf.Pow(i/3f,2));
+                    Beam(p,q,.074f,Amber,41,5);
+                    if(i==3)break;
+                    var r=V(q.x+2.18f,4.79f,-44.11f+.41f*Mathf.Pow((i+1)/3f,2));
+                    Glaze(p,p+Vector3.right*2.18f,r,q,Ice);
+                    Beam(q,r,.092f,Amber,41,5);
+                    Beam(q-Up*.11f,r-Up*.11f,.042f,0xfde4b4,5,4);
                 }
                 // The glazed galleries open onto the interior pedestrian trail.
                 for(int k=0;k<7;k++){

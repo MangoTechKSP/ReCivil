@@ -15,6 +15,51 @@ static class DamageReview {
         };
         try{Run(args[1],args.Skip(2).ToArray());return 0;}catch(Exception e){Console.WriteLine(e);return 1;}
     }
+    // A reflective cladding style alone can pass the geometry and contact
+    // tests but stay black at night. Check occupied, mapped facade area in
+    // both generated meshes, including a full window bank in each quadrant.
+    static void CheckOffices(string id,Batch b,int lod){
+        switch(id){
+            case "SHITCB":case "SHITCA":case "SHITCAndaz":case "SHITCMall":
+            case "SHOneITC":case "SHTwoITC":case "Glories":case "Shanghai":
+            case "JinMao":case "ChinaZun":case "SWFC":case "BOC":
+            case "OSM636861359":case "OSM413056165":break;
+            default:return;
+        }
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var styles=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("paramsUV",flags).GetValue(b);
+        var tex=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("uv",flags).GetValue(b);
+        double area=0;
+        var sides=new double[4];
+        int windows=0;
+        for(int j=0;j<b.Triangles;j++){
+            int a=b.Index(3*j),k=(int)styles[a].x;
+            if(k!=3 && k!=4 && k!=28 && k!=47 && k!=48)continue;
+            int x=b.Index(3*j+1),y=b.Index(3*j+2);
+            Vector3 cross=Vector3.Cross(b.V[x]-b.V[a],b.V[y]-b.V[a]);
+            float size=cross.magnitude*.5f;
+            if(size<.0001f || Math.Abs(cross.y)>size)continue;
+            if(!b.Powered(a)||!b.Powered(x)||!b.Powered(y)||
+               b.LampGain(a)==0||b.LampGain(x)==0||b.LampGain(y)==0)
+                throw new Exception(id+" unpowered facade at "+j);
+            var u=tex[x]-tex[a];var v=tex[y]-tex[a];
+            if(Math.Abs(u.x*v.y-u.y*v.x)<1e-7f)continue;
+            int side=Math.Abs(cross.x)>Math.Abs(cross.z)?(cross.x>0?0:1):(cross.z>0?2:3);
+            sides[side]+=size;
+            area+=size;
+            windows++;
+        }
+        // The concrete tube at Glories has individual apertures. Even a
+        // fully intact close mesh has only about 3,445 m2 of mapped glass.
+        // Its distant mesh combines openings into larger groups.
+        double minimum=id=="Glories"?(lod==0?3100:4900):
+                       id=="SHITCB"?52000:id=="SHITCA"?25000:7500;
+        if(area<minimum || sides.Any(s=>s<100))
+            throw new Exception(id+" LOD "+lod+" missing mapped windows, area "+area+" sides "+string.Join(",",sides));
+        if(id=="Glories" && lod==0 && windows<4400*2)
+            throw new Exception("Missing recessed windows on the concrete shell");
+        Console.WriteLine("PASS "+id+" LOD "+lod+" active window triangles "+windows+", mapped area "+Math.Round(area)+" m2, sides "+string.Join(",",sides.Select(v=>Math.Round(v))));
+    }
     static void CheckHarbour(string id,Batch b,int lod){
         if(id!="BOC" && id!="OSM27087018" && id!="OSM42293714")return;
         const BindingFlags hidden=BindingFlags.Instance|BindingFlags.NonPublic;
@@ -75,6 +120,7 @@ static class DamageReview {
                 if(lod==1 && far.Triangles==0)continue;
                 var source=lod==0?near:far;
                 CheckHarbour(mark.Id,source,lod);
+                CheckOffices(mark.Id,source,lod);
                 var shell=new LandmarkShell(mark.Id,source,far,lod==0?glass:new Batch());
                 var housing=new Housing(2500);housing.AddLandmark(shell,0);
                 var lot=housing.All[0];float hp=StructureHealth.Capacity(lot);
