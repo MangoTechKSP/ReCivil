@@ -656,29 +656,7 @@ namespace ReCivil {
             }
         }
         void AsianIcc(){
-            // The four facades wrap into recessed seams at each corner.
-            Box(85,82,-5,12,Dark,3);
-            Box(48,48,10,478,0x40515d,4);
-            for(int i=0;i<4;i++){
-                float a=i*Mathf.PI/2;
-                var p=Rotate(V(0,0,26),a);
-                var low=Rotate(V(0,0,31),a);
-                Loft(Rect(51,15,11,low.x,low.z,a),Rect(51,9,60,p.x,p.z,a),0x819ba8,4,false);
-                Box(51,9,60,484,0x7995a7,4,p.x,p.z,a);
-                foreach(int sign in new[]{-1,1}){
-                    var q=Rotate(V(sign*25.5f,0,30.5f),a);
-                    Beam(q+Vector3.up*60,q+Vector3.up*483,.53f,0xb4c2c6,0,4);
-                }
-                if(far)continue;
-                for(int j=-11;j<12;j++){
-                    var q=Rotate(V(j*2.14f,0,30.6f),a);
-                    Beam(q+Vector3.up*60,q+Vector3.up*484,.105f,0xb4c5d1,0,4);
-                }
-                foreach(float h in new[]{102,190,285,367,453,478}){
-                    var q=Rotate(V(0,0,30.76f),a);
-                    Box(51,.33f,h,h+1.4f,h>470?0xcbe9fa:Dark,h>470?5:0,q.x,q.z,a);
-                }
-            }
+            new HarbourICC(m,origin,yaw,glass,far).Build();
         }
         void AsianBroadcast(bool kl){
             int n=far?12:32;

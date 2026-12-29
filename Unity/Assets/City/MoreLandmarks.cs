@@ -91,44 +91,6 @@ namespace ReCivil {
             for(int k=0;k<9;k++)Drum(10,5.8f-.39f*k,5.8f-.39f*k,514+k*12,515+k*12,0xe3ecf4,k%3==1?5:0);
             SpireAt(0,0,623,l.Height,1.45f);
         }
-        void ChicagoTubes(){
-            // West to east, south row first. NW/SE stop at 50, NE/SW at 66,
-            // N/E/S at 90. The centre and west tubes carry the two aerials.
-            float[] tower={267,355,203,442,442,355,203,355,267};
-            int charcoal=0x353939;
-            Box(86,86,-5,9,charcoal,15);
-            for(int k=0;k<9;k++){
-                int x=k%3-1,z=k/3-1;float h=tower[k];
-                float cx=x*22.86f,cz=z*22.86f;
-                var corners=Rect(22.86f,22.86f,9,cx,cz);
-                for(int i=0;i<4;i++){
-                    int other=k+(i==0?3:i==1?1:i==2?-3:-1);
-                    bool exposed=i==0?z==1:i==1?x==1:i==2?z==-1:x==-1;
-                    float y=exposed?9:tower[other];
-                    if(y>=h)continue;
-                    Vector3 a=corners[i],b=corners[(i+1)%4],v=Vector3.up*(h-9),u=Vector3.up*(y-9);
-                    var face=Vector3.Cross(b-a,Vector3.up).normalized;
-                    Quad(a+u,b+u,b+v,a+v,0x344149,4,y);
-                    // The dark service belts continue around the re-entrant
-                    // corners above a setback even in the distant mesh.
-                    foreach(int floor in new[]{110,205,275,360,431}){
-                        if(floor<=y || floor>=h-6)continue;
-                        var band=face*.12f+Vector3.up*(floor-9);
-                        Quad(a+band,b+band,b+band+Vector3.up*6,a+band+Vector3.up*6,charcoal);
-                    }
-                    if(!far){
-                        for(int j=0;j<5;j++){
-                            var r=Vector3.Lerp(a,b,j/5f);
-                            Beam(r+u,r+v,.43f,charcoal,0,4);
-                        }
-                    }
-                }
-                Box(22.86f,22.86f,h-.75f,h,charcoal,0,cx,cz);
-            }
-            SpireAt(-22.86f,0,442,527,2.42f);SpireAt(0,0,442,520,2.45f);
-            for(int j=0;j<4;j++)for(int s=0;s<=1;s++)
-                Drum(8,1.86f-.29f*j,1.73f-.29f*j,464+j*14,468+j*14,0xad4a3c,0,-22.86f*s);
-        }
         void ChicagoBrace(){
             const int joist=0x252f36;
             Vector3[] Row(float t)=>Rect(82-33*t,52-21.4f*t,t*344);
@@ -232,33 +194,6 @@ namespace ReCivil {
                 JoinRings(Ring(n,19,170.12f),Ring(n,23,170.12f),0x567a54,0,true);
                 for(int i=0;i<n;i++)Beam(inner[i],outer[i],.16f,Pale,0,3);
             }
-        }
-        void Merdeka(){
-            Box(86,76,-8,18,0x668395,3);
-            float[] y={0,74,152,241,317,375,451,503,518.2f};
-            float[] radius={39,38,35,32,29,28,25,22,18};
-            Vector3 Joint(int i,int j){
-                float theta=-Turn*i/8+.085f*(j%2);
-                float h=y[j]+(j==0 || j==8?0:(i%2==1?-1:1)*(j>5?5:13));
-                return Polar(radius[j]*(i%2==0?1:.96f),h,theta)+V(j*.7f,0,j*.3f);
-            }
-            for(int i=0;i<8;i++){
-                for(int j=0;j<8;j++){
-                    var a=Joint(i,j);var b=Joint(i+1,j);var c=Joint(i+1,j+1);var d=Joint(i,j+1);
-                    // Separate triangular panes with continuous vertical texture coordinates.
-                    float width=(a-b).magnitude;
-                    int tint=(i+j)%2==0?0x538fa3:0x437590;
-                    m.Face(World(a),World(b),World(c),World(d),tint,3,width,y[j+1]-y[j],y[j]);
-                    if(!far || j%2==0)Beam((i+j)%2==0?a:b,(i+j)%2==0?c:d,.49f,0xaed5dc,(i+j)%6==0?5:0,3);
-                    Beam(a,d,.46f,0xc0d6d6,i%4==0?5:0,3);
-                }
-                var v=Joint(i,8);var u=Joint(i+1,8);var apex=V(17,551,3);
-                m.Tri(World(v),World(u),World(apex),i%3==1?0xafd2de:0x739cb1,18);
-                Beam(v,apex,.43f,White,0,3);
-            }
-            Drum(8,6,2.78f,523,601,0xb8d3da,18,17,3);
-            SpireAt(17,3,597,l.Height,2.62f);
-            Beam(V(13,543,3),V(17,675,3),.45f,0xd5e8ff,5,3);
         }
         void Eureka(){
             Box(72,61,-7,22,0x627079,4);
