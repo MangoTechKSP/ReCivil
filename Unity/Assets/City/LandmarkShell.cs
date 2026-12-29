@@ -16,6 +16,42 @@ namespace ReCivil {
         readonly Face[] faces;
         readonly Bounds[] boxes;
         internal readonly Face[] Debris;
+        // Save only the visible material data used by fracture. A normal
+        // indexed quad shares one entry. Collision faces remain 44 bytes.
+        internal struct Paint {
+            public int Key;
+            public float Seed;
+            public Vector2 A,B,C,D;
+            public uint Gain;
+            public int First=>Key>>1;
+            public int Last=>First+(Key&1);
+            public Vector3 Corner(int index){
+                var p=index==0?A:index==1?B:index==2?C:D;
+                return new Vector3(p.x,p.y,(Gain>>(8*index))&255);
+            }
+        }
+        internal readonly Paint[] Materials;
+        internal static void Capture(ref List<Paint> list,Batch batch,int triangle,int limit,int target){
+            // A second triangle may share all but the last vertex. Never
+            // cross the end of a section or a separate source stream.
+            if(list!=null && list[list.Count-1].Last>=target)return;
+            int k=3*triangle;
+            int a=batch.Index(k),b=batch.Index(k+1),c=batch.Index(k+2);
+            int style=batch.Surface(a);
+            if(!batch.Powered(a) && style!=16 && style!=18)return;
+            bool pair=triangle+1<limit && batch.Index(k+3)==a && batch.Index(k+4)==c;
+            int d=pair?batch.Index(k+5):c;
+            if(list==null)list=new List<Paint>();
+            list.Add(new Paint{
+                Key=2*target+(pair?1:0),Seed=batch.SurfaceSeed(a),
+                A=batch.FacadeUV(a),B=batch.FacadeUV(b),C=batch.FacadeUV(c),D=batch.FacadeUV(d),
+                Gain=(uint)batch.LampGain(a)|((uint)batch.LampGain(b)<<8)|
+                     ((uint)batch.LampGain(c)<<16)|((uint)batch.LampGain(d)<<24)
+            });
+        }
+        static void Capture(ref List<Paint> list,Batch batch,int offset){
+            for(int i=0;i<batch.Triangles;i++)Capture(ref list,batch,i,batch.Triangles,offset+i);
+        }
         internal Face[] CollisionFaces=>faces;
 
         // A nearby physics mesh needs positions and indices only. Use the same
@@ -75,13 +111,19 @@ namespace ReCivil {
             return result;
         }
         public LandmarkShell(string name,Batch near,Batch far,Batch windows):this(name,Together(near,windows)){
+            List<Paint> paint=null;
             if(far.Triangles>0 && far.Triangles<faces.Length){
                 Debris=new Face[far.Triangles];
                 Copy(far,Debris,0);
+                Capture(ref paint,far,0);
+            }else{
+                Capture(ref paint,near,0);
+                Capture(ref paint,windows,near.Triangles);
             }
+            Materials=paint?.ToArray();
         }
-        internal LandmarkShell(string name,Face[] subset){
-            Name=name;faces=Debris=subset;
+        internal LandmarkShell(string name,Face[] subset,Paint[] materials=null){
+            Name=name;faces=Debris=subset;Materials=materials;
             if(faces.Length==0)throw new ArgumentException("Empty landmark "+name);
             boxes=new Bounds[(faces.Length+Group-1)/Group];
             for(int i=0;i<faces.Length;i++){
@@ -184,7 +226,8 @@ namespace ReCivil {
     public sealed partial class Collapse {
         // Clip tall faces to the same horizontal cuts as the adjacent facade.
         // A single pane can span hundreds of metres on the distant mesh.
-        static int Slice(Vector3[] input,int count,Vector3[] output,float plane,bool above){
+        static int Slice(Vector3[] input,int count,Vector3[] output,float plane,bool above,
+            Vector3[] attributes,Vector3[] result,bool painted){
             int n=0;
             var previous=input[count-1];
             bool inside=above?previous.y>=plane:previous.y<=plane;
@@ -193,16 +236,23 @@ namespace ReCivil {
                 bool next=above?current.y>=plane:current.y<=plane;
                 if(inside!=next){
                     float t=(plane-previous.y)/(current.y-previous.y);
+                    if(painted){
+                        var prior=attributes[i==0?count-1:i-1];
+                        result[n]=prior+(attributes[i]-prior)*t;
+                    }
                     output[n++]=previous+(current-previous)*t;
                 }
-                if(next)output[n++]=current;
+                if(next){
+                    if(painted)result[n]=attributes[i];
+                    output[n++]=current;
+                }
                 previous=current;
                 inside=next;
             }
             return n;
         }
         struct Cut {
-            public int Index;
+            public int Index,Paint;
             public float Low,High;
         }
         void FractureLandmark(){
@@ -213,7 +263,11 @@ namespace ReCivil {
             int sectors=quality==2?12:quality==1?8:5;
             var cells=new List<Cut>[bands*sectors];
             var faces=shell.Debris;
+            var paints=shell.Materials;
+            int at=0,count=paints==null?0:paints.Length;
             for(int i=0;i<faces.Length;i++){
+                while(at<count && paints[at].Last<i)at++;
+                int material=at<count && paints[at].First<=i?at:-1;
                 var face=faces[i];
                 int bottom=Mathf.Clamp((int)((face.Low-lot.Floor)/step),0,bands-1);
                 int top=Mathf.Clamp((int)((face.High-lot.Floor)/step),bottom,bands-1);
@@ -224,11 +278,12 @@ namespace ReCivil {
                     int key=sectors*j+sector;
                     if(cells[key]==null)cells[key]=new List<Cut>();
                     float low=lot.Floor+j*step;
-                    cells[key].Add(new Cut{Index=i,Low=j==0?lot.Floor-1:low,High=j==bands-1?lot.Top+1:low+step});
+                    cells[key].Add(new Cut{Index=i,Paint=material,Low=j==0?lot.Floor-1:low,High=j==bands-1?lot.Top+1:low+step});
                 }
             }
             var source=new Vector3[8];
             var clip=new Vector3[8];
+            var coords=new Vector3[8];var temp=new Vector3[8];
             int floors=0;
             int floorBudget=quality==2?56:quality==1?32:14;
             foreach(var cell in cells){
@@ -239,9 +294,19 @@ namespace ReCivil {
                 foreach(var cut in cell){
                     var f=faces[cut.Index];
                     source[0]=f.A;source[1]=f.B;source[2]=f.C;
-                    int n=Slice(source,3,clip,cut.Low,true);
+                    bool painted=cut.Paint>=0;
+                    float seed=0;
+                    if(painted){
+                        var paint=paints[cut.Paint];
+                        int second=cut.Index-paint.First;
+                        coords[0]=paint.Corner(0);
+                        coords[1]=paint.Corner(1+second);
+                        coords[2]=paint.Corner(2+second);
+                        seed=paint.Seed;
+                    }
+                    int n=Slice(source,3,clip,cut.Low,true,coords,temp,painted);
                     if(n<3)continue;
-                    n=Slice(clip,n,source,cut.High,false);
+                    n=Slice(clip,n,source,cut.High,false,temp,coords,painted);
                     if(cell[0].Low>lot.Floor && floors<floorBudget){
                         for(int k=0;k<n;k++){
                             var a=source[k];
@@ -254,7 +319,9 @@ namespace ReCivil {
                     }
                     for(int i=2;i<n;i++){
                         if(Vector3.Cross(source[i-1]-source[0],source[i]-source[0]).sqrMagnitude<1e-9f)continue;
-                        m.Tri(source[0],source[i-1],source[i],f.Tint,f.Style);
+                        if(painted)m.FractureTri(source[0],source[i-1],source[i],f.Tint,f.Style,
+                            coords[0],coords[i-1],coords[i],seed);
+                        else m.Tri(source[0],source[i-1],source[i],f.Tint,f.Style);
                     }
                 }
                 if(m.V.Count>first)Break(first,false);

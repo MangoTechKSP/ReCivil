@@ -34,80 +34,533 @@ namespace ReCivil {
             }
             return true;
         }
-        void AsianZun(){
-            // Rounded square, 78 m at grade, 54 m at the 385 m waist and
-            // 69 m at the crown. The canopy rises at the entrances while
-            // the crown dips on the same four axes.
-            int n=far?16:48;
-            float mid(Vector3 p){
-                float q=1-Mathf.Abs(p.x*p.z)*2/Mathf.Max(.01f,p.x*p.x+p.z*p.z);
-                return q*q;
+        void AsianZun()
+        {
+            new ZunEnvelope(m,glass,origin,yaw,far).Build();
+        }
+
+        // The tower is laid out by bay. This keeps the rib axes, glazing and canopy
+        // aligned as the square plan narrows, then flares above the 385 m waist.
+        sealed class ZunEnvelope:Form
+        {
+            readonly Batch panes;
+            readonly int count,step;
+            const int Pearl=0xc1cfce,Aluminium=0x9cafaf,Spandrel=0x516d7a,Stone=0xb6b2a6;
+            public ZunEnvelope(Batch solid,Batch clear,Vector3 p,float angle,bool far):base(solid,p,angle)
+            {
+                panes=far?null:clear;
+                count=far?32:128;
+                step=128/count;
             }
-            Vector3[] section(float y,float offset=0){
-                float t=(y-385)/(y>385?143:385);
-                float w=27+(y>385?7.5f:12)*t*t+offset;
-                var ring=Ring(n,1,y);
-                for(int i=0;i<n;i++){
-                    var p=ring[i];
-                    float r=w/Mathf.Pow(Mathf.Pow(p.x,8)+Mathf.Pow(p.z,8),.125f);
-                    ring[i]=V(p.x*r,y-mid(p)*Mathf.Max(0,y-484)*.27f,p.z*r);
+
+            // Each half of the profile uses two tangent arcs. The chords pass
+            // through the published 78 / 54 / 69 m sections. Radii are fitted.
+            static float HalfWidthAt(float y)
+            {
+                bool upper=y>385;
+                float d=Mathf.Abs(y-385), split=upper?80:240, r=upper?2250:7900;
+                float s=Mathf.Min(d,split)/r,c=Mathf.Sqrt(1-s*s);
+                float half=27+Mathf.Min(d,split)*s/(1+c);
+                if(d<=split)return half;
+                float dy=(upper?143:385)-split,dx=(upper?34.5f:39)-half;
+                float curvature=2*(dx*c-dy*s)/(dx*dx+dy*dy);
+                float t=s+(d-split)*curvature;
+                return half+(d-split)*(s+t)/(c+Mathf.Sqrt(1-t*t));
+            }
+
+            struct Bay
+            {
+                public Vector3 point,normal;
+                public float corner;
+                public Bay(int i,int n)
+                {
+                    // Equal perimeter intervals, starting at the centre of a face.
+                    int side=4*i/n;
+                    float u=4f*i/n-side;
+                    const float radius=.268f, run=1-radius, arc=radius*Mathf.PI*.5f;
+                    float d=(2*run+arc)*u;
+                    float a=Mathf.Clamp((d-run)/radius,0,Mathf.PI*.5f);
+                    normal=V(Mathf.Sin(a),0,Mathf.Cos(a));
+                    point=V(Mathf.Min(run,d),0,Mathf.Min(run,2*run+arc-d))+radius*normal;
+                    for(int j=0;j<side;j++){
+                        point=V(point.z,0,-point.x);
+                        normal=V(normal.z,0,-normal.x);
+                    }
+                    corner=.5f-.5f*Mathf.Cos(2*Mathf.PI*u);
                 }
-                return ring;
+                public Vector3 At(float y,float half,float offset=0)
+                {
+                    return point*half+Vector3.up*y+normal*offset;
+                }
+                public Vector3 Across(float distance){return V(normal.z*distance,0,-normal.x*distance);}
             }
-            float[] floors=far?new float[]{-4,32,115,258,385,470,505,528}:
-                new float[]{-4,24,44,83,122,161,200,239,278,317,352,385,420,451,477,491,504,516,525,528};
-            var bottom=section(floors[0]);
-            for(int k=1;k<floors.Length;k++){
-                float y=floors[k];
-                var top=section(y);
-                Loft(bottom,top,y>491?0x87a0ae:0x738fa4,3,false,floors[k-1]);
-                if(!far){
-                    for(int j=0;j<n;j++){
-                        int next=(j+1)%n;
-                        var normal=Vector3.Cross(bottom[next]-bottom[j],top[j]-bottom[j]).normalized;
-                        for(int f=0;f<2;f++){
-                            var a=Vector3.Lerp(bottom[j],bottom[next],f*.5f);
-                            var b=Vector3.Lerp(top[j],top[next],f*.5f);
-                            BeijingStrip(a,b,normal,f==0?.34f:.16f,0xb7c3c9,.19f);
+            Bay[] bays;
+
+            Vector3[] Section(float y,float half)
+            {
+                var rim=new Vector3[count];
+                for(int i=0;i<count;i++)rim[i]=bays[i].At(y,half);
+                return rim;
+            }
+            void Skin(Vector3[] lo,Vector3[] hi,int tint,int style,float floor=0,float floors=1,Batch target=null)
+            {
+                // Match the office atlas, clear-pane joints and opaque cladding
+                // independently. A clear-pane seam falls on every major rib.
+                float bay=(style==3?1.65f:target!=null?1.5f:2.1f)*step;
+                float rise=style==3?3.9f:3.4f;
+                for(int i=0;i<count;i++){
+                    int j=(i+1)%count;
+                    (target??m).Face(World(lo[i]),World(lo[j]),World(hi[j]),World(hi[i]),tint,style,
+                        bay,rise*floors,rise*floor,bay*i);
+                }
+            }
+            void Rib(int i,Vector3 a,Vector3 b,float half,float depth,int col)
+            {
+                var bay=bays[i];
+                Vector3 across=bay.Across(half),nose=bay.normal*depth;
+                // The major rib has an inset track between two folded faces.
+                var track=step==1 && half>.15f?across*.19f:Vector3.zero;
+                Quad(a-across,a+nose-track,b+nose-track,b-across,col,41);
+                Quad(a+nose+track,a+across,b+across,b+nose+track,col,41);
+                if(track.sqrMagnitude>0)
+                    Quad(a+nose-track,a+nose+track,b+nose+track,b+nose-track,0x657983,41);
+            }
+
+            public void Build()
+            {
+                bays=new Bay[count];
+                for(int i=0;i<count;i++)bays[i]=new Bay(i,count);
+                const float lobby=24.65f;
+                var bottom=Section(lobby,HalfWidthAt(lobby));
+                Entrance(bottom);
+                // Floor 7 at 43.15 m, floor 19 at 98.65 m. Each panel spans
+                // one 1.65 m shader bay, regardless of the changing floorplate.
+                int[] levels=step==1?
+                    new[]{3,7,11,12,19,24,25,31,37,38,44,50,51,57,63,64,70,76,77,81,85,89,90,94,98,101,102,104}:
+                    new[]{3,11,12,24,25,37,38,50,51,63,64,76,77,81,89,90,98,101,102,104};
+                for(int k=1;k<levels.Length;k++){
+                    int f=levels[k-1],g=levels[k];
+                    float y=g<=19?43.15f+(g-7)*4.625f:
+                        g<=81?98.65f+(g-19)*(385-98.65f)/62:385+(g-81)*(493.4f-385)/23;
+                    var top=Section(y,HalfWidthAt(y));
+                    bool plant=g-f==1;
+                    Skin(bottom,top,plant?Spandrel:0x7998aa,plant?41:3,f,g-f);
+                    if(step==1){
+                        for(int i=0;i<count;i++){
+                            bool major=i%2==0;
+                            Rib(i,bottom[i],top[i],major?.19f:.093f,major?.34f:.17f,major?Pearl:Aluminium);
+                        }
+                        if(plant){
+                            for(int row=1;row<=3;row++){
+                                for(int i=0;i<count;i++){
+                                    int j=(i+1)%count;
+                                    Vector3 a=Vector3.Lerp(bottom[i],top[i],row*.25f)+bays[i].normal*.048f;
+                                    Vector3 b=Vector3.Lerp(bottom[j],top[j],row*.25f)+bays[j].normal*.048f;
+                                    Quad(a,b,b+Vector3.up*.105f,a+Vector3.up*.105f,Aluminium,41);
+                                }
+                            }
                         }
                     }
+                    bottom=top;
                 }
-                bottom=top;
+                Crown(bottom);
             }
-            if(!far){
-                foreach(float h in new[]{66f,129,192,251,313,374,432,487}){
-                    Loft(section(h-2,.09f),section(h+2,.09f),0x505e68,0,false);
-                    for(int i=-1;i<=1;i++)
-                        Loft(section(h+i-.14f,.16f),section(h+i+.14f,.16f),0x7a878c,0,false);
+
+            void Entrance(Vector3[] upper)
+            {
+                Loft(Section(-4,39),Section(.21f,39),Stone,42);
+                var lip=new Vector3[count];
+                var bend=new Vector3[count];
+                var returnLip=new Vector3[count];
+                var line=new Vector3[count];
+                var baseLine=Section(.21f,32);
+                for(int i=0;i<count;i++){
+                    var bay=bays[i];
+                    float lift=1-bay.corner;
+                    // Corner buttresses anchor a shallow, continuously rolled
+                    // canopy. The glass line stays recessed behind its edge.
+                    lip[i]=bay.At(1.35f+13.2f*lift,39,7.25f*lift*lift);
+                    bend[i]=bay.At(11.8f+5.6f*lift,38.52f,2.08f*lift*lift);
+                    returnLip[i]=lip[i]-bay.normal*.24f-Vector3.up*.66f;
+                    line[i]=bay.At(8.7f+8.4f*lift,32);
+                }
+                // Follow a cubic roll into the shaft. The upper tangent follows
+                // its narrowing profile, the lower one pitches out over the doors.
+                int courses=step==1?5:2;
+                var row=lip;
+                for(int k=1;k<=courses;k++){
+                    var next=k==courses?upper:new Vector3[count];
+                    float t=(float)k/courses,s=1-t;
+                    for(int i=0;i<count;i++){
+                        var control=upper[i]-Vector3.up*5.3f+bays[i].normal*.43f;
+                        if(k<courses)next[i]=lip[i]*(s*s*s)+bend[i]*(3*s*s*t)+control*(3*s*t*t)+upper[i]*(t*t*t);
+                        if(step>1)continue;
+                        bool major=i%2==0;
+                        Rib(i,row[i],next[i],major?.19f:.093f,major?.34f:.17f,major?Pearl:Aluminium);
+                    }
+                    Skin(row,next,0x819fae,18,(k-1)*3f/courses,3f/courses);
+                    row=next;
+                }
+                Skin(returnLip,lip,Pearl,41);
+                Skin(baseLine,line,0x8facba,panes==null?3:18,0,4,panes);
+                for(int i=0;i<count;i++){
+                    int j=(i+1)%count;
+                    Quad(returnLip[j],returnLip[i],line[i],line[j],0xb4aba0,17);
+                    if(step>1)continue;
+                    if(bays[i].corner>.86f && bays[j].corner>.86f){
+                        var a=returnLip[i];var b=returnLip[j];
+                        Quad(V(a.x,.21f,a.z),V(b.x,.21f,b.z),b,a,Aluminium,41);
+                    }
+                    var bay=bays[i];
+                    bool major=i%2==0;
+                    // Folded aluminium baffles follow the canopy into the lobby.
+                    var down=Vector3.down*(major?.27f:.13f);
+                    Quad(returnLip[i],line[i],line[i]+down,returnLip[i]+down,Pearl,41);
+                    for(float y=2.42f;y<Mathf.Min(line[i].y,line[j].y)-.12f;y+=2.18f){
+                        var a=bay.At(y,32,.059f);var b=bays[j].At(y,32,.059f);
+                        Quad(a,b,b+Vector3.up*.039f,a+Vector3.up*.039f,Steel,41);
+                        Vector3 side=bay.Across(.105f),up=Vector3.up*.104f;
+                        var p=a+bay.normal*.069f;
+                        Quad(p-side-up,p+side-up,p+side+up,p-side+up,Pearl,41);
+                    }
+                    Beam(baseLine[i],line[i],major?.071f:.033f,Steel,41,4);
+                    if(major){
+                        var recess=bay.normal*-.85f+Vector3.down*.11f;
+                        Beam(returnLip[i]+recess,line[i]+Vector3.down*.135f,.044f,0xe9be82,5,4);
+                    }
+                }
+                if(step>1)return;
+                LobbyCeiling(line);
+                for(int s=0;s<4;s++){
+                    int axis=s*count/4;
+                    var bay=bays[axis];
+                    float angle=-s*Mathf.PI*.5f;
+                    Vector3 pier=bays[axis+count/8].At(0,35);
+                    Drum(12,3.85f,3.3f,.21f,12,0xb1afb1,41,pier.x,pier.z);
+                    Portal(bay,angle);
                 }
             }
-            var rim=section(528,-1.1f);
-            var deck=section(501,-1.9f);
-            for(int i=0;i<n;i++)deck[i].y=501;
-            for(int i=0;i<n;i++){
-                int j=(i+1)%n;
-                Quad(bottom[i],bottom[j],rim[j],rim[i],0xd4d6d6);
-                Quad(deck[j],deck[i],rim[i],rim[j],0x647780,3,501);
-                m.Tri(World(V(0,501,0)),World(deck[i]),World(deck[j]),Dark);
-                if(!far){
-                    Beam(bottom[i],bottom[j],.34f,0xf3d59c,5,4);
-                    Beam(rim[i],deck[i],.29f,Steel,0,4);
+
+            // The glass line turns back behind a splayed, rolled metal portal.
+            // Two revolving drums flank a set of narrower swing doors.
+            void Portal(Bay bay,float angle)
+            {
+                float[] edge={10.12f,9.22f,8.93f,8.46f,7.92f};
+                float[] rise={.21f,3.39f,3.98f,4.35f,4.49f};
+                float[] reveal={8.57f,8.09f,7.89f,7.62f,7.31f};
+                float[] arch={.21f,3.08f,3.37f,3.58f,3.64f};
+                Vector3 last=Vector3.zero,back=Vector3.zero;
+                for(int i=0;i<10;i++){
+                    int k=i<5?i:9-i;
+                    float sign=i<5?-1:1;
+                    var a=bay.At(rise[k],35.22f)+bay.Across(sign*edge[k]);
+                    var b=bay.At(arch[k],32.51f)+bay.Across(sign*reveal[k]);
+                    if(i>0){
+                        Quad(last,back,b,a,0xdedfd9,41);
+                        Quad(last,a,a-bay.normal*.19f,last-bay.normal*.19f,Aluminium,41);
+                        Beam(back,b,.065f,Steel,41,4);
+                    }
+                    last=a;back=b;
+                }
+                var head=bay.At(3.57f,32.67f);
+                Beam(head-bay.Across(7.38f),head+bay.Across(7.38f),.046f,0xf0cea6,5,4);
+                foreach(float offset in new[]{-4.55f,4.55f}){
+                    var p=bay.At(0,32.44f)+bay.Across(offset);
+                    Drum(16,1.66f,1.66f,3.34f,3.56f,Pearl,41,p.x,p.z);
+                    Drum(16,1.59f,1.59f,.21f,.29f,Dark,41,p.x,p.z);
+                    Drum(8,.13f,.13f,.29f,3.34f,Steel,41,p.x,p.z);
+                    for(int leaf=0;leaf<4;leaf++){
+                        Vector3 a=p+Polar(1.52f,0,angle+leaf*Mathf.PI*.5f+.37f);
+                        Beam(a+Vector3.up*.29f,a+Vector3.up*3.34f,.043f,Steel,41,4);
+                        if(panes!=null)panes.Face(World(p+Vector3.up*.29f),World(a+Vector3.up*.29f),
+                            World(a+Vector3.up*3.34f),World(p+Vector3.up*3.34f),0x9dbec8,18);
+                    }
+                }
+                for(int k=-5;k<=5;k++){
+                    if(Mathf.Abs(k)==3)continue;
+                    var p=bay.At(0,32.41f)+bay.Across(1.44f*k);
+                    Box(.12f,.2f,.21f,3.62f,Pearl,41,p.x,p.z,angle);
+                    if(k==0 || Mathf.Abs(k)>2)continue;
+                    p+=bay.Across(-Mathf.Sign(k)*.2f)+bay.normal*.18f;
+                    Box(.056f,.057f,1.11f,1.94f,Steel,41,p.x,p.z,angle);
+                }
+                for(int k=-2;k<=2;k++){
+                    var p=bay.At(0,16.05f)+bay.Across(k*4.19f);
+                    Box(2.46f,.18f,.21f,4.56f,0x6f695e,41,p.x,p.z,angle);
+                    p+=bay.normal*.14f;
+                    Box(2.16f,.13f,.21f,4.1f,0xa8977e,41,p.x,p.z,angle);
+                    p+=bay.normal*.09f;
+                    Box(.036f,.09f,.21f,4.1f,Dark,41,p.x,p.z,angle);
+                    Box(1.64f,.06f,4.28f,4.41f,0xdab17d,5,p.x,p.z,angle);
+                }
+                foreach(float offset in new[]{-8.7f,8.7f}){
+                    var p=bay.At(0,23.42f)+bay.Across(offset);
+                    Box(5.7f,1.41f,.21f,1.34f,0xb09772,40,p.x,p.z,angle);
+                    Box(5.94f,1.56f,1.34f,1.53f,Pale,34,p.x,p.z,angle);
+                    p+=bay.normal*.72f;
+                    Box(5.48f,.04f,.41f,.5f,0xd7b281,5,p.x,p.z,angle);
                 }
             }
-            Box(25,26,501,505,Steel);
-            Box(17,18,505,507,Dark);
-            var lip=section(0);var inner=section(25,.31f);
-            for(int i=0;i<n;i++){
-                float f=mid(lip[i]);
-                lip[i]*=1.025f+f*.128f;
-                lip[i].y=1+f*14;
+
+            void LobbyCeiling(Vector3[] line)
+            {
+                var plinth=Section(7.55f,16);
+                Loft(Section(.21f,16),plinth,0xe6dbc5,42,false);
+                var curves=new[]{
+                    plinth,Section(11.8f,16.03f),Section(14.64f,16.65f),
+                    Section(16.53f,18.33f),Section(17.49f,21.73f),line
+                };
+                for(int k=1;k<curves.Length;k++){
+                    var a=curves[k-1];
+                    var b=curves[k];
+                    for(int i=0;i<count;i++){
+                        int j=(i+1)%count;
+                        Quad(a[i],a[j],b[j],b[i],0xbbab8f,17);
+                        if(i%2!=0)continue;
+                        Vector3 u=bays[i].normal*.06f-Vector3.up*.086f;
+                        Beam(a[i]+u,b[i]+u,.069f,0xe6b472,5,4);
+                    }
+                }
             }
-            for(int i=0;i<n;i++){
-                int j=(i+1)%n;
-                Quad(lip[i],lip[j],inner[j],inner[i],0xc2cdd2);
-                if(!far){
-                    Beam(lip[i],lip[j],.47f,0xf3e2bc,5,4);
-                    Beam(lip[i],inner[i],.26f,0xe5e5df,0,4);
+
+            void Marking(float x,float z,float width,float depth,float angle,int colour)
+            {
+                var p=Rect(width,depth,526.41f,x,z,angle);
+                Quad(p[0],p[1],p[2],p[3],colour,42);
+            }
+
+            // The central drum rises out of the service well. The green deck
+            // carries painted markings only, with no emissive perimeter.
+            void RoofPlant(Vector3[] rim)
+            {
+                var inner=new Vector3[count];
+                var well=new Vector3[count];
+                var centre=V(0,520.8f,0);
+                for(int i=0;i<count;i++){
+                    inner[i]=rim[i]-2.06f*bays[i].normal-Vector3.up*.08f;
+                    well[i]=bays[i].At(520.8f,32.35f);
+                }
+                float[] ducts={23.8f,25.4f,27.1f};
+                for(int i=0;i<count;i++){
+                    int j=(i+1)%count;
+                    Quad(rim[i],rim[j],inner[j],inner[i],0xe2e4e1,41);
+                    Quad(well[j],well[i],inner[i],inner[j],0x78848b,41);
+                    m.Tri(World(centre),World(well[i]),World(well[j]),0x475d68,42);
+                    if(step>1)continue;
+                    var a=bays[i].point.normalized;
+                    var b=bays[j].point.normalized;
+                    foreach(float r in ducts){
+                        var p=centre+a*r+Vector3.up*.44f;
+                        var q=centre+b*r+Vector3.up*.44f;
+                        Quad(q,p,p+a*.32f,q+b*.32f,0x94a6ae,41);
+                        Quad(q+b*.32f,p+a*.32f,p+a*.32f-Vector3.up*.44f,q+b*.32f-Vector3.up*.44f,Dark,41);
+                    }
+                    if(i%4==0)Beam(well[i],inner[i],.14f,Steel,41,4);
+                }
+                int n=step==1?64:24;
+                Drum(n,13.25f,13.25f,520.8f,525.95f,0xadbbbf,41);
+                Drum(n,14.06f,14.06f,525.94f,526.18f,0xd2dad9,41);
+                Drum(n,13.97f,13.97f,526.18f,526.36f,0x376759,42);
+                foreach(float r in new[]{6.44f,11.98f}){
+                    var a=Ring(n,r,526.41f);
+                    var b=Ring(n,r-(r<10?.97f:.18f),526.41f);
+                    for(int i=0;i<n;i++){
+                        int j=(i+1)%n;
+                        Quad(a[i],a[j],b[j],b[i],r<10?0xe3b142:0xe2e3cd,42);
+                    }
+                }
+                Marking(-.89f,0,.48f,3.46f,0,White);
+                Marking(.89f,0,.48f,3.46f,0,White);
+                Marking(0,0,1.3f,.52f,0,White);
+                if(step>1)return;
+                for(int i=0;i<64;i++){
+                    float angle=i*Mathf.PI/32;
+                    Vector3 p=Polar(13.3f,0,angle);
+                    Box(.22f,.31f,520.8f,525.96f,i%4==0?Steel:Dark,41,p.x,p.z,angle);
+                    if(i%8==0){
+                        var a=Polar(13.5f,521.62f,angle);
+                        var b=Polar(28.5f,521.62f,angle);
+                        Beam(a,b,.19f,Steel,41,4);
+                    }
+                    if(i%4!=0)continue;
+                    var q=Polar(29.68f,0,angle);
+                    Box(2.9f,6.75f,520.8f,521.92f,0x81939a,41,q.x,q.z,angle);
+                    for(int k=-3;k<=3;k++){
+                        var r=q+Rotate(V(0,0,k*.78f),angle);
+                        Box(2.53f,.43f,521.92f,522.02f,0x4e626e,41,r.x,r.z,angle);
+                    }
+                }
+                for(int i=0;i<4;i++){
+                    float angle=(i+.5f)*Mathf.PI*.5f;
+                    Vector3 p=Polar(25.175f,0,angle);
+                    Box(24.15f,2.32f,522.5f,523.25f,0x697b85,41,p.x,p.z,angle);
+                    for(int k=0;k<9;k++){
+                        var stair=Polar(37.25f+(k+.5f)*.45f,0,angle);
+                        Box(.45f,2.32f,520.8f,523.25f-(k+1)*.245f,Steel,41,stair.x,stair.z,angle);
+                    }
+                    foreach(int side in new[]{-1,1}){
+                        var offset=Rotate(V(0,0,side*1.07f),angle);
+                        Beam(Polar(13.18f,523.94f,angle)+offset,Polar(37.2f,523.94f,angle)+offset,.061f,Steel,41,4);
+                        for(int k=0;k<8;k++){
+                            var basePoint=Polar(13.32f+k*3.41f,520.8f,angle)+offset;
+                            Beam(basePoint,basePoint+Vector3.up*3.14f,.084f,Steel,41,4);
+                        }
+                    }
+                    if(i>1)continue;
+                    for(int k=0;k<8;k++){
+                        var q=Polar(6.94f+.89f*k,0,angle);
+                        Marking(q.x,q.z,.54f,.96f,angle,0xd5a941);
+                    }
+                }
+            }
+
+            // Opaque fallback for the single-batch distant mesh. Project the
+            // interior onto the middle bays only, leaving the rim unlit.
+            void DistantCrown(Vector3[] sill,Vector3[] stop)
+            {
+                var deck=new Vector3[count];
+                var top=new Vector3[count];
+                for(int i=0;i<count;i++){
+                    float spanY=stop[i].y-sill[i].y;
+                    deck[i]=Vector3.Lerp(sill[i],stop[i],(503.2f-sill[i].y)/spanY);
+                    top[i]=Vector3.Lerp(sill[i],stop[i],(519.8f-sill[i].y)/spanY);
+                }
+                Skin(sill,deck,0x918a7f,3,104,2);
+                Skin(top,stop,0x8098a6,18);
+                // The outer boundary of the projected trumpet curves through
+                // the second bay to each side of the axis in the 32-bay proxy.
+                float[] height={0,.18f,.46f,.68f,.87f,1};
+                float[] fraction={.57f,.31f,.24f,.34f,.62f,.97f};
+                for(int i=0;i<count;i++){
+                    int j=(i+1)%count;
+                    float span=(i%(count/4)+.5f)*4/count;
+                    float distance=Mathf.Min(span,1-span);
+                    if(distance<.125f)Quad(deck[i],deck[j],top[j],top[i],0x997348,5);
+                    else if(distance>=.25f)Quad(deck[i],deck[j],top[j],top[i],0x7893a2,18);
+                    else{
+                        for(int k=1;k<height.Length;k++){
+                            var a=Vector3.Lerp(deck[i],top[i],height[k-1]);
+                            var b=Vector3.Lerp(deck[j],top[j],height[k-1]);
+                            var c=Vector3.Lerp(deck[j],top[j],height[k]);
+                            var d=Vector3.Lerp(deck[i],top[i],height[k]);
+                            var u=Vector3.Lerp(a,b,span<.5f?fraction[k-1]:1-fraction[k-1]);
+                            var v=Vector3.Lerp(d,c,span<.5f?fraction[k]:1-fraction[k]);
+                            Quad(a,u,v,d,span<.5f?0x816039:0x7893a2,span<.5f?5:18);
+                            Quad(u,b,c,v,span<.5f?0x7893a2:0x816039,span<.5f?18:5);
+                        }
+                    }
+                    Rib(i,sill[i],stop[i],.18f,.26f,Pearl);
+                    var offset=bays[i].normal*.085f;
+                    for(int k=1;k<=3;k++){
+                        float t=k*.25f;
+                        var a=Vector3.Lerp(deck[i],deck[j],t)+offset;
+                        var b=Vector3.Lerp(top[i],top[j],t)+offset;
+                        var half=bays[i].Across(k==2?.11f:.045f);
+                        Quad(a-half,a+half,b+half,b-half,Aluminium,41);
+                    }
+                }
+            }
+
+            void Crown(Vector3[] sill)
+            {
+                // The cable-supported skin above L104 is clear. The smaller ribs
+                // stop here. Only the inside of the crown carries warm light.
+                var rim=new Vector3[count];
+                var stop=new Vector3[count];
+                for(int i=0;i<count;i++){
+                    var b=bays[i];
+                    float y=521.6f+6.4f*b.corner;
+                    rim[i]=b.At(y,34.5f);
+                    stop[i]=rim[i]-Vector3.up*.58f-b.normal*.065f;
+                }
+                if(step>1)DistantCrown(sill,stop);
+                else Skin(sill,stop,0x8faebb,18,104,6,panes);
+                Skin(stop,rim,Pearl,41);
+                RoofPlant(rim);
+                if(panes==null)return;
+                for(int i=0;i<count;i++){
+                    int j=(i+1)%count;
+                    if(i%2==0){
+                        Rib(i,sill[i],stop[i],.19f,.34f,Pearl);
+                    }else{
+                        Beam(sill[i],stop[i],.043f,Aluminium,41,4);
+                    }
+                    // Horizontal blades behind the outer panes are level across bays.
+                    for(float y=496.3f;y<519;y+=3.15f){
+                        Vector3 a=Vector3.Lerp(sill[i],stop[i],(y-sill[i].y)/(stop[i].y-sill[i].y));
+                        Vector3 b=Vector3.Lerp(sill[j],stop[j],(y-sill[j].y)/(stop[j].y-sill[j].y));
+                        Quad(a,b,b-bays[j].normal*.42f,a-bays[i].normal*.42f,0x90b2bf,18);
+                    }
+                }
+
+                // A shallow radial soffit hides the plant well when looking up
+                // through the outer glass. Reflectors stop short of the facade.
+                var edge=new Vector3[count];
+                for(int i=0;i<count;i++){
+                    edge[i]=Vector3.Lerp(sill[i],stop[i],(520.4f-sill[i].y)/(stop[i].y-sill[i].y));
+                }
+                for(int i=0;i<count;i++){
+                    int j=(i+1)%count;
+                    var a=bays[i].point.normalized*24.5f+Vector3.up*520.66f;
+                    var b=bays[j].point.normalized*24.5f+Vector3.up*520.66f;
+                    Quad(edge[j],edge[i],a,b,0xbba58d,41);
+                    if(i%2!=0)continue;
+                    Beam(a-Vector3.up*.13f,edge[i]-Vector3.up*.13f,.11f,Pearl,41,4);
+                    Beam(a-Vector3.up*.26f,Vector3.Lerp(a,edge[i],.4f)-Vector3.up*.26f,.055f,0xedbf8a,5,4);
+                }
+                // L105 dining and the 503.2 m viewing floor wrap the inner trumpet.
+                Loft(Section(492.95f,29.7f),Section(493.5f,29.7f),Dark,41);
+                Loft(Section(497.22f,30.15f),Section(497.78f,30.15f),Stone,41);
+                Loft(Section(502.55f,30.45f),Section(503.2f,30.45f),0xbab9ad,41);
+                Skin(Section(493.5f,26.25f),Section(497.22f,26.25f),0x837267,3,104,1);
+                Skin(Section(497.78f,26.25f),Section(502.55f,26.25f),0xa7957d,3,105,1);
+                var rail=Section(503.2f,29.85f);
+                for(int i=0;i<count;i++){
+                    int j=(i+1)%count;
+                    Beam(rail[i]+Vector3.up*1.18f,rail[j]+Vector3.up*1.18f,.065f,Steel,41,4);
+                    if(i%2==0)Beam(rail[i],rail[i]+Vector3.up*1.18f,.045f,Steel,41,4);
+                    if(i%4!=0)continue;
+                    Vector3 a=bays[i].At(497.78f,27),b=bays[i].At(502.55f,27);
+                    Beam(a,b,.145f,0xcbb79d,41,6);
+                    Beam(a+bays[i].normal*.17f,b+bays[i].normal*.17f,.042f,0xfadba2,5,4);
+                    Vector3 p=bays[i].At(503.2f,22);
+                    Drum(8,.28f,.28f,p.y,p.y+.72f,0x756b61,41,p.x,p.z);
+                    Drum(12,.89f,.89f,p.y+.72f,p.y+.84f,0xb29068,41,p.x,p.z);
+                }
+
+                // Curved low benches, consoles and recessed lighting on the
+                // viewing floor. No outer ring of lights or perimeter columns.
+                for(int s=0;s<4;s++){
+                    var bay=bays[s*count/4];
+                    float angle=-s*Mathf.PI*.5f;
+                    for(int k=-2;k<=2;k++){
+                        var p=bay.At(0,26.8f)+bay.Across(k*7.8f);
+                        Box(5.2f,.8f,503.24f,503.58f,Dark,41,p.x,p.z,angle);
+                        Box(5.47f,.99f,503.58f,503.84f,0xb79e79,40,p.x,p.z,angle);
+                        p+=bay.normal*.51f;
+                        Box(4.88f,.07f,503.39f,503.51f,0xcf9761,5,p.x,p.z,angle);
+                    }
+                    for(int k=-1;k<=1;k++){
+                        var p=bay.At(0,16.35f)+bay.Across(k*6);
+                        Box(5.21f,1.65f,503.2f,504.25f,0x8e7764,40,p.x,p.z,angle);
+                        Box(5.5f,1.84f,504.25f,504.45f,0xd5c7b3,40,p.x,p.z,angle);
+                        p+=bay.normal*.84f;
+                        Box(5.06f,.07f,503.78f,504.13f,0xc08a59,5,p.x,p.z,angle);
+                    }
+                }
+                float[] height={503.2f,505.2f,508.8f,512.1f,515.2f,517.6f,519.1f,520.45f,520.66f};
+                float[] radius={14.3f,12.8f,12.05f,12.5f,13.95f,16.5f,20.4f,24.4f,24.5f};
+                for(int k=1;k<height.Length;k++){
+                    for(int i=0;i<count;i++){
+                        int j=(i+1)%count;
+                        var u=bays[i].point.normalized;
+                        var v=bays[j].point.normalized;
+                        Vector3 a=u*radius[k-1]+Vector3.up*height[k-1],b=v*radius[k-1]+Vector3.up*height[k-1];
+                        Vector3 c=v*radius[k]+Vector3.up*height[k],d=u*radius[k]+Vector3.up*height[k];
+                        int tint=k==1?0x825d3d:(i%4==0?0xa7784c:i%2==0?0xe1ae72:0xc08e55);
+                        Quad(a,b,c,d,tint,5);
+                        if(i%2==0)Beam(a+u*.12f,d+u*.12f,.094f,0xc6aa86,41,4);
+                    }
                 }
             }
         }

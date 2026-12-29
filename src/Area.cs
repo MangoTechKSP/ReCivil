@@ -81,12 +81,31 @@ namespace ReCivil
         static readonly Grid Apron=new Grid(8192,8192);
         readonly string facilityKey;
         readonly MeshRenderer[] facilityParts;
+        readonly MeshFilter[] facilityFilters;
+        readonly Bounds facilityEnvelope;
+        int facilityMaskRevision;
         internal bool Solid=true;
         internal string DamageKey=>facilityKey??G.Id;
         internal Area(string key,GameObject root,Housing housing,MeshRenderer[] parts=null){
             facilityParts=parts;
             Root=root;G=Apron;Housing=housing;facilityKey="facility/"+key;
             boxes=root.GetComponent<MeshRenderer>();
+            // Terminal page zero lives on the root. Child pages are rigid for
+            // the lifetime of this registration. Moving arms register separately.
+            facilityFilters=new MeshFilter[1+(parts?.Length??0)];
+            bool first=true;
+            var fromWorld=root.transform.worldToLocalMatrix;
+            var envelope=new Bounds();
+            for(int i=0;i<facilityFilters.Length;i++){
+                var r=i==0?boxes:parts[i-1];
+                if(!r)continue;
+                var filter=facilityFilters[i]=r.GetComponent<MeshFilter>();
+                if(!filter || !filter.sharedMesh)continue;
+                var bounds=filter.sharedMesh.bounds;
+                if(i!=0)bounds=StreetProbe.MapBounds(bounds,fromWorld*r.localToWorldMatrix);
+                if(first){first=false;envelope=bounds;}else envelope.Encapsulate(bounds);
+            }
+            facilityEnvelope=envelope;
             foreach(var lot in Housing.All){
                 Highest=Mathf.Max(Highest,lot.Top);Lowest=Mathf.Min(Lowest,lot.Floor);
             }
@@ -165,10 +184,51 @@ namespace ReCivil
             r.lightProbeUsage=LightProbeUsage.Off;r.reflectionProbeUsage=ReflectionProbeUsage.Off;
             return r;
         }
+        internal int GatherFacility(List<StreetProbe.FacilityPage> pages,Matrix4x4 frame,Vector3 eye,int stamp){
+            if(facilityFilters==null || !Root || !Root.activeInHierarchy)return stamp;
+            var rootFrame=frame*Root.transform.localToWorldMatrix;
+            if(!StreetProbe.InRange(StreetProbe.MapBounds(facilityEnvelope,rootFrame),eye))return stamp;
+            for(int i=0;i<facilityFilters.Length;i++){
+                var r=i==0?boxes:facilityParts[i-1];
+                var filter=facilityFilters[i];
+                if(!r || !r.enabled || r.forceRenderingOff || !r.gameObject.activeInHierarchy || !filter)continue;
+                var mesh=filter.sharedMesh;
+                if(!mesh)continue;
+                var matrix=i==0?rootFrame:frame*r.localToWorldMatrix;
+                var bounds=StreetProbe.MapBounds(mesh.bounds,matrix);
+                if(!StreetProbe.InRange(bounds,eye))continue;
+                pages.Add(new StreetProbe.FacilityPage{Mesh=mesh,Frame=matrix,Bounds=bounds,Missing=missing});
+                // Hash only nearby, visible pages. Ignore floating-origin noise.
+                unchecked{
+                    stamp=stamp*31+mesh.GetInstanceID();
+                    stamp=stamp*31+facilityMaskRevision;
+                    var c=bounds.center;
+                    stamp=stamp*31+Mathf.RoundToInt(c.x*.25f);
+                    stamp=stamp*31+Mathf.RoundToInt(c.y*.25f);
+                    stamp=stamp*31+Mathf.RoundToInt(c.z*.25f);
+                    for(int row=0;row<3;row++)for(int col=0;col<3;col++)
+                        stamp=stamp*31+Mathf.RoundToInt(matrix[row,col]*32);
+                }
+            }
+            // Collapsed sections have independent meshes without an intact
+            // section mask. Do not hide them twice in the reflection pass.
+            foreach(var item in Rubble.Values){
+                if(!item || !item.activeInHierarchy)continue;
+                var mesh=item.GetComponent<MeshFilter>().sharedMesh;
+                if(!mesh)continue;
+                var m=frame*item.transform.localToWorldMatrix;
+                var b=StreetProbe.MapBounds(mesh.bounds,m);
+                if(!StreetProbe.InRange(b,eye))continue;
+                pages.Add(new StreetProbe.FacilityPage{Mesh=mesh,Frame=m,Bounds=b});
+                stamp=unchecked(stamp*31+mesh.GetInstanceID());
+            }
+            return stamp;
+        }
         public void Reflect(StreetProbe probe,Vector3 offset){
+            if(facilityFilters!=null)return; // GatherFacility handles all pages.
             if(boxes && boxes.enabled)probe.Add(boxes.GetComponent<MeshFilter>().sharedMesh,offset,missing,facilityKey!=null);
-            if(facilityParts!=null)foreach(var r in facilityParts)
-                if(r && r.enabled)probe.Add(r.GetComponent<MeshFilter>().sharedMesh,offset,missing,facilityKey!=null);
+            foreach(var item in Rubble.Values)
+                if(item && item.activeInHierarchy)probe.Add(item.GetComponent<MeshFilter>().sharedMesh,offset);
             if(farMarks)probe.Add(farMarks.GetComponent<MeshFilter>().sharedMesh,offset);
             if(structures!=null)foreach(var part in structures.Values)
                 if(!part.Damaged && part.Far)probe.Add(part.Far.GetComponent<MeshFilter>().sharedMesh,offset);
@@ -196,10 +256,12 @@ namespace ReCivil
                 if(boxes)boxes.SetPropertyBlock(props);if(detail)detail.SetPropertyBlock(props);
                 if(facilityParts!=null)foreach(var page in facilityParts)if(page)page.SetPropertyBlock(props);
             }
+            if(facilityFilters!=null)facilityMaskRevision++;
             hidden[id]=255;missing.LoadRawTextureData(hidden);missing.Apply(false,false);
             return DamageRoot(ref ruins);
         }
         public void Repair(){
+            if(facilityFilters!=null && missing)facilityMaskRevision++;
             if(boxes)boxes.SetPropertyBlock(null);if(detail)detail.SetPropertyBlock(null);
             if(facilityParts!=null)foreach(var page in facilityParts)if(page)page.SetPropertyBlock(null);
             ClearDamage(ref ruins);

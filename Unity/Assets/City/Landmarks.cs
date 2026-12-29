@@ -59,7 +59,7 @@ namespace ReCivil
     {
         public static readonly Mark[] All;
         public static bool HasDistanceVariant(Mark mark) {
-            return mark is SurveyMark || SingaporeBay.Owns(mark) || Array.IndexOf(IndependentSites,mark)>=0 || mark.Id=="JinMao" || mark.Id=="Burj" || mark.Id=="Sail" || mark.Id=="BOC" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
+            return mark is SurveyMark || SingaporeBay.Owns(mark) || Array.IndexOf(IndependentSites,mark)>=0 || mark.Id=="JinMao" || mark.Id=="Shard" || mark.Id=="101" || mark.Id=="Burj" || mark.Id=="Sail" || mark.Id=="BOC" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
                 || Array.IndexOf(AmericasSet,mark)>=0 || Array.IndexOf(GulfSet,mark)>=0
                 || Array.IndexOf(AncientSet,mark)>=0 || Array.IndexOf(OrientSet,mark)>=0 || Array.IndexOf(PacificSet,mark)>=0
                 || Array.IndexOf(NYModernSet,mark)>=0 || Array.IndexOf(NYCultureSet,mark)>=0
@@ -219,14 +219,7 @@ namespace ReCivil
             }
         }
         void Shard() {
-            Drum(8,31,5,-4,247,0x7499aa,3);
-            for(int i=0;i<8;i++) {
-                float a=i*Mathf.PI/4,hi=309.6f-(i*11%29);
-                Vector3 p=Rotate(V(-17,-4,33),a),q=Rotate(V(17,-4,33),a);
-                Vector3 c=Rotate(V(4,hi-5,4),a),d=Rotate(V(-3,hi,4),a);
-                Quad(p,q,c,d,i%2==0?0x86a7b6:0x638192,3);
-                Quad(q,p,d,c,Glass,3);Beam(q,c,.45f,Steel);
-            }
+            new ShardFacade(m,origin,yaw,glass,far).Build();
         }
         void Hyperboloid() {
             Drum(16,12,9,-4,447,Dark,3);
@@ -283,14 +276,27 @@ namespace ReCivil
             for(int i=-1;i<=1;i+=2)Beam(V(0,169,0),V(24*i,135,0),1.3f,Steel);
         }
         void Bamboo() {
+            const float rise=(Observatory91-100)/8;
             Loft(Rect(76,76,-5),Rect(54,54,100),0x426c70,4);
             for(int i=0;i<8;i++) {
-                float h=100+i*37;
-                Loft(Rect(51,51,h),Rect(62,62,h+37),0x558087,4);
-                Box(63,63,h+35,h+37,0x88d4c0,5);
-                for(int j=0;j<4;j++)Beam(Rotate(V(25,h,25),j*1.5708f),Rotate(V(33,h+43,33),j*1.5708f),1,Gold);
+                float h=100+i*rise;
+                // Align the UV divisions with the eight floors on each taper.
+                var lower=Rect(51,51,h);var upper=Rect(62,62,h+rise-.54f);
+                for(int j=0;j<4;j++){
+                    int k=(j+1)%4;
+                    m.Face(World(lower[j]),World(lower[k]),World(upper[k]),World(upper[j]),
+                        0x558087,4,56.1f,31.2f,i*31.2f);
+                }
+                Box(62.76f,62.76f,h+rise-.54f,h+rise-.24f,0x70958d,41);
+                Box(62.92f,62.92f,h+rise-.24f,h+rise-.105f,0x92ad98,Wash101);
+                Box(63,63,h+rise-.105f,h+rise,0x557d76,41);
+                for(int j=0;j<4;j++){
+                    float az=j*Mathf.PI*.5f;
+                    Beam(Rotate(V(25.44f,h,25.44f),az),Rotate(V(31.24f,h+rise,31.24f),az),.69f,0x879b85,41,6);
+                    Beam(Rotate(V(31.24f,h+rise,31.24f),az),Rotate(V(32.78f,h+rise+2.3f,32.78f),az),.4f,0xc9b687,41,6);
+                }
             }
-            Box(35,35,396,437,Glass,4);Box(25,25,437,449,Steel);Spire(449,508,4);
+            Lantern101();
             if(far)return;
             // Eight flared sections. Each curtain-wall rib follows the changing
             // radius rather than projecting straight through the cornices.
@@ -298,15 +304,15 @@ namespace ReCivil
             for(int face=0;face<4;face++){
                 yaw=saved+face*Mathf.PI*.5f;
                 for(int tier=0;tier<8;tier++){
-                    float h=100+tier*37;
+                    float h=100+tier*rise;
                     for(int i=-5;i<=5;i++){
                         float u=i/6f;
-                        Beam(V(u*25.5f,h,25.58f),V(u*31,h+36.9f,31.07f),
+                        Beam(V(u*25.5f,h,25.58f),V(u*31,h+rise-.54f,31.07f),
                             i%3==0?.26f:.135f,0x6aafa8,0,4);
                     }
                     for(int j=1;j<8;j++){
                         float w=25.5f+5.5f*j/8;
-                        Box(2*w,.57f,h+j*4.625f-.24f,h+j*4.625f+.12f,0x456966,0,0,w+.04f);
+                        Box(2*w,.57f,h+j*rise/8-.24f,h+j*rise/8+.12f,0x456966,0,0,w+.04f);
                     }
                     // Paired cloud scrolls sit proud of the facade below each lip.
                     for(int side=-1;side<=1;side+=2){
@@ -321,7 +327,6 @@ namespace ReCivil
                 }
                 for(int i=-4;i<=4;i++){
                     Beam(V(i*7.32f,-2,37.81f),V(i*5.13f,99,27.17f),.35f,0x7fb5a5);
-                    Box(.43f,.46f,396,437,Steel,0,i*3.91f,17.61f);
                 }
                 // Round coin medallion with an open square center.
                 Vector3 Coin(int i,bool outer){
@@ -338,10 +343,6 @@ namespace ReCivil
                 }
             }
             yaw=saved;
-            for(int i=0;i<6;i++){
-                float r=5.72f-.68f*i;
-                Drum(16,r,r,449+i*8,450+i*8,0x89b2ae);
-            }
         }
         void Tapered() {
             Drum(8,47,29,-5,525,0x8199a6,3);Drum(8,29,7,525,599.1f,Steel,3);

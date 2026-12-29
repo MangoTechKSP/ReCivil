@@ -11,7 +11,8 @@ namespace ReCivil {
         const int Silver=0xc2cbd0,Edge=0x8e9da6,Ivory=0xe5e6df,Blue=0x688c9e,
             Glazing=0x456b7e,Lens=0x92bac8,DarkGlass=0x223e4e,Graphite=0x354955,
             Frame=0x70848f,Stone=0xabaaa4,Asphalt=0x595f62;
-        const int SmallPane=16,WidePane=18,Flute=39,Rib=40,Metal=41,Paint=42,Cement=43;
+        const int RailGlass=16,WidePane=18,Wash=31,Diffuser=32,Flute=39,Rib=40,Metal=41,Paint=42,Cement=43;
+        const int Gallery=44,PassengerHall=47;
         readonly bool near;
         TerminalKSFO(Batch b,Vector3 p,float radians,bool detail):base(b,p,radians+Axis){near=detail;}
         public static void Build(Batch target,Vector3 origin,float radians,bool detail){
@@ -46,9 +47,24 @@ namespace ReCivil {
         void Skin(Vector3 a,Vector3 b,float lo,float hi,int tint,int style){
             Quad(a+Vector3.up*lo,b+Vector3.up*lo,b+Vector3.up*hi,a+Vector3.up*hi,tint,style,lo);
         }
+        void Gain(int first,byte value){
+            for(int i=first;i<m.V.Count;i++)if(m.Powered(i))m.SetLamp(i,value);
+        }
+        // Three lights fit each 6.67 m bay. The horizontal members are
+        // already modelled, so use a single pane vertically without shearing
+        // a second set of drawn floor lines up the curved bottom chord.
+        void WestGlass(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int tint){
+            m.Face(World(a),World(b),World(c),World(d),tint,PassengerHall,6.3f,1.9f,.75f);
+        }
+        void WindScreen(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int panes=1){
+            m.Face(World(a),World(b),World(c),World(d),Lens,RailGlass,panes*1.08f,1.84f);
+        }
         void Roof(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int tint,int style=Metal){
             if(Vector3.Cross(b-a,d-a).y<0)Quad(d,c,b,a,tint,style);
             else Quad(a,b,c,d,tint,style);
+            // Only the translucent insert transmits light. The ribbed metal
+            // leaves, frame, gutters and trellises stay on the opaque pass.
+            if(style==Diffuser)Gain(m.V.Count-4,84);
         }
         void Tube(Vector3 a,Vector3 b,float r,int colour=Silver,int sides=5){
             Beam(a,b,r,colour,Metal,sides);
@@ -82,7 +98,7 @@ namespace ReCivil {
                 float end=s>0?-113.8f:-94.9f,start=-48;
                 float u=s>0?116.22f:-121.75f,z=(end+start)*.5f;
                 Box(10.1f,start-end,9.8f,11.12f,Stone,Cement,u,z);
-                Box(9.5f,start-end,11.12f,15,Glazing,SmallPane,u,z);
+                Box(9.5f,start-end,11.12f,15,Glazing,Gallery,u,z);
                 Box(10.44f,start-end,15,15.78f,Silver,Metal,u,z);
                 for(int k=0;k<3;k++){
                     float station=start+(end-start)*(.16f+k*.31f);
@@ -96,7 +112,7 @@ namespace ReCivil {
                 Loft(Rect(width+.45f,120,22.8f,mid,8.81f),Rect(width-1,115,25.5f,mid,8.81f),Silver,Metal);
                 // The arrivals vestibule reaches the back edge of the lower sidewalk.
                 Box(74,5.8f,6.38f,7.32f,Edge,Cement,x,71);
-                Box(74,5.65f,7.32f,11.84f,Glazing,SmallPane,x,70.84f);
+                Box(74,5.65f,7.32f,11.84f,Glazing,PassengerHall,x,70.84f);
             }
             // Concave frontage and roadway soffit. The elevated departures
             // deck is supported at both abutments and along the centre line.
@@ -117,9 +133,9 @@ namespace ReCivil {
             for(int i=0;i<32;i++){
                 float x=-106.72f+i*6.67f,u=x+6.67f;
                 float top=Bottom(x)+.26f,other=Bottom(u)+.26f;
-                Quad(V(x,glass,75.7f),V(u,glass,75.7f),V(u,other,75.7f),V(x,top,75.7f),Blue,WidePane);
+                WestGlass(V(x,glass,75.7f),V(u,glass,75.7f),V(u,other,75.7f),V(x,top,75.7f),Blue);
                 LightShield(x,u,top,other);
-                Quad(V(u,25.92f,6.51f),V(x,25.92f,6.51f),V(x,top,6.51f),V(u,other,6.51f),Blue,WidePane);
+                WestGlass(V(u,25.92f,6.51f),V(x,25.92f,6.51f),V(x,top,6.51f),V(u,other,6.51f),Blue);
                 if(!near)continue;
                 Tube(V(x,26.15f,6.34f),V(x,top,6.34f),.137f,Silver,4);
                 Tube(V(x,glass,75.88f),V(x,top,75.88f),.114f,Ivory,4);
@@ -129,14 +145,23 @@ namespace ReCivil {
                     Tube(V(x,17.8f,79.53f),V(x,17.83f,75.88f),.2f,Frame,4);
                 }
             }
-            Skin(V(-106.72f,0,74),V(106.72f,0,74),13.6f,glass,DarkGlass,SmallPane);
+            Skin(V(-106.72f,0,74),V(106.72f,0,74),13.6f,glass,DarkGlass,Gallery);
             Box(214,6.02f,17.68f,18.13f,Silver,Metal,0,76.84f);
             if(near){
                 for(int j=0;j<6;j++){
                     float x=-83.5f+33.4f*j;
-                    Box(10.21f,3.54f,13.61f,17.72f,Glazing,SmallPane,x,75.58f);
+                    Box(10.21f,3.54f,13.61f,17.72f,Glazing,PassengerHall,x,75.58f);
                     for(int k=-2;k<=2;k++)Box(.14f,.36f,13.61f,17.72f,Silver,Metal,x+k*2.38f,77.31f);
                     Box(10.47f,.39f,17.02f,17.51f,0xffe5b5,5,x,77.46f);
+                    // Paired sliding leaves sit inside the projecting lobby.
+                    for(int s=-1;s<=1;s+=2){
+                        float u=x+s*2.38f;
+                        m.Face(World(V(u-1.97f,13.68f,77.54f)),World(V(u+1.97f,13.68f,77.54f)),
+                            World(V(u+1.97f,16.77f,77.54f)),World(V(u-1.97f,16.77f,77.54f)),DarkGlass,Gallery,3.6f,3.14f);
+                        Box(4.08f,.19f,16.76f,16.97f,Frame,Metal,u,77.56f);
+                        Box(.105f,.16f,13.66f,16.83f,Silver,Metal,u,77.59f);
+                        Box(3.91f,.085f,14.66f,14.79f,Ivory,Paint,u,77.63f);
+                    }
                 }
                 for(int i=0;i<6;i++)Box(213,.19f,19.82f+i*1.97f,19.93f+i*1.97f,Silver,Metal,0,75.94f);
                 Inscription();
@@ -152,16 +177,26 @@ namespace ReCivil {
                 Quad(V(x,lo,z),V(u,lo,z),V(u,right,z),V(x,left,z),colour,surface);
             }
             // Clerestory behind the outer row leaves its tubular web exposed.
-            Quad(V(x,top-.3f,71.46f),V(u,other-.3f,71.46f),
-                V(u,Crown(u)-.46f,71.46f),V(x,Crown(x)-.46f,71.46f),0x7094a6,WidePane);
-            if(!near || frit){
-                Panel(75.81f,18.15f,cap,end,frit?0x9eb8c0:0xbac7cb,frit?WidePane:Metal);
+            WestGlass(V(x,top-.3f,71.46f),V(u,other-.3f,71.46f),
+                V(u,Crown(u)-.46f,71.46f),V(x,Crown(x)-.46f,71.46f),0x74949e);
+            if(frit){
+                // The central ceramic frit reads as a diffuse, backlit screen.
+                // Its six transoms stay level as the roof rises above it.
+                m.Face(World(V(x,18.15f,75.81f)),World(V(u,18.15f,75.81f)),
+                    World(V(u,end,75.81f)),World(V(x,cap,75.81f)),0xb2c7cb,PassengerHall,6.3f,20.4f);
+                Gain(m.V.Count-4,168);
+                return;
+            }
+            if(!near){
+                Panel(75.81f,18.15f,cap,end,0xbac7cb,Wash);
+                Gain(m.V.Count-4,91);
                 return;
             }
             for(int j=0;j<6;j++){
                 float lo=18.16f+j*1.97f;
                 float hi=lo+1.69f;
-                Panel(75.91f,lo,j==5?cap:hi,j==5?end:hi,j%2==0?0xbac7cb:Silver,Metal);
+                Panel(75.91f,lo,j==5?cap:hi,j==5?end:hi,j%2==0?0xbac7cb:Silver,Wash);
+                Gain(m.V.Count-4,91);
             }
         }
 
@@ -193,6 +228,12 @@ namespace ReCivil {
             const float pitch=15.84f;
             for(int row=0;row<5;row++){
                 float z=12.22f+row*pitch;
+                void Chord(Vector3 a,Vector3 b,float radius,int colour,int sides){
+                    // Indirect light reaches the outer truss over the curb.
+                    int first=m.V.Count;
+                    Beam(a,b,radius,colour,row==4?Wash:Metal,sides);
+                    if(row==4)Gain(first,93);
+                }
                 for(int j=0;j<n;j++){
                     float x=X(j),u=X(j+1),a=Crown(x),b=Crown(u);
                     float w=Slot(x),v=Slot(u);
@@ -205,8 +246,11 @@ namespace ReCivil {
                             Roof(aa,bb,cc,dd,Ivory,Rib);
                             if(near){
                                 var d=Vector3.down*.22f;
-                                if(s>0)Quad(aa+d,bb+d,cc+d,dd+d,Silver,Rib);
-                                else Quad(dd+d,cc+d,bb+d,aa+d,Silver,Rib);
+                                // SOM's indirect uplighting is visible from the
+                                // entrance and through the truss zone.
+                                if(s>0)Quad(aa+d,bb+d,cc+d,dd+d,0xe9e7dc,Wash);
+                                else Quad(dd+d,cc+d,bb+d,aa+d,0xe9e7dc,Wash);
+                                Gain(m.V.Count-4,112);
                             }
                         }
                         var start=V(x,a+.13f,z);var end=V(u,b+.13f,z);
@@ -214,7 +258,8 @@ namespace ReCivil {
                         var ridge=start+Vector3.up*h;var next=end+Vector3.up*k;
                         for(int s=-1;s<=1;s+=2){
                             var eave=V(x,a,z+s*w);var other=V(u,b,z+s*v);
-                            Roof(ridge,next,other,eave,0x79a6b9,WidePane);
+                            Roof(ridge,next,other,eave,0x8bb4c2,Diffuser);
+                            if(Mathf.Abs(x+u)<=60)Gain(m.V.Count-4,143);
                             if(!near || Mathf.Abs(x+u)>60)continue;
                             // Sloping glazing bars trace each pointed skylight.
                             var lift=Vector3.up*.065f;
@@ -249,14 +294,14 @@ namespace ReCivil {
                     }
                     var lowA=V(x,Bottom(x),z);var lowB=V(u,Bottom(u),z);
                     if(!near && row!=4 && row!=0)continue;
-                    Tube(lowA,lowB,.32f,Ivory,near?7:4);
+                    Chord(lowA,lowB,.32f,Ivory,near?7:4);
                     if(near && (row==0 || row==4) && j%2==1){
                         var pin=V(0,0,.56f);
                         Tube(lowA-pin,lowA+pin,.395f,Edge,6);
                     }
                     for(int s=-1;s<=1;s+=2){
                         var p=V(x,a-.43f,z+s*3.72f);var q=V(u,b-.43f,z+s*3.72f);
-                        Tube(p,q,.27f,Silver,near?6:3);
+                        Chord(p,q,.27f,Silver,near?6:3);
                         Tube(j%2==0?p:q,j%2==0?lowB:lowA,.195f,Frame,near?5:3);
                         if(near){
                             Tube(p,lowA,.165f,Silver);
@@ -265,6 +310,15 @@ namespace ReCivil {
                                 Tube(p,V(x,a-.43f,z+pitch-3.72f),.16f,Edge,4);
                         }
                     }
+                }
+                if(near)for(int s=-1;s<=1;s+=2){
+                    // Close the cantilever with a transverse end member and
+                    // a shallow folded edge just beyond the last open louvre.
+                    float x=s*131.1f,y=Crown(x);
+                    Tube(V(x,y-.4f,z-7.92f),V(x,y-.4f,z+7.92f),.255f,Silver,6);
+                    var a=V(x,y-.07f,z-s*7.92f);
+                    var b=V(x,y-.07f,z+s*7.92f);
+                    Quad(a,b,b-Vector3.up*.43f,a-Vector3.up*.43f,Ivory,Metal);
                 }
                 // Each outer seat is 48.8 m inboard of its cantilever tip.
                 foreach(float x in new[]{-82.3f,-57.91f,57.91f,82.3f}){
@@ -519,7 +573,7 @@ namespace ReCivil {
             for(int i=0;i<segments;i++){
                 float u=2f*i/segments-1,v=2f*(i+1)/segments-1;
                 var a=Section(u,start);var b=Section(u,end);var c=Section(v,end);var d=Section(v,start);
-                Roof(a,b,c,d,i==segments/2 || i==segments/2-1?Lens:Ivory,i==segments/2 || i==segments/2-1?WidePane:Rib);
+                Roof(a,b,c,d,i==segments/2 || i==segments/2-1?Lens:Ivory,i==segments/2 || i==segments/2-1?Diffuser:Rib);
                 Quad(V(start,18.82f,a.z),V(start,18.82f,d.z),d,a,Blue,WidePane);
                 Quad(V(end,18.82f,c.z),V(end,18.82f,b.z),b,c,Blue,WidePane);
                 if(near && i>0)Tube(a,b,.107f,Edge,4);
@@ -574,7 +628,7 @@ namespace ReCivil {
                     foreach(int sign in new[]{-1,1}){
                         float x=middle+sign*r*.45f;
                         Roof(V(x-1.56f,y+.06f,a),V(x+1.56f,y+.06f,a),
-                            V(x+1.56f,h+.06f,b),V(x-1.56f,h+.06f,b),Lens,WidePane);
+                            V(x+1.56f,h+.06f,b),V(x-1.56f,h+.06f,b),Lens,Diffuser);
                     }
                 }
                 if(i==0)Skin(V(middle+r,0,a),V(middle-r,0,a),18.84f,y,Silver,Paint);
@@ -618,7 +672,7 @@ namespace ReCivil {
                 for(int j=0;j<4;j++){
                     float l=(j-2)*.2f+.01f,h=l+.18f;
                     Roof(P(l,19.62f,mid-2.54f),P(h,19.62f,mid-2.54f),
-                        P(h,19.62f,mid+2.54f),P(l,19.62f,mid+2.54f),Lens,WidePane);
+                        P(h,19.62f,mid+2.54f),P(l,19.62f,mid+2.54f),Lens,Diffuser);
                 }
                 float v=front+side*.23f;
                 Box(w*.83f,.42f,14.32f,17.37f,DarkGlass,WidePane,x,v);
@@ -640,19 +694,19 @@ namespace ReCivil {
             }
             Box(.35f,5.14f,18.87f,21.83f,Frame,Metal,start+.09f,z);
             for(int s=-1;s<=1;s+=2)
-                Box(.18f,2.23f,18.95f,21.55f,DarkGlass,SmallPane,start+.27f,z+s*1.21f);
+                Box(.18f,2.23f,18.95f,21.55f,DarkGlass,Gallery,start+.27f,z+s*1.21f);
             var up=Vector3.up*2.68f;
             for(int i=0;i<10;i++){
                 var a=Rim(i);var b=Rim(i+1);
                 Roof(a,b,V(start,a.y,b.z),V(start,a.y,a.z),0xb7a58d,Paint);
-                Quad(b,a,a+up,b+up,Lens,WidePane);
+                WindScreen(b,a,a+up,b+up);
                 Tube(a+up,b+up,.11f,Silver,4);
                 Tube(a,a+up,.083f,Silver,4);
             }
             for(int s=-1;s<=1;s+=2){
                 var a=Rim(s<0?0:10);var b=V(start,a.y,a.z);
-                if(s>0)Quad(b,a,a+up,b+up,Lens,WidePane);
-                else Quad(a,b,b+up,a+up,Lens,WidePane);
+                if(s>0)WindScreen(b,a,a+up,b+up,4);
+                else WindScreen(a,b,b+up,a+up,4);
                 Tube(b+up,a+up,.11f,Silver,4);
                 Box(6.6f,2.35f,18.91f,19.49f,Edge,Metal,487.3f,z+s*10.65f);
                 Box(6.18f,1.95f,19.47f,19.75f,0x65836e,Paint,487.3f,z+s*10.65f);
@@ -700,14 +754,22 @@ namespace ReCivil {
                 }
                 var left=GlassAt(t,-1);var right=GlassAt(t,1);
                 var upLeft=GlassAt(b,-1);var upRight=GlassAt(b,1);
-                Quad(left,right,upRight,upLeft,0x679fb8,SmallPane);
+                // The recessed west band is backlit blue. It has a single
+                // central mullion and a continuous glow, without office floors.
+                m.Face(World(left),World(right),World(upRight),World(upLeft),
+                    0xa2d7f2,Diffuser,1,1,.8f);
+                Gain(m.V.Count-4,(byte)(172+69*Mathf.Sin(Mathf.PI*(t+b)*.5f)));
                 Quad(Shell(t,0),left,upLeft,Shell(b,0),Frame,Flute);
                 Quad(right,Shell(t,1),Shell(b,1),upRight,Frame,Flute);
                 if(near){
                     Tube(left,upLeft,.071f,Ivory,4);Tube(right,upRight,.071f,Ivory,4);
-                    Tube(left,right,.048f,Graphite,4);
                     Tube((left+right)*.5f,(upLeft+upRight)*.5f,.052f,Graphite,4);
                 }
+            }
+            if(near)for(int j=0;j<=32;j++){
+                float t=j/32f;
+                var reveal=V(0,0,.034f);
+                Tube(GlassAt(t,-1)+reveal,GlassAt(t,1)+reveal,.042f,Graphite,4);
             }
             // Close the rim around the narrow recessed curtain-wall notch.
             var hub=V(0,top,-2);
@@ -717,7 +779,9 @@ namespace ReCivil {
             float rear=-3.04f;
             int n=near?36:16;
             Drum(n,6.31f,6.55f,60,60.59f,Graphite,Metal,0,rear);
-            Drum(n,6.55f,7.76f,60.59f,65.11f,DarkGlass,WidePane,0,rear);
+            int cab=m.V.Count;
+            Drum(n,6.55f,7.76f,60.59f,65.11f,DarkGlass,Gallery,0,rear);
+            Gain(cab,51);
             Drum(n,7.81f,7.95f,65.11f,66.91f,Silver,Paint,0,rear);
             Drum(n,7.95f,7.11f,66.91f,67.36f,Ivory,Metal,0,rear);
             for(int i=0;i<(near?18:8);i++){

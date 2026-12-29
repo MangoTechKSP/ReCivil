@@ -8,12 +8,16 @@ Search for Three ITC, Xujiahui Center Tower B, ITC T1, ITC T2, ITC Maison or And
 
 | Game ID | WGS84 latitude, longitude | Target height | Near triangles, including glass | Far triangles |
 |---|---|---:|---:|---:|
-| SHITCB | 31.195169, 121.429121 | 369.7 m | 105,476 | 5,692 |
-| SHITCA | 31.195590, 121.430173 | 220 m | 72,204 | 4,396 |
+| SHITCB | 31.195169, 121.429121 | 369.7 m | 118,172 | 6,112 |
+| SHITCA | 31.195590, 121.430173 | 220 m | 82,660 | 4,816 |
 | SHITCAndaz | 31.194832595, 121.428330006 | 76.2 m | 28,379 | 3,090 |
 | SHITCMall | 31.196397541, 121.429957998 | 56.5 m | 60,896 | 4,212 |
 
 The pair of offices shares a 25.071585° east-to-north baseline. Their centres are 110.47 m apart in the game frame. The roof edges, back faces, mullions, exposed crown grille and equipment make four distinct raised petals around each recessed service roof. The long bowed seams are separate from the horizontal ribbons. The office bases use inset entries and glazed canopies. The hotel follows the asymmetric two-wing rooflines and bronze screen, while the mall has rolled rims, terraces, projecting fins, shopfronts, elevated links, skylights and a cushion-and-rib ETFE canopy above the inner walk. The bronze screen and architectural letters are geometric. No photographic textures are distributed.
+
+### Crown lighting
+
+The rolled perimeter now follows an ellipse sampled at angular intervals along each petal. The diffuser has a separate rear wall, cap and sill at close range. The lowest light sits 55 mm above the deck. Horizontal radial rays from each luminous triangle centre clear both crowns in the near and far meshes. A steep view from below can still hide sections behind the ribs.
 
 ### Viewing the offices
 

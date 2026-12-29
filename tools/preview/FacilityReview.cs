@@ -64,6 +64,54 @@ static class FacilityReview {
         }
         tested++;
     }
+    // Inspect the streamed airport meshes after their surveyed terrain shifts,
+    // including the far model. The waterfall is a separate indoor surface.
+    static void NightSurfaces(string code,Batch mesh,bool near){
+        if(code!="WSSS" && code!="KSFO")return;
+        var uv=(List<Vector2>)typeof(Batch).GetField("uv",All).GetValue(mesh);
+        int glass=0,water=0,pool=0,halls=0;
+        byte darkest=255,brightest=0;
+        bool start=false,end=false;
+        float high=0;
+        for(int j=0;j<mesh.Triangles;j++){
+            int a=mesh.Index(3*j),kind=Style(mesh,a);
+            if(kind!=47 && (kind<52 || kind>54))continue;
+            int b=mesh.Index(3*j+1),c=mesh.Index(3*j+2);
+            Check(mesh.Powered(a) && mesh.Powered(b) && mesh.Powered(c),code,"unpowered glazed face");
+            var u=uv[a];var v=uv[b];var w=uv[c];
+            float det=(v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x);
+            if(kind==47){
+                if(Math.Abs(det)>1e-6f && mesh.LampGain(a)>0)halls++;
+                continue;
+            }
+            Check(mesh.LampGain(a)>0 && Math.Abs(det)>1e-6f,code,"unmapped Jewel panel");
+            if(kind==52){
+                glass++;
+                Check(u==Vector2.right && v==Vector2.up && w==Vector2.zero,code,"triangular gasket basis");
+                darkest=Math.Min(darkest,mesh.LampGain(a));brightest=Math.Max(brightest,mesh.LampGain(a));
+            }else if(kind==53){
+                water++;
+                for(int k=0;k<3;k++){
+                    var p=uv[mesh.Index(3*j+k)];
+                    Check(p.x>=0 && p.x<=1 && p.y>=0 && p.y<=22.371f,code,"unwrapped cascade coordinates");
+                    start|=p.x==0;end|=p.x==1;high=Math.Max(high,p.y);
+                }
+                Check(Math.Abs(u.x-v.x)<.07f && Math.Abs(u.x-w.x)<.07f,code,"water crossed the U seam");
+            }else{
+                pool++;
+                Check(u==Vector2.zero && Math.Abs(v.magnitude-10.86f)<.001f &&
+                      Math.Abs(w.magnitude-10.86f)<.001f,code,"off-centre pool");
+            }
+        }
+        Check(halls>24,code,"terminal glazing");
+        if(code=="WSSS"){
+            Check(glass>=(near?7168:1008) && darkest<=25 && brightest>=150,code,"printed and clear panes");
+            Check(water>=(near?160:64) && pool>=(near?40:16) && start && end && Math.Abs(high-22.37f)<.001f,
+                  code,"missing lip, water drop or basin");
+        }
+        Console.WriteLine("PASS "+code+(near?" near":" far")+" passenger faces "+halls+
+                          ", roof "+glass+", cascade "+water+", basin "+pool);
+    }
     static void Airfields(string pluginData){
         var atlas=Kind("TerminalAtlas");var reader=Make(atlas,pluginData);
         var fields=(IDictionary)atlas.GetField("Fields",All).GetValue(reader);
@@ -78,6 +126,7 @@ static class FacilityReview {
             while(!(bool)advance.Invoke(datum,new object[]{7,6371000.0,terrain})){}
             foreach(bool near in new[]{false,true}){
                 var batch=(Batch)build.Invoke(null,new object[]{data,near,datum});
+                NightSurfaces((string)field.Key,batch,near);
                 Strike((string)field.Key,batch);
             }
             count++;

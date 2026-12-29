@@ -22,13 +22,46 @@ static class DamageReview {
         switch(id){
             case "SHITCB":case "SHITCA":case "SHITCAndaz":case "SHITCMall":
             case "SHOneITC":case "SHTwoITC":case "Glories":case "Shanghai":
-            case "JinMao":case "ChinaZun":case "SWFC":case "BOC":
+            case "101":case "Shard":case "JinMao":case "ChinaZun":case "SWFC":case "BOC":
             case "OSM636861359":case "OSM413056165":break;
             default:return;
         }
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
         var styles=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("paramsUV",flags).GetValue(b);
         var tex=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("uv",flags).GetValue(b);
+        if(id=="101"||id=="Shard"){
+            float top=id=="101"?508:309.6f;
+            if(!Landmark.HasDistanceVariant(Landmark.All.First(m=>m.Id==id)) ||
+               Math.Abs(b.V.Max(point=>point.y)-top)>.03f)throw new Exception(id+" wrong crown height or missing distance model");
+        }
+        if(id=="101"){
+            int strips=0;
+            for(int v=0;v<styles.Count;v++)if((int)styles[v].x==51){
+                if(!b.Powered(v)||b.LampGain(v)==0)throw new Exception("Disconnected Taipei LED strip");
+                strips++;
+            }
+            if(strips<100)throw new Exception("Incomplete Taipei crown lighting");
+            for(int d=-8;d<=8;d++){
+                double midnight=d*86400.0-28800;
+                int slot=(d%7+7)%7;
+                if(Landmark.TaipeiEvening(midnight+11*3600)!=-1 ||
+                   Landmark.TaipeiEvening(midnight+18*3600)!=slot ||
+                   Landmark.TaipeiEvening(midnight+23*3600-.1)!=slot ||
+                   Landmark.TaipeiEvening(midnight+23*3600)!=-1 ||
+                   Landmark.TaipeiTint(slot).w!=1 || Landmark.TaipeiTint(-1).w!=0)
+                    throw new Exception("Taipei sunset or curfew failed");
+            }
+        }
+        if(id=="SHITCA" || id=="SHITCB"){
+            float deck=id=="SHITCB"?353.8f:209.1f;
+            int lights=0;
+            for(int v=0;v<styles.Count;v++)if((int)styles[v].x==5 && b.Tint(v)==0xcde5ea){
+                if(!b.Powered(v) || b.LampGain(v)==0 || b.V[v].y<deck+.04f)
+                    throw new Exception(id+" recessed light under the terrace");
+                lights++;
+            }
+            if(lights<(lod==0?432:208))throw new Exception(id+" incomplete petal lights");
+        }
         double area=0;
         var sides=new double[4];
         int windows=0;
@@ -101,8 +134,66 @@ static class DamageReview {
         }
         Console.WriteLine("PASS "+id+" LOD "+lod+" height, circuits and facade");
     }
+    // A sloping gain ramp and offset facade grid expose remapping at every slice.
+    static void CheckFractureMapping(){
+        const int tint=0x4683ab;
+        Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
+        void Window(Batch b,int style,float x){
+            b.Seed=31419+style;
+            int k=b.V.Count;
+            b.Face(P(x-4,1,4),P(x+4,1,4),P(x+4,81,4),P(x-4,81,4),tint,style,9.9f,78,46.8f,16.5f);
+            b.SetLamp(k,20);b.SetLamp(k+1,100);b.SetLamp(k+2,180);b.SetLamp(k+3,100);
+        }
+        void Rear(Batch b,float x){
+            b.Face(P(x+4,1,-4),P(x-4,1,-4),P(x-4,81,-4),P(x+4,81,-4),0x829185,41);
+        }
+        var grid=new Grid((int)Grid.TileX(121.44),(int)Grid.TileY(31.195));
+        void Sample(Lot lot,float x,int style,int quality){
+            var sim=new Collapse(grid,lot,P(x,9,4),P(2,2,-10),1,quality);
+            var b=sim.MeshData;
+            const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+            var uv=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("uv",flags).GetValue(b);
+            var material=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("paramsUV",flags).GetValue(b);
+            var keys=Enumerable.Range(0,b.V.Count).Where(i=>b.Tint(i)==tint && material[i].x==style).ToArray();
+            string label="Fracture style "+style+" quality "+quality;
+            if(keys.Length<=6 || sim.Total)throw new Exception(label+" skipped clipping");
+            foreach(int i in keys){
+                var p=b.V[i];
+                var expected=new Vector2(16.5f+9.9f*(p.x-x+4)/8,46.8f+78*(p.y-1)/80);
+                float gain=20+10*(p.x-x+4)+(p.y-1);
+                if(!((uv[i]-expected).sqrMagnitude<1e-6f && material[i].y==31419+style && Math.Abs(b.LampGain(i)-gain)<.51f))
+                    throw new Exception(label+" remapped UV, seed or lamp gain at "+i);
+            }
+            var before=keys.Select(i=>uv[i]).ToArray();
+            var gains=keys.Select(b.LampGain).ToArray();
+            sim.Settle();
+            int dark=0;
+            for(int j=0;j<keys.Length;j++){
+                int k=keys[j];
+                if(b.LampGain(k)==0)dark++;
+                else if(b.LampGain(k)!=gains[j])throw new Exception(label+" intact gain changed");
+                if(!uv[k].Equals(before[j]) || material[k].y!=31419+style)throw new Exception(label+" mapping drift");
+            }
+            if(style!=18 && (dark==0 || dark==keys.Length))throw new Exception(label+" partial outage");
+        }
+        var near=new Batch();var far=new Batch();var glass=new Batch();
+        Window(near,3,0);Rear(near,0);Rear(near,-1);Window(far,3,0);Rear(far,0);
+        var h=new Housing(2500);
+        Lot Add(LandmarkShell shell)=>h.All[h.AddLandmark(shell,0)-1];
+        var tower=Add(new LandmarkShell("Office",near,far,glass));
+        for(int q=0;q<3;q++)Sample(tower,0,3,q);
+        Window(glass,18,0);
+        Sample(Add(new LandmarkShell("Glass",near,new Batch(),glass)),0,18,2);
+        var site=new Batch();
+        Rear(site,-102);Window(site,47,0);Window(site,4,112);Rear(site,112);Rear(site,0);
+        var sections=new FacilitySections(site,"Airport",88,2);
+        Sample(sections.Buildings.All[0],0,47,2);
+        Sample(sections.Buildings.All[1],112,4,2);
+        Console.WriteLine("PASS fracture UV, seed, lamp gain and section circuits");
+    }
     [MethodImpl(MethodImplOptions.NoInlining)]
     static void Run(string pluginData,string[] selected){
+        CheckFractureMapping();
         StructureHealth.CheckImpacts();
         DamageChecks.Basic();
         if(selected.Length==0){
