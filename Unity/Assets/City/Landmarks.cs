@@ -60,6 +60,7 @@ namespace ReCivil
         public static readonly Mark[] All;
         public static bool HasDistanceVariant(Mark mark) {
             return mark is SurveyMark || SingaporeBay.Owns(mark) || Array.IndexOf(IndependentSites,mark)>=0 || mark.Id=="JinMao" || mark.Id=="Shard" || mark.Id=="101" || mark.Id=="Burj" || mark.Id=="Sail" || mark.Id=="BOC" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
+                || mark.Id=="PingAn" || mark.Id=="Willis" || mark.Id=="Merdeka"
                 || Array.IndexOf(AmericasSet,mark)>=0 || Array.IndexOf(GulfSet,mark)>=0
                 || Array.IndexOf(AncientSet,mark)>=0 || Array.IndexOf(OrientSet,mark)>=0 || Array.IndexOf(PacificSet,mark)>=0
                 || Array.IndexOf(NYModernSet,mark)>=0 || Array.IndexOf(NYCultureSet,mark)>=0
@@ -203,7 +204,7 @@ namespace ReCivil
                 case "Canton": Hyperboloid();break;
                 case "Petronas": Twins();break;
                 case "101": Bamboo();break;
-                case "PingAn": Tapered();break;
+                case "PingAn": PingAnTower();break;
                 case "CN":case "Needle": Observation();break;
                 case "Sands": SingaporeBay.Build(m,origin,l,far);break;
                 case "Gherkin": Gherkin();break;
@@ -343,14 +344,6 @@ namespace ReCivil
                 }
             }
             yaw=saved;
-        }
-        void Tapered() {
-            Drum(8,47,29,-5,525,0x8199a6,3);Drum(8,29,7,525,599.1f,Steel,3);
-            for(int i=0;i<8;i++) {
-                float a=i*.785398f;
-                Beam(Polar(47,-2,a),Polar(29,525,a),2.1f,White);
-                Beam(Polar(29,525,a),Polar(7,599,a),1,Steel,5);
-            }
         }
         void SeattleNeedle(){
             // Paired steel members pinch inward before fanning out under the saucer.

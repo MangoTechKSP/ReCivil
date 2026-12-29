@@ -44,31 +44,62 @@ float rcRoom(float2 suite,float2 slope,float2 metric,float2 footprint,float occu
     wall*=1-.42*back*board*step(.72,layoutKey);
     wall=lerp(wall,.38+.98*strip,ceiling);
     wall=lerp(wall,.105+.14*z,floorHit);
-    // A separate plane for the desk and monitor creates occlusion against
-    // the back wall as the observer moves. Do not draw through side walls.
-    float d=1.13+1.34*layoutKey;
+    // Furniture sits on a second plane. A suite key controls both depth and
+    // orientation. The key is shared across all four panes, even at a corner.
+    float choice=frac(occupancy*39.143+.014);
+    float d=.98+1.69*frac(occupancy*6.61);
     float2 mid=at+ray*d;
-    // Place the table and its supports in a single contiguous suite. The
-    // depth and layout must agree on both sides of every window divider.
-    float x=mid.x;
+    float x=lerp(mid.x,1-mid.x,step(.5,choice));
     float y=mid.y;
-    float centre=.28+.46*frac(occupancy*29.11);
-    float meeting=step(.72,layoutKey);
-    float halfSpan=lerp(.184,.33,meeting);
-    centre=lerp(centre,.5,meeting);
-    float offsetX=abs(x-centre);
-    float desk=rcBand(offsetX,-.2,halfSpan,fw.x)*rcBand(y,.191,.216,fw.y);
-    float leg=rcBand(offsetX,halfSpan-.034,halfSpan-.013,fw.x)*rcBand(y,0,.203,fw.y);
-    float display=rcBand(x-centre,-.078,.045,fw.x)*rcBand(y,.25,.371,fw.y);
-    float stand=rcBand(x-centre,-.024,-.01,fw.x)*rcBand(y,.201,.268,fw.y);
-    float chair=rcBand(offsetX,.08,.151,fw.x)*rcBand(y,.112,.283,fw.y);
-    float objectMask=max(max(desk,leg),max(chair*.8,max(stand,display)*(1-meeting)));
-    float cabinets=rcBand(x,.085,.861,fw.x)*rcBand(y,0,.292,fw.y);
-    float divider=rcStripe(x*6,.03,6*fw.x);
-    float shelves=rcBand(x,.085,.39,fw.x)*rcBand(y,.292,.631,fw.y);
-    float books=rcStripe(y*13,.184,13*fw.y);
-    float storage=cabinets*(.49+.31*divider)+shelves*(.31+.43*books);
-    float furniture=lerp(.8*objectMask,storage,step(layoutKey,.235));
+    float furniture=0;
+    UNITY_BRANCH if(layoutKey<.19){
+        // A low credenza, tall storage and a few staggered book spines.
+        float height=.52+.21*choice;
+        float split=.27+.29*frac(choice*3.74);
+        float unit=rcBand(x,.052,.936,fw.x);
+        float cabinet=unit*rcBand(y,0,.254,fw.y);
+        float shelf=rcBand(x,.052,split,fw.x)*rcBand(y,.25,height,fw.y);
+        float trim=rcStripe(x*7,.043,7*fw.x);
+        float books=rcStripe(y*12,.194,12*fw.y);
+        float2 slot=float2(x*24,y*12);
+        float stock=frac(dot(floor(slot),float2(.379,.713))+choice*9.95);
+        float stack=rcBand(frac(slot.x),.09,.6+.4*stock,24*fw.x)*
+                    rcBand(frac(slot.y),.13,.42+.47*stock,12*fw.y)*
+                    smoothstep(.21,.48,stock)*(1-smoothstep(.25,.68,max(24*fw.x,12*fw.y)));
+        furniture=cabinet*(.51+.23*trim)+shelf*(.22+.43*books+.31*stack);
+    }else if(layoutKey<.34){
+        // Reception seating has two separate backs and an off-centre low table.
+        float left=.113+.081*choice;
+        float couch=rcBand(x,left,left+.467,fw.x)*rcBand(y,.055,.236,fw.y);
+        float crease=rcBand(x,left+.214,left+.235,fw.x)*rcBand(y,.114,.26,fw.y);
+        float table=rcBand(x,.633,.897,fw.x)*rcBand(y,.102,.128,fw.y);
+        table+=rcBand(x,.749,.774,fw.x)*rcBand(y,.02,.115,fw.y);
+        furniture=.64*couch-.23*crease+.74*table;
+    }else{
+        // Workstations, a conference table or a pair of face-to-face desks.
+        float meeting=step(.73,layoutKey);
+        float paired=1-step(.513,layoutKey);
+        float centre=lerp(.221+.552*choice,.5,saturate(meeting+paired));
+        float halfSpan=.158+.143*meeting+.17*paired;
+        float offsetX=abs(x-centre);
+        float desk=rcBand(offsetX,-.2,halfSpan,fw.x)*rcBand(y,.184,.209,fw.y);
+        float leg=rcBand(offsetX,halfSpan-.032,halfSpan-.013,fw.x)*rcBand(y,.015,.2,fw.y);
+        float pos=x-centre;
+        pos=lerp(pos,offsetX-.138,paired);
+        pos+=.061*(choice-.5);
+        float screenWidth=.043+.037*frac(occupancy*22.23);
+        float screenHeight=.337+.059*choice;
+        float screen=rcBand(pos,-screenWidth,screenWidth,fw.x)*rcBand(y,.247,screenHeight,fw.y);
+        float stand=rcBand(pos,-.011,.011,fw.x)*rcBand(y,.202,.259,fw.y);
+        float backrest=lerp(.249,.315,choice);
+        float chair=rcBand(abs(pos),.068,.137,fw.x)*rcBand(y,.09,backrest,fw.y);
+        float tech=max(stand,screen)*(1-meeting);
+        furniture=.81*max(max(desk,leg),max(chair*.77,tech));
+    }
+    // Farther than the furniture, a partition casts a softer shadow. It
+    // cannot cover a closer wall or become visible past an adjoining suite.
+    float partition=rcBand(hit.x,.67,.704,fw.x)*rcBand(hit.y,.04,.91,fw.y);
+    wall*=1-.24*partition*back*step(.42,choice);
     wall*=1-step(d,travel)*saturate(furniture);
     wall*=.86+.14*saturate(1-abs(hit.x-.5)*1.8);
     float roller=rcBand(at.y,1-.65*smoothstep(.48,.97,blind),1.02,fw.y);

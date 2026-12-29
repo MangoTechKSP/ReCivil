@@ -3,6 +3,16 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace ReCivil {
+    public sealed partial class Batch {
+        // The two top corners of a swept curtain have independent bay addresses.
+        internal void CurtainFace(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int tint,int style,
+            float u0,float u1,float u2,float u3,float v0,float v1){
+            Face(a,b,c,d,tint,style,u1-u0,v1-v0,v0,u0);
+            uv[uv.Count-2]=new Vector2(u2,v1);
+            uv[uv.Count-1]=new Vector2(u3,v1);
+        }
+    }
+
     // Hongqiao Road parcel of Shanghai ITC. X follows the two office
     // centres, Z points into the pedestrian court. All lengths in metres.
     public sealed partial class Landmark {
@@ -122,7 +132,12 @@ namespace ReCivil {
             // Each occupied floor maps to one row of the lit curtain wall.
             // Measure the bays on each face, so the moving seam cannot restart
             // the interior pattern and the corners keep their own pane count.
-            void OfficeWindows(float lo,float hi,int row,int floors,int tint,bool large){
+            void OfficeWindows(float lo,float hi,int row,float pitch,int tint,bool large){
+                // A close bay spans the vision panel alone. A distant sheet also
+                // contains the spandrels. Keep its row centres on the same datum
+                // and use the narrower curtain aperture to account for the sill.
+                float v0=3.9f*(near?row:row+.21f/pitch);
+                float v1=near?3.9f*(row+1):v0+3.9f*(hi-lo)/pitch;
                 var bottom=Wall(lo,near?.048f:0);
                 var top=Wall(hi,near?.048f:0);
                 int side=bottom.Length/4,arc=near?7:3;
@@ -130,15 +145,16 @@ namespace ReCivil {
                 float width=2*(half-corner);
                 for(int k=0;k<4;k++){
                     var axis=Side(Vector3.right,k);
-                    float Column(int i){
-                        if(i>=side-arc)return straight+round*(i-side+arc)/(float)arc;
-                        return straight*(.5f+Vector3.Dot(axis,bottom[k*side+i])/width);
+                    float first=(large?0:33)+k*(straight+round);
+                    float Column(Vector3[] ring,int i){
+                        float bay=i>=side-arc?straight+round*(i-side+arc)/(float)arc:
+                            straight*(.5f+Vector3.Dot(axis,ring[k*side+i])/width);
+                        return (first+bay)*1.65f;
                     }
                     for(int i=0;i<side;i++){
                         int j=k*side+i,next=(j+1)%bottom.Length;
-                        float u=Column(i),v=Column(i+1);
-                        m.Face(World(bottom[j]),World(bottom[next]),World(top[next]),World(top[j]),
-                            tint,3,(v-u)*1.65f,floors*3.9f,row*3.9f,((large?0:33)+k*(straight+round)+u)*1.65f);
+                        m.CurtainFace(World(bottom[j]),World(bottom[next]),World(top[next]),World(top[j]),
+                            tint,near?3:4,Column(bottom,i),Column(bottom,i+1),Column(top,i+1),Column(top,i),v0,v1);
                     }
                 }
             }
@@ -301,12 +317,12 @@ namespace ReCivil {
                     if(near){
                         Course(y,y+.24f,0,.048f,0x364f64,41);
                         if(plant)Course(y+.24f,top-.66f,.048f,.048f,tint,40);
-                        else OfficeWindows(y+.24f,top-.66f,i,count,tint,large);
+                        else OfficeWindows(y+.24f,top-.66f,i,pitch,tint,large);
                         Course(top-.66f,top-.23f,.048f,.067f,plant?0x455d70:0x385773,41);
                         Course(top-.23f,top,.067f,0,plant?Nickel:Alu,41);
                     }else{
                         if(plant)Course(y,top-.37f,0,0,tint,40);
-                        else OfficeWindows(y,top-.37f,i,count,tint,large);
+                        else OfficeWindows(y,top-.37f,i,pitch,tint,large);
                         Course(top-.37f,top,0,0,plant?Nickel:0x99b6bf,41);
                     }
                     for(int k=0;k<4;k++){
@@ -357,7 +373,11 @@ namespace ReCivil {
                 var edge=new Vector3[n];var inner=new Vector3[n];
                 for(int j=0;j<n;j++){
                     float y=shoulder+.22f+(depth-.39f)*profile[j];
-                    edge[j]=H(baseRing[j]*.988f,y);
+                    // Each mullion aims at a common point above the roof.
+                    // The inset vanishes at the sill, so the triangles of
+                    // every curved-valley pane share one plane and facing.
+                    float inset=.012f*(y-shoulder)/(depth-.17f);
+                    edge[j]=H(baseRing[j]*(1-inset),y);
                     inner[j]=H(edge[j]*.974f,y-.08f);
                 }
                 Lid(baseRing,Deck,41);
@@ -413,14 +433,121 @@ namespace ReCivil {
                 }
                 RoofPlant();
             }
+            // The crown is open to views from above. Keep the service routes
+            // clear of the plant inlets and the low points of the petal trim.
+            // The service equipment layout is interpretive.
+            void RoofAccess(float y){
+                float slab=half*.615f,stop=half*.51f;
+                // Access stair from the maintenance rail to the fan deck.
+                float sign=half>27?1:-1;
+                float head=slab*sign;
+                for(int j=0;j<9;j++){
+                    float step=(9-j)*.17f;
+                    Box(.275f,1.67f,y+step-.094f,y+step,Nickel,41,head+sign*(.14f+.272f*j),0);
+                }
+                for(int k=-1;k<=1;k+=2){
+                    float z=k*.81f;
+                    var a=V(head,y+1.53f,z);var b=V(head+2.45f*sign,y+.08f,z);
+                    Beam(a-Up*.14f,b-Up*.07f,.114f,Rail,41,5);
+                    for(int j=0;j<3;j++){
+                        var p=Vector3.Lerp(a,b,j*.5f);
+                        Beam(p-Up*.17f,p+Up*.97f,.049f,Nickel,41,5);
+                    }
+                    for(int j=1;j<=2;j++)
+                        Beam(a+Up*(j*.485f),b+Up*(j*.485f),.046f,j==1?Nickel:Alu,41,5);
+                }
+                // The opposite end meets a small stair-head with a recessed
+                // door, a shallow canopy and a louvred return.
+                float back=-sign*(slab-1.9f);
+                Box(3.56f,5.12f,y+1.53f,y+4.28f,Tin,40,back,0);
+                Box(3.81f,5.37f,y+4.28f,y+4.52f,Nickel,41,back,0);
+                Box(3.52f,5.07f,y+4.52f,y+4.58f,Deck,41,back,0);
+                float face=back+sign*1.816f;
+                Box(.098f,1.73f,y+1.53f,y+3.84f,Shadow,41,face,0);
+                for(int k=-1;k<=1;k+=2){
+                    Box(.04f,.77f,y+1.54f,y+3.79f,Nickel,41,face+sign*.058f,.402f*k);
+                    Box(.047f,.42f,y+2.97f,y+3.49f,0x315367,18,face+sign*.088f,.402f*k);
+                    Box(.093f,.04f,y+2.35f,y+2.76f,Alu,41,face+sign*.103f,.14f*k);
+                }
+                Box(.92f,2.13f,y+3.89f,y+4.03f,Alu,41,face+sign*.37f,0);
+                // The two pipe headers lie on low sleepers. Each cooling
+                // tower has a short branch, isolation flange and elbow.
+                for(int k=-1;k<=1;k+=2){
+                    float z=k*9.54f;
+                    for(int j=0;j<2;j++){
+                        float r=z+k*.52f*j;
+                        float h=y+1.98f;
+                        Beam(V(-10.9f,h,r),V(10.9f,h,r),.174f,j==0?Alu:Tin,41,8);
+                        for(int u=-1;u<=1;u+=2){
+                            float x=u*10.9f;
+                            Beam(V(x,h,r),V(x+u*.26f,h-.24f,r),.178f,Nickel,41,7);
+                            Beam(V(x+u*.26f,h-.24f,r),V(x+u*.26f,y+1.54f,r),.166f,Tin,41,7);
+                        }
+                    }
+                    for(int j=-3;j<=3;j++)
+                        Box(.22f,1.19f,y+1.53f,y+1.82f,Rail,41,j*3.43f,z+k*.26f);
+                    for(int j=-1;j<=1;j++){
+                        float x=j*7.93f;
+                        var a=V(x,y+1.98f,z);
+                        Beam(a,a-V(0,0,k*1.11f),.153f,Nickel,41,8);
+                        Beam(a-V(0,0,k*.46f),a-V(0,0,k*.55f),.23f,Alu,41,8);
+                    }
+                    // A raised edge with toe board and two upper rails.
+                    float edge=k*(stop-.32f),width=slab-2.6f;
+                    Box(width*2,.09f,y+1.53f,y+1.68f,Tin,41,0,edge);
+                    for(int j=-5;j<=5;j++){
+                        float x=j*.2f*width;
+                        Beam(V(x,y+1.61f,edge),V(x,y+2.61f,edge),.046f,Nickel,41,4);
+                    }
+                    for(int j=0;j<=1;j++){
+                        float h=y+2.10f+j*.51f;
+                        Beam(V(-width,h,edge),V(width,h,edge),.042f,Alu,41,5);
+                    }
+                }
+                // A single raised service walk links the two ends. Expansion
+                // breaks separate the removable panels and the darker border.
+                float length=slab*2-4.05f;
+                Box(length,1.62f,y+1.534f,y+1.58f,Rail,41,sign*1.93f,0);
+                int count=Mathf.CeilToInt(length/1.45f);
+                float pitch=length/count;
+                for(int j=0;j<count;j++){
+                    float x=sign*(slab-.1f-(j+.5f)*pitch);
+                    Box(pitch-.036f,1.45f,y+1.58f,y+1.605f,j%5==0?0x899799:0x98a5a7,41,x,0);
+                }
+                // Paired cabinets have a weather hood and a row of isolators.
+                for(int k=-1;k<=1;k+=2){
+                    float x=sign*(slab-1.19f),z=k*4.87f;
+                    Box(1.11f,3.7f,y+1.53f,y+1.72f,Rail,41,x,z);
+                    for(int j=-1;j<=1;j++){
+                        float w=z+1.16f*j;
+                        Box(.86f,1.118f,y+1.72f,y+3.22f,Nickel,41,x,w);
+                        Box(.057f,1.02f,y+1.81f,y+3.13f,Alu,41,x-sign*.447f,w);
+                        Box(.078f,.23f,y+2.68f,y+2.84f,Shadow,41,x-sign*.49f,w+.24f);
+                        Box(.064f,.157f,y+2.36f,y+2.48f,j==0?0xb55837:0xdba345,41,x-sign*.49f,w-.31f);
+                    }
+                    Box(1.1f,3.63f,y+3.22f,y+3.29f,Alu,41,x,z);
+                }
+                // Expansion joints in the pavers stop short of the parapet.
+                for(int k=-1;k<=1;k+=2){
+                    float r=half-5.35f;
+                    for(int j=-5;j<=5;j++){
+                        float line=(r-2.8f)*j*.18f;
+                        Box(r-slab-.17f,.048f,y+.008f,y+.022f,Tin,41,k*(r+slab)*.5f,line);
+                        Box(.046f,r-stop-.27f,y+.008f,y+.022f,Tin,41,line,k*(r+stop)*.5f);
+                    }
+                }
+            }
+
             void RoofPlant(){
                 float y=shoulder;
                 var curb=Round(0,0,half*1.23f,half*1.02f,2.49f,y);
-                Band(curb,y,y+1.53f,0x728187,40,true);
+                Band(curb,y,y+1.53f,0x728187,40);
+                Lid(At(curb,y+1.53f),0x77848a,41);
                 if(!near){
                     for(int j=-1;j<=1;j+=2)Box(23,7.33f,y+1.53f,y+2.73f,Rail,41,0,j*4.81f);
                     return;
                 }
+                RoofAccess(y);
                 // Maintenance track and safety rail, set in from the outer
                 // curtain so the shadowed gap is visible from below and above.
                 for(int r=0;r<2;r++){
@@ -440,13 +567,14 @@ namespace ReCivil {
                 }
                 for(int k=-1;k<=1;k++)for(int j=-1;j<=1;j+=2){
                     float x=k*7.93f,z=j*4.82f;
-                    Box(7.12f,7.38f,y+1.53f,y+2.29f,0x919c9e,40,x,z);
+                    Box(7.12f,7.38f,y+1.53f,y+2.19f,0x536267,40,x,z);
+                    Box(7.19f,7.42f,y+2.19f,y+2.29f,0x93a0a3,41,x,z);
                     Drum(20,2.79f,2.63f,y+2.29f,y+2.92f,Tin,41,x,z);
-                    Drum(20,2.48f,2.48f,y+2.918f,y+2.94f,Shadow,40,x,z);
+                    Drum(20,2.48f,2.48f,y+2.918f,y+2.94f,Shadow,41,x,z);
                     Drum(12,.64f,.51f,y+2.94f,y+3.19f,Alu,41,x,z);
                     var hub=V(x,y+3.04f,z);
                     for(int t=0;t<8;t++){
-                        float a=t*Pi*.25f;
+                        float a=t*Pi*.25f+k*.231f+j*.119f;
                         Quad(hub+Polar(.48f,0,a),hub+Polar(2.31f,0,a+.08f),
                             hub+Polar(2.28f,.084f,a-.23f),hub+Polar(.48f,.084f,a-.36f),Nickel,41);
                     }

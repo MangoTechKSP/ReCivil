@@ -107,6 +107,9 @@ Shader "ReCivil/City"
                 v.vertex.x+=sway*min(.115,v.vertex.y*(v.texcoord1.x>11.5?.13:.009));
             }
         }
+        float rcCircuit(float tenant,float row){
+            return step(.57,tenant*.83+row*.17+.036)*step(.12,row);
+        }
         float driftNoise(float2 p){
             float2 f=frac(p),b=floor(p);
             f=f*f*(3-2*f);
@@ -558,39 +561,58 @@ Shader "ReCivil/City"
                 lamp=lerp(lamp,neutral,neutralMix)*grade;
                 float shade=.68+.32*smoothstep(h*.6-.5*fw.y-.001,h*.6+.5*fw.y+.001,frac(cell.y));
                 float3 distant=(glass?float3(.292,.215,.144):float3(.132,.09,.052))*grade;
-                // A window can be smaller than a pixel while its two-bay
-                // suite and the floor above remain legible. Integrate suite
-                // occupancy at the projected pixel bounds before fading to
-                // the city mean. Use the same building seed as the close view.
-                float2 groupFW=fw/float2(2,1);
-                float groupWeight=1-smoothstep(.26,.78,max(groupFW.x,groupFW.y));
-                UNITY_BRANCH if(night>.001 && farBlend*groupWeight>.001){
-                    float2 suiteUV=cell/float2(2,1)-.5;
-                    float2 group=floor(suiteUV)+seed;
-                    float2 mix=saturate((frac(suiteUV)-.5)/max(.075,groupFW*1.26)+.5);
-                    float occupied=lerp(lerp(noise21(group),noise21(group+float2(1,0)),mix.x),
-                                        lerp(noise21(group+float2(0,1)),noise21(group+1),mix.x),mix.y);
-                    distant*=1+(occupied-.5)*groupWeight*.94;
-                }
+                // Keep the same four-bay circuit at every distance. Fade
+                // towards its average only as the suite becomes subpixel.
+                // Homes retain their separate two-bay occupancy distribution.
+                float2 roomScale=float2(glass?4:2,1);
+                float2 suites=cell/roomScale;
+                float2 groupFW=fw/roomScale;
+                float groupWeight=1-smoothstep(.235,.72,max(groupFW.x,groupFW.y));
                 float glow=shade*(.46+.59*row);
+                float boundary=0;
                 UNITY_BRANCH if(glass && _Night>.001){
-                    float2 roomScale=float2(4,1);
-                    float2 suites=cell/roomScale;
                     float2 ray=rcSightLine(cell,i.worldPos,V,N);
                     float tenant=noise21(floor(suites)+seed+float2(27,5));
-                    // Each suite shares a lighting circuit. Close blinds can
-                    // still vary independently between neighbouring panes.
-                    float suiteOn=step(.57,tenant*.83+row*.17+.036)*step(.12,row);
-                    float prominent=1-smoothstep(.055,.21,max(fw.x/4,fw.y));
-                    lit=lerp(lit,suiteOn,prominent);
-                    glow=rcRoomLight(suites,float2(6.6,3.9),fw/roomScale,ray,
+                    float suiteOn=rcCircuit(tenant,row);
+                    // Blinds vary between panes, power belongs to the suite.
+                    // Resolve furniture only while the room is large enough.
+                    lit=suiteOn;
+                    glow=rcRoomLight(suites,float2(6.6,3.9),groupFW,ray,
                                      lit*(1-edgeF),tenant,h,glow);
-                    // Interior light is transmitted through the pane. A
-                    // grazing view is dominated by the specular reflection.
-                    glow*=1-.72*edgeF;
-                    distant*=1-.72*edgeF;
+                    // Preserve mean output as the visible room gives way to
+                    // the much simpler, brighter curtain fallback.
+                    float fade=smoothstep(.024,.10,max(groupFW.x,groupFW.y));
+                    // Near a pane edge, a pixel can cover different blinds or
+                    // tenants. Blend to the integrated occupancy inside this
+                    // footprint before the discontinuous room lookup changes.
+                    float2 cover=saturate(1-abs(frac(cell+.5)-.5)/max(.001,fw*.52));
+                    cover=cover*cover*(3-2*cover);
+                    boundary=max(cover.x,cover.y);
+                    float transmission=(1-.72*edgeF)*(1-.255*fade);
+                    glow*=transmission;
+                    distant*=transmission;
                 }
-                o.Emission+=night*pane*lerp(lamp*lit*glow,distant,farBlend);
+                float3 detailLight=lamp*lit*glow;
+                UNITY_BRANCH if(night>.001 && max(farBlend,boundary)*groupWeight>.001){
+                    float2 suiteUV=suites-.5;
+                    float2 group=floor(suiteUV);
+                    float2 mix=saturate((frac(suiteUV)-.5)/max(.075,groupFW*1.26)+.5);
+                    float2 key=group+seed+(glass?float2(27,5):float2(0,0));
+                    float4 value=float4(noise21(key),noise21(key+float2(1,0)),
+                                        noise21(key+float2(0,1)),noise21(key+1));
+                    if(glass){
+                        float row0=noise21(float2(seed,group.y));
+                        float row1=noise21(float2(seed,group.y+1));
+                        value=float4(rcCircuit(value.x,row0),rcCircuit(value.y,row0),
+                                     rcCircuit(value.z,row1),rcCircuit(value.w,row1));
+                    }
+                    float occupied=lerp(lerp(value.x,value.y,mix.x),lerp(value.z,value.w,mix.x),mix.y);
+                    // The joint row and tenant distribution has mean 0.41.
+                    detailLight=lerp(detailLight,distant*(occupied/.415),boundary);
+                    float modulation=glass?(occupied-.415)*1.91:(occupied-.5)*.94;
+                    distant*=1+modulation*groupWeight;
+                }
+                o.Emission+=night*pane*lerp(detailLight,distant,farBlend);
                 o.Occlusion=lerp(.54,1,smoothstep(-.4,6,p.y));
             } else if(kind==5) {
                 o.Emission=base*night*1.42;o.Smoothness=.45;

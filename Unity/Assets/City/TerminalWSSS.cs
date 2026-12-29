@@ -221,6 +221,7 @@ namespace ReCivil {
                 Quad(u,Y(u,22.73f),Y(v,22.73f),v,Recess,41);
             }
             VortexBasin();
+            ForestValley();
             Portal(-.67f,22.1f,22.9f);
             Portal(-2.47f,22.1f,22.9f);
             Portal(-Mathf.PI*.5f,27.2f,19.8f);
@@ -318,6 +319,235 @@ namespace ReCivil {
                 Quad(p,q,Rim(b,11.22f,.85f),Rim(a,11.22f,.85f),WhiteMetal,41);
                 Quad(Rim(a,11.22f,.85f),Rim(b,11.22f,.85f),Rim(b,13.8f,.85f),Rim(a,13.8f,.85f),Deck,43);
                 Quad(Rim(a,13.8f,.85f),Rim(b,13.8f,.85f),Rim(b,13.97f,.85f),Rim(a,13.97f,.85f),0xffd8ac,5);
+            }
+        }
+
+        // Forest Valley. All coordinates follow the same local hall datum as
+        // the waterfall, including the offset from the centre of the shell.
+        const float Court=.85f, Rise=5.54f, Run=9.45f, Garden=18.1f, StairHalf=1.85f;
+        static Vector3 Valley(float x,float y,float z)=>V(Jx+.62f+x,y,Vortex+z);
+
+        void ForestValley(){
+            int n=near?40:16;
+            for(int i=0;i<n;i++){
+                float a=2*Mathf.PI*i/n,b=2*Mathf.PI*(i+1)/n;
+                Vector3 P(float angle,float r,float h)=>Valley(r*Mathf.Cos(angle),h,r*Mathf.Sin(angle));
+                float r0=near?13.97f:10.86f;
+                Quad(P(a,r0,Court),P(b,r0,Court),P(b,Garden+.2f,Court),P(a,Garden+.2f,Court),0xcac6b9,43);
+                if(!near)continue;
+                Quad(P(a,Garden-.2f,Court-.04f),P(b,Garden-.2f,Court-.04f),
+                    P(b,57,Court-.04f),P(a,57,Court-.04f),0x987f66,43);
+                // Brushed steel rails and a recessed light at the water's edge.
+                var p=P(a,11.45f,Court);var q=P(b,11.45f,Court);
+                Beam(p,p+Vector3.up*1.08f,.045f,Aluminium,41,3);
+                Beam(p+Vector3.up*1.08f,q+Vector3.up*1.08f,.048f,Pearl,41,4);
+                Trim(p,q,.49f,.048f,Aluminium,41);
+                if(i%5==0)Trim(p,q,.12f,.04f,0xffcb87,5,128);
+            }
+            // The opaque shell hides these terraces from distant approaches.
+            if(!near)return;
+            for(int level=0;level<4;level++){
+                for(int side=-1;side<=1;side+=2){
+                    ValleySteps(level,side);
+                    ValleyBank(level,side,0,12);
+                    if(level==0)ValleyBank(level,side,1,12);
+                    else{
+                        ValleyBank(level,side,2,2);
+                        ValleyBank(level,side,3,8);
+                    }
+                }
+            }
+            CanopyWalk();
+        }
+
+        void Trim(Vector3 a,Vector3 b,float h,float width,int col,int style,byte gain=255){
+            var up=Vector3.up*h;
+            Quad(a+up,b+up,b+up+Vector3.up*width,a+up+Vector3.up*width,col,style);
+            if(gain!=255)Gain(m.V.Count-4,gain);
+        }
+
+        // Two broad trails climb through the east and west planted banks.
+        // Each landing meets the paved path at the back of a planting bed.
+        void ValleySteps(int level,int side){
+            int count=31;
+            float r=Garden+level*Run,y=Court+level*Rise;
+            float x=Mathf.Sqrt(r*r-StairHalf*StairHalf);
+            float end=Mathf.Sqrt((r+Run)*(r+Run)-StairHalf*StairHalf);
+            Vector3 Step(float distance,float height,int edge)=>Valley(side*distance,height,edge*side*StairHalf);
+            float stop=end-1.23f;
+            for(int i=0;i<count;i++){
+                float a=Mathf.Lerp(x,stop,i/(float)count),b=i==count-1?end:Mathf.Lerp(x,stop,(i+1f)/count);
+                float h=y+Rise*i/count,t=y+Rise*(i+1)/count;
+                Quad(Step(a,h,-1),Step(a,h,1),Step(a,t,1),Step(a,t,-1),0x897a65,43);
+                Quad(Step(a,t,-1),Step(a,t,1),Step(b,t,1),Step(b,t,-1),i%3==0?0xc3b69d:0xb6af9f,43);
+                if(i%5==1)Trim(Step(a-.006f,h,-1),Step(a-.006f,h,1),.08f,.028f,0xf7bc78,5,96);
+            }
+            for(int e=-1;e<=1;e+=2){
+                var p=Step(x,y,e);var q=Step(stop,y+Rise,e);
+                var high=Vector3.up*1.01f;
+                Beam(p+high,q+high,.055f,Aluminium,41,4);
+                Beam(q+high,Step(end,y+Rise,e)+high,.055f,Aluminium,41,4);
+                for(int k=0;k<=4;k++){
+                    var foot=Vector3.Lerp(p,q,k*.25f);
+                    Beam(foot,foot+high,.042f,Core,41,3);
+                }
+                // Ferns spill over each return without narrowing the trail.
+                var outward=Vector3.forward*(e*side);
+                for(int k=0;k<4;k++){
+                    var planter=Step(x+.84f+k*.98f,y+Rise+.41f,e)+outward*.91f;
+                    Crown(planter,.88f,1.27f+((level+e+k+3)%4)*.27f,k*1.63f,0xbad883);
+                    if(k==3)continue;
+                    var top=planter-outward*.96f;
+                    var endV=top-Vector3.up*(1.15f+.41f*((level+k)%3));
+                    var offset=Vector3.right*.56f;
+                    // The top of the canopy texture forms the trailing tip.
+                    m.Face(World(top-offset),World(top+offset),World(endV+offset),World(endV-offset),0xa3cc85,14,1,1);
+                }
+                var inset=outward*.068f;
+                int lamp=m.V.Count;
+                Beam(p+high-inset,q+high-inset,.028f,0xffcc8c,5,3);
+                Gain(lamp,97);
+            }
+        }
+
+        // The train runs 16.5 m north of the fall. Keep the planted banks
+        // below its slab or outside the full track and vehicle envelope.
+        void ValleyBank(int level,int side,int sector,int count){
+            float r=Garden+Run*level,y=Court+Rise*level,top=y+Rise;
+            Vector3 At(float radius,float height,int j){
+                float t=(float)j/count;
+                float gap=Mathf.Asin(StairHalf/radius),half=Mathf.PI*.5f;
+                float angle=sector==0?Mathf.Lerp(-half,-gap,t):
+                    sector==1?Mathf.Lerp(gap,half,t):
+                    sector==2?Mathf.Lerp(gap,Mathf.Asin(9.65f/radius),t):
+                    Mathf.Lerp(Mathf.Asin(23.35f/radius),half,t);
+                return Valley(side*radius*Mathf.Cos(angle),height,radius*Mathf.Sin(angle));
+            }
+            void Return(int end){
+                var p=At(r,y,end);var q=At(r+Run,y,end);
+                Trim(p,q,0,Rise-.48f,0x746755,31,36);
+                Trim(p,q,Rise-.48f,.48f,0xb3a487,31,79);
+                Trim(At(r+.23f,top,end),At(r+4.8f,top,end),0,.49f,0x806d54,43);
+            }
+            if(sector!=0)Return(0);
+            if(sector==0 || sector==2)Return(count);
+            for(int j=0;j<count;j++){
+                int k=(37*j+23*level+sector*53+(side>0?11:7))%97;
+                int a=side>0?j:j+1,b=side>0?j+1:j;
+                var p=At(r,y,a);var q=At(r,y,b);
+                var u=At(r,top,a);var v=At(r,top,b);
+                var backA=At(r+Run,top,a);var backB=At(r+Run,top,b);
+                bool shop=(j+level*2)%7<2 || sector==2;
+                // Recessed shops beneath limestone garden fronts.
+                Trim(p,q,0,.53f,0x7a7368,43);
+                Trim(p,q,.53f,Rise-1.32f,shop?0x68807c:0x635e4e,shop?Gallery:31,shop?(byte)207:(byte)49);
+                Trim(p,q,Rise-.79f,.79f,0xc6c7b9,31,69);
+                Trim(At(r-.12f,y,a),At(r-.12f,y,b),Rise-.86f,.089f,0xffcc8b,5,131);
+                if(shop){
+                    var jamb=At(r-.06f,y,a);
+                    Beam(jamb,jamb+Vector3.up*(Rise-.81f),.125f,0x575453,41,4);
+                    Trim(At(r-.06f,y,a),At(r-.06f,y,b),3.42f,.113f,Core,41);
+                }
+                Quad(u,v,backB,backA,0xc0b39d,43);
+                var sill=At(r+.23f,top,a);var next=At(r+.23f,top,b);
+                float z=(sill.z+next.z)*.5f-Vortex;
+                bool landing=level==3 && z>29 && Mathf.Abs(Mathf.Abs((sill.x+next.x)*.5f-Jx)-24.4f)<5.6f;
+                if(!landing){
+                    Trim(sill,next,0,.49f,0x806d54,43);
+                    var l=At(r+4.8f,top+.49f,a);var h=At(r+4.8f,top+.49f,b);
+                    Quad(sill+Vector3.up*.49f,next+Vector3.up*.49f,h,l,0x405535,31,33);
+                    Trim(Y(h,top),Y(l,top),0,.49f,0x8c806a,43);
+                    Trim(sill,next,1.05f,.074f,Aluminium,41);
+                    Beam(sill,sill+Vector3.up*1.09f,.044f,Graphite,41,3);
+                    var left=At(r+2.35f,top+.47f,a);var right=At(r+2.35f,top+.47f,b);
+                    int groups=Mathf.Max(1,Mathf.CeilToInt((left-right).magnitude/4.15f));
+                    for(int g=0;g<groups;g++){
+                        int seed=(k+g*31)%97;
+                        var root=Vector3.Lerp(left,right,(g+.34f+seed%5*.076f)/groups);
+                        Grove(root,level,seed);
+                    }
+                }
+                if(!shop && level==0){
+                    var root=Vector3.Lerp(p,q,.52f);
+                    root+=Vector3.Normalize(Valley(0,y,0)-root)*1.0f;
+                    Grove(root,-1,k);
+                }
+            }
+        }
+
+        // Layer broadleaf crowns with fan palms, shorter understory and
+        // overhanging shrubs. Keep both stair routes and the train clear.
+        void Grove(Vector3 p,int level,int seed){
+            float z=p.z-Vortex,margin=Mathf.Abs(z)-StairHalf-.12f;
+            float train=Mathf.Abs(z-16.5f)-5.16f;
+            float height=level<0?3.26f:level==3?5.1f:7.62f;
+            height*=.77f+(seed%13)*.044f;
+            if(level==0 && train<3.8f)height=Mathf.Min(height,2.55f);
+            if(level==1 && z>24 && Mathf.Abs(p.x-Jx)<7)height=Mathf.Min(height,3.8f);
+            if(level>0)margin=Mathf.Min(margin,train);
+            if(margin<.58f)return;
+            // Keep the pedestrian bridge, its two approaches and the
+            // downward sightline through its inner rail free of crowns.
+            if(level==2 && z>28 && Mathf.Abs(p.x-Jx)<31)height=Mathf.Min(height,3.22f);
+            float half=Mathf.Min(.47f*height,Mathf.Min(margin,3.62f));
+            height=Mathf.Min(height,half*2.56f);
+            float angle=seed*.919f;
+            int leaf=seed%4==0?0x93c594:seed%4==1?0xaeca79:seed%4==2?0x5eaa8e:0xd2d985;
+            if(seed%8==0 && height>4.3f && half>1.82f){
+                var head=p+Vector3.up*height*.77f;
+                Beam(p,head,.14f,0x826445,43,5);
+                for(int i=0;i<11;i++){
+                    float a=angle+i*2.4f;
+                    var dir=Polar(1,0,a);
+                    var s=Polar(half*.075f,0,a+1.57f);
+                    var mid=head+dir*(half*.52f)+Vector3.up*(.64f+.18f*(i%4));
+                    var tip=head+dir*(half*.97f)+Vector3.up*(1.23f-.25f*i);
+                    var bend=mid+dir*(half*.27f)+Vector3.up*(.11f-.093f*i);
+                    int start=m.V.Count;
+                    Tri(head,mid+s,mid-s,0x4a7a48,31);
+                    Quad(mid-s,mid+s,bend+s*.64f,bend-s*.64f,i%2==0?0x42734b:0x668e3c,31);
+                    Tri(bend-s*.64f,bend+s*.64f,tip,i%2==0?0x446a3f:0x67864b,31);
+                    Gain(start,62);
+                }
+            }else{
+                Crown(p,half,height,angle,leaf);
+            }
+            var foot=p+Vector3.Normalize(Valley(0,p.y,0)-p)*1.34f;
+            float spread=Mathf.Min(margin,1.76f);
+            if(level>=0 && Mathf.Abs(foot.z-Vortex)>StairHalf+spread && (level==0 || Mathf.Abs(foot.z-Vortex-16.5f)>5+spread))
+                Crown(foot,spread,1.8f+(seed%5)*.17f,angle*.45f,0xb3d885);
+        }
+
+        void Crown(Vector3 p,float half,float height,float angle,int tint){
+            for(int i=0;i<3;i++){
+                var d=Polar(half,0,angle+i*Mathf.PI/3);
+                var h=Vector3.up*height;
+                m.Face(World(p-d),World(p+d),World(p+d+h),World(p-d+h),tint,14,1,1);
+            }
+        }
+
+        // Approximately 50 m along the bowed centreline. The upper
+        // promenade carries the two ends, clear of the rail guideway.
+        void CanopyWalk(){
+            const int n=16;
+            float y=Court+Rise*4+.045f;
+            Vector3 Edge(int i,float w){
+                float t=(float)i/n;
+                return Valley(-24.6f+49.2f*t,y,39.91f-3.84f*Mathf.Sin(t*Mathf.PI)+w);
+            }
+            for(int i=0;i<n;i++){
+                var a=Edge(i,1.62f);var b=Edge(i+1,1.62f);var c=Edge(i+1,-1.62f);var d=Edge(i,-1.62f);
+                Slab(a,b,c,d,.51f,0xdeddd7,41,false);
+                if(i>=5 && i<11){
+                    var up=Vector3.up*.014f;
+                    Quad(Edge(i,1.08f)+up,Edge(i+1,1.08f)+up,Edge(i+1,-1.08f)+up,Edge(i,-1.08f)+up,Pane,16);
+                }
+                for(int s=-1;s<=1;s+=2){
+                    var p=Edge(i,s*1.58f);var q=Edge(i+1,s*1.58f);
+                    Beam(p,p+Vector3.up*1.19f,.044f,Aluminium,41,4);
+                    Trim(p,q,1.11f,.085f,Frost,41);
+                    Trim(p,q,.25f,.047f,0xffd5a6,5,130);
+                }
             }
         }
 

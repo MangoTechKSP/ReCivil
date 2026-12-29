@@ -36,6 +36,33 @@ The [tower's lighting programme](https://www.taipei-101.com.tw/en/lighting) insp
 
 Search for **The Shard**. The [Renzo Piano Foundation archive](https://www.fondazionerenzopiano.org/en/project/the-shard-london-bridge-tower.pdf), [building operator](https://www.the-shard.com/about/vision) and [structural engineer](https://www.wsp.com/en-gl/projects/the-shard/) informed the separate glass planes, terraces and open steel spire. At close range there are projecting wing walls, recessed entrances, winter gardens, double-skin panels and exposed upper frames. Both meshes retain the same 7,162 room cells and reach 309.6 m. The east extension is shortened to fit the registered site. Entrance fittings, room lighting and individual spire tips are approximate.
 
+## Four more skylines
+
+| Search in Position | Height represented | Details to inspect |
+|---|---:|---|
+| International Commerce Centre, Hong Kong | 484 m | Shingled glass, indented corners and the bent curtain over the northern concourse |
+| Ping An Finance Centre, Shenzhen | 599.1 m | Splayed supports, folded upper glazing and a pyramidal cap |
+| Willis Tower, Chicago | 527 m to the taller antenna | Nine stepped tubes, five west-facing glass bays and two different antenna structures |
+| Merdeka 118, Kuala Lumpur | 678.9 m to the tip | Folded elevations, notched corners, hotel lights and an offset spire |
+
+### Hong Kong and Shenzhen
+
+The flared foot and recessed corners of ICC follow the [KPF photographs](https://www.kpf.com/project/international-commerce-centre) and the [engineering study](https://global.ctbuh.org/resources/papers/download/2916-icc-rising-high-for-the-future-of-hong-kong.pdf). The upper office panels and the hotel share an elevation grid. The two detail levels preserve the same vertical extent for each main vision panel. The arrangement of roof equipment, the atrium stairs and interior fit-out are estimates.
+
+The [Ping An photographs](https://www.kpf.com/project/ping-an-finance-centre) and [design sections](https://global.ctbuh.org/resources/papers/download/2232-designing-chinas-tallest-dna-of-the-ping-an-finance-center.pdf) informed the steel fins and the transition from the base to the shaft. The model ends at the built roof. Five attached retail terraces fit within the available parcel. The adjoining shopping district is outside this model.
+
+### Chicago and Kuala Lumpur
+
+[Skidmore, Owings & Merrill](https://www.som.com/projects/willis-tower-formerly-sears-tower/) describes the bundled steel structure of Willis Tower. Each square tube here measures 22.86 m across. The [five Skydeck bays](https://theskydeck.com/plan-a-visit/the-ledge/) project from the west elevation. Antenna fittings and service screens are simplified.
+
+The shape of Merdeka 118 draws on [Arup's structural account](https://www.arup.com/en-us/projects/merdeka-118/), [Fender Katsalidis](https://fkaustralia.com/project/merdeka-118/) and the [PAM Awards gallery](https://www.pamawards.org.my/projects/merdeka-118). Separate glass faces catch the sky at different angles. The fold positions, public entrances, antenna equipment and evening lighting are approximations.
+
+### Comparing near and distant views
+
+The standard office curtain uses the same four-pane circuits as the camera pulls away. Each room's lighting follows its building and floor. Furniture fades before a room becomes too small to resolve. A pixel that straddles a pane edge blends the neighbouring occupancy values. A shared average takes over at long range. Narrow highlights and angled interiors can still vary as the view moves.
+
+The damage review checks both mesh levels of all four towers for height, facade coverage from four directions, lamp supply, contact and collapse. It also tests the crown glass of both Three ITC towers against the geometric normal of each triangle. None of these tests measures graphics performance in flight.
+
 ## What changes during an impact
 
 Local damage carries window coordinates, suite identity and circuit strength onto the clipped triangles. Intact windows keep their pattern. Falling fragments lose power. A reduced debris shell can still simplify the silhouette. A separate material table stores data for the relevant faces only. Two triangles of an indexed quad can share one record. The full-resolution collision face remains 44 bytes.

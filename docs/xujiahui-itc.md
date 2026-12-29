@@ -8,8 +8,8 @@ Search for Three ITC, Xujiahui Center Tower B, ITC T1, ITC T2, ITC Maison or And
 
 | Game ID | WGS84 latitude, longitude | Target height | Near triangles, including glass | Far triangles |
 |---|---|---:|---:|---:|
-| SHITCB | 31.195169, 121.429121 | 369.7 m | 118,172 | 6,112 |
-| SHITCA | 31.195590, 121.430173 | 220 m | 82,660 | 4,816 |
+| SHITCB | 31.195169, 121.429121 | 369.7 m | 120,632 | 6,112 |
+| SHITCA | 31.195590, 121.430173 | 220 m | 85,084 | 4,816 |
 | SHITCAndaz | 31.194832595, 121.428330006 | 76.2 m | 28,379 | 3,090 |
 | SHITCMall | 31.196397541, 121.429957998 | 56.5 m | 60,896 | 4,212 |
 
@@ -18,6 +18,10 @@ The pair of offices shares a 25.071585° east-to-north baseline. Their centres a
 ### Crown lighting
 
 The rolled perimeter now follows an ellipse sampled at angular intervals along each petal. The diffuser has a separate rear wall, cap and sill at close range. The lowest light sits 55 mm above the deck. Horizontal radial rays from each luminous triangle centre clear both crowns in the near and far meshes. A steep view from below can still hide sections behind the ribs.
+
+Each petal pane now leans inward in proportion to its height above the sill. This keeps both triangles of a single pane on the same plane, including beside the low points of the petals. The near model has a fan service walk, isolation cabinets, a stair enclosure and pipe headers on sleepers. These details are a reconstruction. The exact service layout could not be established from street photographs.
+
+On the office shaft each edge of a swept glass sheet follows its own window coordinates. The distant model includes the opaque bands between the windows. Its vertical texture coordinates compensate for those bands to keep the centre of each occupied floor at the same elevation.
 
 ### Viewing the offices
 

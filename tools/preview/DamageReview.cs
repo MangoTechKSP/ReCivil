@@ -15,6 +15,25 @@ static class DamageReview {
         };
         try{Run(args[1],args.Skip(2).ToArray());return 0;}catch(Exception e){Console.WriteLine(e);return 1;}
     }
+    // A twisted glass quad can turn only one half away from the camera.
+    // Check both triangles against the stored material normal on the inner
+    // and outer skins. The check is independent of the camera projection.
+    static void CheckPetalNormals(string id,Batch panes){
+        if(id!="SHITCA" && id!="SHITCB")return;
+        float shoulder=id=="SHITCB"?353.8f:209.1f;
+        int count=0;
+        for(int j=0;j<panes.Triangles;j++){
+            int a=panes.Index(3*j),b=panes.Index(3*j+1),c=panes.Index(3*j+2);
+            var p=panes.V[a];var q=panes.V[b];var r=panes.V[c];
+            if(Math.Min(p.y,Math.Min(q.y,r.y))<shoulder-.02f)continue;
+            var geometric=Vector3.Cross(q-p,r-p);
+            if(geometric.sqrMagnitude<1e-12f || !(Vector3.Dot(geometric.normalized,panes.Normals[a])>.998f))
+                throw new Exception(id+" twisted crown triangle "+j);
+            count++;
+        }
+        if(count<1100)throw new Exception(id+" missing clear petal surfaces");
+        Console.WriteLine("PASS "+id+" aligned crown triangles "+count);
+    }
     // A reflective cladding style alone can pass the geometry and contact
     // tests but stay black at night. Check occupied, mapped facade area in
     // both generated meshes, including a full window bank in each quadrant.
@@ -23,14 +42,16 @@ static class DamageReview {
             case "SHITCB":case "SHITCA":case "SHITCAndaz":case "SHITCMall":
             case "SHOneITC":case "SHTwoITC":case "Glories":case "Shanghai":
             case "101":case "Shard":case "JinMao":case "ChinaZun":case "SWFC":case "BOC":
+            case "ICC":case "PingAn":case "Willis":case "Merdeka":
             case "OSM636861359":case "OSM413056165":break;
             default:return;
         }
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
         var styles=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("paramsUV",flags).GetValue(b);
         var tex=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("uv",flags).GetValue(b);
-        if(id=="101"||id=="Shard"){
-            float top=id=="101"?508:309.6f;
+        if(id=="101"||id=="Shard"||id=="ICC"||id=="PingAn"||id=="Willis"||id=="Merdeka"){
+            float top=id=="101"?508:id=="ICC"?484:id=="Willis"?527:
+                      id=="Merdeka"?678.9f:id=="PingAn"?599.1f:309.6f;
             if(!Landmark.HasDistanceVariant(Landmark.All.First(m=>m.Id==id)) ||
                Math.Abs(b.V.Max(point=>point.y)-top)>.03f)throw new Exception(id+" wrong crown height or missing distance model");
         }
@@ -86,6 +107,7 @@ static class DamageReview {
         // fully intact close mesh has only about 3,445 m2 of mapped glass.
         // Its distant mesh combines openings into larger groups.
         double minimum=id=="Glories"?(lod==0?3100:4900):
+                       id=="ICC"?80000:id=="Willis"?90000:id=="Merdeka"?74000:
                        id=="SHITCB"?52000:id=="SHITCA"?25000:7500;
         if(area<minimum || sides.Any(s=>s<100))
             throw new Exception(id+" LOD "+lod+" missing mapped windows, area "+area+" sides "+string.Join(",",sides));
@@ -207,6 +229,7 @@ static class DamageReview {
             var near=new Batch();var glass=new Batch();var far=new Batch();
             new Landmark(near,Vector3.zero,mark,false,glass).Build();
             new Landmark(far,Vector3.zero,mark,true).Build();
+            CheckPetalNormals(mark.Id,glass);
             for(int lod=0;lod<2;lod++){
                 if(lod==1 && far.Triangles==0)continue;
                 var source=lod==0?near:far;
