@@ -7,8 +7,8 @@ from pathlib import Path
 from architecture_review import catalog, register
 
 ROOT = Path(__file__).resolve().parents[1]
-FLAGSHIPS = ("Shanghai", "New York", "Hong Kong", "Singapore", "Dubai")
-FIRST = (*FLAGSHIPS, "Beijing", "Tokyo", "London", "Paris", "Rio de Janeiro")
+FLAGSHIPS = ("Shanghai", "New York", "Hong Kong", "Singapore", "Dubai", "Beijing")
+FIRST = (*FLAGSHIPS, "Tokyo", "London", "Paris", "Rio de Janeiro")
 
 
 def read(file):

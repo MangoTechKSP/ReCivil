@@ -1,6 +1,6 @@
 # Incheon Terminal 1 and Ground Transportation Centre
 
-The [model](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.7/Unity/Assets/City/TerminalRKSI.cs) replaces Terminal 1, five raised pier records and their 62 bridge paths. The midfield concourse, Terminal 2 and remaining boarding paths use the survey renderer. Six low planting beds flank the transportation centre.
+The [model](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.8/Unity/Assets/City/TerminalRKSI.cs) replaces Terminal 1, five raised pier records and their 62 bridge paths. The midfield concourse, Terminal 2 and remaining boarding paths use the survey renderer. Six low planting beds flank the transportation centre.
 
 ## Design evidence
 

@@ -295,11 +295,15 @@ namespace ReCivil
             ClearJobs();failed.Clear();wanted.Clear();desired.Clear();pending.Clear();lastError="";refresh=0;
         }
         void Update() {
+            bool cabin=PositionApi.CabinActive;
+            if(cabin && ShowingPosition)HidePosition();
             PositionTick();
             if(page!=7 || !ShowingPosition || !Application.isFocused || !material)LeaveLaunchSites();
             if(rangeLocked && (!panel || hidden || (page!=0 && page!=7) || languages || MapView.MapIsEnabled || !Application.isFocused))RangeLock(false);
             UpdateStreaming();
-            if((Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt)) && Input.GetKeyDown(KeyCode.Y))SetPanel(!panel);
+            if(!cabin && !placeTyping && !deskTyping && Application.isFocused &&
+               (Input.GetKey(KeyCode.LeftAlt)||Input.GetKey(KeyCode.RightAlt)) && Input.GetKeyDown(KeyCode.Y) &&
+               !InputLockManager.IsLocked(ControlTypes.KEYBOARDINPUT))SetPanel(!panel);
             TickSiteEditor();
             var v=FlightGlobals.ActiveVessel;
             bool flight=show && v && v.mainBody==earth && earth.pqsController && FlightGlobals.ready;

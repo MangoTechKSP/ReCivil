@@ -3,6 +3,16 @@ using UnityEngine;
 namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] AsiaHarborsSet={
+            // Victoria Dockside. OSM way 1044263638, contributors under ODbL 1.0.
+            new SurveyMark("HKMusea","K11 MUSEA","Hong Kong",22.2944,114.1748,109,96,22,Skin.Curtain,0,0,0,24,
+                new short[]{8122,2443,8499,-2765,7859,-3166,5818,-4308,5107,-4666,3887,-5191,2642,-5650,937,-5725,-1783,-5820,-4944,-6036,-5814,-5278,-8389,-5453,-8756,-93,-5944,1799,-3564,2723,-3289,2654,-849,3123,-712,2999,752,3054,2162,2640,3480,3610,3287,5471,5315,6124,7228,5932,7431,3079,7992,3119,8041,2437},new byte[]{26,1,2,6,19,5,19,6,7,15,8,10,8,9,10,10,11,12,15,13,14,15,16,17,7,18,19,20,21,22,22,23,24,24,25,26,1,26,0,5,19,4,17,7,8,13,10,12,18,7,17,20,22,24,19,2,3,4,19,3,13,15,10,26,20,24,2,19,26,8,15,17,20,26,19}),
+            // Russell Street. OSM way 294351176, contributors under ODbL 1.0.
+            new SurveyMark("HKTimes","Times Square, Causeway Bay","Hong Kong",22.2783,114.182,106,193.9f,47,Skin.Curtain,0,0,0,14,
+                new short[]{8707,5165,8003,2350,7087,-895,-3688,-5404,-4568,-5751,-5348,-4667,-5333,1052,-4351,1445,-1149,2802,-825,2640,7229,5877,7377,6257,8024,6507,8588,6265,8773,5766,8639,5441},new byte[]{9,3,7,5,3,4,7,5,6,7,8,9,10,11,12,15,13,14,10,0,1,5,7,3,2,9,1,13,15,12,3,9,2,12,15,10,10,1,9,0,10,15}),
+            // Jingumae crossing. OSM way 139043543, contributors under ODbL 1.0.
+            new SurveyMark("JPOmokado","Tokyu Plaza Omotesando Omokado","Tokyo",35.6687,139.70598,38,34.21f,7,Skin.Curtain,0,0,0,13,
+                new short[]{1079,-1303,-100,-3237,-1898,-2117,-2316,-204,-51,3354,1315,2049,1822,676,2371,117},new byte[]{0,1,2,5,3,4,3,6,0,6,7,0,3,0,2,6,3,5}),
+            OrchardComplex.Site,
             SingaporeBay.Museum,SingaporeBay.Expo,SingaporeBay.Casino,SingaporeBay.Theatre,
             SingaporeBay.Galleria,SingaporeBay.Crystal,SingaporeBay.Dome,
             new Mark("SingaporeFlyer","Singapore Flyer",1.28939,103.86322,61,165,57),
@@ -14,7 +24,7 @@ namespace ReCivil {
         bool BuildAsiaHarbors(){
             switch(l.Id){
                 case "ArtScience":case "SandsExpo":case "SandsCasino":case "SandsTheatre":
-                case "SandsShoppes":case "BayCrystal":case "AppleBay":SingaporeBay.Build(m,origin,l,far);break;
+                case "SandsShoppes":case "BayCrystal":case "AppleBay":SingaporeBay.Build(m,origin,l,far,glass);break;
                 case "SingaporeFlyer":BayWheel();break;
                 case "SupertreeGrove":GardenSpans();break;
                 case "TokyoMetroGov":TokyoHall();break;

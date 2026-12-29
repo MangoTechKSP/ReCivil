@@ -30,6 +30,7 @@ Shanghai	SHInternationalConvention
 Shanghai	SHChinaPavilion
 Shanghai	SHMercedesArena
 Shanghai	SHPlaza66
+New York	NYColumbus
 New York	ESB
 New York	WTC
 New York	Chrysler
@@ -67,11 +68,14 @@ New York	GraceNY
 New York	Madison550
 New York	OSM636861359
 New York	OSM413056165
+Hong Kong	HKMusea
+Hong Kong	HKTimes
 Hong Kong	BOC
 Hong Kong	ICC
 Hong Kong	OSM148554945
 Hong Kong	OSM27087018
 Hong Kong	OSM42293714
+Singapore	IONOrchard
 Singapore	Sands
 Singapore	ArtScience
 Singapore	AppleBay
@@ -108,6 +112,7 @@ Beijing	WaterCube
 Beijing	DrumTower
 Beijing	BellTower
 Beijing	Duanmen
+Tokyo	JPOmokado
 Tokyo	JapanStadium
 Tokyo	Cocoon
 Tokyo	TokyoMetroGov
@@ -148,3 +153,8 @@ Madrid	Bernabeu
 Santiago	Costanera
 Johannesburg	FNB
 Abu Dhabi	CapitalGate
+London	Battersea
+New York	NYApple
+New York	NYGM
+Shanghai	SHAppleJingan
+Dubai	EmiratesMall

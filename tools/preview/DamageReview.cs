@@ -15,6 +15,85 @@ static class DamageReview {
         };
         try{Run(args[1],args.Skip(2).ToArray());return 0;}catch(Exception e){Console.WriteLine(e);return 1;}
     }
+    static void CheckGlazing(string id,Grid grid,LandmarkShell shell,Lot lot,Batch glass){
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var broken=typeof(LandmarkShell).GetField("Broken",flags);
+        var cuts=Activator.CreateInstance(broken.FieldType,true);
+        var add=broken.FieldType.GetMethod("Add",flags);
+        var identify=typeof(LandmarkShell).GetMethod("GlassAt",flags);
+        // Use an unoccluded glazing triangle. Both ends of this short probe
+        // stay close to the pane, clear of the room and facing mullions.
+        for(int j=0;j<glass.Triangles;j++){
+            var a=glass.V[glass.Index(3*j)];
+            var b=glass.V[glass.Index(3*j+1)];
+            var c=glass.V[glass.Index(3*j+2)];
+            var n=Vector3.Cross(b-a,c-a);
+            if(n.sqrMagnitude<.16f)continue;
+            n=n.normalized;
+            var p=(a+b+c)/3;
+            if(!(bool)identify.Invoke(shell,new object[]{p,Vector3.zero}))continue;
+            var start=p+n*.032f;var end=p-n*.032f;
+            if(!shell.Sweep(start,end,out float t))continue;
+            if(!(bool)add.Invoke(cuts,new object[]{p,130f,1f}))throw new Exception("Missing glass aperture");
+            broken.SetValue(shell,cuts);
+            if(shell.Sweep(start,end,out t)){
+                broken.SetValue(shell,null);
+                cuts=Activator.CreateInstance(broken.FieldType,true);
+                continue;
+            }
+            for(int quality=0;quality<=2;quality++){
+                var response=new StructureHealth.Impact{Normal=n,Alignment=1,Velocity=-n*20};
+                var sim=new Collapse(grid,lot,p,-n*20,1,quality,response,.74f);
+                if(sim.Total || sim.Shards<8 || sim.Shards!=sim.Pieces ||
+                   sim.MeshData.V.Any(v=>(v-p).sqrMagnitude>1.1f))
+                    throw new Exception(id+" glass strike displaced adjacent structure");
+                sim.Settle();
+                for(int i=0;i<sim.MeshData.V.Count;i++)
+                    if(sim.MeshData.Powered(i))throw new Exception(id+" luminous shard");
+            }
+            broken.SetValue(shell,null);
+            if(!shell.Sweep(start,end,out t))throw new Exception(id+" repair left an aperture");
+            Console.WriteLine("PASS "+id+" glazing, repeat ray, shard locality, power and repair");
+            return;
+        }
+        throw new Exception(id+" no exposed glazing reached");
+    }
+    // Verify the actual plaza features from their powered disc centres and
+    // test the entry shell through clear walls as well as the opaque far mesh.
+    static void CheckFifthAvenue(Batch near,Batch far,Batch glass,Batch distantGlass){
+        var centres=new System.Collections.Generic.HashSet<Vector3>();
+        var treads=new System.Collections.Generic.HashSet<float>();
+        var seats=new System.Collections.Generic.HashSet<Vector3>();
+        for(int j=0;j<near.Triangles;j++){
+            int a=near.Index(3*j);var point=near.V[a];
+            int tone=near.Tint(a);
+            if(tone==0xffe1b4 && near.Powered(a) && near.LampGain(a)>0)centres.Add(point);
+            if(tone==0xacbdc6 && Math.Abs(point.y-1.212f)<.0001f && near.Normals[a].y>.99f)
+                seats.Add(point);
+            if(tone==0xd0d4d5 && near.Powered(a) && near.Normals[a].y>.99f)treads.Add(point.y);
+        }
+        if(centres.Count!=62 || seats.Count!=18 || treads.Count!=43)
+            throw new Exception("Fifth Avenue skylights, seats or stair treads missing");
+        if(glass.Triangles==0 || far.Triangles==0 || near.V.Min(p=>p.y)>-6)
+            throw new Exception("Fifth Avenue glass, hall or distance model missing");
+        for(int lod=0;lod<2;lod++){
+            var b=lod==0?near:far;
+            var h=new Housing(2500);
+            var shell=new LandmarkShell("NYApple",b,far,lod==0?glass:distantGlass);
+            var lot=h.All[h.AddLandmark(shell,0)-1];
+            foreach(float height in new[]{1.3f,4.35f,8.8f}){
+                var point=Vector3.up*height;
+                for(int i=0;i<32;i++){
+                    float a=i*Mathf.PI/16;
+                    var start=point+new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*10;
+                    if(!lot.Sweep(start,point,out float t) || !(t>.20f && t<.63f))
+                        throw new Exception("Fifth Avenue exterior contact missing at height "+height+" LOD "+lod);
+                }
+            }
+        }
+        Console.WriteLine("PASS Fifth Avenue plaza, stair and both entry shells");
+    }
+
     // A twisted glass quad can turn only one half away from the camera.
     // Check both triangles against the stored material normal on the inner
     // and outer skins. The check is independent of the camera projection.
@@ -43,6 +122,7 @@ static class DamageReview {
             case "SHOneITC":case "SHTwoITC":case "Glories":case "Shanghai":
             case "101":case "Shard":case "JinMao":case "ChinaZun":case "SWFC":case "BOC":
             case "WTC":case "Burj":case "Sail":case "EmiratesOffice":case "EmiratesHotel":
+            case "NYColumbus":case "NYGM":case "HKTimes":case "IONOrchard":
             case "Lotte":case "SHMetroTower":case "SHMetroCity":
             case "SHGateway1":case "SHGateway2":case "SHGateway66":
             case "ICC":case "PingAn":case "Willis":case "Merdeka":
@@ -52,7 +132,7 @@ static class DamageReview {
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
         var styles=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("paramsUV",flags).GetValue(b);
         var tex=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("uv",flags).GetValue(b);
-        bool chart=id=="WTC" || id=="Burj" || id=="Sail" || id=="EmiratesOffice" || id=="EmiratesHotel";
+        bool chart=id=="NYGM" || id=="NYColumbus" || id=="HKTimes" || id=="IONOrchard" || id=="WTC" || id=="Burj" || id=="Sail" || id=="EmiratesOffice" || id=="EmiratesHotel";
         if(id=="Lotte" || id=="SHMetroCity" || id=="SHMetroTower" || id.StartsWith("SHGateway",StringComparison.Ordinal)){
             var site=Landmark.All.First(m=>m.Id==id);
             if(!Landmark.HasDistanceVariant(site) || Math.Abs(b.V.Max(point=>point.y)-site.Height)>.035f)
@@ -122,7 +202,7 @@ static class DamageReview {
         // The concrete tube at Glories has individual apertures. Even a
         // fully intact close mesh has only about 3,445 m2 of mapped glass.
         // Its distant mesh combines openings into larger groups.
-        double minimum=id=="SHMetroCity"?6300:id=="SHMetroTower"?3900:
+        double minimum=id=="NYGM"?24000:id=="SHMetroCity"?6300:id=="SHMetroTower"?3900:
                        id=="Lotte"?82000:id=="Burj"?95000:
                        id=="Glories"?(lod==0?3100:4900):
                        id=="ICC"?80000:id=="Willis"?90000:id=="Merdeka"?74000:
@@ -179,6 +259,65 @@ static class DamageReview {
         Console.WriteLine("PASS "+id+" LOD "+lod+" height, circuits and facade");
     }
     // A sloping gain ramp and offset facade grid expose remapping at every slice.
+    static void CheckJinganStore(Housing index,Lot lot,Batch source,Batch glass,int lod){
+        void Check(bool valid,string label){
+            if(!valid)throw new Exception("Apple Jing’an LOD "+lod+" "+label);
+        }
+        Check(Math.Abs(source.V.Max(p=>p.y)-14.287f)<.035f,"height");
+        Check(glass.Triangles>0 && source.V.All(p=>p.x*p.x+p.z*p.z<54*54),"glass or radius");
+        int emblems=0,disc=0;
+        for(int j=0;j<source.Triangles;j++){
+            int i=source.Index(3*j);
+            if(!source.Powered(i))continue;
+            if(source.Tint(i)==0xfff9ee && source.LampGain(i)==232)emblems++;
+            if(source.Tint(i)==0xfff0d8 && source.LampGain(i)==185)disc++;
+        }
+        Check(emblems==72 && disc==(lod==0?72:36),"emblems or Forum light");
+        float angle=30.52f*Mathf.Deg2Rad;
+        Vector3 Point(float x,float y,float z)=>new Vector3(Mathf.Cos(angle)*x-Mathf.Sin(angle)*z,y,Mathf.Sin(angle)*x+Mathf.Cos(angle)*z);
+        Vector3 Radial(float t,float r,float elev)=>Point(r*Mathf.Sin(t),elev,18.9f+r*Mathf.Cos(t));
+        void Clear(Vector3 a0,Vector3 b0,string label)=>Check(index.First(a0,b0,null,out _,false)==null,label);
+        void Stop(Vector3 a0,Vector3 b0,string label)=>Check(index.First(a0,b0,null,out _,false)==lot,label);
+        foreach(float dx in new[]{-.81f,-.41f,0f,.41f,.81f}){
+            foreach(float eye in new[]{.47f,1.1f,1.67f,2.13f}){
+                Clear(Point(dx,2.72f+eye,18.9f),Point(dx,2.72f+eye,-.68f),"store approach "+dx);
+                Clear(Point(dx,2.72f+eye,-.68f),Point(dx,.16f+eye,-6.72f),"inside flight "+dx);
+                Clear(Point(dx,.16f+eye,-6.73f),Point(dx,.16f+eye,-16.3f),"Forum approach "+dx);
+            }
+            for(int j=0;j<16;j++){
+                float z=-.72f-(j+.5f)*.375f,y=2.72f-(j+1)*.16f;
+                Stop(Point(dx,y+.08f,z),Point(dx,y-.08f,z),"indoor tread "+j);
+            }
+        }
+        foreach(float t in new[]{-.947f,-.311f,.311f,.947f})foreach(float side in new[]{-.034f,.034f}){
+            float theta=t+side;
+            Clear(Radial(theta,14.2f,4.27f),Radial(theta,20.31f,6.77f),"upper terrace route "+t);
+            for(int i=0;i<15;i++){
+                float r=14.37f+(i+.5f)*.386f,y=2.72f+(i+1)/6f;
+                Stop(Radial(theta,r,y+.068f),Radial(theta,r,y-.068f),"outer tread "+i);
+            }
+        }
+        foreach(int sign in new[]{-1,1})foreach(float t in new[]{1.177f,1.257f,1.32f}){
+            float theta=Mathf.PI-sign*t;
+            foreach(float eye in new[]{.75f,1.67f,2.14f})
+                Clear(Radial(theta,15.3f,2.72f+eye),Radial(theta,21.83f,2.72f+eye),"side gallery approach");
+            Stop(Radial(theta,21.83f,4.11f),Radial(theta,22.53f,4.11f),"side gallery back");
+            Stop(Radial(theta,18.9f,5.12f),Radial(theta,18.9f,5.34f),"side gallery soffit");
+        }
+        foreach(float angleOffset in new[]{-.03f,0f,.03f}){
+            float theta=.629f+angleOffset;
+            Clear(Radial(theta,13.8f,4.23f),Radial(theta,16.01f,4.23f),"cafe approach");
+            Stop(Radial(theta,15.99f,3.3f),Radial(theta,16.88f,3.3f),"counter");
+            Stop(Radial(theta,15.35f,5.77f),Radial(theta,15.35f,6.12f),"cafe canopy");
+        }
+        Stop(Point(0,5.1f,-13.4f),Point(0,7.39f,-13.4f),"ceiling disc");
+        foreach(float x in new[]{-2.75f,0f,2.75f}){
+            float z=x==0?-17.38f:-12.86f;
+            Stop(Point(x,1.21f,z),Point(x,.85f,z),"Forum table");
+        }
+        Clear(Point(0,3.25f,18.9f),Point(0,19,18.9f),"plaza open above");
+        Console.WriteLine("PASS Apple Jing’an LOD "+lod+" lights, four flights, doors, cafe and Forum");
+    }
     static void CheckFractureMapping(){
         const int tint=0x4683ab;
         Vector3 P(float x,float y,float z)=>new Vector3(x,y,z);
@@ -250,17 +389,26 @@ static class DamageReview {
             if(selected.Length>0 && !selected.Contains(mark.Id))continue;
             var near=new Batch();var glass=new Batch();var far=new Batch();
             new Landmark(near,Vector3.zero,mark,false,glass).Build();
-            new Landmark(far,Vector3.zero,mark,true).Build();
+            var distantGlass=new Batch();
+            bool retainsGlass=mark.Id=="JobsPavilion" || mark.Id=="NYApple";
+            new Landmark(far,Vector3.zero,mark,true,retainsGlass?distantGlass:null).Build();
             CheckPetalNormals(mark.Id,glass);
+            if(mark.Id=="NYApple")CheckFifthAvenue(near,far,glass,distantGlass);
             for(int lod=0;lod<2;lod++){
                 if(lod==1 && far.Triangles==0)continue;
                 var source=lod==0?near:far;
                 CheckHarbour(mark.Id,source,lod);
                 CheckOffices(mark.Id,source,lod);
-                var shell=new LandmarkShell(mark.Id,source,far,lod==0?glass:new Batch());
+                var shell=new LandmarkShell(mark.Id,source,far,lod==0?glass:distantGlass);
                 var housing=new Housing(2500);housing.AddLandmark(shell,0);
                 var lot=housing.All[0];float hp=StructureHealth.Capacity(lot);
                 DamageChecks.Contact(mark.Id+" lod "+lod,housing,lot,source.Triangles==0?glass:source);
+                if(mark.Id=="Apple" && lot.Sweep(new Vector3(0,56,0),Vector3.zero,out _))
+                    throw new Exception("Apple Park courtyard obstruction");
+                if(retainsGlass || lod==0 && (mark.Id=="Apple" ||
+                    mark.Id=="NYColumbus" || mark.Id=="SHITCB" || mark.Id=="SHAppleJingan"))
+                    CheckGlazing(mark.Id,grid,shell,lot,lod==0?glass:distantGlass);
+                if(mark.Id=="SHAppleJingan")CheckJinganStore(housing,lot,source,glass,lod);
                 if(mark.Id=="ChinaZun"){
                     Console.WriteLine("China Zun LOD "+lod+" capacity "+hp.ToString("0"));
                     DamageChecks.Tower(grid,housing,lot);

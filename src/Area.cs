@@ -42,7 +42,8 @@ namespace ReCivil
         sealed class StructureRenderers {
             public MeshRenderer Near,Far,Glass;
             public List<MeshRenderer> Extra;
-            public bool Damaged,Close;
+            public bool Damaged,Close,KeepGlass;
+            public LandmarkShell Pierced;
         }
         Dictionary<int,StructureRenderers> structures;
         Texture2D missing;
@@ -141,11 +142,12 @@ namespace ReCivil
                         // Imported models may have no far mesh. Keep their original
                         // geometry instead of dropping the site at the LOD boundary.
                         bool farOnly=G.Distant && part.Far.Triangles!=0;
-                        var renderer=new StructureRenderers{Far=Create(part.Far,"Distant landmark")};
+                        var renderer=new StructureRenderers{Far=Create(part.Far,"Distant landmark"),KeepGlass=part.KeepGlass};
                         if(!farOnly){
                             renderer.Near=CreateSite(part.Near,"Landmark",renderer,upload,null);
-                            renderer.Glass=CreateSite(part.Glass,"Landmark glazing",renderer,upload,glass);
                         }
+                        if(!farOnly || part.KeepGlass)
+                            renderer.Glass=CreateSite(part.Glass,"Landmark glazing",renderer,upload,glass);
                         structures.Add(part.LotId,renderer);
                     }
                 }
@@ -240,8 +242,31 @@ namespace ReCivil
             }
             return parent;
         }
+        static void PaneProperties(StructureRenderers part,MaterialPropertyBlock props){
+            if(!part.Glass)return;
+            part.Glass.SetPropertyBlock(props);
+            if(part.Extra!=null)foreach(var page in part.Extra)
+                if(page && page.sharedMaterial==part.Glass.sharedMaterial)page.SetPropertyBlock(props);
+        }
+        internal GameObject BreakGlass(Lot lot,GlassBreaks breaks){
+            if(structures==null || !structures.TryGetValue(lot.Id,out var part) ||
+               part.Damaged || !part.Glass || lot.Shell==null || !lot.Shell.HasWindows)return null;
+            var props=new MaterialPropertyBlock();
+            props.SetVectorArray("_PaneHoles",breaks.Holes);
+            props.SetFloat("_PaneCount",breaks.Count);
+            PaneProperties(part,props);
+            part.Pierced=lot.Shell;
+            lot.Shell.Broken=breaks;
+            if(part.Near){
+                part.Close=true;part.Near.enabled=true;
+                if(part.Far)part.Far.enabled=false;
+            }
+            part.Glass.enabled=true;
+            return DamageRoot(ref landmarkRuins);
+        }
         public GameObject Mark(int id){
             if(structures!=null && structures.TryGetValue(id,out var part)){
+                if(part.Pierced!=null)part.Pierced.Broken=null;
                 part.Damaged=true;
                 if(part.Near)part.Near.enabled=false;
                 if(part.Far)part.Far.enabled=false;
@@ -268,9 +293,13 @@ namespace ReCivil
             ClearDamage(ref landmarkRuins);
             if(structures!=null)foreach(var part in structures.Values){
                 part.Damaged=false;
+                if(part.Pierced!=null){
+                    part.Pierced.Broken=null;part.Pierced=null;
+                    PaneProperties(part,null);
+                }
                 if(part.Near)part.Near.enabled=part.Close || !part.Far;
                 if(part.Far)part.Far.enabled=!part.Close;
-                if(part.Glass)part.Glass.enabled=part.Close || !part.Far;
+                if(part.Glass)part.Glass.enabled=part.KeepGlass || part.Close || !part.Far;
                 if(part.Extra!=null)foreach(var page in part.Extra)page.enabled=true;
             }
             if(missing)Object.Destroy(missing);missing=null;hidden=null;
@@ -321,11 +350,11 @@ namespace ReCivil
                 if(windows && windows.enabled!=near)windows.enabled=near;
             }
             if(structures!=null)foreach(var part in structures.Values){
-                if(part.Damaged || (!part.Near && !part.Glass))continue;
+                if(part.Damaged || (!part.Near && (!part.Glass || part.KeepGlass)))continue;
                 float limit=(part.Close?2280f:2150f)*view.Zoom*DetailScale*precision;
                 var bounds=part.Near?part.Near.bounds:part.Glass.bounds;
-                bool near=!part.Far || bounds.SqrDistance(view.Origin)<limit*limit;
-                if(part.Glass && part.Glass.enabled!=near)part.Glass.enabled=near;
+                bool near=!part.Far || part.Pierced!=null && part.Near || bounds.SqrDistance(view.Origin)<limit*limit;
+                if(part.Glass && part.Glass.enabled!=(near || part.KeepGlass))part.Glass.enabled=near || part.KeepGlass;
                 if(part.Near && part.Near.enabled!=near)part.Near.enabled=near;
                 if(part.Far && part.Far.enabled==near)part.Far.enabled=!near;
                 part.Close=near;

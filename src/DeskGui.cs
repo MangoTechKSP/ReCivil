@@ -26,6 +26,25 @@ namespace ReCivil {
         readonly GUIStyle input=new GUIStyle(GUI.skin.textField){
             alignment=TextAnchor.MiddleLeft,fontSize=14,padding=new RectOffset(9,9,1,1)
         };
+        // Only the two equal-width name columns use this cache. Keep full
+        // names for the selected detail row and for multilingual searches.
+        readonly Dictionary<string,string> captions=new Dictionary<string,string>(StringComparer.Ordinal);
+        readonly GUIContent measure=new GUIContent();
+        string SiteCaption(string name,int width){
+            if(captions.TryGetValue(name,out var cached))return cached;
+            if(captions.Count>=96)captions.Clear();
+            measure.text=name;
+            if(label.CalcSize(measure).x<=width)return captions[name]=name;
+            int low=0,high=name.Length;
+            while(low+1<high){
+                int mid=(low+high)/2;
+                measure.text=name.Substring(0,mid)+"…";
+                if(label.CalcSize(measure).x<=width)low=mid;
+                else high=mid;
+            }
+            if(low>0 && char.IsHighSurrogate(name[low-1]))low--;
+            return captions[name]=name.Substring(0,low).TrimEnd()+"…";
+        }
         static Color Tint(int rgb)=>new Color32((byte)(rgb>>16),(byte)(rgb>>8),(byte)rgb,255);
         public void Fill(int x,int y,int w,int h,int colour){
             if(Event.current.type!=EventType.Repaint)return;
@@ -37,12 +56,17 @@ namespace ReCivil {
             if(Event.current.type!=EventType.Repaint)return;
             label.normal.textColor=Tint(colour);label.fontStyle=bold?FontStyle.Bold:FontStyle.Normal;
             label.fontSize=size;label.wordWrap=h>40;
+            if(bold && size==13 && h==24)text=SiteCaption(text,w);
             GUI.Label(new Rect(x,y,w,h),text,label);
+        }
+        static int Hover(int colour){
+            int r=Math.Min(255,(colour>>16)+8),g=Math.Min(255,((colour>>8)&255)+8),b=Math.Min(255,(colour&255)+8);
+            return (r<<16)|(g<<8)|b;
         }
         public bool Button(int x,int y,int w,int h,string text,int background,int colour){
             var r=new Rect(x,y,w,h);
             bool over=r.Contains(Event.current.mousePosition);
-            Fill(x,y,w,h,over?background+0x080808:background);
+            Fill(x,y,w,h,over?Hover(background):background);
             bool click=GUI.Button(r,GUIContent.none,GUIStyle.none);
             if(click)GUI.FocusControl(null);
             if(text.Length!=0){
@@ -59,18 +83,45 @@ namespace ReCivil {
             return result;
         }
         internal static bool Typing=>GUI.GetNameOfFocusedControl()=="ReCivil.PadQuery" || GUI.GetNameOfFocusedControl()=="ReCivil.AirQuery";
-        internal static void ReleaseOnKey(){
+        void HandleNavigation(LaunchDesk desk){
             var e=Event.current;
             if(e.type==EventType.KeyDown && Typing && string.IsNullOrEmpty(UnityEngine.Input.compositionString) &&
                (e.keyCode==KeyCode.Escape || e.keyCode==KeyCode.Return || e.keyCode==KeyCode.KeypadEnter)){
-                GUI.FocusControl(null);e.Use();
+                if(e.keyCode!=KeyCode.Escape)
+                    desk.Inspect(GUI.GetNameOfFocusedControl()=="ReCivil.PadQuery"?desk.Pads:desk.Airports);
+                GUI.FocusControl(null);e.Use();return;
             }
+            var point=e.mousePosition;
+            if(point.y<136 || point.y>=406 || !string.IsNullOrEmpty(UnityEngine.Input.compositionString))return;
+            var col=point.x>=10 && point.x<416?desk.Airports:point.x>=426 && point.x<832?desk.Pads:null;
+            if(col==null)return;
+            int page=col.Page;
+            // Allow the parent scroll view to reach long runway lists, even
+            // over the results. Shift+wheel is reserved for the hovered list.
+            if(e.type==EventType.ScrollWheel && e.shift && e.delta.y!=0)
+                page+=e.delta.y>0?1:-1;
+            else if(e.type==EventType.KeyDown && !Typing && !e.alt && !e.control){
+                if(e.keyCode==KeyCode.PageDown)page++;
+                else if(e.keyCode==KeyCode.PageUp)page--;
+                else if(e.keyCode==KeyCode.Home)page=0;
+                else if(e.keyCode==KeyCode.End)page=col.Pages-1;
+                else return;
+            }else return;
+            if(desk.Navigate(col,page))e.Use();
         }
+        internal LaunchEntry LayoutDetail{get;private set;}
+        internal bool LayoutEnabled{get;private set;}
         internal void Paint(LaunchDesk desk){
-            ReleaseOnKey();
+            // Detail rows are GUILayout controls. A click can change the
+            // selection or its enabled state while the old tree is drawing.
+            if(Event.current.type==EventType.Layout){
+                LayoutDetail=desk.Detail;
+                LayoutEnabled=LayoutDetail!=null &&
+                    (LayoutDetail.Pad==null?desk.Airports:desk.Pads).Enabled.Contains(LayoutDetail.Id);
+            }
             Rect area=GUILayoutUtility.GetRect(LaunchDesk.Width,LaunchDesk.Height,GUILayout.ExpandWidth(false));
             GUI.BeginGroup(area);
-            try{desk.Draw(this);}finally{GUI.EndGroup();}
+            try{HandleNavigation(desk);desk.Draw(this);}finally{GUI.EndGroup();}
         }
     }
 
@@ -86,7 +137,7 @@ namespace ReCivil {
         }
         internal static LaunchDesk Create(LaunchDirectory directory,HashSet<string> air,HashSet<string> pads){
             return new LaunchDesk(directory,new LaunchDirectory(RocketPad.All),air,pads,
-                LaunchSettings.Read("departures"),LaunchSettings.Aprons()){Changed=LaunchSettings.Save};
+                LaunchSettings.Read("departures"),LaunchSettings.Aprons(),LaunchSettings.Read("padFavorites")){Changed=LaunchSettings.Save};
         }
     }
 
@@ -167,7 +218,7 @@ namespace ReCivil {
             else{
                 if(painter==null)painter=new DeskGui();
                 painter.Paint(desk);
-                var site=desk.Detail;
+                var site=painter.LayoutDetail;
                 if(site!=null){
                     string details=site.Label(Texts.Language)+"   ·   "+site.Codes;
                     if(site.Pad==null)foreach(var r in site.Strips)details+="    "+r.Low+" / "+r.High;

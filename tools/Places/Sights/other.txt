@@ -1,6 +1,7 @@
 White US Q35525 White House
 Pentagon US Q11208 The Pentagon
 Apple US Q22041180 Apple Park
+JobsPavilion US Q48835074 Steve Jobs Theater
 Obelisk US Q178114 Washington Monument
 VAB US Q901058 Vehicle Assembly Building
 Petronas MY Q83063 Petronas Towers

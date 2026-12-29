@@ -7,14 +7,22 @@ namespace ReCivil {
     // One visible result per stable OurAirports identifier or launch complex.
     // The same normalized aliases are used in every UI language.
     internal sealed class LaunchEntry {
-        internal readonly string Id,Code,Iata,Name;
+        internal readonly string Id,Code,Iata,Name,Country;
+        // The first twelve pages show the surveyed airport programme.
+        // Explicit matches retain their rank. Resolve ties by survey priority.
+        static readonly string[] Highlights=("ZSPD ZBAD KSFO EGLL VHHH WSSS KJFK OMDB RJTT LFPG KLAX EDDF "+
+            "ZBAA RJAA RKSI RCTP VTBS VABB VIDP OTHH KDEN KATL KORD KDFW KSEA KMIA CYYZ CYVR MMMX EHAM "+
+            "LEMD EDDM LSZH LIMC LTFM LIRF LEBL EKCH SBGR SBGL SAEZ SCEL FAOR HECA FACT YSSY NZAA YMML").Split(' ');
+        internal readonly int BrowseOrder;
         internal readonly List<Runway> Strips=new List<Runway>();
         internal readonly RocketPad Pad;
         readonly string[] labels;
         readonly string words;
         internal LaunchEntry(Runway r,string[] fields){
             Id=r.Code;Code=fields!=null && fields[1].Length>0?fields[1]:Id;
-            Iata=r.Iata;Name=r.Name;labels=fields;
+            Iata=r.Iata;Name=r.Name;Country=r.Country;labels=fields;
+            int priority=Array.IndexOf(Highlights,Code);
+            BrowseOrder=priority<0?int.MaxValue:priority;
             var tags=new HashSet<string>{Name,r.Municipality,Code,Id,Iata};
             if(fields!=null)for(int i=3;i<fields.Length;i++)tags.Add(fields[i]);
             words=Index(tags);
@@ -56,7 +64,8 @@ namespace ReCivil {
                 }
                 return -1;
             }
-            foreach(string token in tokens)if(words.IndexOf(token,StringComparison.Ordinal)<0)return -1;
+            foreach(string token in tokens)if(!string.Equals(token,Country,StringComparison.OrdinalIgnoreCase) &&
+                words.IndexOf(token,StringComparison.Ordinal)<0)return -1;
             return 4;
         }
         internal Runway Resolve(string choice,out bool reverse){
@@ -69,6 +78,7 @@ namespace ReCivil {
 
     internal sealed class LaunchDirectory {
         readonly List<LaunchEntry> entries=new List<LaunchEntry>();
+        readonly List<LaunchEntry> browse;
         internal int Count=>entries.Count;
         internal string Error{get;private set;}
         internal static LaunchDirectory ReadAirports(string root){
@@ -106,16 +116,22 @@ namespace ReCivil {
                 }
                 entry.Strips.Add(r);
             }
+            browse=new List<LaunchEntry>(entries);
+            browse.Sort((a,b)=>a.BrowseOrder!=b.BrowseOrder?a.BrowseOrder.CompareTo(b.BrowseOrder):string.CompareOrdinal(a.Code,b.Code));
         }
         internal void Find(string text,HashSet<string> filter,List<LaunchEntry> output){
             output.Clear();
             string key=Place.Normalize(text);
             if(key.Length==0 && !string.IsNullOrWhiteSpace(text))return;
+            if(key.Length==0){
+                foreach(var row in browse??entries)if(filter==null || filter.Contains(row.Id))output.Add(row);
+                return;
+            }
             string prefix="\n"+key,whole=prefix+"\n";
             string[] tokens=text.Split(new[]{' ','　','/','，',','},StringSplitOptions.RemoveEmptyEntries);
             for(int i=0;i<tokens.Length;i++)tokens[i]=Place.Normalize(tokens[i]);
             var bins=new List<LaunchEntry>[5];
-            foreach(var entry in entries){
+            foreach(var entry in browse??entries){
                 if(filter!=null && !filter.Contains(entry.Id))continue;
                 int rank=entry.Rank(key,prefix,whole,tokens);
                 if(rank<0)continue;

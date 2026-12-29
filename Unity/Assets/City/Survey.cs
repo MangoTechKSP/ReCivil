@@ -44,6 +44,15 @@ namespace ReCivil {
         static readonly int[] Brickwork={0xa0735b,0x975f51,0xc2a38c,0xa68068,0x9f665a,0xa39483};
 
         void SurveyBuilding(SurveyMark b){
+            if(b==FifthAvenue.Cube || b==FifthAvenue.Offices){new FifthAvenue(m,origin,glass,far,b).Build();return;}
+            if(b==OrchardComplex.Site || b==ColumbusCircle.Site){
+                float seed=m.Seed;
+                try {
+                    if(b==OrchardComplex.Site)new OrchardComplex(m,origin,glass,far).Build();
+                    else new ColumbusCircle(m,origin,glass,far).Build();
+                } finally { m.Seed=seed; }
+                return;
+            }
             if(BuildManhattanWest(b))return;
             if(BuildCantonReview(b) || BuildUSReview(b) || BuildChannelReview(b) || BuildRioReview(b) || BuildAsiaReview(b))return;
             int key=17;

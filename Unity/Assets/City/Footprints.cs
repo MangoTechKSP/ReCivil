@@ -112,7 +112,12 @@ namespace ReCivil
                 var anchor=Batch.P(p,SiteGround(l,p));
                 var part=new Structure();
                 if(l==Classic.Towers[0] || l==Classic.Towers[1])Classic.Tower(part.Far,anchor,l,true);
-                else new Landmark(part.Far,anchor,l,true).Build();
+                else if(l.Id=="JobsPavilion" || l.Id=="NYApple"){
+                    // Keep one transparent shell through both distances. A
+                    // nearby tile supplies the detailed pane batch later.
+                    part.KeepGlass=true;
+                    new Landmark(part.Far,anchor,l,true,G.Distant?part.Glass:new Batch()).Build();
+                }else new Landmark(part.Far,anchor,l,true).Build();
                 var survey=l as SurveyMark ?? Landmark.MetroStreet(l);
                 float radius=survey!=null || l.HalfSize.x>0 || l==Landmark.Brooklyn || SingaporeBay.Owns(l) || l.Id=="ESB" || l.Id=="Oculus"?0:l.Radius;
                 if(!ReserveDubai(l,p) && !ReserveITC(l,p) && !ReserveBeijing(l,p,part.Far))reservations.Add(new SitePlan(p,l.Angle,radius,part.Far,survey:survey ?? SingaporeBay.Footprint(l)));

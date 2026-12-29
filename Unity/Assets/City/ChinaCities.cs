@@ -21,6 +21,9 @@ namespace ReCivil {
             new Mark("SHParkHotel","Park Hotel Shanghai",31.235596,121.466995,42,83.8f,-139.3f),
             new Mark("SHShimao","Shimao International Plaza",31.236368,121.471206,83,333,-164.1f),
             new Mark("SHTomorrow","Tomorrow Square",31.232351,121.464979,73,284.6f,30),
+            // Jing’an Temple Square. Clearance envelope around the model at OSM node 11842008839.
+            new SurveyMark("SHAppleJingan","Apple Jing’an","Shanghai",31.224265,121.4414536,54,14.29f,2,Skin.Curtain,0,0,0,6,
+                new short[]{-1120,-3547,-2817,-2422,-4721,-596,-5317,417,-5328,578,-5285,887,-5114,1602,-4920,2124,-4622,2713,-4275,3233,-3884,3692,-3792,3778,-1468,5149,-761,5306,-7,5360,796,5300,1639,5103,2074,4942,2210,4854,2807,3841,3483,1292,3646,-737,3274,-1042,-674,-3369},new byte[]{3,5,2,5,3,4,8,2,7,9,2,8,11,9,10,20,11,12,19,13,14,19,15,16,16,17,18,13,19,20,20,21,22,1,23,0,6,2,5,7,2,6,1,9,11,19,14,15,19,16,18,23,20,22,2,9,1,20,12,13,1,20,23,11,20,1}),
             new Mark("SHJingan","Jing'an Temple",31.225235,121.440785,70,63,-151.5f),
             new Mark("SHJade","Jade Buddha Temple",31.243278,121.440484,52,21,-148.7f),
             new Mark("SHXujiahui","Saint Ignatius Cathedral",31.193056,121.431620,45,50,-95),

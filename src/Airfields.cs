@@ -15,6 +15,10 @@ namespace ReCivil {
             internal bool Detail,Reversed,Mapped,MapHidden;
             internal BoxCollider Deck;
             BoxCollider[] taxi;
+            internal bool IsTaxi(Collider hit){
+                if(taxi!=null)foreach(var surface in taxi)if(surface==hit)return true;
+                return false;
+            }
             internal void Taxi(bool enabled){
                 if(enabled && taxi==null){
                     taxi=new BoxCollider[Row.Code=="KTTS"?ShuttleLanding.TaxiCount:4];
@@ -65,6 +69,16 @@ namespace ReCivil {
             catch(Exception e){Debug.LogWarning("[ReCivil] Airport survey unavailable. "+e.Message);}
         }
         readonly List<Strip> live=new List<Strip>();
+        internal Runway Surface(Collider hit,out bool taxiway){
+            taxiway=false;
+            // Only live decks count. Several unrelated colliders share layer 15,
+            // and the apron can be a second collider on the runway GameObject.
+            foreach(var strip in live){
+                if(strip.Deck==hit)return strip.Row;
+                if(strip.IsTaxi(hit)){taxiway=true;return strip.Row;}
+            }
+            return null;
+        }
         readonly List<Runway> nearby=new List<Runway>();
         internal readonly List<Runway> Rows;
         readonly RunwayIndex index;
@@ -303,6 +317,10 @@ namespace ReCivil {
     }
     public sealed partial class Flight {
         Airfields fields;
+        internal Runway AirfieldSurface(Collider hit,out bool taxiway){
+            taxiway=false;
+            return fields==null?null:fields.Surface(hit,out taxiway);
+        }
         readonly Starbase starbase=new Starbase();
         bool airVisible,airDeck,taxiDeck,starbaseVab;
         bool airMenu=>page==7;

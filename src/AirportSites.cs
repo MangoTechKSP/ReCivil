@@ -22,7 +22,7 @@ namespace ReCivil {
         internal static void Save(HashSet<string> values,string key){
             PlayerPrefs.SetString(Prefix+key,string.Join(",",values.OrderBy(x=>x,StringComparer.Ordinal)));
             PlayerPrefs.Save();
-            if(key!="departures")Invalidate();
+            if(key=="allRunways.v2" || key=="padStarts.v2" || key=="apronStarts.v2")Invalidate();
         }
     }
 
@@ -140,7 +140,9 @@ namespace ReCivil {
             double terrain=earth.TerrainAltitude(lat,lon,true);
             if(!(terrain>=-5 && terrain<15000))return;
             bool useDeck=DeckEnabled;
-            var datum=useDeck?Airfields.Datum(earth,r):new Runway.Profile(Math.Max(0,terrain));
+            // Without a runway collider, sea level cannot support a wheeled start.
+            if(!useDeck && terrain<=0)return;
+            var datum=useDeck?Airfields.Datum(earth,r):new Runway.Profile(terrain);
             double deck=useDeck?r.DeckAltitude(earth.Radius,datum,lat,lon):datum.Height;
             if(deck-terrain>3 || deck<terrain)return;
             if(apronSide!=0){

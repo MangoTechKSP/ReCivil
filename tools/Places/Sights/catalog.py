@@ -102,6 +102,9 @@ if __name__=='__main__' and sys.argv[1]=='fetch':
 # Wikidata items. Source their coordinates and Chinese names from the same
 # manifest as the geometry, without inventing IDs for the Wikidata query.
 LOCAL_MODELS={
+ 'Tokyo': {
+  'JPOmokado': ('Tokyu Plaza Omotesando Omokado', 'Omokado|オモカド|Tokyu Plaza Omotesando Harajuku|東急プラザ表参道原宿|东急广场表参道原宿|東急廣場表參道原宿|Omohara Forest|おもはらの森'),
+ },
  'Dubai': {
   'EmiratesBoulevard': ('The Boulevard at Emirates Towers', 'The Boulevard|Emirates Towers|阿联酋双塔|阿聯酋雙塔|迪拜双塔|杜拜雙塔|أبراج الإمارات|EmiratesBoulevard|Emirates Towers Boulevard'),
  },
@@ -116,9 +119,11 @@ LOCAL_MODELS={
   'SHMetroTower': ('Metro Tower, Xujiahui', 'Metro Tower|Shanghai Metro Tower|Metro Tower Shanghai|美罗大厦|美羅大廈|上海美罗大厦|上海美羅大廈|Meiluo Dasha|Mei Luo Da Sha|天钥桥路30号'),
   'SHGateway1': ('Grand Gateway 66 Tower 1', 'Grand Gateway Plaza I|Grand Gateway Office Tower I|港汇中心一座|港汇恒隆广场1座'),
   'SHGateway2': ('Grand Gateway 66 Tower 2', 'Grand Gateway Plaza II|Grand Gateway Office Tower II|港汇中心二座|港汇恒隆广场2座'),
+  'SHAppleJingan': ('Apple Jing’an', "Apple Jing'an|Apple Jingan|Apple Store Jing'an|Apple Shanghai Jingan|静安苹果店|上海静安苹果旗舰店|静安寺苹果店|靜安蘋果店|上海靜安蘋果旗艦店|靜安寺蘋果店|Apple静安|Apple靜安|Apple静安店|Apple靜安店|南京西路1699号|南京西路1699號|1699 Nanjing West Road"),
   'SHGateway66': ('Grand Gateway 66', 'Grand Gateway Shanghai|Grand Gateway|港汇广场|港匯廣場|港汇恒隆广场购物中心|港汇66'),
  },
  'Singapore': {
+  'IONOrchard': ('ION Orchard', 'ION Orchard Singapore|ION Sky|Orchard Turn|The Orchard Residences|2 Orchard Turn|ION 乌节|ION 烏節|爱雍乌节|愛雍烏節|爱雍乌节购物中心|愛雍烏節購物中心|乌节公寓|烏節公寓|乌节路爱雍|烏節路愛雍|乌节购物中心|烏節購物中心|オーチャード・レジデンス'),
   'SandsExpo': ('Sands Expo and Convention Centre', 'SandsExpo|Sands Expo|MBS Expo|Marina Bay Sands Expo|金沙会展|金沙會展'),
   'SandsCasino': ('Marina Bay Sands Casino', 'SandsCasino|MBS Casino|Sands Casino|滨海湾金沙赌场|濱海灣金沙賭場|金沙赌场|金沙賭場'),
   'SandsTheatre': ('Sands Theatre', 'SandsTheatre|Sands Theater|MBS Theatre|MBS Theater|金沙剧场|金沙劇場'),
@@ -128,9 +133,13 @@ LOCAL_MODELS={
   'SupertreeGrove': ('Supertree Grove', 'Supertrees|Gardens by the Bay Supertrees')},
  'London': {'Fenchurch20': ('20 Fenchurch Street', 'Walkie Talkie|20 Fenchurch'), 'Leadenhall122': ('The Leadenhall Building', '122 Leadenhall Street|Cheesegrater'), 'LloydsLondon': ('Lloyd’s Building', "Lloyd's Building|Lloyds of London")},
  'Hong Kong': {
+  'HKMusea': ('K11 MUSEA', 'K11 Musea Hong Kong|Victoria Dockside|维港文化汇|維港文化匯|K11 ARTUS|K11 寓馆|K11 寓館|K11 博物馆|K11 博物館|尖沙咀K11 MUSEA|尖沙咀维港文化汇|尖沙咀維港文化匯|K11ミュゼア'),
   'OSM148554945': ('One International Finance Centre', 'OSM148554945|One IFC|IFC One|1 IFC|IFC 1|One International Finance Center|Hong Kong One IFC|香港国际金融中心一期|香港國際金融中心一期|国际金融中心一座|國際金融中心一座|国金一期|國金一期|IFC一期'),
  },
  'New York': {
+  'NYApple': ('Apple Fifth Avenue', 'NYApple|Apple Store Fifth Avenue|Apple Store 5th Avenue|Fifth Avenue Apple Store|Apple Store New York|Apple Glass Cube|Apple Cube|第五大道苹果店|第五大道蘋果店|纽约苹果旗舰店|紐約蘋果旗艦店|苹果玻璃立方体|蘋果玻璃立方體|ニューヨーク五番街のApple Store|Apple Store на Пятой авеню'),
+  'NYGM': ('General Motors Building', 'NYGM|GM Building|General Motors Building New York|767 Fifth Avenue|767 5th Avenue|纽约通用汽车大厦|紐約通用汽車大廈|通用汽车大楼|通用汽車大樓|第五大道767号|第五大道767號|GMビル'),
+  'NYColumbus': ('Deutsche Bank Center', 'The Shops at Columbus Circle|Shops at Columbus Circle|Columbus Circle Mall|Columbus Circle|Time Warner Center|Time Warner Centre|10 Columbus Circle|One Columbus Circle|Jazz at Lincoln Center|时代华纳中心|時代華納中心|哥伦布圆环|哥倫布圓環|哥伦布环岛|哥倫布環島|タイム・ワーナー・センター|Тайм Уорнер Центр'),
   'OSM636861359': ('One Manhattan West', 'OSM636861359|1 Manhattan West|1MW|Manhattan West One|Manhattan West 1|曼哈顿西一号|曼哈頓西一號|曼哈顿西区一号|曼哈頓西區一號|曼哈顿西区1号楼|曼哈頓西區1號大樓|纽约曼哈顿西区一号楼|紐約曼哈頓西區一號大樓|ワン・マンハッタン・ウェスト'),
   'OSM413056165': ('Two Manhattan West', 'OSM413056165|2 Manhattan West|2MW|Manhattan West Two|Manhattan West 2|曼哈顿西二号|曼哈頓西二號|曼哈顿西区二号|曼哈頓西區二號|曼哈顿西区2号楼|曼哈頓西區2號大樓|纽约曼哈顿西区二号楼|紐約曼哈頓西區二號大樓|ツー・マンハッタン・ウェスト'),
   'GraceNY': ('W. R. Grace Building', 'WR Grace Building|Grace Building'), 'Madison550': ('550 Madison Avenue', 'AT&T Building|Sony Tower')},
@@ -148,15 +157,20 @@ LOCAL_MODELS={
 }
 REVIEWED_TITLES=('BOC', 'OSM27087018', 'OSM42293714', 'OSM148554945', 'OSM636861359', 'OSM413056165',
  'Burj', 'Sail', 'EmiratesOffice', 'EmiratesHotel', 'EmiratesBoulevard')
-CITY_COLLECTION=REVIEWED_TITLES+('Sands','SandsExpo','SandsCasino','SandsTheatre','SandsShoppes','BayCrystal','AppleBay',
+CITY_COLLECTION=REVIEWED_TITLES+('Sands','SandsExpo','SandsCasino','SandsTheatre','SandsShoppes','BayCrystal',
+ 'Apple','JobsPavilion','HKMusea','JPOmokado','NYApple','NYGM','NYColumbus','IONOrchard','AppleBay',
  'SHOneITC','SHTwoITC','SHITCB','SHITCA','SHITCAndaz','SHITCMall',
  'SHMetroCity','SHMetroTower',
- 'SHGateway1','SHGateway2','SHGateway66',
+ 'SHGateway1','SHGateway2','SHAppleJingan','SHGateway66',
  'Fenchurch20', 'Leadenhall122', 'LloydsLondon', 'Orsay', 'NotreDameParis', 'PantheonParis', 'ArtScience', 'SingaporeFlyer', 'SupertreeGrove', 'TokyoMetroGov', 'Sensoji', 'ShinjukuPark', 'Seagram', 'GraceNY', 'Madison550', 'QVBSydney', 'SydneyTower', 'SydneyHall')
 ALIASES={
+ 'Q22041180':'Apple|Cupertino|Spaceship|Apple headquarters|Apple Campus 2|Apple Campus II|Apple公司总部|苹果总部|蘋果總部|苹果园区|蘋果園區|库比蒂诺|庫比蒂諾|クパチーノ|Купертино',
+ 'Q48835074':'JobsPavilion|Steve Jobs Theatre|Jobs Theater|Apple Park Theater|Jobs Theatre|乔布斯剧院|賈伯斯劇院|喬布斯劇院|乔布斯剧场|賈伯斯劇場|スティーブジョブズシアター|Театр Джобса',
+ 'Q810953':'Battersea A|Battersea B|Battersea Power Station London|Lift 109|巴特西电站|巴特西電站',
  'Q214855':'Bank of China Tower|中银大厦|中銀大廈|中国銀行タワー|Башня Банка Китая|tour de la Bank de Chine|香港中银大厦|BOC|BOC Tower|BOC Tower Hong Kong|Hong Kong Bank of China Tower|中銀大樓|中国银行大厦|中國銀行大廈|香港中国银行大厦|香港中國銀行大廈',
  'Q112640':'OSM27087018|Hong Kong Central Plaza|Central Plaza Hong Kong|香港中环广场|香港中環廣場|湾仔中环广场|灣仔中環廣場',
  'Q6130456':'OSM42293714|Hong Kong Jardine House|Connaught Centre|Connaught Center|康乐大厦|康樂大廈|香港怡和大厦|香港怡和大廈',
+ 'Q1066448':'EmiratesMall|Mall of Emirates|MOE Dubai|Dubai Ski Dome|阿联酋购物中心与迪拜滑雪场|阿聯酋購物中心與杜拜滑雪場',
  'Q12495':'哈利法塔|哈里發塔|ブルジュ・ハリーファ|迪拜塔|杜拜塔|Burj Dubai|Burj|迪拜哈利法塔|杜拜哈里發塔',
  'Q62939':'Jumeirah Burj Al Arab|迪拜帆船酒店|阿拉伯塔|Бурдж аль-Араб|Burj al Arab|Burj-Al-Arab|Burj al-Arab|帆船酒店|Sail|Burj Al Arab Jumeirah|帆船飯店|杜拜帆船酒店|迪拜帆船饭店',
  'Q845182':'Emirates Towers Office|阿联酋办公塔|阿聯酋辦公塔|EmiratesOffice|阿联酋双塔办公楼|阿聯酋雙塔辦公樓',
@@ -178,6 +192,7 @@ ALIASES={
  'Q41225':'Elizabeth Tower|伊丽莎白塔','Q191161':'The Gherkin|小黄瓜',
  'Q13397':'Louvre|Musée du Louvre|卢浮宫博物馆|羅浮宮','Q243':'铁塔|巴黎铁塔',
  'Q11245':'1 WTC|One WTC|Freedom Tower|世贸一号楼|新世贸中心|自由塔',
+ 'Q836051':'Times Square Hong Kong|Causeway Bay Times Square|香港时代广场|香港時代廣場|铜锣湾时代广场|銅鑼灣時代廣場|Tower One Times Square|Tower Two Times Square|Shell Tower|NatWest Tower',
  'Q11259':'时代广场|时报广场','Q2001751':'Oculus|World Trade Center Transportation Hub',
  'Q7013887':'New York Public Library|纽约公共图书馆','Q2550491':'Washington Square Park|华盛顿广场',
  'Q2631268':'Steinway Tower|施坦威大厦','Q274916':'New York by Gehry',
@@ -243,6 +258,7 @@ def build():
         tw=aliases.get('zh-tw') or aliases.get('zh-hant') or trad(zh)
         if ident in names:tw=trad(zh)
         if model in CITY_COLLECTION:tw=ui_names[model]['zh-tw']
+        if ident=='Q22041180':aliases['ar']='آبل بارك'
         if ident=='Q1244204':aliases['ar']='كوين إليزابيث 2'
         if ident=='Q623517':aliases['ar']='برج الألفية'
         if ident=='Q2001751':alias='World Trade Center Transportation Hub'

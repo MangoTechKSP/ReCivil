@@ -11,7 +11,7 @@ Khufu,"Great Pyramid of Giza",29.97917,31.1342,138.5,1476,0,1476
 Khafre,"Pyramid of Khafre",29.97599,31.13074,136.4,1300,0,1300
 Menkaure,"Pyramid of Menkaure",29.97251,31.12826,61,644,0,644
 White,"White House",38.89768,-77.03653,27.5,27114,0,1690
-Apple,"Apple Park",37.33486,-122.00901,24,30416,1024,2704
+Apple,"Apple Park",37.33486,-122.00901,24,56674,844,7204
 Obelisk,"Washington Monument",38.889475,-77.035242,169.3,24,0,24
 ESB,"Empire State Building",40.74844,-73.98566,443.2,13082,0,1762
 WTC,"One World Trade Center",40.713,-74.01319,541.3,8964,8,690
@@ -120,10 +120,11 @@ Kingdom,"Kingdom Centre",24.711428,46.67441,302.3,1618,0,290
 Faisaliah,"Al Faisaliah Centre",24.690253,46.68508,267,1168,0,488
 Kuwait,"Kuwait Towers",29.39,48.00306,187,2856,0,648
 Bahrain,"Bahrain World Trade Center",26.23917,50.58139,240,1670,0,566
-Torch,"Aspire Tower · The Torch Doha",25.262472,51.444833,300,3408,0,520
+Torch,"Aspire Tower 路 The Torch Doha",25.262472,51.444833,300,3408,0,520
 EmiratesOffice,"Emirates Office Tower",25.2176177,55.283633533,354.6,6331,0,443
 EmiratesHotel,"Jumeirah Emirates Towers Hotel",25.217581576,55.282375894,309,8067,32,425
 EmiratesBoulevard,"The Boulevard at Emirates Towers",25.21755,55.28294,18.86,15747,0,2881
+EmiratesMall,"Mall of the Emirates and Ski Dubai",25.118056,55.200556,85,27654,0,2184
 CapitalGate,"Capital Gate",24.418637,54.434692,160,5448,0,270
 ElJem,"Amphitheatre of El Jem",35.29639,10.70694,36,10588,0,2520
 Djenne,"Great Mosque of Djenné",13.90528,-4.55556,16,3504,0,1584
@@ -177,16 +178,21 @@ Duanmen,"Duanmen Gate",39.909003,116.39118,34.7,5328,0,1344
 Fenchurch20,"20 Fenchurch Street",51.51128,-0.08353,160.1,11788,0,208
 Leadenhall122,"The Leadenhall Building",51.513794,-0.082281,224,2368,0,764
 LloydsLondon,"Lloyd’s Building",51.51306,-0.082361,95.1,4416,0,702
+Battersea,"Battersea Power Station",51.48178,-0.14455,103,29686,4,10584
 Orsay,"Musée d’Orsay",48.859972,2.326527,32,8048,0,172
 NotreDameParis,"Notre-Dame de Paris",48.853,2.3498,96,13403,0,1594
 PantheonParis,"Panthéon, Paris",48.846198,2.346105,82,9324,0,1980
+HKMusea,"K11 MUSEA",22.2944,114.1748,96,42480,52,9277
+HKTimes,"Times Square, Causeway Bay",22.2783,114.182,193.9,27307,60,10845
+JPOmokado,"Tokyu Plaza Omotesando Omokado",35.6687,139.70598,34.21,31513,44,5570
+IONOrchard,"ION Orchard and The Orchard Residences",1.3041,103.832,218,63384,3192,13464
 ArtScience,"ArtScience Museum",1.28614,103.85923,60,32367,0,3675
 SandsExpo,"Sands Expo and Convention Centre",1.28227674,103.85843706,36,9444,0,1196
 SandsCasino,"Marina Bay Sands Casino",1.28394519,103.8595669,35,7176,0,896
 SandsTheatre,"Sands Theatre",1.28516135,103.86010204,34,6988,0,956
 SandsShoppes,"The Shoppes at Marina Bay Sands",1.2840172,103.85895169,26,25770,0,2240
 BayCrystal,"Crystal Pavilion North",1.28514765,103.85856583,22,5390,0,324
-AppleBay,"Apple Marina Bay Sands",1.28333063,103.85757125,19,7964,0,1336
+AppleBay,"Apple Marina Bay Sands",1.28333063,103.85757125,19,19713,1692,3194
 SingaporeFlyer,"Singapore Flyer",1.28939,103.86322,165,10904,0,2784
 SupertreeGrove,"Supertree Grove",1.28207,103.864,50,9624,0,2520
 TokyoMetroGov,"Tokyo Metropolitan Government Building",35.689502,139.69171,243.4,3588,0,756
@@ -214,6 +220,7 @@ SHGrandTheatre,"Shanghai Grand Theatre",31.231479,121.467312,40,3960,0,848
 SHParkHotel,"Park Hotel Shanghai",31.235596,121.466995,83.8,1404,0,372
 SHShimao,"Shimao International Plaza",31.236368,121.471206,333,1070,0,494
 SHTomorrow,"Tomorrow Square",31.232351,121.464979,284.6,2044,0,508
+SHAppleJingan,"Apple Jing’an",31.224265,121.4414536,14.29,28019,184,11801
 SHJingan,"Jing'an Temple",31.225235,121.440785,63,15520,0,4220
 SHJade,"Jade Buddha Temple",31.243278,121.440484,21,11148,0,2880
 SHXujiahui,"Saint Ignatius Cathedral",31.193056,121.43162,50,2276,0,780
@@ -225,6 +232,10 @@ SHInternationalConvention,"Shanghai International Convention Center",31.241495,1
 SHChinaPavilion,"China Art Museum",31.186484,121.489926,63,4876,0,408
 SHMercedesArena,"Mercedes-Benz Arena, Shanghai",31.19098,121.488741,40.5,4224,0,960
 SHPlaza66,"Plaza 66 Tower One",31.229902,121.449511,288,6468,0,460
+NYApple,"Apple Fifth Avenue",40.763842559,-73.972964062,10,32480,332,2789
+NYGM,"General Motors Building",40.763571581,-73.972324751,215,4128,56,1058
+JobsPavilion,"Steve Jobs Theater",37.33087828,-122.00745397,9.58,8748,240,1722
+NYColumbus,"Deutsche Bank Center",40.768558662,-73.98305184,228.6,34624,46,5430
 Yasukuni,"Yasukuni Shrine",35.694027,139.742923,17.04,24688,0,3492
 Potala,"Potala Palace",29.6578,91.117466,110,46274,0,4436
 Neuschwanstein,"Neuschwanstein Castle",47.5574925,10.7495006,65,31105,1842,3883
