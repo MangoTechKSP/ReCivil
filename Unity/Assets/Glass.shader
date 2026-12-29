@@ -41,7 +41,7 @@ Shader "ReCivil/Glass" {
                 float3 N=normalize(i.normal),V=normalize(i.view);
                 float facing=saturate(abs(dot(N,V)));
                 float fresnel=.046+.954*pow(1-facing,5);
-                float3 R=reflect(-V,N);
+                float3 R=rcSharedRay(reflect(-V,N));
                 float2 env=rcSkyUV(R);
                 float2 width=fwidth(i.uv)/float2(2.1,3.4);
                 float3 sky=reflected(R,env,.29+.58*rcDistant(width));

@@ -14,10 +14,43 @@ namespace ReCivil {
         int face;
         float night,intensity,lastIntensity=-1;
         Vector3 eye;
+        static readonly int TaipeiID=Shader.PropertyToID("_TaipeiGlow");
+        Vector4 evening,lastEvening;
         float lastNight=-2,next;
         public bool Busy=>face!=0;
+        internal bool Due(float now)=>probe && (Busy || now>=next);
+        internal struct FacilityPage {
+            internal Mesh Mesh;
+            internal Matrix4x4 Frame;
+            internal Bounds Bounds;
+            internal Texture Missing;
+        }
+        static readonly int FrameID=Shader.PropertyToID("_DistrictWorldToLocal");
+        public void SetFrame(Matrix4x4 frame){
+            city.SetMatrix(FrameID,frame);glass.SetMatrix(FrameID,frame);
+        }
+        internal const float Range=1900f;
+        internal static Bounds MapBounds(Bounds bounds,Matrix4x4 m){
+            var e=bounds.extents;
+            var extent=new Vector3(
+                Math.Abs(m.m00)*e.x+Math.Abs(m.m01)*e.y+Math.Abs(m.m02)*e.z,
+                Math.Abs(m.m10)*e.x+Math.Abs(m.m11)*e.y+Math.Abs(m.m12)*e.z,
+                Math.Abs(m.m20)*e.x+Math.Abs(m.m21)*e.y+Math.Abs(m.m22)*e.z);
+            return new Bounds(m.MultiplyPoint3x4(bounds.center),extent*2);
+        }
+        internal static bool InRange(Bounds bounds,Vector3 eye){
+            return bounds.SqrDistance(eye)<=Range*Range;
+        }
+        internal static bool OnFace(Bounds bounds,Vector3 eye,int face){
+            int z=face/2,x=(z+1)%3,y=(z+2)%3;
+            var c=bounds.center-eye;var e=bounds.extents;
+            float reach=(face%2==0?c[z]:-c[z])+e[z];
+            // Conservative 90-degree frustum. Never reject a page crossing a seam.
+            return reach>=38 && Math.Abs(c[x])-e[x]<=reach && Math.Abs(c[y])-e[y]<=reach;
+        }
+
         public StreetProbe(Shader s,Material buildings,Material windows){
-            city=buildings;glass=windows;
+            city=buildings;glass=windows;SetFrame(Matrix4x4.identity);
             if(s && s.isSupported)probe=new Material(s){hideFlags=HideFlags.HideAndDontSave};
         }
         static RenderTexture Cube(){
@@ -35,10 +68,11 @@ namespace ReCivil {
             if(!probe)return false;
             if(face==0){
                 float gain=city.GetFloat("_Intensity");
-                if(time<next || (!changed && visible && visible.IsCreated() && Math.Abs(dark-lastNight)<.12f && Math.Abs(gain-lastIntensity)<.01f))return false;
+                var tint=city.GetVector(TaipeiID);
+                if(time<next || (!changed && visible && tint==lastEvening && visible.IsCreated() && Math.Abs(dark-lastNight)<.12f && Math.Abs(gain-lastIntensity)<.01f))return false;
                 if(!work)work=Cube();
                 if(!work.IsCreated())work.Create();
-                night=dark;intensity=gain;eye=anchor;
+                night=dark;intensity=gain;evening=tint;eye=anchor;
             }
             cmd.Clear();cmd.SetRenderTarget(work,0,(CubemapFace)face);
             cmd.ClearRenderTarget(true,true,Color.clear);
@@ -51,16 +85,25 @@ namespace ReCivil {
             if(bounds.SqrDistance(-offset)>1900f*1900f)return;
             var d=bounds.center+offset;
             if((face%2==0?d[face/2]:-d[face/2])+bounds.extents[face/2]<38)return;
-            props.Clear();props.SetFloat("_Side",face);props.SetFloat("_Night",night);props.SetFloat("_Intensity",intensity);
+            Draw(mesh,Matrix4x4.Translate(offset),hidden,bySection);
+        }
+        internal void AddFacility(FacilityPage page){
+            if(!page.Mesh || !OnFace(page.Bounds,eye,face))return;
+            var m=page.Frame;
+            m.m03-=eye.x;m.m13-=eye.y;m.m23-=eye.z;
+            Draw(page.Mesh,m,page.Missing,true);
+        }
+        void Draw(Mesh mesh,Matrix4x4 matrix,Texture hidden,bool bySection){
+            props.Clear();props.SetVector(TaipeiID,evening);props.SetFloat("_Side",face);props.SetFloat("_Night",night);props.SetFloat("_Intensity",intensity);
             if(hidden){props.SetTexture("_Missing",hidden);props.SetFloat("_HasDamage",bySection?2:1);}
-            cmd.DrawMesh(mesh,Matrix4x4.Translate(offset),probe,0,0,props);
+            cmd.DrawMesh(mesh,matrix,probe,0,0,props);
         }
         public bool End(float now){
             Graphics.ExecuteCommandBuffer(cmd);
             if(++face!=6)return false;
             work.GenerateMips();
             var old=visible;visible=work;work=old;face=0;
-            lastNight=night;lastIntensity=intensity;next=now+1.35f;
+            lastNight=night;lastIntensity=intensity;lastEvening=evening;next=now+1.35f;
             Bind(visible);return true;
         }
         public void Stop(){

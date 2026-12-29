@@ -2,6 +2,32 @@ using System;
 using UnityEngine;
 
 namespace ReCivil {
+    public sealed partial class Batch {
+        // Override only the UVs of the most recently emitted Jewel face.
+        internal void JewelTriangleUV(Vector2 a,Vector2 b,Vector2 c){
+            int k=V.Count-3;
+            uv[k]=a;uv[k+1]=b;uv[k+2]=c;
+        }
+        internal void JewelWaterUV(float u0,float u1,float drop,bool inside){
+            int k=V.Count-4;
+            float a=inside?drop:0,b=inside?0:drop;
+            uv[k]=new Vector2(u0,a);uv[k+1]=new Vector2(u1,a);
+            uv[k+2]=new Vector2(u1,b);uv[k+3]=new Vector2(u0,b);
+        }
+
+        // One triangular opening, bounded by real frame members. Keep all
+        // three UVs inside one passenger-hall pane. The ceiling and depth
+        // are still calculated from the actual viewing ray and position.
+        internal void ChangiOpening(Vector3 a,Vector3 b,Vector3 c,int colour,byte gain){
+            int k=V.Count;
+            Tri(a,b,c,colour,47);
+            uv[k]=new Vector2(.24f,.37f);
+            uv[k+1]=new Vector2(1.86f,.37f);
+            uv[k+2]=new Vector2(1.05f,3.03f);
+            for(int i=k;i<k+3;i++)SetLamp(i,gain);
+        }
+    }
+
     // Changi Terminal 1, Jewel, Skytrain, footbridges and control tower.
     // Survey outlines and alignment © OpenStreetMap contributors (ODbL).
     // Distances and design sources are recorded in docs/changi.md.
@@ -13,6 +39,8 @@ namespace ReCivil {
             Aluminium=0xb1bebe, Recess=0x36474d, Graphite=0x293942, Cool=0x739294,
             Sea=0x45747d, Pane=0x376072, Cloud=0x83a7a8, Core=0x717d7e, Wall=0xbcbcb1,
             Deck=0x9b9f9a, Asphalt=0x62696b, Rib=0x81999d, Leaf=0x6c8250;
+        const int RoofGlass=32,Gallery=44,PassengerHall=47;
+        const int JewelGlass=52,Cascade=53,Pool=54;
         readonly bool near;
         TerminalWSSS(Batch b,Vector3 o,float angle,bool detail):base(b,o,angle+Axis){near=detail;}
         public static void Build(Batch target,Vector3 origin,float radians,bool detail){
@@ -70,6 +98,12 @@ namespace ReCivil {
         void Tri(Vector3 a,Vector3 b,Vector3 c,int col,int style){
             m.Tri(World(a),World(b),World(c),col,style);
         }
+        void Gain(int first,byte value){
+            for(int i=first;i<m.V.Count;i++)if(m.Powered(i))m.SetLamp(i,value);
+        }
+        void Opening(Vector3 a,Vector3 b,Vector3 c,int col,byte gain){
+            m.ChangiOpening(World(a),World(b),World(c),col,gain);
+        }
         void Post(Vector3 p,float foot,float head,float r,int col=Wall,int style=43,int n=6){
             Beam(Y(p,foot),Y(p,head),r,col,style,n);
         }
@@ -80,10 +114,13 @@ namespace ReCivil {
         }
         void Slab(Vector3 p,Vector3 q,Vector3 r,Vector3 s,float thick,int col,int style,bool close=true){
             var h=Vector3.up*thick;
-            Quad(p,q,r,s,col,style);
-            Quad(s-h,r-h,q-h,p-h,Core,style);
-            Quad(p-h,q-h,q,p,col,style);Quad(r-h,s-h,s,r,col,style);
-            if(close){Quad(q-h,r-h,r,q,col,style);Quad(s-h,p-h,p,s,col,style);}
+            // Station roofs and soffits are opaque. The narrow edge of a
+            // glazed canopy is a metal return, never another occupied floor.
+            int cap=style==Gallery?41:style,edge=style==RoofGlass?41:style;
+            Quad(p,q,r,s,col,cap);
+            Quad(s-h,r-h,q-h,p-h,Core,cap);
+            Quad(p-h,q-h,q,p,col,edge);Quad(r-h,s-h,s,r,col,edge);
+            if(close){Quad(q-h,r-h,r,q,col,edge);Quad(s-h,p-h,p,s,col,edge);}
         }
         // A swept annulus, from the rolled base up over the broad crown and
         // down to a genuinely open eye. The last rings become circular and
@@ -104,49 +141,69 @@ namespace ReCivil {
         };
         static readonly int[] Tint={0x305a69,0x325e6d,0x305662,0x3f6c78,0x365c67,0x355966};
         static readonly int[] Frit={0x91b3b9,0x9bb6bb,0x6d969f,0x7ba4ab,0x91aaa9,0xabc6c6};
-        static Vector3 Node(int row,int i,int n,bool stagger){
+        // Keep the meridians continuous from the foot to the oculus.
+        // Stagger alternate columns along the section, leaving both end rings
+        // fixed. Adjacent diagonal braces then meet exactly on the same rib.
+        static Vector3 Node(int row,int i,int n,int step){
             int k=row*4;
-            float t=Sections[k+3],a=2*Mathf.PI*(i+(stagger?.5f:0))/n;
-            return V(Jx+t*.62f+Sections[k]*Mathf.Cos(a),Sections[k+2],Mathf.Lerp(Jz,Vortex,t)+Sections[k+1]*Mathf.Sin(a));
+            float a=2*Mathf.PI*i/n,cs=Mathf.Cos(a),sn=Mathf.Sin(a);
+            Vector3 At(int j){
+                float t=Sections[j+3];
+                return V(Jx+t*.62f+Sections[j]*cs,Sections[j+2],Mathf.Lerp(Jz,Vortex,t)+Sections[j+1]*sn);
+            }
+            var p=At(k);
+            return row==0 || k+4==Sections.Length?p:Vector3.Lerp(p,At(k+(i%2==0?-4:4)*step),.25f);
         }
         // A shallow cap follows an actual edge of the triangulation. Shared
         // edges are emitted once. Omit the fine lattice at long distances.
-        void Bar(Vector3 a,Vector3 b,Vector3 normal,float w,int col){
+        void Bar(Vector3 a,Vector3 b,Vector3 normal,float w,int col,byte wash=0){
             var u=Vector3.Cross(normal,(b-a).normalized)*w;
             var h=normal*.052f;
-            Quad(a+h-u,b+h-u,b+h+u,a+h+u,col,41);
+            Quad(a+h-u,b+h-u,b+h+u,a+h+u,col,wash>0?31:41);
+            if(wash>0)Gain(m.V.Count-4,wash);
         }
-        int PaneTone(int row,int panel,int triangle,int n){
+        // Silvery frit predominates lower down. Selected clear lights reveal
+        // the public galleries behind it. The crown uses the existing sky-
+        // reflecting triangular material without rectangular window grids.
+        void Facet(Vector3 a,Vector3 b,Vector3 c,int row,int panel,int triangle,int n){
             int key=(panel*47+row*31+triangle*17)%113;
-            bool low=row<8;
             float q=(panel+.5f)/n;
             float lip=5.5f+1.55f*Mathf.Cos(q*8*Mathf.PI)+.65f*Mathf.Sin(q*14*Mathf.PI);
-            if(low && row+(key%9)*.29f<lip+1.58f)return Frit[(key+row)%6];
-            if(row<10)return key%5==0?0x517988:0x426c7b;
-            return Tint[key%6];
+            bool frit=row<8 && row+(key%9)*.29f<lip+1.58f;
+            bool clear=row<=6 && (key%9==0 || !frit);
+            int tone=clear?Tint[key%6]:frit?Frit[(key+row)%6]:row<10?(key%5==0?0x517988:0x426c7b):Tint[key%6];
+            Tri(a,b,c,tone,JewelGlass);
+            // The third barycentric weight is 1 - u - v.
+            m.JewelTriangleUV(Vector2.right,Vector2.up,Vector2.zero);
+            int glow=frit?10:row<=21?62:84+(row-21)*16;
+            Gain(m.V.Count-3,(byte)(clear?125+key%91:glow+key%16));
         }
         void Jewel(){
             int n=near?128:36;
             int last=Sections.Length/4-1,step=near?1:2;
             var prev=new Vector3[n];var next=new Vector3[n];
-            for(int i=0;i<n;i++)prev[i]=Node(0,i,n,false);
+            for(int i=0;i<n;i++)prev[i]=Node(0,i,n,step);
             for(int row=step;row<=last;row+=step){
-                bool stagger=(row/step)%2!=0;
-                for(int i=0;i<n;i++)next[i]=Node(row,i,n,stagger);
+                for(int i=0;i<n;i++)next[i]=Node(row,i,n,step);
                 for(int i=0;i<n;i++){
                     int j=(i+1)%n;
                     var a=prev[i];var b=prev[j];var c=next[i];var d=next[j];
-                    var diagonal=stagger?b:d;
+                    bool forward=(i&1)==0;
+                    if(forward){Facet(a,c,b,row,i,0,n);Facet(c,d,b,row,i,1,n);}
+                    else{Facet(a,c,d,row,i,0,n);Facet(a,d,b,row,i,1,n);}
                     var normal=Vector3.Cross(c-a,b-a).normalized;
-                    int t=PaneTone(row,i,0,n),q=PaneTone(row,i,1,n);
-                    if(stagger){Tri(a,c,b,t,18);Tri(c,d,b,q,18);}
-                    else{Tri(a,c,d,t,18);Tri(a,d,b,q,18);}
-                    if(!near)continue;
-                    float width=row<16?.073f:row<23?.043f:.026f;
-                    int lattice=row<11?Rib:row<20?0x617d83:0x526d76;
-                    Bar(a,c,normal,width,(i%4==0 && row<15)?0x9eafb2:lattice);
-                    Bar(stagger?c:a,diagonal,normal,width,lattice);
-                    if(row%2==0 || row>=23)Bar(c,d,normal,width*.84f,row<11?Core:0x49646d);
+                    if(!near){
+                        if((i&1)==0 && row>=6 && row<=24)Bar(a,c,normal,.159f,Rib);
+                        continue;
+                    }
+                    float width=row<16?.091f:row<23?.058f:.029f;
+                    bool main=(i&1)==0;
+                    // A little reflected light on the long steel ribs draws
+                    // the eye towards the brighter inner waterfall ring.
+                    byte spill=(byte)(main && row>=6?18+Mathf.Max(0,row-18)*3:0);
+                    Bar(a,c,normal,main?width*1.37f:width*.61f,main?0xb7c3c2:0x506971,spill);
+                    Bar(forward?c:a,forward?b:d,normal,width*.45f,0x516970);
+                    Bar(c,d,normal,width*.45f,0x516970);
                 }
                 var tmp=prev;prev=next;next=tmp;
             }
@@ -163,10 +220,6 @@ namespace ReCivil {
                 Quad(a,u,v,b,WhiteMetal,41);
                 Quad(u,Y(u,22.73f),Y(v,22.73f),v,Recess,41);
             }
-            if(!near){
-                Drum(16,9.78f,9.78f,.11f,.72f,0x456974,18,Jx+.62f,Vortex);
-                return;
-            }
             VortexBasin();
             Portal(-.67f,22.1f,22.9f);
             Portal(-2.47f,22.1f,22.9f);
@@ -180,24 +233,35 @@ namespace ReCivil {
             var axis=Vector3.Cross(outwards,Vector3.up);
             var center=V(Jx+103*Mathf.Cos(angle),0,Jz+76.6f*Mathf.Sin(angle))+outwards*.74f;
             Vector3 last=Vector3.zero;
-            for(int i=0;i<=16;i++){
-                float t=Mathf.PI*i/16;
+            int count=near?16:8;
+            for(int i=0;i<=count;i++){
+                float t=Mathf.PI*i/count;
                 var top=center+axis*(radius*Mathf.Cos(t))+Vector3.up*(2.44f+rise*Mathf.Sin(t));
                 if(i>0){
                     var p=Y(last,1.5f);var q=Y(top,1.5f);
                     var diag=(i%2==0);
-                    if(diag){Tri(p,q,last,0x527f88,18);Tri(q,top,last,0x5e8790,18);}
-                    else{Tri(p,q,top,0x4a747f,18);Tri(p,top,last,0x688d94,18);}
+                    if(diag){Opening(p,q,last,0x527f88,173);Opening(q,top,last,0x5e8790,173);}
+                    else{Opening(p,q,top,0x4a747f,173);Opening(p,top,last,0x688d94,173);}
+                    Quad(last,top,top-outwards*13,last-outwards*13,Aluminium,41);
+                    if(!near){
+                        // Keep the five entrance silhouettes at a distance.
+                        Bar(last,top,outwards,.36f,Pearl,121);
+                        last=top;
+                        continue;
+                    }
                     var shift=outwards*.106f;
                     for(int k=0;k<4;k++){
                         var u=Vector3.Lerp(p,last,k*.25f)+shift;
                         var v=Vector3.Lerp(q,top,k*.25f)+shift;
                         var w=Vector3.Lerp(q,top,(k+1)*.25f)+shift;
                         var r=Vector3.Lerp(p,last,(k+1)*.25f)+shift;
-                        Bar(diag?u:v,diag?w:r,outwards,.061f,0x9fadae);
+                        bool cross=diag!=(k%2==0);
+                        Bar(cross?u:v,cross?w:r,outwards,.061f,0xa8b7b8);
+                        if(k>0)Bar(u,v,outwards,.05f,0x8b9d9f);
                     }
-                    Quad(last,top,top-outwards*13,last-outwards*13,Aluminium,41);
-                    Beam(last,top,.38f,Pearl,42,5);
+                    int arch=m.V.Count;
+                    Beam(last,top,.38f,Pearl,31,5);
+                    Gain(arch,121);
                     if(i%2==0)Beam(p+outwards*.11f,last+outwards*.11f,.095f,Aluminium,41,4);
                     for(int j=0;j<3;j++){
                         float y=6.3f+4.3f*j;
@@ -208,27 +272,52 @@ namespace ReCivil {
                 }
                 last=top;
             }
+            if(!near){
+                var left=center-axis*radius;var right=center+axis*radius;
+                Quad(Y(left,-1.12f),Y(right,-1.12f),Y(right,1.5f),Y(left,1.5f),Core,43);
+                return;
+            }
             var foot=center+Vector3.up*1.76f;
             Span(foot-axis*radius,foot+axis*radius,2.55f,2.76f,Core,43);
             for(int j=-1;j<=1;j++){
                 var opening=foot+axis*(4.67f*j)+outwards*.18f;
                 var a=opening+axis*1.95f;var b=opening-axis*1.95f;
-                Quad(a,b,b+Vector3.up*3.61f,a+Vector3.up*3.61f,Graphite,18);
+                Quad(a,b,b+Vector3.up*3.61f,a+Vector3.up*3.61f,Graphite,Gallery);
                 Span(a+Vector3.up*3.91f,b+Vector3.up*3.91f,2.32f,.29f,Frost,41);
                 Post(opening+outwards*.16f,1.63f,5.44f,.094f,Aluminium,41,4);
             }
         }
+        // A static falling sheet with separate concave and convex faces.
+        // No coincident triangles, office cells or luminous floors in the water.
         void VortexBasin(){
-            float x=Jx+.62f;
-            Drum(36,12,11.9f,.1f,.82f,Graphite,41,x,Vortex);
-            Drum(36,10.86f,10.86f,.81f,.89f,0x3c737a,18,x,Vortex);
-            for(int i=0;i<40;i++){
-                float a=i*2*Mathf.PI/40,b=(i+1)*2*Mathf.PI/40;
-                var center=V(x,0,Vortex);
-                var p=center+Polar(6.15f,23.17f,a);var q=center+Polar(6.15f,23.17f,b);
-                var u=center+Polar(3.51f,.9f,a+.29f);var v=center+Polar(3.51f,.9f,b+.29f);
-                Quad(p,q,v,u,i%3==0?0xb2dee0:0xa1c9cc,18);
-                Quad(u,v,q,p,i%3==0?0x8dbabe:0x779da2,18);
+            int sides=near?40:16;
+            var center=V(Jx+.62f,0,Vortex);
+            Drum(sides,11.12f,11.05f,.11f,.82f,Graphite,41,center.x,Vortex);
+            for(int i=0;i<sides;i++){
+                float a=i*2*Mathf.PI/sides,b=(i+1)*2*Mathf.PI/sides;
+                // Preserve the final edge at U=1. Both sides share the same
+                // turns from +X towards +Z, following the twist of the sheet.
+                float u0=(float)i/sides,u1=(float)(i+1)/sides;
+                Vector3 Rim(float angle,float r,float height)=>center+Polar(r,height,angle);
+                var p=Rim(a,10.86f,.85f);var q=Rim(b,10.86f,.85f);
+                Tri(center+Vector3.up*.85f,q,p,0x376475,Pool);
+                m.JewelTriangleUV(Vector2.zero,new Vector2(q.x-center.x,q.z-center.z),
+                    new Vector2(p.x-center.x,p.z-center.z));
+                Gain(m.V.Count-3,112);
+                var u=Rim(a,6.21f,23.24f);var v=Rim(b,6.21f,23.24f);
+                var w=Rim(a+.105f,3.64f,.87f);var z=Rim(b+.105f,3.64f,.87f);
+                float drop=u.y-w.y;
+                Quad(u,v,z,w,i%3==0?0xb8dfe7:0xa6cddd,Cascade);
+                m.JewelWaterUV(u0,u1,drop,false);
+                var h=Rim(a,6.04f,23.24f);var k=Rim(b,6.04f,23.24f);
+                Quad(Rim(a+.105f,3.46f,.87f),Rim(b+.105f,3.46f,.87f),k,h,
+                    i%3==0?0x9ac1e7:0x79a8d8,Cascade);
+                m.JewelWaterUV(u0,u1,drop,true);
+                Quad(u,h,k,v,0x95cdee,5);
+                if(!near)continue;
+                Quad(p,q,Rim(b,11.22f,.85f),Rim(a,11.22f,.85f),WhiteMetal,41);
+                Quad(Rim(a,11.22f,.85f),Rim(b,11.22f,.85f),Rim(b,13.8f,.85f),Rim(a,13.8f,.85f),Deck,43);
+                Quad(Rim(a,13.8f,.85f),Rim(b,13.8f,.85f),Rim(b,13.97f,.85f),Rim(a,13.97f,.85f),0xffd8ac,5);
             }
         }
 
@@ -240,10 +329,14 @@ namespace ReCivil {
             Drum(sides,11.56f,11.48f,.81f,2.77f,Core,43,Tx,Tz);
             Drum(sides,4.23f,3.6f,2.66f,53.8f,Pearl,43,Tx,Tz);
             Drum(sides,4.34f,11.23f,53.6f,56,Aluminium,41,Tx,Tz);
-            Drum(sides,11.13f,12.42f,56,63.9f,Graphite,16,Tx,Tz);
+            int cab=m.V.Count;
+            Drum(sides,11.13f,12.42f,56,63.9f,Graphite,Gallery,Tx,Tz);
+            Gain(cab,64);
             Drum(sides,12.54f,13.2f,63.9f,65.49f,Frost,42,Tx,Tz);
             Drum(sides,13.2f,8.57f,65.49f,67.2f,Pearl,42,Tx,Tz);
-            Drum(sides,8.68f,8.83f,67.13f,70.71f,Recess,18,Tx,Tz);
+            cab=m.V.Count;
+            Drum(sides,8.68f,8.83f,67.13f,70.71f,Recess,Gallery,Tx,Tz);
+            Gain(cab,92);
             Drum(sides,9.22f,9.18f,70.66f,71.84f,WhiteMetal,41,Tx,Tz);
             Drum(sides,6.38f,5.21f,71.82f,72.81f,Aluminium,41,Tx,Tz);
             Ball(Tx,74.79f,Tz,3.4f,3.23f,0xe2c996,39,near?10:4);
@@ -325,7 +418,7 @@ namespace ReCivil {
             for(int s=-1;s<=1;s+=2){
                 var p=a+Vector3.right*s*(width*.5f+.05f);
                 var q=b+Vector3.right*s*(width*.5f+.05f);
-                Face(Y(p,17.55f),Y(q,17.55f),Y(q,19.76f),Y(p,19.76f),Pane,16,s>0);
+                Face(Y(p,17.55f),Y(q,17.55f),Y(q,19.76f),Y(p,19.76f),Pane,Gallery,s>0);
                 for(int i=0;i<=12;i++){
                     var pt=Vector3.Lerp(p,q,i/12f);
                     Post(pt,-1.06f,21.43f,.39f,Wall,43,4);
@@ -354,19 +447,23 @@ namespace ReCivil {
         void Bays(Vector3 a,Vector3 b,bool low,int hall){
             var dir=(b-a).normalized;var front=Vector3.Cross(dir,Vector3.up);
             var up=Vector3.up;
-            float h=a.y;
+            float h=a.y,y=low?4.9f:5.7f;
+            int bays=Mathf.Max(1,Mathf.RoundToInt((b-a).magnitude/(low?13.1f:11.5f)));
+            int floors=hall==2?3:2;
+            // Each structural bay has three physical uprights, centred on
+            // alternate 2.1 m shader divisions. Two pane rows per floor align
+            // the drawn transoms with the projecting slab edges at both LODs.
+            m.Face(World(Y(a,y)),World(Y(b,y)),World(b),World(a),hall==1?Sea:Pane,
+                PassengerHall,12.6f*bays,6.8f*floors*(h-y)/(h-y-.11f));
             if(!near){
-                Quad(Y(a,-1.12f),Y(b,-1.12f),b,a,low?Core:Pane,16);
+                Quad(Y(a,-1.12f),Y(b,-1.12f),Y(b,y),Y(a,y),Core,43);
                 Quad(a+front*.3f-up*1.95f,b+front*.3f-up*1.95f,b+front*.3f,a+front*.3f,Frost,41);
                 return;
             }
-            float y=low?4.9f:5.7f;
             var p=Y(a,y);var q=Y(b,y);
             var back=front*2.43f;
             Quad(Y(p-back,-1.19f),Y(q-back,-1.19f),q-back,p-back,Recess,43);
             Quad(p-back,q-back,q,p,Core,43);
-            Quad(p,q,b,a,hall==1?Sea:Pane,16);
-            int floors=hall==2?3:2;
             for(int level=0;level<=floors;level++){
                 float f=y+(h-y-.11f)*level/floors;
                 float reach=level==floors?1.28f:.77f;
@@ -378,7 +475,6 @@ namespace ReCivil {
                 var u=c-up*thick;var v=d-up*thick;
                 Quad(u-front*reach,v-front*reach,v,u,Core,43);
             }
-            int bays=Mathf.Max(1,Mathf.RoundToInt((b-a).magnitude/(low?13.1f:11.5f)));
             for(int k=0;k<bays;k++){
                 var m=Vector3.Lerp(a,b,(k+.5f)/bays);
                 var leg=m+front*.25f;
@@ -414,7 +510,10 @@ namespace ReCivil {
             // Lower arrivals edge extends beneath the two independent drives.
             Hall(-136.2f,81.1f,-193.34f,-184.7f,14.21f,1,Aluminium);
             Span(V(-121.66f,4.71f,-216.54f),V(68.57f,4.71f,-216.54f),53.12f, .49f,Aluminium,41);
-            Box(178.78f,48.86f,-1.22f,4.26f,Sea,18,-26.54f,-216.54f);
+            // Keep the foot of the curtain wall solid below the arrivals doors.
+            var sill=Rect(178.78f,48.86f,.22f,-26.54f,-216.54f);
+            Loft(Rect(178.78f,48.86f,-1.22f,-26.54f,-216.54f),sill,Core,43,false);
+            Loft(sill,Rect(178.78f,48.86f,4.26f,-26.54f,-216.54f),Sea,PassengerHall);
             if(near){
                 // Arrival glazing sits behind a real colonnade and an
                 // accessible transverse gallery leading into Jewel.
@@ -434,7 +533,7 @@ namespace ReCivil {
             for(int i=0;i<n;i++){
                 float a=-129+204f*i/n,b=-129+204f*(i+1)/n;
                 Slab(V(a,17.16f,-186.9f),V(b,17.16f,-186.9f),V(b,16.43f,-220.8f),V(a,16.43f,-220.8f),
-                    .62f,near && (i==4 || i==14)?Cloud:Frost,near && (i==4 || i==14)?18:42,false);
+                    .62f,near && (i==4 || i==14)?Cloud:Frost,near && (i==4 || i==14)?RoofGlass:42,false);
                 if(!near)continue;
                 Span(V(a,17.26f,-187.1f),V(a,16.53f,-220.54f),.42f,.98f,Pearl,41);
                 var foot=V(a+.3f,0,-192.2f);
@@ -479,9 +578,10 @@ namespace ReCivil {
                 var a=V(x0,baseY+rise*Mathf.Sin(s),z+r*Mathf.Cos(s));
                 var b=V(x1,a.y,a.z);var d=V(x0,baseY+rise*Mathf.Sin(t),z+r*Mathf.Cos(t));var c=V(x1,d.y,d.z);
                 int tone=i<count*.38f?Frost:i>count*.8f?Aluminium:0x9eb6ba;
-                Quad(a,b,c,d,tone,18);
+                Quad(a,b,c,d,tone,RoofGlass);
+                Gain(m.V.Count-4,(byte)(i<count*.38f || i>count*.8f?38:135));
                 var u=V(x0,baseY-.53f,z);var v=V(x1,baseY-.53f,z);
-                Tri(u,a,d,Pane,16);Tri(v,c,b,Pane,16);
+                Opening(u,a,d,Pane,155);Opening(v,c,b,Pane,155);
                 if(!near)continue;
                 int spans=r>10?22:12;
                 for(int j=0;j<=spans;j++){
@@ -543,7 +643,7 @@ namespace ReCivil {
         }
         void Station(float x,float z,float length,float width){
             var a=V(x,16.63f,z-length*.5f);var b=V(x,16.63f,z+length*.5f);
-            Span(a,b,width,5.42f,Pane,18);
+            Span(a,b,width,5.42f,Pane,Gallery);
             Span(a+Vector3.up*.64f,b+Vector3.up*.64f,width+1.35f,.69f,Pearl,42);
             for(int i=0;i<3;i++){
                 var p=Vector3.Lerp(a,b,.16f+.34f*i);
@@ -572,7 +672,8 @@ namespace ReCivil {
                         var q=na*(w*Mathf.Cos(r))+Vector3.up*(w*Mathf.Sin(r)+1.69f);
                         var u=nb*(w*Mathf.Cos(l))+Vector3.up*(w*Mathf.Sin(l)+1.69f);
                         var v=nb*(w*Mathf.Cos(r))+Vector3.up*(w*Mathf.Sin(r)+1.69f);
-                        Quad(a+p,b+u,b+v,a+q,j==0||j==sides-1?Sea:Cool,18);
+                        Quad(a+p,b+u,b+v,a+q,j==0||j==sides-1?Sea:Cool,RoofGlass);
+                        Gain(m.V.Count-4,74);
                         if(!near)continue;
                         int steps=Mathf.Max(1,Mathf.RoundToInt(length/6));
                         for(int k=0;k<steps;k++){
@@ -589,7 +690,7 @@ namespace ReCivil {
                     for(int s=-1;s<=1;s+=2){
                         var p=a+na*(s*w);var q=b+nb*(s*w);
                         var lip=Vector3.up*(drive?.64f:cover?1.71f:.83f);
-                        Face(p-Vector3.up*thick,q-Vector3.up*thick,q+lip,p+lip,cover?Sea:Frost,cover?18:43,s<0);
+                        Face(p-Vector3.up*thick,q-Vector3.up*thick,q+lip,p+lip,cover?Sea:Frost,cover?Gallery:43,s<0);
                         if(!near)continue;
                         var edge=Vector3.up*.14f;
                         var inset=drive?.24f:cover?.17f:.47f;
@@ -644,7 +745,7 @@ namespace ReCivil {
                     Span(a-Vector3.up*2.93f,b-Vector3.up*2.93f,w+.21f,.45f,Core,41);
                     for(int s=-1;s<=1;s+=2){
                         var p=a+n*(s*(w*.5f+.06f));var q=b+n*(s*(w*.5f+.06f));
-                        Face(p-Vector3.up*2.24f,q-Vector3.up*2.24f,q-Vector3.up*.82f,p-Vector3.up*.82f,Pane,18,s<0);
+                        Face(p-Vector3.up*2.24f,q-Vector3.up*2.24f,q-Vector3.up*.82f,p-Vector3.up*.82f,Pane,Gallery,s<0);
                         for(int j=1;j<=4;j++){
                             var r=Vector3.Lerp(p,q,j*.2f);
                             Beam(r,r-Vector3.up*3.03f,.079f,Pearl,42,4);
@@ -663,7 +764,7 @@ namespace ReCivil {
                 float a0=Mathf.Atan2(axis.z,axis.x);
                 Box(3.03f,4.08f,5.61f,9.23f,Pearl,40,b.x,b.z,a0);
                 Box(1.04f,3.84f,5.62f,8.83f,Graphite,40,nose.x,nose.z,a0);
-                Span(b+axis*1.45f-Vector3.up*.54f,b-axis*1.51f-Vector3.up*.54f,4.18f,1.38f,Sea,18);
+                Span(b+axis*1.45f-Vector3.up*.54f,b-axis*1.51f-Vector3.up*.54f,4.18f,1.38f,Sea,Gallery);
                 var axle=Y(foot,.61f);
                 Beam(axle-n*1.46f,axle+n*1.46f,.32f,Core,41);
                 for(int s=-1;s<=1;s+=2){

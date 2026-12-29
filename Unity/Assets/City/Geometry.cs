@@ -41,7 +41,7 @@ namespace ReCivil
         internal void SyncLamps(Mesh target)=>target.SetColors(colours);
         public bool Powered(int vertex){
             int kind=Surface(vertex);
-            return (kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || kind==46 || (kind>=47 && kind<=50);
+            return (kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || kind==46 || (kind>=47 && kind<=54);
         }
         // Vertical blue-glass panels form the terminal interior. Keep roof
         // glazing, trusses, paving and borrowed materials on their usual pass.
@@ -81,6 +81,7 @@ namespace ReCivil
             target.SetVertices(V);target.SetNormals(Normals);target.SetUVs(1,paramsUV);target.SetColors(colours);
         }
         public int Index(int i)=>indices[i];
+        internal Vector2 FacadeUV(int vertex)=>uv[vertex];
         internal float SurfaceSeed(int vertex)=>paramsUV[vertex].y;
         internal int Surface(int vertex)=>(int)paramsUV[vertex].x;
         public int Tint(int vertex){
@@ -124,6 +125,20 @@ namespace ReCivil
             Add(a,n,0,0,colour,style);Add(b,n,(b-a).magnitude,0,colour,style);
             Add(c,n,(b-a).magnitude*.5f,(c-a).magnitude,colour,style);
             indices.Add(i);indices.Add(i+1);indices.Add(i+2);
+        }
+        // Clipping interpolates UV and the local light circuit together.
+        // Use the source material seed, independently of the damage lot ID.
+        internal void FractureTri(Vector3 a,Vector3 b,Vector3 c,int colour,int style,
+            Vector3 u,Vector3 v,Vector3 w,float seed) {
+            var normal=UnitNormal(b-a,c-a);
+            void Vertex(Vector3 p,Vector3 data) {
+                int i=V.Count;
+                Add(p,normal,data.x,data.y,colour,style);
+                paramsUV[i]=new Vector2(style,seed);
+                SetLamp(i,(byte)Mathf.Clamp(Mathf.RoundToInt(data.z),0,255));
+                indices.Add(i);
+            }
+            Vertex(a,u);Vertex(b,v);Vertex(c,w);
         }
         public Mesh Upload(string name,bool dynamic=false) {
             var m=new Mesh{name=name};

@@ -48,6 +48,12 @@ namespace ReCivil {
         readonly List<Area> cities;
         internal int AreaCount=>cities.Count+facilities.Count;
         internal Area At(int index)=>index<cities.Count?cities[index]:facilities[index-cities.Count];
+        internal int GatherFacilities(List<StreetProbe.FacilityPage> pages,Matrix4x4 frame,Vector3 eye){
+            pages.Clear();
+            int stamp=0;
+            foreach(var a in facilities)stamp=a.GatherFacility(pages,frame,eye,stamp);
+            return stamp;
+        }
         internal bool Busy(Area area){
             foreach(var h in pending)if(h.Pending==area)return true;
             foreach(var a in moving)if(a.Area==area)return true;
@@ -65,6 +71,9 @@ namespace ReCivil {
         public int Quality {get;set;}=2;
         public bool Ordinary {get;set;}=true;
         public int Total{get;private set;}
+        // Total counts distinct damaged lots. A second impact, a deferred
+        // rebuild and the final resting pose can all change reflected geometry.
+        internal int MeshRevision{get;private set;}
         public int Active=>moving.Count;
         public Action<Vector3,bool> Disturbance;
         public readonly BurnSites Burns;
@@ -91,6 +100,7 @@ namespace ReCivil {
             if(CollapseReach.Emits(play,sim.Total,h.Secondary))ScheduleFall(a,l,h.Velocity);
             if(play && Disturbance!=null)Disturbance(a.Root.transform.TransformPoint(h.Point),sim.Total);
             var parent=a.Mark(l.Id);
+            MeshRevision=unchecked(MeshRevision+1);
             var anim=new Animation{Area=a,Stamp=l.Stamp,Sim=sim};
             if(!play || moving.Count>=(lite?6:12)){
                 // Revisited tiles only need the resting pose.
@@ -132,6 +142,7 @@ namespace ReCivil {
             Burns.Clear();pending.Clear();changed.Clear();falls.Clear();Total=0;Maximum=Remaining=0;Target=null;regionTime.Clear();fireTime=0;
             foreach(var a in areas){Detach(a);a.Repair();}
             foreach(var a in facilities){Detach(a);a.Repair();}
+            MeshRevision=unchecked(MeshRevision+1);
         }
         public void Animate(float dt,float night){
             for(int i=moving.Count-1;i>=0;i--){
@@ -140,7 +151,10 @@ namespace ReCivil {
                 if(dt<=0)continue;
                 var sim=a.Sim;
                 if(a.Dust)sim.SetWind(fireWeather.Apply(a.Dust,a.Area.Root.transform));
-                if(sim.Moving>0){sim.Advance(dt);sim.Sync(a.Moving);}
+                if(sim.Moving>0){
+                    sim.Advance(dt);sim.Sync(a.Moving);
+                    if(sim.Moving==0)MeshRevision=unchecked(MeshRevision+1);
+                }
                 if(a.Dust){
                     sim.SyncSmoke(a.Smoke);
                     a.Age=sim.Moving>0?sim.Age:Mathf.Max(sim.Age,a.Age+Mathf.Min(dt,.16f));

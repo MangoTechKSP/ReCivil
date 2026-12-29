@@ -4,6 +4,7 @@ Shader "ReCivil/City"
         [HideInInspector] _RCWeather ("Snow sources",Vector)=(0,0,0,0)
         [HideInInspector] _RCChart ("Local weather",2D)="black"{}
         [HideInInspector] _RCSheet ("Global snow",2D)="black"{}
+        [HideInInspector] _TaipeiGlow ("Taipei evening colour",Vector)=(0,0,0,0)
         [HideInInspector] _PlazaQuarter ("Harbour clock",Float)=0
         _Night ("Night",Range(0,1))=0
         [NoScaleOffset] _Missing ("Damaged houses",2D)="black"{}
@@ -42,6 +43,7 @@ Shader "ReCivil/City"
         };
         half _Night,_Intensity;
         float _PlazaQuarter;
+        float4 _TaipeiGlow;
         float _HasDamage;
         sampler2D _Missing;
         UNITY_DECLARE_TEX2D(_Curtain);
@@ -137,13 +139,85 @@ Shader "ReCivil/City"
             // Vertex alpha is the local power circuit on lit building
             // surfaces. Sky reflection always uses the actual time of day.
             float night=_Night*_Intensity;
-            if((kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || (kind>=47 && kind<=50))
+            if((kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || (kind>=47 && kind<=54))
                 night*=i.tint.a;
             float3 V=normalize(_WorldSpaceCameraPos-i.worldPos);
             float3 N=normalize(i.worldNormal);
             float edgeF=pow(1-saturate(abs(dot(N,V))),4);
-            float3 R=normalize(mul((float3x3)unity_WorldToObject,reflect(-V,N)));
+            float3 R=rcSharedRay(normalize(mul((float3x3)unity_WorldToObject,reflect(-V,N))));
             float2 env=rcSkyUV(R);
+            UNITY_BRANCH if(kind==52) {
+                // Jewel. Barycentric coordinates keep all three gaskets attached
+                // to each pane. Integrate fine edges as the roof recedes.
+                float3 bary=float3(p,1-p.x-p.y);
+                float3 fw=max(fwidth(bary),.00001);
+                float3 edge=saturate(.5+(.009-bary)/fw)*saturate(.018/fw);
+                float gasket=lerp(max(edge.x,max(edge.y,edge.z)),.053,
+                    smoothstep(.15,.65,max(fw.x,max(fw.y,fw.z))));
+                float frit=smoothstep(.33,.68,dot(base,float3(.235,.67,.095)));
+                float inner=1-step(0,dot(N,V));
+                float3 sky=reflected(R,env,.38+frit*.82);
+                float3 atrium=lerp(float3(.061,.134,.115),float3(.13,.227,.223),inner);
+                float3 pane=lerp(atrium,base*.75,.31+.59*frit);
+                o.Albedo=lerp(pane,float3(.27,.32,.34),gasket);
+                o.Emission=sky*(.25+.55*edgeF)*(1-.65*frit)*(1-.69*gasket)*(1-.52*inner);
+                o.Emission+=night*lerp(float3(.38,.76,.87),float3(.84,.79,.59),frit)
+                    *(.71-.56*gasket)*(1-.43*edgeF);
+                o.Smoothness=.84-.32*frit-.23*gasket;
+                o.Metallic=.14+.31*gasket;
+                return;
+            }
+            UNITY_BRANCH if(kind==53 || kind==54) {
+                // Indoor Rain Vortex. The mesh carries local coordinates, so
+                // rebasing the vessel cannot restart or slide the cascade.
+                float foam,flow;
+                if(kind==53) {
+                    // Fall time from a 2.8 m/s spill. Integer turns on U make
+                    // the two cylinders continuous around the texture seam.
+                    float t=(sqrt(7.84+19.62*max(0,p.y))-2.8)*.101937;
+                    // Sample closed circles. The flow and turbulence meet
+                    // across the U seam, including their first derivatives.
+                    float angle=p.x*6.2831853;
+                    float2 ring=float2(cos(angle),sin(angle));
+                    float advect=t-_Time.y;
+                    float slow=driftNoise(ring*5.36+advect*float2(1.91,2.27));
+                    float2 strand=ring*18.7+advect*float2(-4.72,3.45)+slow*1.7;
+                    float detail=driftNoise(strand);
+                    float footprint=max(fwidth(p.x)*117,fwidth(t)*6);
+                    float visible=1-smoothstep(.24,1.23,footprint);
+                    float variation=lerp(slow,detail,.65*visible);
+                    flow=lerp(.5,variation,1-smoothstep(1,3.9,footprint));
+                    float veil=smoothstep(9,22,p.y);
+                    foam=saturate(1-smoothstep(.03,.65,p.y)+veil*(.08+.74*flow*flow));
+                } else {
+                    // Turbulence is concentrated around the impact ring.
+                    // Phase offsets keep the outer ripples out of lockstep.
+                    float r=length(p);
+                    float eddy=driftNoise(p*1.15+float2(.52,-.44)*_Time.y);
+                    float wave=(r-3.55)*1.23-_Time.y*1.65+eddy*.51;
+                    float ripple=sin(frac(wave)*6.283185)*(1-smoothstep(.12,.58,fwidth(wave)));
+                    float spray=driftNoise(p*3.76+float2(-.91,1.2)*_Time.y);
+                    spray=lerp(spray,.5,smoothstep(.08,.35,length(fwidth(p))));
+                    foam=(1-smoothstep(.04,1.26+eddy,abs(r-3.55+.39*(spray-.5))))*
+                         saturate(.31+.63*spray+.28*eddy+.11*ripple);
+                    flow=.21+(.08*ripple+.15*(eddy-.5))*(1-smoothstep(4,10.86,r));
+                }
+                o.Albedo=lerp(base*(.31+.47*flow),float3(.71,.87,.89),foam);
+                o.Metallic=.085;
+                o.Smoothness=.86-.33*foam;
+                o.Emission=reflected(R,env,1.1)*(.095+.21*edgeF)*(1-.6*foam);
+                o.Emission+=night*float3(.32,.69,.91)*(.29+.37*flow+.47*foam);
+                return;
+            }
+            UNITY_BRANCH if(kind==51) {
+                // Architectural luminaires have a separate daily circuit.
+                // The roof slabs keep their ordinary response to the sun.
+                o.Albedo=base*.67;
+                o.Emission=_TaipeiGlow.rgb*night*1.23;
+                o.Metallic=.28;
+                o.Smoothness=.59;
+                return;
+            }
             UNITY_BRANCH if(kind==50) {
                 // At each quarter one more band changes to next hour's
                 // colour. UV.y is the band number, independent of lot IDs.
@@ -514,6 +588,7 @@ Shader "ReCivil/City"
                     // Interior light is transmitted through the pane. A
                     // grazing view is dominated by the specular reflection.
                     glow*=1-.72*edgeF;
+                    distant*=1-.72*edgeF;
                 }
                 o.Emission+=night*pane*lerp(lamp*lit*glow,distant,farBlend);
                 o.Occlusion=lerp(.54,1,smoothstep(-.4,6,p.y));

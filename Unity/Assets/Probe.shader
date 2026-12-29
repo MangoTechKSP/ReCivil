@@ -14,6 +14,7 @@ Shader "ReCivil/Probe" {
             #include "Facade.cginc"
             sampler2D _Missing;
             float _HasDamage, _Side, _Night, _Intensity;
+            float4 _TaipeiGlow;
             struct data {
                 float4 pos:SV_POSITION;
                 float4 uv:TEXCOORD0;
@@ -43,7 +44,7 @@ Shader "ReCivil/Probe" {
                 }
                 o.uv=float4(v.texcoord.xy,v.texcoord1.xy);
                 o.tint=v.color;
-                o.tint.rgb*=.57+.32*saturate(dot(v.normal,float3(.38,.8,-.46)));
+                o.tint.rgb*=.57+.32*saturate(dot(UnityObjectToWorldNormal(v.normal),float3(.38,.8,-.46)));
                 return o;
             }
             half4 frag(data i):SV_Target {
@@ -60,6 +61,9 @@ Shader "ReCivil/Probe" {
                 if(kind==5 || kind==31 || kind==50)light=i.tint.rgb;
                 else if((kind>0 && kind<=4)||kind==25||kind==28)light=float3(1,.71,.43)*win*lerp(lit,.36,fade);
                 else if(kind==44 || kind==47 || kind==48 || kind==49)light=float3(.81,.87,.93)*win*lerp(lit,.36,fade);
+                else if(kind==51)light=_TaipeiGlow.rgb*1.23;
+                else if(kind==52)light=float3(.33,.55,.58);
+                else if(kind==53 || kind==54)light=float3(.16,.35,.46);
                 else if(kind==32)light=i.tint.rgb*float3(.15,.41,.84)*.78;
                 else if(kind==29 || kind==30)light=float3(1,.88,.68)*(kind==29?.41:.79);
                 rgb=lerp(rgb*(1-.31*win),rgb*.135+light*.87*_Intensity*i.tint.a,_Night);

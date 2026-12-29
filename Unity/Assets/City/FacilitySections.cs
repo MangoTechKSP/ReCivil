@@ -11,6 +11,7 @@ namespace ReCivil {
         public readonly Housing Buildings;
         sealed class Section {
             public LandmarkShell.Face[] Faces;
+            public List<LandmarkShell.Paint> Paint;
             public int Id,Count;
             public float Ground;
             public string Name;
@@ -69,13 +70,14 @@ namespace ReCivil {
                 var part=order[owner-1];
                 int k=(firstTriangle+i)*3;
                 int a=model.Index(k),b=model.Index(k+1),c=model.Index(k+2);
+                LandmarkShell.Capture(ref part.Paint,model,firstTriangle+i,last,part.Count);
                 part.Faces[part.Count++]=new LandmarkShell.Face{
                     A=model.V[a],B=model.V[b],C=model.V[c],Tint=model.Tint(a),Style=model.Surface(a)
                 };
             }
             Buildings=new Housing(2400);
             foreach(var part in order){
-                var shell=new LandmarkShell(part.Name,part.Faces);
+                var shell=new LandmarkShell(part.Name,part.Faces,part.Paint?.ToArray());
                 int id=Buildings.AddLandmark(shell,Mathf.Max(part.Ground,shell.Extent.min.y));
                 Buildings.All[id-1].LocalFloor=part.Ground;
                 if(id!=part.Id)throw new InvalidOperationException("Facility mask order "+site);

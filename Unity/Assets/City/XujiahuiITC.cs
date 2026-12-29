@@ -328,17 +328,35 @@ namespace ReCivil {
                 }
             }
             void Petals(){
-                var baseRing=Wall(shoulder,0);
+                var rim=Wall(shoulder,0);
+                int each=rim.Length/4;
+                int left=near?11:4,right=near?6:3;
+                // Parameterise the quarter-ellipse by angle at the valley.
+                // Uniform horizontal samples leave a straight six-metre cut
+                // at the springing point. Split within each existing chord so
+                // the deck still meets the exact outline of the office below.
+                var foot=new List<Vector3>();var profile=new List<float>();
+                var upright=new List<int>();
+                for(int j=0;j<rim.Length;j++){
+                    int i=j%each;
+                    int run=i<left?left:i>=left+3 && i<left+3+right?right:0;
+                    int step=i<left?left-i:i-left-3;
+                    int splits=run==0?1:near?(step==0 || i==left-1?8:3):2;
+                    float a=run==0?0:Mathf.Acos(1-(float)step/run);
+                    float b=run==0?0:Mathf.Acos(1-(float)(step+(i<left?-1:1))/run);
+                    for(int s=0;s<splits;s++){
+                        float angle=Mathf.Lerp(a,b,(float)s/splits);
+                        float t=s==0?0:Mathf.Abs((1-Mathf.Cos(angle))*run-step);
+                        foot.Add(Vector3.Lerp(rim[j],rim[(j+1)%rim.Length],t));
+                        profile.Add(run==0?(i>=left+3?1:0):Mathf.Sin(angle));
+                        upright.Add(s==0?j:-1);
+                    }
+                }
+                var baseRing=foot.ToArray();
                 int n=baseRing.Length;
                 var edge=new Vector3[n];var inner=new Vector3[n];
-                int each=n/4;
-                int left=near?11:4,right=near?6:3;
-                for(int k=0;k<4;k++)for(int i=0;i<each;i++){
-                    int j=k*each+i;
-                    float q=i<=left?(float)(left-i)/left:i<=left+3?0:
-                        Mathf.Min(1,(float)(i-left-3)/right);
-                    float f=Mathf.Sqrt(Mathf.Max(0,1-(1-q)*(1-q)));
-                    float y=shoulder+.22f+(depth-.39f)*f;
+                for(int j=0;j<n;j++){
+                    float y=shoulder+.22f+(depth-.39f)*profile[j];
                     edge[j]=H(baseRing[j]*.988f,y);
                     inner[j]=H(edge[j]*.974f,y-.08f);
                 }
@@ -351,14 +369,27 @@ namespace ReCivil {
                 // petal all the way down to the valley between adjacent faces.
                 for(int i=0;i<n;i++){
                     int j=(i+1)%n;
-                    var a=H(edge[i]*1.005f,edge[i].y-.24f);var b=H(edge[j]*1.005f,edge[j].y-.24f);
-                    Quad(a,b,b+Up*.144f,a+Up*.144f,0xcde5ea,5);
+                    // The 153 mm rolled lip used to obscure the lamp on the
+                    // steep sides of the petal. Mount a continuous diffuser in
+                    // front of the lip. Preserve clearance at the deck valleys.
+                    Vector3 StripPoint(int k,float projection){
+                        var p=edge[k];var axis=H(p,0);
+                        return H(p+axis.normalized*projection,Mathf.Max(shoulder+.055f,p.y-.24f));
+                    }
+                    var a=StripPoint(i,.264f);var b=StripPoint(j,.264f);
+                    var rise=Up*.144f;
+                    Quad(a,b,b+rise,a+rise,0xcde5ea,5);
                     if(!near)continue;
+                    // Thin cap, sill and rear wall tie each strip to the rib.
+                    var c=StripPoint(i,.081f);var d=StripPoint(j,.081f);
+                    Quad(c,a,b,d,Nickel,41);
+                    Quad(a+rise,c+rise,d+rise,b+rise,Alu,41);
+                    Quad(d,c,c+rise,d+rise,Shadow,41);
                     Beam(inner[i],inner[j],.103f,Rail,41,4);
                     float h0=edge[i].y-shoulder,h1=edge[j].y-shoulder;
-                    if(h0>.4f){
+                    if(upright[i]>=0 && h0>.4f){
                         Beam(baseRing[i],edge[i],.112f,Nickel,41,5);
-                        if(i%2==0){
+                        if(upright[i]%2==0){
                             var heel=H(inner[i]*.961f,shoulder+.065f);
                             Beam(heel,inner[i],.128f,Rail,41,5);
                             Beam(heel,baseRing[i]+Up*.065f,.124f,Alu,41,4);
@@ -374,7 +405,7 @@ namespace ReCivil {
                         var x=RailPoint(i,h0);var z=RailPoint(j,h1);
                         if((x-z).sqrMagnitude<.001f)continue;
                         Beam(x,z,.09f,Rail,41,4);
-                        if(i%2==0 && Mathf.Min(h0,h1)>y+.4f){
+                        if(upright[i]>=0 && upright[i]%2==0 && Mathf.Min(h0,h1)>y+.4f){
                             var back=H(x*.972f,x.y);
                             Beam(x,back,.068f,Alu,41,4);
                         }

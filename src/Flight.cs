@@ -73,7 +73,7 @@ namespace ReCivil
         Vector2 scroll;
         string status=Texts.T("Waiting for Sol Earth"),lastError="";
         float refresh,level=1,nightLight=-1,gain=-1;
-        int plazaQuarter=-1;
+        int plazaQuarter=-1,taipeiEvening=-2;
         Vector3 lightDirection;
         bool checkStream,towerFault;
         Task<int> roofsJob;
@@ -203,30 +203,44 @@ namespace ReCivil
         SkyHistory cloudMirror;
         Area originArea;
         Vector3 localProbe;
-        int reflectedState;
+        int reflectedState,facilityProbeStamp,facilityRevision=-1;
+        readonly List<StreetProbe.FacilityPage> reflectedFacilities=new List<StreetProbe.FacilityPage>();
+        Vector3 facilityEye;
+        float nextFacilityScan;
         bool reflecting;
         void Reflect(bool render,float night){
             if(!reflections || lite || !render || areas.Count==0 || !active){
-                if(reflecting){mirror.Stop();reflecting=false;originArea=null;}
+                if(reflecting){mirror.Stop();reflectedFacilities.Clear();reflecting=false;originArea=null;}
                 return;
             }
             try{
                 reflecting=true;
-                if(originArea==null || !areas.Contains(originArea)){
+                if(originArea!=areas[0]){
                     if(mirror.Busy)mirror.Stop();
-                    originArea=areas[0];reflectedState=-1;
+                    originArea=areas[0];reflectedState=-1;nextFacilityScan=0;
                 }
                 var t=originArea.Root.transform;
+                var frame=t.worldToLocalMatrix;
+                float now=Time.unscaledTime;
+                if(!mirror.Due(now))return;
                 Vector3 offset=t.InverseTransformPoint(view.Focus);
                 float ground=originArea.G.H(new Vector2(offset.x,offset.z));
                 offset.y=Mathf.Clamp(offset.y,ground+34,ground+240);
-                int stamp=(blocks?1:0)+destruction.Total*2;
+                int stamp=unchecked((blocks?1:0)+destruction.MeshRevision*2);
                 foreach(var a in areas)if(!a.G.Distant)stamp=unchecked(stamp*31+a.G.X*16384+a.G.Y);
+                // Snapshot one set of transforms for all six faces. A distant
+                // facility requires one group test only, at most twice a second
+                // while stationary. No registry scan during cooldown or capture.
+                if(!mirror.Busy && (facilityRevision!=destruction.MeshRevision || now>=nextFacilityScan || (offset-facilityEye).sqrMagnitude>140*140)){
+                    facilityEye=offset;nextFacilityScan=now+.5f;facilityRevision=destruction.MeshRevision;
+                    facilityProbeStamp=destruction.GatherFacilities(reflectedFacilities,frame,offset);
+                }
+                stamp=unchecked(stamp*31+facilityProbeStamp);
                 bool changed=stamp!=reflectedState || (offset-localProbe).sqrMagnitude>140*140;
-                float now=Time.unscaledTime;
                 if(!mirror.Begin(offset,night,now,changed))return;
                 if(!mirror.Busy){localProbe=offset;reflectedState=stamp;}
                 foreach(var a in areas)if(!a.G.Distant)a.Reflect(mirror,t.InverseTransformPoint(a.Root.transform.position));
+                foreach(var page in reflectedFacilities)mirror.AddFacility(page);
                 mirror.End(now);
             }catch(Exception e){reflections=false;Debug.LogWarning("[ReCivil] Probe disabled: "+e.Message);}
         }
@@ -340,7 +354,13 @@ namespace ReCivil
                         material.SetFloat("_Night",night);glass.SetFloat("_Night",night);
                         leaf.SetFloat("_Night",night);fleet.SetFloat("_Night",night);
                     }
-                    int quarter=Landmark.PlazaQuarter(Planetarium.GetUniversalTime());
+                    double utc=Planetarium.GetUniversalTime();
+                    int evening=Landmark.TaipeiEvening(utc);
+                    if(taipeiEvening!=evening){
+                        material.SetVector("_TaipeiGlow",Landmark.TaipeiTint(evening));
+                        taipeiEvening=evening;
+                    }
+                    int quarter=Landmark.PlazaQuarter(utc);
                     if(quarter!=plazaQuarter){
                         material.SetFloat("_PlazaQuarter",quarter);
                         plazaQuarter=quarter;
@@ -362,10 +382,11 @@ namespace ReCivil
             snow.Tick(earth,active && render && areas.Count!=0,material,leaf);
             falls.Draw(earth,view,active && render && waterfalls,lite,light);
             geology?.Draw(earth,view,active && render,lite || modelDetail<48,light);
-            cloudMirror.Tick(render?FlightCamera.fetch.mainCamera:null,areas.Count==0?Quaternion.identity:areas[0].Root.transform.rotation,
-                active && render && reflections && !lite && areas.Count!=0,light);
             cityLights?.Tick(areas,active && render && show,blocks,coverageLat,coverageLon);
-            if(!active){Reflect(false,light);return;}
+            if(!active){
+                cloudMirror.Tick(null,Quaternion.identity,false,light);
+                Reflect(false,light);return;
+            }
             if(!FlightDriver.Pause && !transfer.Busy && !MapView.MapIsEnabled){
                 try{destruction.Flush(lite);}
                 catch(Exception ex){bdaDamage=false;Debug.LogError("[ReCivil] Weapon damage paused: "+ex);}
@@ -392,6 +413,12 @@ namespace ReCivil
                 }
             }
             if(render)destruction.Burns.Draw(view,light);
+            // The cloud panorama and the street cube use the same tangent
+            // frame even if the local cube had to stop after a device error.
+            if(render && areas.Count>0 && !lite && reflections)
+                mirror.SetFrame(areas[0].Root.transform.worldToLocalMatrix);
+            cloudMirror.Tick(render?FlightCamera.fetch.mainCamera:null,areas.Count==0?Quaternion.identity:areas[0].Root.transform.rotation,
+                render && reflections && !lite && areas.Count!=0,light);
             Reflect(render,light);
             if(moving){cars.Finish();if(walk)pedestrians.Finish();}
             if(render && animals){
