@@ -53,7 +53,12 @@ namespace ReCivil {
             }
             if(deskGui==null)deskGui=new DeskGui();
             deskGui.Paint(departureDesk);
-            if(departureDesk.Detail!=null)LaunchDetail(departureDesk.Detail);
+            var detail=deskGui.LayoutDetail;
+            if(detail!=null){
+                bool wasEnabled=GUI.enabled;
+                GUI.enabled=wasEnabled && detail==departureDesk.Detail;
+                try{LaunchDetail(detail);}finally{GUI.enabled=wasEnabled;}
+            }
             if(Event.current.type==EventType.Repaint)deskTyping=DeskGui.Typing;
         }
         GUIStyle launchNote;
@@ -65,7 +70,7 @@ namespace ReCivil {
             if(item.Pad!=null){
                 var pad=item.Pad;
                 GUILayout.Label(pad.Lat.ToString("F5",Inv)+"   "+pad.Lon.ToString("F5",Inv)+"   ·   "+pad.Heading.ToString("0.#",Inv)+"°");
-                if(enabledPads.Contains(item.Id) && AirportSites.Unavailable(pad.Id))GUILayout.Label(Texts.T("launch.unsafe"),launchNote);
+                if(deskGui.LayoutEnabled && AirportSites.Unavailable(pad.Id))GUILayout.Label(Texts.T("launch.unsafe"),launchNote);
                 if(!transfer.Busy && GUILayout.Button(Texts.T("launch.preview")))
                     OpenDeparture(pad.Lat,pad.Lon,pad.Heading,220,false);
                 return;
@@ -77,12 +82,12 @@ namespace ReCivil {
             int side=0;
             bool apron=local!=null && fields.Terminal(local,out side) && airVisible && show && airDeck && taxiDeck;
             bool ramp=departureDesk.Aprons.Contains(item.Id);
-            if((ramp || apron && enabledAirports.Contains(item.Id)) &&
+            if((ramp || apron && deskGui.LayoutEnabled) &&
                GUILayout.Toggle(ramp,Texts.T("launch.addApron"))!=ramp){
                 if(ramp)departureDesk.Aprons.Remove(item.Id);else departureDesk.Aprons.Add(item.Id);
                 LaunchSettings.Save(departureDesk.Aprons,"apronStarts.v2");
             }
-            if(enabledAirports.Contains(item.Id) && AirportSites.Unavailable(item.Id))
+            if(deskGui.LayoutEnabled && AirportSites.Unavailable(item.Id))
                 GUILayout.Label(Texts.T("launch.unsafe"),launchNote);
             string selected=choice;
             GUILayout.Label(Texts.T("air.end")+"   ·   "+primary.Municipality,launchNote);

@@ -1,0 +1,25 @@
+# Apple Jing’an, Shanghai
+
+Search for **Apple Jing’an**, **Apple Shanghai Jingan** or **1699 Nanjing West Road**. The store and Jing’an Temple are separate sites, each with its own lighting and damage record.
+
+## Architectural basis
+
+- [Apple’s announcement and photographs](https://www.apple.com/newsroom/2024/03/apple-jingan-to-welcome-its-first-customers-thursday-march-21-in-shanghai/) and [store listing](https://www.apple.com.cn/retail/jingan/) establish the street address, entrance proportions, openings, timber finishes, steel supports and product displays.
+- [Foster + Partners’ project description](https://www.archdaily.com/1015541/apple-store-jingan-foster-plus-partners) places the store below Jing’an Park. Its circular court, concave entrance, stair and double-height Forum share the temple axis. The visible outer edge is a curved landscape terrace and a narrow metal-faced overhang. There is no freestanding elliptical roof. The circular ceiling opening is an artificial light panel.
+- [WAA+ plan and photographs](https://int.design/en/project/apple-jing-an/) inform the historic fountain, east-side maple grove, raised outlook, curved timber benches, four interruptions for foot traffic and the small refreshment counter in the eastern bay. The paired flanking passage mouths are independent of that counter.
+- [Shanghai municipal planning authority](https://ghzyj.sh.gov.cn/tpxw/20240325/075906b1b82748c1b75eeecd1dabe7b5.html) gives 7,528.88 m² for the wider public space and 648.93 m² for the open court, raised during renovation from −7 m to −2.5 m. [Jing’an district](https://www.jingan.gov.cn/rmtzx/003008/003008004/20240319/b5bc4aba-a69c-4020-b751-733e25c0a48f.html) documents eight retained columns, the curved timber lining and tunable artificial light. [The launch report](https://www.adquan.com/article/341532) gives 30.4 m for the curved glass.
+- Map data © [OpenStreetMap contributors, ODbL](https://www.openstreetmap.org/copyright). The origin is [shop node 11842008839](https://www.openstreetmap.org/node/11842008839), 31.224265° N, 121.4414536° E. [Square 1275365117](https://www.openstreetmap.org/way/1275365117), [park 255628835](https://www.openstreetmap.org/way/255628835), [Nanjing West Road 377874582](https://www.openstreetmap.org/way/377874582) and [Huashan Road 455842359](https://www.openstreetmap.org/way/455842359) are the main fit references. Photographs informed the model. No reference photos ship with the scenery.
+
+## Datum and fit
+
+The district datum is unchanged. No occupied space is below the terrain. The Forum floor is +0.16 m, the landing and lower open court +2.72 m and the surrounding public terrace +5.22 m. Raising the perimeter recreates the documented outdoor 2.50 m descent. The 2.56 m internal descent is estimated from the photographs. The lifted court necessarily makes the outer apron steeper than reality. Its skirt returns to +0.08 m before the vehicle roads. Only foundation or retaining faces extend slightly below grade. No terrain cut or additional game light is required.
+
+The approximate 30.52° rotation aligns the principal axis to the existing temple. The local court centre is 18.9 m up that axis from the store pin. A 14.37 m nominal radius yields a 648.73 m² circle before segmentation. The 30.400 m glass arc at 16.8 m radius spans a 26.419 m chord. The open central doorway measures 3.036 m between glass edges with 2.92 m headroom. The façade is split into 40 near sections and 20 far sections. Near panes face the court. Both tiers have the same projecting metal rim, eight Forum cylinders, two shorter foyer columns, stone stair, tables, Forum wall, luminous ceiling panel, café, fountain, park and exterior lights.
+
+The public approach, merchandise, fountain details, planting, portal lighting, interior depths and seating are photographic estimates. The park-side footprint is compressed to protect the existing pedestrian paths. The covered links end in shallow gated recesses. There is no full metro interchange, basement infrastructure, stair animation or dynamic colour-temperature system. The model does not represent the entire renovated public property. The far model retains a genuinely open view of the furnished interior and the framed glass line but omits the alpha glass pass.
+
+## Geometry checks
+
+The detailed mesh has 27,835 opaque and 184 transparent triangles. The distant mesh uses 11,801 opaque triangles. Both reach 14.287 m at the tree crowns. The model fits within its 54 m radius. The nearest horizontal gap to the projected temple hull is 25.761 m. The Nanjing West Road and Huashan Road centre lines are 12.86 m and 14.30 m away in the map extract.
+
+Both models passed 200 stair samples, 112 lateral collision sweeps and checks on the entrance, side passages, café and Forum furniture. At full collapse all powered debris went dark. A separate set of 66 software views compared the two levels of detail in daylight, after dark and with power cut. The preview of the temple uses the actual relative positions. Live terrain, pedestrian movement and in-game lighting still need inspection.

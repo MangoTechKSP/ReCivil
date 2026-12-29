@@ -11,10 +11,14 @@ namespace ReCivil {
                 // different order. Leave the surrounding batch state untouched.
                 m.Seed=(int)(b.Lon*10000)%4000;
                 switch(b.Id){
+                    case "HKMusea":KowloonMusea();break;
+                    case "HKTimes":CausewayTimes();break;
+                    case "JPOmokado":Omokado();break;
                     case "OSM151481757":AsiaShiodome(b);break;
                     case "OSM151481755":AsiaDentsu(b);break;
                     case "OSM1158726591":AsiaStation(b);break;
                     case "OSM145394391":AsiaJapanPost(b);break;
+                    case "SHAppleJingan":JinganApple();break;
                     case "OSM322358860":AsiaBunkyo(b);break;
                     case "OSM44414539":AsiaLibrary(b);break;
                     case "OSM155988210":AsiaCentennial(b);break;

@@ -857,38 +857,289 @@ namespace ReCivil
             Girder(V(60.51f,7.74f,281.2f),V(66.8f,7.74f,284.86f),4.24f,4.38f,Ink,18);
             PierWalk(PavilionWay[1],4.41f,4.08f);
         }
-        void Island()
-        {
-            var o=Pt(-140.83f,312.034f);
-            int n=high?76:24;
-            Drum(n,14.21f,16.34f,-6.51f,3.96f,0x20272b,41,o.x,o.z);
-            Drum(n,16.34f,16.41f,3.92f,4.24f,Seam,41,o.x,o.z);
-            int bands=high?15:8;
-            Vector3 Point(int k,int j,float dr=0){
-                float u=(float)k/bands*1.446f;
-                return o+Polar((15+dr)*Mathf.Cos(u),4.04f+(15+dr)*Mathf.Sin(u),2*Mathf.PI*j/n);
-            }
-            for(int k=0;k<bands;k++)for(int j=0;j<n;j++){
-                var a=Point(k,j);var b=Point(k,j+1);var c=Point(k+1,j+1);var d=Point(k+1,j);
-                int first=m.V.Count;Quad(b,a,d,c,k==0?0x466878:k%3==0?0x769497:0x67878e,18);
-                Vector3 Normal(Vector3 v)=>Rotate((v-o-Y(4.04f)).normalized,yaw);
-                m.Normals[first]=Normal(b);m.Normals[first+1]=Normal(a);
-                m.Normals[first+2]=Normal(d);m.Normals[first+3]=Normal(c);
-                // Aluminium rings appear through the glass as a sequence
-                // of narrow horizontal blades diminishing towards the oculus.
-                if(k>0){
-                    var x=Point(k,j,.081f);var z=Point(k,j+1,.081f);
-                    var w=Y(.297f-.071f*k/bands);
-                    Quad(z-w,x-w,x,z,k%2==0?0x303d43:0x37484e,41);
-                }
-                if(high&&k<12&&j%4==0)Beam(a,d,.047f,0x293e45,41,4);
-                if(k==bands-1){
-                    Triangle(o+Y(19.01f),c,d,0xa7b7b8,18);
-                    Beam(c,d,.098f,Silver,41,4);
-                }
-            }
-            PierWalk(PavilionWay[0],5.33f,4.28f);
+        // Ten slender mullions carry the eleven circumferential transoms.
+        // The internal sunshades have a separate pitch from the glazing.
+        const float IslandDeck=2.18f,IslandRadius=15,IslandCentre=4;
+        static Vector3 IslandPoint=>Pt(-140.83f,312.034f);
+        static float EntryAngle=>Mathf.Atan2(9.036f,-13.64f);
+        static Vector3 Radial(float angle)=>Polar(1,0,angle);
+        static Vector3 Globe(float theta,float latitude,float inset=0){
+            float r=IslandRadius-inset;
+            return IslandPoint+Polar(r*Mathf.Cos(latitude),IslandCentre+r*Mathf.Sin(latitude),theta);
         }
+        void Island(Batch glazing)
+        {
+            var o=IslandPoint;
+            int n=high?60:30;
+            float start=EntryAngle-Mathf.PI*.1f;
+            float step=2*Mathf.PI/n;
+            Drum(n,12.73f,13.68f,-6.51f,-.61f,0x232b2e,41,o.x,o.z);
+            Drum(n,13.68f,14.87f,-.61f,2,0x172128,41,o.x,o.z);
+            Drum(n,14.87f,14.89f,2,IslandDeck-.03f,0x36484e,41,o.x,o.z);
+            // A low gain circuit approximates light reflected onto the stone.
+            int floorStart=m.V.Count;
+            Drum(n,14.84f,14.84f,IslandDeck-.04f,IslandDeck,0xd7c6aa,5,o.x,o.z);
+            for(int i=floorStart;i<m.V.Count;i++)m.SetLamp(i,47);
+            // The first course crosses the equator. Its centre opening faces
+            // the walkway. Two side lights and the split transom above the
+            // double doors replace the pane in this one bay.
+            const float sill=-.1337316f,first=.116f,top=1.445f;
+            float Level(int i)=>i==0?sill:first+(top-first)*(i-1)/10;
+            void Pane(float a,float b,float lo,float hi,int row){
+                var p=Globe(b,lo);var q=Globe(a,lo);var r=Globe(a,hi);var s=Globe(b,hi);
+                var target=glazing??m;
+                int k=target.V.Count;
+                int tint=glazing!=null?0x91b6bf:row==0?0x426172:0x507181;
+                // The bespoke transoms define the joints. Keep the generic
+                // facade shader's extra vertical joint outside each chart.
+                target.Face(World(p),World(q),World(r),World(s),tint,
+                    glazing!=null?0:row==0?47:18,2.5f,(s-p).magnitude,0,.25f);
+                Vector3 Normal(Vector3 v)=>Rotate((v-o-Y(IslandCentre)).normalized,yaw);
+                target.Normals[k]=Normal(p);target.Normals[k+1]=Normal(q);
+                target.Normals[k+2]=Normal(r);target.Normals[k+3]=Normal(s);
+            }
+            for(int i=0;i<n;i++){
+                float a=start+step*i,b=start+step*(i+1);
+                for(int row=0;row<11;row++){
+                    float lo=Level(row),hi=Level(row+1);
+                    if(row==0){
+                        if(i>=n/30 && i<2*n/30){
+                            Pane(a,b,.070f,hi,0);
+                        }else {
+                            Pane(a,b,lo,0,0);Pane(a,b,0,hi,0);
+                        }
+                    }else Pane(a,b,lo,hi,row);
+                    if(i%(n/10)==0){
+                        var p=Globe(a,lo,.047f);var q=Globe(a,hi,.047f);
+                        if(row==0){
+                            var equator=Globe(a,0,.047f);
+                            Beam(p,equator,.079f,Graphite,41,4);
+                            Beam(equator,q,.079f,Graphite,41,4);
+                        }else Beam(p,q,.071f,Graphite,41,4);
+                    }
+                    var e=Globe(a,hi,.055f);var f=Globe(b,hi,.055f);
+                    if(high){
+                        Quad(f-Y(.042f),e-Y(.042f),e+Y(.042f),f+Y(.042f),Graphite,41);
+                    }
+                }
+                // Curved skylight over a real opening through the reflectors.
+                var u=Globe(a,top);var v=Globe(b,top);
+                var cap=glazing??m;
+                cap.Tri(World(o+Y(19)),World(v),World(u),0x9cb9c7,glazing==null?18:0);
+                var x=u-Y(.61f);var y=v-Y(.61f);
+                Quad(x,y,v,u,Ivory,42);
+                if(high)Beam(x,y,.042f,0xffdaa2,5,4);
+            }
+            IslandShades(n,start);
+            if(high)IslandShop(glazing);
+            IslandWalk(glazing);
+        }
+
+        void IslandShades(int n,float start)
+        {
+            // Two aluminium blades per upper course. Near the crown they
+            // taper into a light well, leaving the central skylight clear.
+            int count=high?20:10;
+            for(int j=0;j<count;j++){
+                float f=(float)j/(count-1),u=.101f+1.274f*f;
+                float width=.82f+.43f*f;
+                float pitch=.11f+.36f*f;
+                float depth=.254f-.091f*f;
+                for(int k=0;k<n;k++){
+                    float a=start+2*Mathf.PI*k/n,b=start+2*Mathf.PI*(k+1)/n;
+                    Vector3 Rear(float t)=>Globe(t,u,.25f);
+                    Vector3 Lip(float t)=>Rear(t)-Radial(t)*(width*Mathf.Cos(pitch))-Y(width*Mathf.Sin(pitch));
+                    var p=Rear(a);var q=Rear(b);var r=Lip(b);var s=Lip(a);
+                    var w=Y(depth);
+                    if(high){
+                        Quad(q,p,s,r,0xd5d1c5,42);
+                        Quad(p-w,q-w,r-w,s-w,0xe3bf92,5);
+                        Quad(s-w,r-w,r,s,Porcelain,42);
+                        Quad(q-w,p-w,p,q,0x293841,41);
+                        if(k%(n/10)==0 && (j&1)==0)Beam(p+Radial(a)*.155f,s,.042f,Pewter,41,4);
+                    }else{
+                        // The opaque distance proxy keeps alternate light and
+                        // shade lines on the exterior of the reduced shell.
+                        var x=Globe(a,u,-.094f);var z=Globe(b,u,-.094f);
+                        var y=Globe(a,u+.025f,-.094f);var t=Globe(b,u+.025f,-.094f);
+                        Quad(z,x,y,t,0x937b58,5);
+                    }
+                }
+            }
+        }
+
+
+        // The shop furniture and bridge share a single finished floor level.
+        // The below-water tunnel is outside the visible store model.
+        void IslandShop(Batch glass)
+        {
+            var o=IslandPoint;
+            const int Oak=0xc28e59,Honey=0xe2bc83,Glow=0xffe1af;
+            var forward=-Radial(EntryAngle);var side=Right(forward);
+            Vector3 Floor(float x,float z)=>o+side*x+forward*z+Y(IslandDeck);
+            void Furniture(Vector3 p,float w,float d,float low,float high,int colour,int style=42){
+                Box(d,w,IslandDeck+low,IslandDeck+high,colour,style,p.x,p.z,EntryAngle);
+            }
+            // Maple tables flank the main path. Thin stands break up the
+            // dark, continuous band of display screens at eye height.
+            for(int lane=-1;lane<=1;lane+=2){
+                for(int i=-1;i<=1;i++){
+                    var centre=Floor(lane*4.1f,i*4.9f-2);
+                    int baseVertex=m.V.Count;
+                    Furniture(centre,1.45f,3.92f,.79f,.9f,Honey,5);
+                    for(int v=baseVertex;v<m.V.Count;v++)m.SetLamp(v,103);
+                    foreach(int s in Both){
+                        Furniture(centre+forward*(s*1.79f),1.32f,.15f,0,.8f,Oak);
+                        for(int j=-1;j<=1;j++){
+                            var p=centre+side*(s*.37f)+forward*(j*1.15f);
+                            Furniture(p,.16f,.19f,.9f,1.05f,Graphite,41);
+                            Furniture(p,.059f,.43f,1.02f,1.31f,Ink,41);
+                            var front=p+side*(s*.034f)+Y(1.045f);
+                            var v=forward*(s*.196f);
+                            Quad(front-v,front+v,front+v+Y(.24f),front-v+Y(.24f),j==0?0x91c8cc:0x979fcb,5);
+                        }
+                    }
+                    var c=centre+Y(.769f);
+                    Beam(c-forward*1.77f,c+forward*1.77f,.032f,Glow,5,4);
+                }
+            }
+            var display=Floor(0,10.94f);
+            Furniture(display,8.25f,.38f,0,3.54f,0x13171b,41);
+            // Draw the small illuminated shop sign directly on the reverse
+            // of the Forum wall. There is no imported image or texture.
+            var signCentre=display+forward*.213f+Y(1.94f);
+            void Inlay(float[] path,float x,float y){
+                Vector3 Slice(int i)=>signCentre-side*path[i]+Y(path[i+1]);
+                var mid=signCentre-side*x+Y(y);
+                for(int i=0;i<path.Length;i+=2)
+                    Triangle(mid,Slice((i+2)%path.Length),Slice(i),0xfff7e8,5);
+            }
+            Inlay(new[]{.48f,.37f,.32f,.48f,.15f,.49f,-.03f,.43f,-.24f,.49f,-.43f,.45f,-.56f,.32f,
+                -.62f,.11f,-.60f,-.13f,-.49f,-.38f,-.37f,-.55f,-.23f,-.6f,-.04f,-.55f,.09f,-.55f,
+                .25f,-.6f,.37f,-.57f,.5f,-.4f,.6f,-.18f,.47f,-.12f,.37f,.01f,.36f,.18f},0,-.04f);
+            Inlay(new[]{.02f,.54f,.16f,.56f,.28f,.64f,.35f,.8f,.35f,.9f,.21f,.86f,.08f,.75f,.02f,.61f},.19f,.72f);
+            var l=display-forward*.21f;
+            Quad(l+side*4+Y(.25f),l-side*4+Y(.25f),l-side*4+Y(3.42f),l+side*4+Y(3.42f),0x54758a,5);
+            for(int i=-2;i<=2;i++)for(int j=0;j<2;j++){
+                var seat=Floor(i*1.31f+(j==0?.22f:0),6.13f+j*1.97f);
+                Furniture(seat,.57f,.57f,0,.49f,Oak);
+                Furniture(seat,.56f,.56f,.49f,.535f,Honey);
+            }
+            // A low perimeter bench and individual bowl planters leave both
+            // the doors and the freestanding Forum display unobstructed.
+            for(int sign=-1;sign<=1;sign+=2){
+                for(int j=0;j<4;j++){
+                    float a=EntryAngle+sign*(.57f+.57f*j);
+                    var p=o+Polar(11.92f,IslandDeck,a);
+                    Drum(12,.62f,.91f,p.y,p.y+.61f,Porcelain,42,p.x,p.z);
+                    Drum(12,.84f,.84f,p.y+.598f,p.y+.64f,0x564639,34,p.x,p.z);
+                    var trunk=p+Y(2.96f+.24f*Mathf.Sin(a*9));
+                    Beam(p+Y(.57f),trunk,.105f,0x77513c,35,6);
+                    for(int k=0;k<4;k++){
+                        float angle=a+k*2.4f;
+                        var tree=trunk+Polar(.48f,.65f+k*.21f,angle);
+                        Beam(trunk-Y(.56f),tree,.048f,0x735743,35,4);
+                        // Crossed leaf clusters have an explicit cutout chart.
+                        // Two planes per branch avoid a solid green sphere.
+                        for(int layer=0;layer<2;layer++){
+                            var d=Radial(angle+layer*1.571f)*.8f;
+                            var foot=tree-Y(.84f);
+                            {
+                                var edge=d;
+                                m.Face(World(foot-edge),World(foot+edge),World(foot+edge+Y(2.08f)),World(foot-edge+Y(2.08f)),
+                                    k%2==0?0x578044:0x729250,13,1.58f,1.93f);
+                            }
+                        }
+                    }
+                    if(j>=3)continue;
+                    var bench=o+Polar(12.22f,IslandDeck,a+sign*.285f);
+                    Box(4.32f,.73f,bench.y,bench.y+.36f,Porcelain,42,bench.x,bench.z,a+sign*.285f+1.5708f);
+                    Box(4.39f,.83f,bench.y+.36f,bench.y+.47f,Honey,42,bench.x,bench.z,a+sign*.285f+1.5708f);
+                }
+            }
+            // The stainless lift is offset from the straight arrival path.
+            var lift=Floor(8.1f,-4.6f);
+            Drum(20,1.43f,1.43f,IslandDeck,IslandDeck+3.16f,0x73878b,41,lift.x,lift.z);
+            Drum(20,1.53f,1.53f,IslandDeck+3.16f,IslandDeck+3.24f,Glow,5,lift.x,lift.z);
+            var door=Floor(0,-14.47f);
+            foreach(int sign in Both){
+                var post=door+side*(sign*1.57f);
+                Furniture(post,.12f,.89f,0,2.96f,Silver,41);
+                var q=post+forward*1.15f;
+                if(glass!=null){
+                    var b=q-forward*1.46f;
+                    glass.Face(World(b),World(q),World(q+Y(2.86f)),World(b+Y(2.86f)),0x9eb8bc,0,1.50f,2.86f,0,.4f);
+                }
+            }
+            Furniture(door,3.43f,2.05f,2.87f,3,Graphite,41);
+            Furniture(door,3.32f,1.98f,2.825f,2.87f,Glow,5);
+        }
+
+
+        void IslandWalk(Batch glass)
+        {
+            var path=PavilionWay[0];
+            var line=new Vector3[path.Length/2+1];
+            for(int i=0;i<line.Length-1;i++)line[i]=At(path,2*i);
+            line[line.Length-1]=IslandPoint+Radial(EntryAngle)*14.62f;
+            var along=new float[line.Length];
+            for(int i=1;i<line.Length;i++)along[i]=along[i-1]+(line[i]-line[i-1]).magnitude;
+            int last=line.Length-1;
+            var side=new Vector3[line.Length];
+            for(int i=0;i<=last;i++){
+                var before=i==0?Right(line[1]-line[0]):Right(line[i]-line[i-1]);
+                var after=i==last?Right(-Radial(EntryAngle)):Right(line[i+1]-line[i]);
+                var bisector=(before+after).normalized;
+                side[i]=bisector*((i==last?1.55f:i==last-1?1.91f:2.56f)/Mathf.Max(.72f,Vector3.Dot(before,bisector)));
+                line[i]+=Y(Mathf.Lerp(1.23f,IslandDeck,Mathf.Min(1,along[i]/(along[last]-5))));
+            }
+            // The railing and the tapered deck share mitred corners. Both
+            // bridge edges terminate at the same sill, above the waterline.
+            for(int i=0;i<last;i++){
+                var a=line[i];var b=line[i+1];var u=side[i];var v=side[i+1];
+                var drop=Y(.51f);
+                Quad(a-u,b-v,b+v,a+u,0xb28a65,40);
+                Quad(a+u-drop,b+v-drop,b-v-drop,a-u-drop,Ink,41);
+                int count=Mathf.Max(1,Mathf.CeilToInt((b-a).magnitude/2.25f));
+                foreach(int sign in Both){
+                    var x=a+u*sign;var y=b+v*sign;
+                    if(sign>0)Quad(y,x,x-drop,y-drop,Ink,41);
+                    else Quad(x,y,y-drop,x-drop,Ink,41);
+                    var p=x-u*(sign*.039f);var q=y-v*(sign*.039f);
+                    Beam(p+Y(1.08f),q+Y(1.08f),.052f,Silver,41,4);
+                    Beam(p+Y(.09f),q+Y(.09f),.042f,0xffcf86,5,4);
+                    if(high){
+                        for(int k=0;k<count;k++){
+                            var foot=Vector3.Lerp(p,q,(float)k/count);
+                            Beam(foot,foot+Y(1.08f),.039f,Pewter,41,4);
+                            if(k%2==0)Beam(foot+Y(.23f),foot+Y(.47f),.062f,0xffcf87,5,4);
+                            if(glass==null)continue;
+                            var end=Vector3.Lerp(p,q,(k+1f)/count);
+                            void Balustrade(Vector3 f,Vector3 g){
+                                glass.Face(World(f+Y(.11f)),World(g+Y(.11f)),World(g+Y(1.04f)),World(f+Y(1.04f)),0x84abb5,0,1.87f,.93f,0,.32f);
+                            }
+                            Balustrade(foot,end);Balustrade(end,foot);
+                        }
+                    }
+                    if(i==last-1)Beam(q,q+Y(1.08f),.048f,Silver,41,4);
+                }
+                int piers=Mathf.CeilToInt((b-a).magnitude/9.8f);
+                if(i>0 && i%2!=0)continue;
+                for(int k=0;k<piers;k++){
+                    var p=Vector3.Lerp(a,b,(float)k/piers);
+                    var span=Vector3.Lerp(u,v,(float)k/piers)*.67f;
+                    foreach(int sign in Both){
+                        var centre=p+span*sign;
+                        var basePoint=centre;basePoint.y=-6;
+                        Beam(basePoint,centre-Y(.43f),.207f,Graphite,41,high?8:4);
+                    }
+                    Girder(p-span-Y(.47f),p+span-Y(.47f),.67f,.31f,Seam,41);
+                }
+            }
+            var endCap=line[0];var half=side[0];
+            Quad(endCap+half,endCap-half,endCap-half-Y(.51f),endCap+half-Y(.51f),Ink,41);
+        }
+
         void PierWalk(float[] path,float width,float height)
         {
             for(int j=2;j<path.Length;j+=2){
@@ -1015,7 +1266,7 @@ namespace ReCivil
         internal static readonly Mark Dome=new Address(7,"AppleBay","Apple Marina Bay Sands",1.28333063,103.85757125,-140.83f,312.034f,47,19);
         internal static SurveyMark Footprint(Mark site)=>(site as Address)?.Shape;
         internal static bool Owns(Mark site)=>site is Address;
-        internal static void Build(Batch target,Vector3 location,Mark site,bool far)
+        internal static void Build(Batch target,Vector3 location,Mark site,bool far,Batch glazing=null)
         {
             var a=(Address)site;
             var s=new SingaporeBay(target,location-Rotate(a.Offset,a.Angle),a.Angle,!far);
@@ -1025,7 +1276,7 @@ namespace ReCivil
                 case 2:case 3:case 4:s.Hall(a.Index);break;
                 case 5:s.Arcade();break;
                 case 6:s.NorthPavilion();break;
-                case 7:s.Island();break;
+                case 7:s.Island(far?null:glazing);break;
             }
         }
     }

@@ -48,7 +48,7 @@ namespace ReCivil {
             if(Paused){if(live.Count>0 || candidates.Count>0)Clear();return;}
             foreach(var pair in live){
                 var face=pair.Value;
-                if(!face || !face.Owner.Solid || !face.Owner.Root || !face.Owner.Root.activeInHierarchy || (!ordinary && pair.Key.Shell==null) || face.Owner.Rubble.ContainsKey(pair.Key.Stamp))
+                if(!face || !face.Owner.Solid || !face.Owner.Root || !face.Owner.Root.activeInHierarchy || (!ordinary && pair.Key.Shell==null) || (face.Owner.Rubble.ContainsKey(pair.Key.Stamp) && pair.Key.Shell?.Broken==null) || face.Holes!=(pair.Key.Shell?.Broken?.Revision??0))
                     remove.Add(pair.Key);
             }
             Prune();
@@ -65,7 +65,7 @@ namespace ReCivil {
                 nearby.Clear();
                 a.Housing.Nearby(p,Range,ordinary,nearby);
                 foreach(var lot in nearby){
-                    if(a.Rubble.ContainsKey(lot.Stamp))continue;
+                    if(a.Rubble.ContainsKey(lot.Stamp) && lot.Shell?.Broken==null)continue;
                     // Modest hysteresis keeps an existing surface stable near the budget boundary.
                     candidates.Add(new Candidate{Lot=lot,Area=a,Local=p,Distance=lot.DistanceSquared(p)*(live.ContainsKey(lot)?.8f:1)});
                 }
@@ -113,6 +113,7 @@ namespace ReCivil {
                 var previous=face.Mesh;
                 face.Mesh=mesh;face.Contact.sharedMesh=mesh;
                 face.Partial=partial;face.Anchor=c.Local;
+                face.Holes=c.Lot.Shell?.Broken?.Revision??0;
                 if(previous)Object.Destroy(previous);
                 budget-=triangles>1500?4:1;
             }
@@ -123,6 +124,7 @@ namespace ReCivil {
     public sealed class BuildingSurface:MonoBehaviour {
         internal Area Owner;
         internal Lot Lot;
+        internal int Holes;
         internal Mesh Mesh;
         internal MeshCollider Contact;
         internal Vector3 Anchor;

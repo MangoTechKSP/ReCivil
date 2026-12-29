@@ -9,6 +9,16 @@ Use the skyline button in flight, the Space Center, the Tracking Station or the 
 - In flight, the **Position** search also accepts these codes and keywords. Choose the SPH or VAB button alongside a result to open the matching column without enabling it or moving the craft.
 - To inspect runway headings in flight, select an airport name. Choose an end and use **Preview in Position**. This choice only sets the preview. Reopen the stock launch selector if it was already open while the active sites changed.
 
+### Finding a departure
+
+The first twelve airport pages feature the 48 terminal studies. A search still gives exact codes priority. Each airport row includes a two-letter country code to distinguish names such as London in Britain and London in Canada. Try **London GB**, **CYXU** or **YXU**. Selecting a star only saves a bookmark. Each column has its own saved stars, enabled filter, query and page.
+
+- **All** clears that column’s query and filters. **×** beside a query clears its text. Neither changes any starts.
+- **Enter** inspects the first visible result of a non-empty search. **Escape** leaves the search field. Input method composition takes precedence.
+- Use the outer arrows for the first and last pages. With the pointer over a list, use **Page Up**, **Page Down**, **Home**, **End** or **Shift + mouse wheel**. The unmodified wheel scrolls the window, including the runway details.
+
+See [aircraft integration](aircraft-integration.md) for the optional cabin camera check and live surface identification.
+
 ## Apron departures
 
 The apron placement check accepts 2,661 airfields, including 131 that use the opposite side of the primary runway. The other 105 airports retain their runway choices. The simulated layout does not indicate real taxiways, assigned stands or a traffic clearance.
@@ -108,7 +118,7 @@ ReCivil uses an optical centre 0.72 m above its simulated flat deck. It places t
 - [Hong Kong AIP, VHHH AD 2.13–2.14](https://www.ais.gov.hk/eaip_20261126/2026-11-26-000000/html/eAIP/VH-AD-2-VHHH-en-US.html) gives displaced thresholds, angles, sides and minimum eye heights over the threshold. The model derives the six stations from those heights and the lower on-slope boundary. The 25R slope is 3.1°. Only 07C uses a single left bank.
 - Other lighted ends get an illustrative left-hand four-box array at 3°, set back by 21% of usable pavement up to 328 m. Unlighted ends receive no default array. A known installation can be independent of the runway edge lighting flag.
 
-The [import script](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.7/tools/approach_lights.py) pins the FAA input hash. The runtime file is offline. Lateral station spacing, mounting height, beam width, angular blending, eye position and ground profiles are approximations. This is game scenery. It is unsuitable for real navigation or validating obstacle clearance.
+The [import script](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.8/tools/approach_lights.py) pins the FAA input hash. The runtime file is offline. Lateral station spacing, mounting height, beam width, angular blending, eye position and ground profiles are approximations. This is game scenery. It is unsuitable for real navigation or validating obstacle clearance.
 
 ## Shanghai and Hong Kong Terminal 1
 

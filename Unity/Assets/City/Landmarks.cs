@@ -62,7 +62,7 @@ namespace ReCivil
     {
         public static readonly Mark[] All;
         public static bool HasDistanceVariant(Mark mark) {
-            return mark is SurveyMark || SingaporeBay.Owns(mark) || Array.IndexOf(IndependentSites,mark)>=0 || mark.Id=="Shanghai" || mark.Id=="JinMao" || mark.Id=="Shard" || mark.Id=="101" || mark.Id=="Burj" || mark.Id=="Sail" || mark.Id=="BOC" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
+            return mark is SurveyMark || SingaporeBay.Owns(mark) || Array.IndexOf(IndependentSites,mark)>=0 || mark.Id=="Apple" || mark.Id=="Shanghai" || mark.Id=="JinMao" || mark.Id=="Shard" || mark.Id=="101" || mark.Id=="Burj" || mark.Id=="Sail" || mark.Id=="BOC" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
                 || mark.Id=="PingAn" || mark.Id=="Willis" || mark.Id=="Merdeka" || mark.Id=="Lotte"
                 || Array.IndexOf(AmericasSet,mark)>=0 || Array.IndexOf(GulfSet,mark)>=0
                 || Array.IndexOf(AncientSet,mark)>=0 || Array.IndexOf(OrientSet,mark)>=0 || Array.IndexOf(PacificSet,mark)>=0
@@ -166,6 +166,9 @@ namespace ReCivil
         };
         // Standalone sites are not filtered by metropolitan survey quotas.
         static readonly Mark[] IndependentSites={
+            FifthAvenue.Cube,FifthAvenue.Offices,
+            new Mark("JobsPavilion","Steve Jobs Theater",37.33087828,-122.00745397,28,9.58f),
+            ColumbusCircle.Site,
             new Mark("Yasukuni","Yasukuni Shrine",35.694027,139.742923,37,17.04f,-75),
             new Mark("Potala","Potala Palace",29.6578,91.117466,206,110),
             new Mark("Neuschwanstein","Neuschwanstein Castle",47.5574925,10.7495006,82,65,23.4f),
@@ -176,7 +179,7 @@ namespace ReCivil
         readonly Batch glass;
         public Landmark(Batch batch,Vector3 p,Mark mark,bool distant=false,Batch glazing=null):base(batch,p,mark.Angle){l=mark;far=distant;glass=glazing;}
         void GlassQuad(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int col) {
-            if(far || glass==null)Quad(a,b,c,d,col,3);
+            if(glass==null || far && l.Id!="JobsPavilion")Quad(a,b,c,d,col,3);
             else glass.Face(World(a),World(b),World(c),World(d),col);
         }
         void Spire(float a,float b,float width) {
@@ -196,6 +199,7 @@ namespace ReCivil
                 case "Neuschwanstein": BavarianCastle();break;
                 case "Prambanan": PrambananCompound();break;
                 case "Apple": Campus();break;
+                case "JobsPavilion":JobsPavilion();break;
                 case "Shanghai": ShanghaiTower();break;
                 case "SWFC": SWFC();break;
                 case "JinMao": JinMao();break;

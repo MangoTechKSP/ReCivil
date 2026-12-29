@@ -8,10 +8,19 @@ namespace ReCivil {
     public static class PositionApi {
         static Flight instance;
         static Func<bool> busy;
+        static VehicleCamera vehicle;
+        internal static bool CabinActive=>vehicle!=null && vehicle.Active;
         internal static void Bind(Flight scene){
-            instance=scene;busy=null;
+            instance=scene;busy=null;vehicle=null;
             foreach(var a in AssemblyLoader.loadedAssemblies){
-                if(a.name!="ReCam")continue;
+                if(a.name=="ReVehicles"){
+                    try{
+                        var type=a.assembly.GetType("ReVehicles.ReVehiclesBridge") ?? a.assembly.GetType("ReVehiclesBridge");
+                        if(type!=null)vehicle=new VehicleCamera(type);
+                    }catch(Exception e){Debug.LogWarning("[ReCivil] ReVehicles camera check unavailable: "+e.Message);}
+                    continue;
+                }
+                if(a.name!="ReCam" || busy!=null)continue;
                 var method=a.assembly.GetType("ReCam.CameraApi")?.GetMethod("PositionBusy",
                     BindingFlags.Public|BindingFlags.Static,null,Type.EmptyTypes,null);
                 if(method?.ReturnType==typeof(bool))busy=(Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>),method);
@@ -24,14 +33,25 @@ namespace ReCivil {
         }
         internal static void Unbind(Flight scene){
             if(instance!=scene)return;
-            instance=null;busy=null;
+            instance=null;busy=null;vehicle=null;
             try{LegacyReCam.Uninstall();}
             catch(Exception e){Debug.LogWarning("[ReCivil] ReCam toolbar cleanup: "+e.Message);}
         }
         internal static bool CameraBusy(){
-            try{return busy!=null && busy();}
+            try{return CabinActive || (busy!=null && busy());}
             catch(Exception){return true;}
         }
+        // Main-thread queries. They never enable a start, move a vessel or change the camera.
+        public static bool TryGetAirfieldSurface(Collider collider,out string airport,out string lowEnd,out string highEnd,out bool taxiway){
+            airport=lowEnd=highEnd=null;taxiway=false;
+            if(!instance || !collider || !collider.enabled || !collider.gameObject.activeInHierarchy || collider.isTrigger)return false;
+            var strip=instance.AirfieldSurface(collider,out taxiway);
+            if(strip==null)return false;
+            airport=strip.Code;lowEnd=strip.Low;highEnd=strip.High;
+            return true;
+        }
+        public static bool FindAirport(string query)=>instance && !string.IsNullOrWhiteSpace(query) && instance.OpenLaunchSites(query);
+        public static bool FindPad(string query)=>instance && !string.IsNullOrWhiteSpace(query) && instance.OpenLaunchSites(query,true);
         public static bool OpenLaunchSites()=>instance && instance.OpenLaunchSites();
         public static bool Open()=>instance && instance.OpenPosition();
         // Hiding the window never cancels a confirmed transfer or its descent.

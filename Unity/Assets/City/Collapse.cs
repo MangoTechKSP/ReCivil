@@ -93,7 +93,7 @@ namespace ReCivil {
             :this(g,building,contact,velocity,energy,lite?0:2){}
         public Collapse(Grid g,Lot building,Vector3 contact,Vector3 velocity,float energy,int realism)
             :this(g,building,contact,velocity,energy,realism,default(StructureHealth.Impact)){}
-        public Collapse(Grid g,Lot building,Vector3 contact,Vector3 velocity,float energy,int realism,StructureHealth.Impact response)
+        public Collapse(Grid g,Lot building,Vector3 contact,Vector3 velocity,float energy,int realism,StructureHealth.Impact response,float paneRadius=0)
             :base(new Batch(),Vector3.zero){
             quality=Mathf.Clamp(realism,0,2);
             bool lite=quality==0;
@@ -106,8 +106,17 @@ namespace ReCivil {
             contactInfo=response;
             impulse=Vector3.ClampMagnitude((response.Valid?response.Velocity:velocity)*.09f,12)*force;
             m.Seed=lot.Id;
+            if(paneRadius>0 && !full){
+                PaneFragments(paneRadius);
+                vertices.AddRange(m.V);normals.AddRange(m.Normals);Moving=pieces.Count;
+                return;
+            }
             if(lot.Shell!=null)FractureLandmark();
             else FractureBuilding(lite);
+            // Structural failure still ejects a spray from a struck curtain
+            // wall before its carriers and floor slabs begin to descend.
+            if(contactInfo.Valid && lot.Shell!=null && lot.Shell.GlassAt(impact,out _))
+                PaneFragments(Mathf.Clamp(force*1.5f,.7f,2.8f));
             if(height>=55)BuildTowerCore();
             int flakes=lite?14:quality==1?22:32;
             for(int k=0;k<flakes;k++){
@@ -127,6 +136,30 @@ namespace ReCivil {
                 Break(first,true,0,glass);
             }
             vertices.AddRange(m.V);normals.AddRange(m.Normals);Moving=pieces.Count;
+        }
+        // Fragments start on the struck plane, including sloping skylights.
+        // Use thin double-sided pieces with a bevel instead of concrete chips.
+        void PaneFragments(float radius){
+            Vector3 n=contactInfo.Normal.normalized;
+            if(n.sqrMagnitude<.5f)n=Vector3.forward;
+            var u=Vector3.Cross(Mathf.Abs(n.y)>.9f?Vector3.right:Vector3.up,n).normalized;
+            var v=Vector3.Cross(n,u);
+            int count=quality==0?9:quality==1?17:29;
+            for(int i=0;i<count;i++){
+                float angle=(i+Rand())*(Mathf.PI*2/count);
+                var along=u*Mathf.Cos(angle)+v*Mathf.Sin(angle);
+                var across=Vector3.Cross(n,along);
+                float scale=Mathf.Min(.58f,radius*(.12f+.35f*Rand()));
+                var p=impact+along*(radius*Rand()*.63f);
+                var a=p+along*scale;
+                var b=p-along*(.41f*scale)+across*(.28f*scale);
+                var d=p-along*(.19f*scale)-across*(.31f*scale);
+                var edge=p-n*Mathf.Min(.011f,.08f*scale);
+                int first=m.V.Count;
+                m.Tri(a,b,d,0x83a4b2,18);m.Tri(a,d,edge,0x67838c,18);
+                m.Tri(d,b,edge,0xb8d6dc,18);m.Tri(b,a,edge,0xc2dde1,18);
+                Break(first,true,0,true);Shards++;
+            }
         }
         void FractureBuilding(bool lite){
             float height=lot.Top-lot.Base;

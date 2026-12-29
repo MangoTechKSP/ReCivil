@@ -9,7 +9,10 @@ namespace ReCivil {
     internal sealed partial class Destruction:IDisposable {
         sealed class Hit {
             public int Stamp;
-            public bool Secondary;
+            public bool Secondary,Structural;
+            public GlassBreaks Panes;
+            public bool PaneChanged;
+            public bool Needs(float hp)=>PaneChanged || Health.NeedsMesh(hp);
             public Vector3 Point,Velocity;
             public StructureHealth Health;
             public StructureHealth.Impact Contact;
@@ -95,11 +98,20 @@ namespace ReCivil {
         void Generate(Area a,Lot l,Hit h,bool play,bool lite){
             if(a.Destroyed.Contains(l.Stamp))return;
             h.Health.Commit();
-            var sim=new Collapse(a.G,l,h.Point,h.Velocity,h.Health.Spent,h.Quality,h.Contact);
+            h.PaneChanged=false;
+            bool pane=h.Panes!=null && !h.Structural && h.Health.Spent<h.Capacity;
+            GameObject paneRoot=null;
+            if(pane){
+                paneRoot=a.BreakGlass(l,h.Panes);
+                // Retain the apertures in the flight record even if this tile
+                // has temporarily streamed to an opaque distant model.
+                if(!paneRoot || !play)return;
+            }
+            var sim=new Collapse(a.G,l,h.Point,h.Velocity,h.Health.Spent,h.Quality,h.Contact,pane?h.Panes.Latest:0);
             if(sim.Total)a.Destroyed.Add(l.Stamp);
             if(CollapseReach.Emits(play,sim.Total,h.Secondary))ScheduleFall(a,l,h.Velocity);
             if(play && Disturbance!=null)Disturbance(a.Root.transform.TransformPoint(h.Point),sim.Total);
-            var parent=a.Mark(l.Id);
+            var parent=pane?paneRoot:a.Mark(l.Id);
             MeshRevision=unchecked(MeshRevision+1);
             var anim=new Animation{Area=a,Stamp=l.Stamp,Sim=sim};
             if(!play || moving.Count>=(lite?6:12)){
@@ -110,6 +122,7 @@ namespace ReCivil {
             }
             anim.Moving=sim.MeshData.Upload("Fracture",true);
             anim.Shape=a.Rubble[l.Stamp]=Shape(a,parent,"Structure",anim.Moving,city);
+            if(pane){moving.Add(anim);return;}
             anim.Smoke=sim.Dust(a.Housing,a.Destroyed).Upload("Dust",true);
             var bounds=anim.Smoke.bounds;bounds.Expand(680+Mathf.Min(540,Mathf.Max(0,l.Top-l.Base)));anim.Smoke.bounds=bounds;
             anim.Dust=new Material(dust){hideFlags=HideFlags.HideAndDontSave};
@@ -128,7 +141,7 @@ namespace ReCivil {
             foreach(var l in a.Housing.All)foreach(var hit in hits){
                 if(l.Stamp!=hit.Stamp)continue;
                 hit.Fit(StructureHealth.Capacity(l));
-                if(hit.Health.Drawn>0 || hit.Health.NeedsMesh(hit.Capacity))Generate(a,l,hit,false,hit.Quality==0);
+                if(hit.Health.Drawn>0 || hit.Needs(hit.Capacity))Generate(a,l,hit,false,hit.Quality==0);
             }
         }
         public void Detach(Area a){
@@ -197,7 +210,7 @@ namespace ReCivil {
                     float hp=StructureHealth.Capacity(lot);
                     if(hit.Health.Spent<hp && (phase==0 || Time.time<hit.NextMesh)){i++;continue;}
                     Dequeue(i);
-                    if(area.Destroyed.Contains(lot.Stamp) || !hit.Health.NeedsMesh(hp))continue;
+                    if(area.Destroyed.Contains(lot.Stamp) || !hit.Needs(hp))continue;
                     Rebuild(area,lot,hit,lite);budget--;
                 }
             }
@@ -226,18 +239,41 @@ namespace ReCivil {
                 hit.Contacts[craft]=burst;
             }
             if(!hit.Health.Apply(energy,hp))return false;
-            hit.Point=point;hit.Velocity=velocity;hit.Quality=Quality;hit.Contact=response;
-            hit.Secondary=secondary;
+            // Only an actual window triangle qualifies. A close hit on a
+            // mullion, opaque office texture or structural slab still uses
+            // the ordinary load-bearing damage model.
+            bool paneOnly=false;
+            if(!hit.Structural && !directDamage && hit.Health.Spent<hp*.24f &&
+               lot.Shell!=null && lot.Shell.GlassAt(point,out var panePoint)){
+                if(hit.Panes==null)hit.Panes=new GlassBreaks();
+                if(hit.Panes.Add(panePoint,energy,response.Alignment)){
+                    point=panePoint;hit.PaneChanged=true;paneOnly=true;
+                    // Rebuilding moving shards can wait. Update the visible
+                    // aperture immediately when physics sees this same mask.
+                    if(Time.time<hit.NextMesh)area.BreakGlass(lot,hit.Panes);
+                }
+                // An exhausted aperture budget does not imply structural
+                // failure. The energy still contributes to the next breach.
+            }else if(hit.Health.NeedsMesh(hp) || hit.Panes!=null && hit.Health.Spent>=hp*.24f){
+                hit.Structural=true;
+                if(hit.Panes!=null){
+                    hit.Panes=null;hit.PaneChanged=true;
+                }
+            }
+            if(paneOnly || hit.Panes==null && (hit.PaneChanged || hit.Health.Drawn==0 || hit.Health.NeedsMesh(hp))){
+                hit.Point=point;hit.Velocity=velocity;hit.Quality=Quality;hit.Contact=response;
+                hit.Secondary=secondary;
+            }
             if(!secondary){
                 Maximum=hp;Remaining=Mathf.Max(0,hp-hit.Health.Spent);Target=lot.Shell?.Name;
             }
             if(hit.Health.Spent>=hp)hit.Contacts=null;
             if(directDamage || (hit.Health.Spent<hp && Time.time<hit.NextMesh)){
-                if(hit.Pending==null && hit.Health.NeedsMesh(hp)){
+                if(hit.Pending==null && hit.Needs(hp)){
                     hit.Pending=area;hit.Building=lot;pending.Add(hit);
                 }
             }else{
-                if(!hit.Health.NeedsMesh(hp))return true;
+                if(!hit.Needs(hp))return true;
                 if(hit.Pending!=null)Dequeue(pending.IndexOf(hit));
                 Rebuild(area,lot,hit,lite);
             }

@@ -7,7 +7,7 @@ namespace ReCivil {
         // grids bordering their tile. Keep the three damage lots separate.
         float? emiratesGround;
         static bool EmiratesPlot(Mark l)=>l.Id=="EmiratesOffice" || l.Id=="EmiratesHotel" || l.Id=="EmiratesBoulevard";
-        static bool DubaiSite(Mark l)=>EmiratesPlot(l) || l.Id=="Burj" || l.Id=="Sail";
+        static bool DubaiSite(Mark l)=>EmiratesPlot(l) || l.Id=="EmiratesMall" || l.Id=="Burj" || l.Id=="Sail";
         float EmiratesGrade(){
             if(!emiratesGround.HasValue) {
                 // The office is in 10708/7005. The hotel and promenade
@@ -24,9 +24,10 @@ namespace ReCivil {
         // These private survey rings are used only for clipping and
         // replacement. They never enter the landmark or housing catalogue.
         // They include the tower bases as part of the podium reservation.
-        // Survey outlines © OpenStreetMap contributors, ODbL 1.0.
+        // Survey outlines 漏 OpenStreetMap contributors, ODbL 1.0.
         static SurveyMark DubaiRing(Mark l) {
             switch(l.Id){
+                case "EmiratesMall":return Landmark.MallParcel(l,true);
                 case "Burj":
                     return new SurveyMark(l.Id,l.Name,"Dubai",l.Lat,l.Lon,97,l.Height,1,
                         Skin.Office,0,6.300f,-20.090f,0,new short[]{

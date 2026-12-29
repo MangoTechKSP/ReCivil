@@ -6,7 +6,7 @@ using System.IO;
 namespace ReCivil {
     // Coordinates and distances stay in doubles until conversion to runway-local metres.
     internal sealed class Runway {
-        public string Code,Name,Low,High,Iata="",Municipality="";
+        public string Code,Name,Low,High,Iata="",Municipality="",Country="";
         public int SearchRank(string query){
             const StringComparison cmp=StringComparison.OrdinalIgnoreCase;
             if(string.Equals(Code,query,cmp) || string.Equals(Iata,query,cmp))return 0;
@@ -31,7 +31,7 @@ namespace ReCivil {
                 if(string.IsNullOrWhiteSpace(line))continue;
                 var f=line.Split('\t');
                 if(f.Length!=14 && f.Length!=16 && f.Length!=19)throw new InvalidDataException("Invalid airport row");
-                var r=new Runway{Code=f[0],Name=f[1],Low=f[6],High=f[9],A=Number(f[7]),B=Number(f[8]),
+                var r=new Runway{Code=f[0],Name=f[1],Country=f[2],Low=f[6],High=f[9],A=Number(f[7]),B=Number(f[8]),
                     C=Number(f[10]),D=Number(f[11]),Width=(float)Number(f[12]),Lit=f[13]=="1",Primary=ids.Add(f[0])};
                 if(f.Length>=16){
                     r.Iata=f[14]=="-"?"":f[14];

@@ -22,6 +22,7 @@ namespace ReCivil
         public readonly Batch FarIcons=new Batch(),Glazing=new Batch();
         public sealed class Structure {
             public int LotId;
+            public bool KeepGlass;
             public Batch Near=new Batch(),Glass=new Batch();
             public readonly Batch Far=new Batch();
         }
@@ -29,7 +30,7 @@ namespace ReCivil
         static readonly Batch EmptyGlass=new Batch();
         public void Register(Structure part,string name,float ground){
             var shell=G.Distant && part.Far.Triangles>0
-                ?new LandmarkShell(name,part.Far,part.Far,EmptyGlass)
+                ?new LandmarkShell(name,part.Far,part.Far,part.KeepGlass?part.Glass:EmptyGlass)
                 :new LandmarkShell(name,part.Near,part.Far,part.Glass);
             part.LotId=Housing.AddLandmark(shell,ground);
             Structures.Add(part);

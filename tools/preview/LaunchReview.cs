@@ -131,7 +131,11 @@ namespace ReCivil {
                 desk.Toggle(desk.Airports,desk.Airports.Matches[0]);
                 desk.Toggle(desk.Pads,desk.Pads.Matches[0]);
                 desk.Favorites.Add(desk.Airports.Matches[0].Id);
+                desk.PadFavorites.Add(desk.Pads.Matches[0].Id);
                 view.Save(desk,"search-"+lang);
+                desk.Pads.OnlyStars=desk.Airports.OnlyStars=true;
+                desk.Pads.Search("",desk.PadFavorites);desk.Airports.Search("",desk.Favorites);
+                view.Save(desk,"favorites-"+lang);
             }
         }
         void Save(LaunchDesk desk,string name){

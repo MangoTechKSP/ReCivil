@@ -26,6 +26,7 @@ Shader "ReCivil/Glass" {
                 float3 view:TEXCOORD1;
                 float2 uv:TEXCOORD2;
                 fixed4 tint:COLOR;
+                float3 local:TEXCOORD4;
                 UNITY_FOG_COORDS(3)
             };
             float _Night;
@@ -33,9 +34,55 @@ Shader "ReCivil/Glass" {
             interpolated vert(appdata_full v) {
                 interpolated o;
                 o.pos=UnityObjectToClipPos(v.vertex);o.normal=v.normal;
+                o.local=v.vertex.xyz;
                 o.view=ObjSpaceViewDir(v.vertex);o.uv=v.texcoord.xy;o.tint=v.color;
                 UNITY_TRANSFER_FOG(o,o.pos);
                 return o;
+            }
+            float4 _PaneHoles[4];
+            float _PaneCount;
+            // All distances are tile-local metres, identical to the swept shell.
+            // Angular spokes and discontinuous cross cracks fade below a pixel.
+            float fracture(float3 p,float3 n,float pixel) {
+                float3 axis=abs(n.y)>.94?float3(1,0,0):float3(0,1,0);
+                float3 u=normalize(cross(n,axis)),v=cross(n,u);
+                float crackMask=0;
+                [unroll] for(int k=0;k<4;k++){
+                    if(k>=_PaneCount)break;
+                    float4 hole=_PaneHoles[k];
+                    float3 d=p-hole.xyz;
+                    float d2=dot(d,d);
+                    clip(d2-hole.w*hole.w);
+                    if(d2>hole.w*hole.w*8.41)continue;
+                    float r=sqrt(d2)/hole.w;
+                    float a=atan2(dot(d,v),dot(d,u))*0.15915494+.5;
+                    float wedge=floor(a*19);
+                    float seed=frac((wedge+17.13+k*6.1)*(wedge+2.57)*.4719);
+                    float t=frac(a*19);
+                    // Short straight fractures at changing angles. Let unequal
+                    // spokes fork and stop at different junctions.
+                    float bend=(abs(frac(r*(1.87+seed)+seed)-.5)-.25)*.17;
+                    float spine=t-(.26+.45*seed)+bend;
+                    float ray=abs(spine)*r*.33;
+                    float fork=abs(spine-(r-1.18-seed*.37)*(.65+seed))*r*.33;
+                    if(r>1.18+seed*.37 && r<1.46+seed*.52)ray=min(ray,fork);
+                    float crossR=r+spine*(.21-seed*.43)+.055*abs(spine);
+                    float ring=abs(crossR-(1.08+seed*.35));
+                    if(seed>.35)ring=min(ring,abs(crossR-(1.36+seed*.31)));
+                    float width=max(.0025,pixel*.78);
+                    float branch=min(ray,ring);
+                    float vein=1-smoothstep(.002,.002+width,branch*hole.w);
+                    // Keep the physical opening exact. The annulus around it
+                    // is a row of chipped facets with uneven triangular tips.
+                    float tooth=max(0,1-abs(spine)*4.5);
+                    float edge=(r-1)*hole.w;
+                    float bevel=min(.13,hole.w*.17)*tooth*(.36+seed);
+                    float rim=1-smoothstep(.002,.012+width,edge);
+                    rim=max(rim,(.42+seed*.51)*(1-smoothstep(bevel,bevel+width,edge)));
+                    float fade=1-smoothstep(1.16+seed*.45,1.74+seed*1.12,r);
+                    crackMask=max(crackMask,max(rim,vein*fade)*saturate(.027/width));
+                }
+                return crackMask;
             }
             fixed4 frag(interpolated i):SV_Target {
                 float3 N=normalize(i.normal),V=normalize(i.view);
@@ -56,6 +103,11 @@ Shader "ReCivil/Glass" {
                 float opacity=lerp(body,.95,fresnel);
                 float3 pane=sky*lerp(.76,1.03,fresnel)+tint*lerp(.17,.035,_Night);
                 half4 color=half4(lerp(pane,pane*.6+tint*.15,joint),saturate(opacity+joint*.16));
+                [branch] if(_PaneCount>.5){
+                    float crack=fracture(i.local,N,length(fwidth(i.local)));
+                    color.rgb=lerp(color.rgb,sky*.68+tint*lerp(.52,.33,_Night),crack);
+                    color.a=lerp(color.a,.92,crack);
+                }
                 UNITY_APPLY_FOG(i.fogCoord,color);
                 return color;
             }

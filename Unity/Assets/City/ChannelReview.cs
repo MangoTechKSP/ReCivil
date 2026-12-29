@@ -6,6 +6,7 @@ namespace ReCivil {
         // above a surveyed podium is drawn in its own structural grid.
         private bool BuildChannelReview(SurveyMark b){
             switch(b.Id){
+                case "Battersea":BatterseaWorks();break;
                 case "OSM96937598":ChannelHeron(b);break;
                 case "OSM166431059":ChannelNatWest(b);break;
                 case "OSM389881291":ChannelBlackfriars(b);break;

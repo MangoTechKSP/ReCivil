@@ -7,10 +7,11 @@ namespace ReCivil {
             new Mark("Faisaliah","Al Faisaliah Centre",24.690253,46.68508,46,267,18),
             new Mark("Kuwait","Kuwait Towers",29.39000,48.00306,55,187),
             new Mark("Bahrain","Bahrain World Trade Center",26.23917,50.58139,77,240,-17),
-            new Mark("Torch","Aspire Tower · The Torch Doha",25.262472,51.444833,33,300),
+            new Mark("Torch","Aspire Tower 路 The Torch Doha",25.262472,51.444833,33,300),
             new Mark("EmiratesOffice","Emirates Office Tower",25.2176177,55.283633533,34,354.6f),
             new Mark("EmiratesHotel","Jumeirah Emirates Towers Hotel",25.217581576,55.282375894,34,309f),
             new Mark("EmiratesBoulevard","The Boulevard at Emirates Towers",25.21755,55.28294,178,18.86f),
+            new Mark("EmiratesMall","Mall of the Emirates and Ski Dubai",25.118056,55.200556,412,85),
             new Mark("CapitalGate","Capital Gate",24.418637,54.434692,47,160,6)
         };
         bool BuildGulf() {
@@ -21,6 +22,7 @@ namespace ReCivil {
                 case "Bahrain": Bahrain();break;
                 case "Torch": Torch();break;
                 case "EmiratesOffice":case "EmiratesHotel":case "EmiratesBoulevard":Emirates();break;
+                case "EmiratesMall":new EmiratesMall(m,origin,far).Build(MallParcel(l));break;
                 case "CapitalGate": CapitalGate();break;
                 default:return false;
             }
