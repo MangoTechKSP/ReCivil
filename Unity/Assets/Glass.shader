@@ -28,11 +28,8 @@ Shader "ReCivil/Glass" {
                 fixed4 tint:COLOR;
                 UNITY_FOG_COORDS(3)
             };
-            sampler2D _Skyline;
-            samplerCUBE _District;
-            float _UseDistrict, _UseSky;
-        sampler2D _SkySeen;
             float _Night;
+            #include "Glazing.cginc"
             interpolated vert(appdata_full v) {
                 interpolated o;
                 o.pos=UnityObjectToClipPos(v.vertex);o.normal=v.normal;
@@ -42,20 +39,23 @@ Shader "ReCivil/Glass" {
             }
             fixed4 frag(interpolated i):SV_Target {
                 float3 N=normalize(i.normal),V=normalize(i.view);
-                float fresnel=.075+.925*pow(1-saturate(dot(N,V)),5);
+                float facing=saturate(abs(dot(N,V)));
+                float fresnel=.046+.954*pow(1-facing,5);
                 float3 R=reflect(-V,N);
-                float2 env=float2(atan2(R.x,R.z)*.159155+.5,asin(clamp(R.y,-.999,.999))*.31831+.5);
-                float3 sky=tex2D(_Skyline,env).rgb*lerp(1,.08,_Night);
-                if(_UseSky>.5){
-                half4 actual=tex2Dlod(_SkySeen,float4(env,0,0));
-                sky=lerp(sky,actual.rgb,saturate(actual.a));
-            }
-            if(_UseDistrict>.5){
-                    float4 sampleCity=texCUBE(_District,R);
-                    sky=lerp(sky,sampleCity.rgb,saturate(sampleCity.a*1.15)*.94);
-                }
-                float joint=rcStripe(i.uv.x/3,.010,fwidth(i.uv.x/3));
-                fixed4 color=fixed4((sky*.91+i.tint.rgb*.09*lerp(1,.12,_Night))*lerp(.76,1.11,fresnel),saturate(.38+.61*fresnel+joint*.12));
+                float2 env=rcSkyUV(R);
+                float2 width=fwidth(i.uv)/float2(2.1,3.4);
+                float3 sky=reflected(R,env,.29+.58*rcDistant(width));
+                float joint=rcStripe(i.uv.x/3,.010,fwidth(i.uv.x)/3);
+                float3 tint=i.tint.rgb;
+                #ifndef UNITY_COLORSPACE_GAMMA
+                    tint=GammaToLinearSpace(tint);
+                #endif
+                // The backing lobby and crown are real mesh. A lit interior
+                // shows through face-on, while edge views catch the skyline.
+                float body=lerp(.30,.17,_Night);
+                float opacity=lerp(body,.95,fresnel);
+                float3 pane=sky*lerp(.76,1.03,fresnel)+tint*lerp(.17,.035,_Night);
+                half4 color=half4(lerp(pane,pane*.6+tint*.15,joint),saturate(opacity+joint*.16));
                 UNITY_APPLY_FOG(i.fogCoord,color);
                 return color;
             }

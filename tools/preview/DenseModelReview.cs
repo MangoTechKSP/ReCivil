@@ -176,7 +176,8 @@ static class DenseModelReview {
         b.Tri(a,u,u*2,0);
         Require(b.Normals[b.Normals.Count-1].sqrMagnitude==0,"degenerate triangle normal");
     }
-    static void SingleFace(string input,int count,bool concave,bool reverse,float outer=730){
+    static void SingleFace(string input,int count,bool concave,bool reverse,float outer=730,
+                           Vector3 anchor=default,float yaw=0,Vector2 slope=default){
         var inv=System.Globalization.CultureInfo.InvariantCulture;
         var xy=new Vector2[count];
         using(var file=new StreamWriter(input,false,new UTF8Encoding(false),65536)){
@@ -186,7 +187,8 @@ static class DenseModelReview {
                 float radius=concave && (i&1)==1?outer*431/730:outer;
                 float x=(float)(Math.Cos(t)*radius),y=(float)(Math.Sin(t)*radius);
                 xy[i]=new Vector2(x,y);
-                file.WriteLine("v "+x.ToString("R",inv)+" "+y.ToString("R",inv)+" 0");
+                float z=slope.x*x+slope.y*y;
+                file.WriteLine("v "+x.ToString("R",inv)+" "+y.ToString("R",inv)+" "+z.ToString("R",inv));
             }
             file.Write("f");
             for(int i=0;i<count;i++)file.Write(" "+(reverse?i-count:i+1).ToString(inv)+"//1");
@@ -194,9 +196,13 @@ static class DenseModelReview {
         }
         var b=new Batch();var glass=new Batch();
         var sw=System.Diagnostics.Stopwatch.StartNew();
-        ModelImport.Load(input,b,glass,1,Vector3.zero,0);
+        ModelImport.Load(input,b,glass,1,anchor,yaw);
         sw.Stop();
         Require(b.Triangles==count-2 && glass.Triangles==0,"large single face lost corners");
+        Require(new HashSet<Vector3>(b.V).Count==count,"single-face boundary lost vertices");
+        double cos=Mathf.Cos(yaw),sin=Mathf.Sin(yaw);
+        // A normal to z = slope.x * x + slope.y * y after reflection and yaw.
+        double nx=cos*slope.x-sin,ny=slope.y,nz=cos+sin*slope.x;
         double contour=0,filled=0;
         for(int i=0;i<count;i++){
             var a=xy[i];var p=xy[(i+1)%count];
@@ -204,24 +210,29 @@ static class DenseModelReview {
         }
         for(int i=0;i<b.Triangles*3;i+=3){
             var a=b.V[b.Index(i)];var p=b.V[b.Index(i+1)];var q=b.V[b.Index(i+2)];
-            double area=((double)p.x-a.x)*(q.y-a.y)-((double)p.y-a.y)*(q.x-a.x);
+            // Measure orthogonally to the authored face after reflection and yaw.
+            double ux=(double)p.x-a.x,uy=(double)p.y-a.y,uz=(double)p.z-a.z;
+            double vx=(double)q.x-a.x,vy=(double)q.y-a.y,vz=(double)q.z-a.z;
+            double area=(uy*vz-uz*vy)*nx+(uz*vx-ux*vz)*ny+(ux*vy-uy*vx)*nz;
             Require(reverse?area>0:area<0,"single-face winding");
             for(int j=i;j<i+3;j++){
                 var n=b.Normals[b.Index(j)];
-                Require(Math.Abs(n.sqrMagnitude-1)<1e-5f && (reverse?n.z>0:n.z<0),"single-face unit normal");
+                double normal=n.x*nx+n.y*ny+n.z*nz;
+                Require(Math.Abs(n.sqrMagnitude-1)<1e-5f && (reverse?normal>0:normal<0),"single-face unit normal");
             }
             filled+=area;
         }
+        contour*=1+slope.sqrMagnitude;
         Require(Math.Abs(contour+filled)<1e-5*Math.Abs(contour),"large polygon area");
         int before=b.Triangles;
         File.AppendAllText(input,"f 1 2 "+(count+1)+"\n");
         try{
-            ModelImport.Load(input,b,glass,1,Vector3.zero,0);
+            ModelImport.Load(input,b,glass,1,anchor,yaw);
             Require(false,"accepted invalid last corner");
         }catch(InvalidDataException){}
         Require(b.Triangles==before && glass.Triangles==0,"failed load leaked geometry");
         Console.WriteLine("PASS one OBJ face with "+count+" corners, radius="+outer+", concave="+concave+", reversed="+reverse+
-            ", "+before+" triangles, "+sw.ElapsedMilliseconds+" ms");
+            ", offset X="+anchor.x+", yaw="+yaw+", "+before+" triangles, "+sw.ElapsedMilliseconds+" ms");
     }
     static void ContactMesh(LandmarkShell shell,int count,Vector3 target){
         var method=typeof(LandmarkShell).GetMethod("ContactGeometry",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -232,6 +243,20 @@ static class DenseModelReview {
         Require(Collect(6) && vertices.Count>=3 && vertices.Count<3*count && vertices.Contains(end),"local contact window");
         Require(!Collect(2000) && vertices.Count==3*count,"reused contact buffer");
         Require(District.SolidSurface(new Lot{Shell=shell}).Triangles==count,"solid shell fallback");
+    }
+    static void PlacedCorners(string path){
+        // The first corner becomes collinear with its neighbours in tile space.
+        File.WriteAllText(path,"v 1 0 0\nv 1 .5 0\nv .999999 1 0\nv -1 1 0\nv -1 0 0\nf 2 3 4 5 1\n");
+        var batch=new Batch();
+        ModelImport.Load(path,batch,batch,1,new Vector3(32,1,-12),0);
+        Require(batch.Triangles==3 && new HashSet<Vector3>(batch.V).Count==5,"straight boundary sample");
+        foreach(var normal in batch.Normals)Require(normal.z<-.999f,"placed pentagon normal");
+        // Subtraction from vertex 3 rounds one pair of long edges to equal
+        // vectors and the other pair to parallel vectors.
+        File.WriteAllText(path,"v 0 0 0\nv 0 .00001 0\nv 1000 1000 0\nv 500 500 0\nf 3 1 2\nf 3 2 4\n");
+        ModelImport.Load(path,batch,batch,1,Vector3.zero,0);
+        Require(batch.Triangles==5 && batch.Normals[9].z>.999f && batch.Normals[12].z<-.999f,"short edge normal");
+        Console.WriteLine("PASS placed collinear boundary sample and near-coincident long edges");
     }
     static void EditorValidation(string path){
         var mtl=Path.ChangeExtension(path,".mtl");
@@ -258,6 +283,11 @@ static class DenseModelReview {
                 try{ ModelImport.Load(path,b,glass,1,Vector3.zero,0);Require(false,"batch accepted "+invalid); }
                 catch(InvalidDataException){}
             }
+            File.WriteAllText(path,"v 0 0 0\nv 3 2 0\nv 0 2 0\nv 1 0 0\nf 1 2 3\nusemtl removed\nf 1 2 3 4\nmtllib "+Path.GetFileName(mtl)+"\n");
+            try{ ModelImport.Validate(path,1);Require(false,"preview accepted a crossing outline"); }
+            catch(InvalidDataException){}
+            try{ ModelImport.Load(path,b,glass,1,Vector3.zero,0);Require(false,"load accepted a hidden crossing outline"); }
+            catch(InvalidDataException){}
             Require(b.Triangles==4 && glass.Triangles==1,"invalid import mutated destination");
             Console.WriteLine("PASS OBJ preview and import agree on late visibility, shared and separate targets, invalid indices and bounds");
         }finally{ File.Delete(mtl); }
@@ -273,9 +303,14 @@ static class DenseModelReview {
         string input=Path.Combine(home,"facade.obj"),packed=Path.Combine(home,Batch.ModelName(mark));
         try{
             SingleFace(input,4096,false,false,1);
+            // The three points of the first local ear round to x=33 after placement.
+            SingleFace(input,4096,false,false,1,new Vector3(32,0,0));
+            SingleFace(input,4096,false,true,1,new Vector3(520,130,-760),1.1f);
+            SingleFace(input,4096,false,false,1,new Vector3(520,130,-760),.21f,new Vector2(-.4f,.7f));
             SingleFace(input,4096,false,false);
             SingleFace(input,8192,true,true);
             SingleFace(input,16384,true,true);
+            PlacedCorners(input);
             EditorValidation(input);
             ProjectedModel(input,mark);
             const int across=480,high=360,pitch=across+1,faces=across*high*2;

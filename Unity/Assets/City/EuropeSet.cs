@@ -395,25 +395,7 @@ namespace ReCivil {
             Box(9,30,26,28,Ivory,0,-78);Loft(Rect(9,30,28,-78),Rect(9,.2f,36,-78),Ivory);
         }
         void EuGlories(){
-            int n=far?16:36,rows=far?12:38;
-            Vector3 P(float h,int j,float off=0){
-                float t=Mathf.Clamp01((h-74)/70.44f);
-                var p=Polar(19.7f*Mathf.Sqrt(Mathf.Max(.0001f,1-t*t))+off,h,-2*Mathf.PI*j/n);
-                p.z*=.84f;return p;
-            }
-            for(int k=0;k<rows;k++){
-                float a=k==0?-3:144.44f*k/rows,b=144.44f*(k+1)/rows;
-                for(int j=0;j<n;j++){
-                    int z=(j*73+k*17+j*k)%17;
-                    bool red=k<rows*.42f;
-                    int c=red?(z<7?0xbb6961:0x88494c):(z<6?0x527d96:0x416178);
-                    Quad(P(a,j),P(a,j+1),P(b,j+1),P(b,j),c,0);
-                    if(!far && k<rows-1){
-                        Quad(P(b-.34f,j,.18f),P(b-.34f,j+1,.18f),P(b,j+1,.18f),P(b,j,.18f),red?0xff6753:0x4aaefa,5);
-                        GlassQuad(P(a,j,.36f),P(a,j+1,.36f),P(b,j+1,.36f),P(b,j,.36f),0x8ba3ad);
-                    }else if(far && z==2)Quad(P(a,j,.12f),P(a,j+1,.12f),P(b,j+1,.12f),P(b,j,.12f),red?0xf37663:0x6fb8ed,5);
-                }
-            }
+            new GloriesFacade(m,origin,yaw,glass,far).Build();
         }
         void EuMarco(){
             Box(12,12,-2,54,0xac5936);

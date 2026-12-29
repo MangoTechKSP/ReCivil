@@ -582,6 +582,9 @@ public static class CityBuild
             }
             imp.mipmapEnabled=true;imp.anisoLevel=4;imp.maxTextureSize=p.Contains("Skyline")?2048:1024;
             imp.wrapMode=p.Contains("Tree")?TextureWrapMode.Clamp:TextureWrapMode.Repeat;
+            // Only longitude wraps. A broad reflection near either pole
+            // must never pick up the opposite edge of the sky map.
+            if(p.Contains("Skyline"))imp.wrapModeV=TextureWrapMode.Clamp;
             imp.alphaIsTransparency=p.Contains("Tree") || p.Contains("Twigs");imp.SaveAndReimport();
         }
         var config=new AssetBundleBuild{assetBundleName="recivil.bundle",assetNames=new[]{"Assets/City.shader","Assets/Probe.shader","Assets/SkyHistory.shader","Assets/Glass.shader","Assets/Foliage.shader","Assets/Transport.shader","Assets/Filter.compute","Assets/Dust.shader","Assets/Cascade.shader","Assets/Geology.shader"}.Concat(images).ToArray()};

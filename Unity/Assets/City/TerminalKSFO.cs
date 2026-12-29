@@ -94,14 +94,9 @@ namespace ReCivil {
                 float width=Mathf.Abs(outer-inner),mid=(inner+outer)*.5f;
                 Box(width,118,deck-1,22.8f,Blue,WidePane,mid,8.81f);
                 Loft(Rect(width+.45f,120,22.8f,mid,8.81f),Rect(width-1,115,25.5f,mid,8.81f),Silver,Metal);
-                for(int k=0;k<2;k++){
-                    float h=k==0?7.32f:13.52f;
-                    for(int j=0;j<5;j+=near?1:2){
-                        float a=s*(20+j*16);
-                        Drum(near?14:6,.88f,.77f,k==0?-3:7.32f,h-1.12f,Stone,Cement,a,86+k*5.8f);
-                        Loft(Rect(1.54f,1.54f,h-1.13f,a,86+k*5.8f),Rect(5.7f,3.8f,h-.4f,a,86+k*5.8f),Stone,Cement);
-                    }
-                }
+                // The arrivals vestibule reaches the back edge of the lower sidewalk.
+                Box(74,5.8f,6.38f,7.32f,Edge,Cement,x,71);
+                Box(74,5.65f,7.32f,11.84f,Glazing,SmallPane,x,70.84f);
             }
             // Concave frontage and roadway soffit. The elevated departures
             // deck is supported at both abutments and along the centre line.
@@ -123,18 +118,19 @@ namespace ReCivil {
                 float x=-106.72f+i*6.67f,u=x+6.67f;
                 float top=Bottom(x)+.26f,other=Bottom(u)+.26f;
                 Quad(V(x,glass,75.7f),V(u,glass,75.7f),V(u,other,75.7f),V(x,top,75.7f),Blue,WidePane);
+                LightShield(x,u,top,other);
                 Quad(V(u,25.92f,6.51f),V(x,25.92f,6.51f),V(x,top,6.51f),V(u,other,6.51f),Blue,WidePane);
                 if(!near)continue;
                 Tube(V(x,26.15f,6.34f),V(x,top,6.34f),.137f,Silver,4);
                 Tube(V(x,glass,75.88f),V(x,top,75.88f),.114f,Ivory,4);
                 Tube(V(x,top,75.87f),V(u,other,75.87f),.18f,Silver,4);
                 if(i%2==0){
-                    Tube(V(x,17.8f,80.33f),V(x,23,75.91f),.107f,Frame,4);
-                    Tube(V(x,17.8f,80.33f),V(x,17.83f,75.88f),.2f,Frame,4);
+                    Tube(V(x,17.8f,79.53f),V(x,23,75.91f),.107f,Frame,4);
+                    Tube(V(x,17.8f,79.53f),V(x,17.83f,75.88f),.2f,Frame,4);
                 }
             }
             Skin(V(-106.72f,0,74),V(106.72f,0,74),13.6f,glass,DarkGlass,SmallPane);
-            Box(214,7.22f,17.68f,18.13f,Silver,Metal,0,77.5f);
+            Box(214,6.02f,17.68f,18.13f,Silver,Metal,0,76.84f);
             if(near){
                 for(int j=0;j<6;j++){
                     float x=-83.5f+33.4f*j;
@@ -142,10 +138,33 @@ namespace ReCivil {
                     for(int k=-2;k<=2;k++)Box(.14f,.36f,13.61f,17.72f,Silver,Metal,x+k*2.38f,77.31f);
                     Box(10.47f,.39f,17.02f,17.51f,0xffe5b5,5,x,77.46f);
                 }
-                for(int i=0;i<6;i++)Box(213,.19f,18.66f+i*2.03f,18.77f+i*2.03f,Silver,Metal,0,75.94f);
+                for(int i=0;i<6;i++)Box(213,.19f,19.82f+i*1.97f,19.93f+i*1.97f,Silver,Metal,0,75.94f);
                 Inscription();
             }
         }
+        // SOM's aluminium light shield has narrow glazed slots. The centre
+        // changes to ceramic frit under the bowstring, with a clear band above.
+        void LightShield(float x,float u,float top,float other){
+            float mid=(x+u)*.5f;
+            bool frit=Mathf.Abs(mid)<30;
+            float cap=Mathf.Min(30.32f,top-.3f),end=Mathf.Min(30.32f,other-.3f);
+            void Panel(float z,float lo,float left,float right,int colour,int surface){
+                Quad(V(x,lo,z),V(u,lo,z),V(u,right,z),V(x,left,z),colour,surface);
+            }
+            // Clerestory behind the outer row leaves its tubular web exposed.
+            Quad(V(x,top-.3f,71.46f),V(u,other-.3f,71.46f),
+                V(u,Crown(u)-.46f,71.46f),V(x,Crown(x)-.46f,71.46f),0x7094a6,WidePane);
+            if(!near || frit){
+                Panel(75.81f,18.15f,cap,end,frit?0x9eb8c0:0xbac7cb,frit?WidePane:Metal);
+                return;
+            }
+            for(int j=0;j<6;j++){
+                float lo=18.16f+j*1.97f;
+                float hi=lo+1.69f;
+                Panel(75.91f,lo,j==5?cap:hi,j==5?end:hi,j%2==0?0xbac7cb:Silver,Metal);
+            }
+        }
+
         // SOM's three-part silhouette. A shallow centre bow and two deeper
         // double cantilevers share their pin heights. Straight tube segments
         // track quadratic chords and leave the voids between them open.
@@ -167,14 +186,17 @@ namespace ReCivil {
         }
         void LongSpan(){
             int wing=near?14:5,centre=near?10:4,n=wing*2+centre;
-            float X(int i)=>i<=wing?-131.1f+i*101.1f/wing:i<=wing+centre?-30+(i-wing)*60f/centre:30+(i-wing-centre)*101.1f/wing;
+            // Preserve the 14.4 m trellis and the pin locations at both LODs.
+            int solid=near?12:4;
+            float Wing(int j)=>j<=solid?30+86.7f*j/solid:116.7f+14.4f*(j-solid)/(wing-solid);
+            float X(int i)=>i<=wing?-Wing(wing-i):i<=wing+centre?-30+(i-wing)*60f/centre:Wing(i-wing-centre);
             const float pitch=15.84f;
             for(int row=0;row<5;row++){
                 float z=12.22f+row*pitch;
                 for(int j=0;j<n;j++){
                     float x=X(j),u=X(j+1),a=Crown(x),b=Crown(u);
                     float w=Slot(x),v=Slot(u);
-                    bool tip=Mathf.Abs(x+u)>231;
+                    bool tip=Mathf.Abs(x+u)>233.4f;
                     // Continuous outer wings turn into an open trellis at both ends.
                     if(!tip){
                         for(int s=-1;s<=1;s+=2){
@@ -189,13 +211,35 @@ namespace ReCivil {
                         }
                         var start=V(x,a+.13f,z);var end=V(u,b+.13f,z);
                         float h=Mathf.Abs(x)<30?1.14f:.18f,k=Mathf.Abs(u)<30?1.14f:.18f;
-                        for(int s=-1;s<=1;s+=2)
-                            Roof(start+Vector3.up*h,end+Vector3.up*k,V(u,b,z+s*v),V(x,a,z+s*w),Lens,WidePane);
+                        var ridge=start+Vector3.up*h;var next=end+Vector3.up*k;
+                        for(int s=-1;s<=1;s+=2){
+                            var eave=V(x,a,z+s*w);var other=V(u,b,z+s*v);
+                            Roof(ridge,next,other,eave,0x79a6b9,WidePane);
+                            if(!near || Mathf.Abs(x+u)>60)continue;
+                            // Sloping glazing bars trace each pointed skylight.
+                            var lift=Vector3.up*.065f;
+                            var lip=V(0,0,s*.155f);
+                            Roof(eave+lift,other+lift,other+lift+lip,eave+lift+lip,Silver);
+                            var along=V(.115f,0,0);
+                            Roof(ridge+lift-along,ridge+lift+along,eave+lift+along,eave+lift-along,Ivory);
+                        }
+                        if(near){
+                            var rim=V(0,.042f,.107f);var farRim=V(0,.042f,-.107f);
+                            Roof(ridge+rim,next+rim,next+farRim,ridge+farRim,Silver);
+                        }
                     }else{
-                        int count=near?6:1;
+                        int count=6;
                         for(int k=0;k<count;k++){
                             float t=(k+.5f)/count,xx=Mathf.Lerp(x,u,t),y=Mathf.Lerp(a,b,t);
-                            Roof(V(xx-.21f,y,z-pitch*.5f),V(xx+.21f,y,z-pitch*.5f),V(xx+.21f,y,z+pitch*.5f),V(xx-.21f,y,z+pitch*.5f),Silver);
+                            float half=near?.21f:.33f;
+                            var p=V(xx-half,y,z-pitch*.5f);var q=V(xx+half,y,z-pitch*.5f);
+                            var span=V(0,0,pitch);
+                            Roof(p,q,q+span,p+span,Ivory);
+                            var drop=V(0,.33f,0);
+                            Quad(p-drop,q-drop,q+span-drop,p+span-drop,Silver,Metal);
+                            if(!near)continue;
+                            Quad(p+span,p,p-drop,p+span-drop,Edge,Metal);
+                            Quad(q,q+span,q+span-drop,q-drop,Edge,Metal);
                         }
                     }
                     if(row==4 || row==0){
@@ -206,10 +250,14 @@ namespace ReCivil {
                     var lowA=V(x,Bottom(x),z);var lowB=V(u,Bottom(u),z);
                     if(!near && row!=4 && row!=0)continue;
                     Tube(lowA,lowB,.32f,Ivory,near?7:4);
+                    if(near && (row==0 || row==4) && j%2==1){
+                        var pin=V(0,0,.56f);
+                        Tube(lowA-pin,lowA+pin,.395f,Edge,6);
+                    }
                     for(int s=-1;s<=1;s+=2){
                         var p=V(x,a-.43f,z+s*3.72f);var q=V(u,b-.43f,z+s*3.72f);
-                        Tube(p,q,.27f,Silver,near?6:4);
-                        Tube(j%2==0?p:q,j%2==0?lowB:lowA,.195f,Frame,near?5:4);
+                        Tube(p,q,.27f,Silver,near?6:3);
+                        Tube(j%2==0?p:q,j%2==0?lowB:lowA,.195f,Frame,near?5:3);
                         if(near){
                             Tube(p,lowA,.165f,Silver);
                             if(j%2==0)Tube(p,V(x,a-.36f,z+s*7.88f),.13f,Silver,4);
@@ -218,9 +266,10 @@ namespace ReCivil {
                         }
                     }
                 }
+                // Each outer seat is 48.8 m inboard of its cantilever tip.
                 foreach(float x in new[]{-82.3f,-57.91f,57.91f,82.3f}){
                     float h=Bottom(x);
-                    Loft(Rect(1.24f,1.16f,12.8f,x,z),Rect(1.72f,1.51f,h-1.16f,x,z),Edge,Metal);
+                    Loft(Rect(1.24f,1.16f,12.8f,x,z),Rect(1.72f,1.51f,h-1.16f,x,z),Edge,Metal,false);
                     Loft(Rect(1.8f,1.59f,h-1.16f,x,z),Rect(1.15f,1,h,x,z),Graphite,Metal);
                     if(near){
                         Tube(V(x,h,z-.83f),V(x,h,z+.83f),.48f,Silver,10);
@@ -235,101 +284,179 @@ namespace ReCivil {
             form.Frontage(deck);
             return deck.Graded(origin);
         }
-        // Upper collector follows the paired OSM approaches w38853045 and
-        // w38853121. The lower ramp returns alongside the through road
-        // (w41015123 and w739695588). Lanes taper outside the ticket hall.
+        // The collectors share the bend to the ticket hall. Both start
+        // their descent together, then fork towards separate surveyed exits.
+        const float UpperDeck=13.52f,LowerDeck=7.32f,Slab=.82f;
+        static float RoadWidth(bool upper,float t){
+            float u=Mathf.Clamp01(t);
+            return Mathf.Lerp(upper?14:10,upper?6:5,u*u*(3-2*u));
+        }
+        static float Grade(bool upper,float t){
+            // Distance along the 48 m radius bend from the curbside tangent.
+            // Round off both grade changes over 14 m. The last, steeper part
+            // of the upper ramp starts only after the two alignments diverge.
+            const float bend=12*Mathf.PI,ease=14;
+            float length=bend+(upper?129:74.5f);
+            float d=Mathf.Clamp(t<=1?(t-.5f)*bend*2:bend+(t-1)*(length-bend),0,length);
+            float run=d<ease?d*d/(2*ease):d-ease*.5f;
+            if(d>length-ease)run-=(d-length+ease)*(d-length+ease)/(2*ease);
+            float slope=(LowerDeck+.09f)/(bend+74.5f-ease);
+            float drop=run*slope;
+            if(upper){
+                float fork=bend+33;
+                float remaining=UpperDeck+.09f-(length-ease)*slope;
+                drop+=remaining*Mathf.Max(0,run-fork)/(length-ease-fork);
+            }
+            return (upper?UpperDeck:LowerDeck)-drop;
+        }
+        static Vector3 RoadPoint(bool upper,int side,float t,float offset,float lift=0){
+            float x,z,dx,dz;
+            if(t<=0){
+                x=51*(1+t);z=94;dx=1;dz=0;
+            }else if(t<=1){
+                float a=t*Mathf.PI*.5f;
+                dx=Mathf.Cos(a);dz=Mathf.Sin(a);
+                x=51+48*dz;z=142-48*dx;
+            }else{
+                float k=t-1,bow=upper?45:9,run=upper?129:74.5f;
+                x=99-bow*k*k*(3-2*k);z=142+run*k;
+                float tangent=-6*bow*k*(1-k)/run;
+                dz=1/Mathf.Sqrt(1+tangent*tangent);dx=dz*tangent;
+            }
+            return V(-3.1f+side*(x-offset*dz),Grade(upper,t)+lift,z+offset*dx);
+        }
         void Frontage(RoadFloor.Deck deck=null){
-            for(int level=0;level<2;level++){
-                bool upper=level==1;
-                float h=upper?13.52f:7.32f;
-                float z=upper?94:88.5f;
-                const float start=51;
-                for(int s=-1;s<=1;s+=2){
-                    Vector3 Station(float t){
-                        float x,u;
-                        if(t<=0){x=start*(1+t);u=z;}
-                        else if(t<=1){
-                            float a=t*1.570796327f;
-                            x=start+(upper?48:46)*Mathf.Sin(a);
-                            u=z+(upper?48:46)*(1-Mathf.Cos(a));
-                        }else{
-                            float k=t-1;
-                            x=(upper?99:97)-(upper?45:7)*k*k*(3-2*k);
-                            u=(upper?142:134.5f)+(upper?129:82)*k;
-                        }
-                        float f=Mathf.Clamp01((t-.48f)/1.52f);
-                        return V(-3.1f+s*x,Mathf.Lerp(h,-.09f,f*f*(3-2*f)),u);
+            Collector(false,deck);
+            Collector(true,deck);
+            if(deck==null)RoadSupports();
+        }
+        void Collector(bool upper,RoadFloor.Deck deck){
+            int steps=near?16:8;
+            float h=upper?UpperDeck:LowerDeck;
+            for(int s=-1;s<=1;s+=2){
+                for(int i=-1;i<steps*2;i++){
+                    float t=i<0?-1:i/(float)steps,u=(i+1)/(float)steps;
+                    float a=RoadWidth(upper,t),b=RoadWidth(upper,u);
+                    Vector3 P(float w,float lift=0)=>RoadPoint(upper,s,t,w,lift);
+                    Vector3 Q(float w,float lift=0)=>RoadPoint(upper,s,u,w,lift);
+                    var left=P(-a);var right=P(a);var nextLeft=Q(-b);var nextRight=Q(b);
+                    if(deck!=null){
+                        deck.Quad(World(left),World(nextLeft),World(nextRight),World(right));
+                        continue;
                     }
-                    int steps=near?12:4;
-                    Vector3 AtRoad(float t,float offset,float y){
-                        var p=Station(t);
-                        var d=Station(t+.002f)-Station(t-.002f);
-                        return p+V(-s*d.z,0,s*d.x).normalized*offset+Vector3.up*y;
+                    // The same diagonal is used by RoadFloor on both halves.
+                    if(s>0)Quad(left,right,nextRight,nextLeft,Asphalt,Cement);
+                    else Quad(left,nextLeft,nextRight,right,Asphalt,Cement);
+                    var down=Vector3.down*Slab;
+                    if(s>0)Quad(left+down,nextLeft+down,nextRight+down,right+down,Edge,Cement);
+                    else Quad(left+down,right+down,nextRight+down,nextLeft+down,Edge,Cement);
+                    for(int side=-1;side<=1;side+=2){
+                        float c=side*a,d=side*b;
+                        // The building side becomes a walkable curb. The
+                        // parapet rises again beyond the last loading bay.
+                        float Rail(float v)=>side<0?.08f+.59f*Mathf.Clamp01((v-.5f)*8):.67f;
+                        var l=P(c,-Slab);var r=Q(d,-Slab);
+                        var p=P(c,Rail(t));var q=Q(d,Rail(u));
+                        if(side==s)Quad(l,r,q,p,Silver,Cement);
+                        else Quad(r,l,p,q,Silver,Cement);
+                        if(!near)continue;
+                        float f=c-.36f*side,g=d-.36f*side;
+                        Roof(p,P(f,Rail(t)),Q(g,Rail(u)),q,side<0 && u<=.5f?0xdcb663:Ivory,Paint);
+                        if(side==s)Quad(Q(g),P(f),P(f,Rail(t)),Q(g,Rail(u)),Stone,Cement);
+                        else Quad(P(f),Q(g),Q(g,Rail(u)),P(f,Rail(t)),Stone,Cement);
+                        float y=side*(a-.93f),w=side*(b-.93f);
+                        Roof(P(y-.08f,.028f),Q(w-.08f,.028f),Q(w+.08f,.028f),P(y+.08f,.028f),Ivory,Paint);
                     }
-                    float Width(float t)=>Mathf.Lerp(upper?14:10,upper?6:5,Mathf.Clamp01(t));
-                    for(int i=-1;i<steps*2;i++){
-                        float t=i<0?-1:i/(float)steps,v=(i+1)/(float)steps;
-                        float a=Width(t),b=Width(v);
-                        Vector3 P(float u,float y)=>AtRoad(t,u,y);
-                        Vector3 Q(float u,float y)=>AtRoad(v,u,y);
-                        if(deck!=null){
-                            deck.Quad(World(P(-a,0)),World(Q(-b,0)),World(Q(b,0)),World(P(a,0)));
-                            continue;
-                        }
-                        Roof(P(-a,0),Q(-b,0),Q(b,0),P(a,0),Asphalt,Cement);
-                        for(int side=-1;side<=1;side+=2){
-                            float c=side*a,d=side*b;
-                            var l=P(c,-.91f);var r=Q(d,-.91f);
-                            var up=Vector3.up*(near?1.58f:1.07f);
-                            if(side==s)Quad(l,r,r+up,l+up,Silver,Cement);
-                            else Quad(r,l,l+up,r+up,Silver,Cement);
-                            if(near){
-                                float f=c-.41f*side,g=d-.41f*side;
-                                Roof(P(c,.67f),P(f,.67f),Q(g,.67f),Q(d,.67f),Ivory,Paint);
-                                if(side==s)Quad(Q(g,0),P(f,0),P(f,.67f),Q(g,.67f),Stone,Cement);
-                                else Quad(P(f,0),Q(g,0),Q(g,.67f),P(f,.67f),Stone,Cement);
-                                float y=side*(a-1.11f),w=side*(b-1.11f);
-                                Roof(P(y-.086f,.032f),Q(w-.086f,.032f),Q(w+.086f,.032f),P(y+.086f,.032f),Ivory,Paint);
-                            }
-                        }
-                        if(near){
-                            if(s>0)Quad(P(-a,-.91f),Q(-b,-.91f),Q(b,-.91f),P(a,-.91f),Edge,Cement);
-                            else Quad(P(a,-.91f),Q(b,-.91f),Q(-b,-.91f),P(-a,-.91f),Edge,Cement);
-                            int n=i<0?6:1;
-                            for(int j=0;j<n;j++){
-                                float lo=Mathf.Lerp(t,v,(j+.14f)/n),hi=Mathf.Lerp(t,v,(j+.66f)/n);
-                                Roof(AtRoad(lo,-.095f,.035f),AtRoad(hi,-.095f,.035f),
-                                    AtRoad(hi,.095f,.035f),AtRoad(lo,.095f,.035f),Ivory,Paint);
-                            }
-                        }
-                        if(i>=0 && (near?i%4==0:i==steps)){
-                            var p=AtRoad(t,upper?-Width(t)*.94f:0,0);
-                            if(p.y<2.8f)continue;
-                            int sides=near?12:4;
-                            Drum(sides,.98f,.85f,-3,p.y-2.1f,Stone,Cement,p.x,p.z);
-                            Loft(Rect(1.68f,1.66f,p.y-2.13f,p.x,p.z),Rect(5.4f,4.4f,p.y-.88f,p.x,p.z),Stone,Cement);
+                    if(near){
+                        // Interpolate on the actual faces so the lane paint
+                        // follows both descending grades and tapered shoulders.
+                        int n=i<0?7:1;
+                        for(int j=0;j<n;j++)for(int lane=-1;lane<=1;lane++){
+                            if((lane!=0 && t>=.625f) || (upper && lane==0 && i<0))continue;
+                            float lo=(j+.13f)/n,hi=(j+.7f)/n;
+                            Vector3 Stripe(float v,float edge)=>Vector3.Lerp(P(lane*a*.52f+edge,.04f),Q(lane*b*.52f+edge,.04f),v);
+                            Roof(Stripe(lo,-.08f),Stripe(hi,-.08f),Stripe(hi,.08f),Stripe(lo,.08f),Ivory,Paint);
                         }
                     }
-                    if(deck!=null)continue;
-                    // Rounded pedestrian apron between the doors and the bend.
-                    int panels=near?8:3;
-                    for(int i=-1;i<panels;i++){
-                        float t=i<0?-1:i/(float)steps,u=(i+1)/(float)steps;
-                        var c=AtRoad(u,-Width(u)+.07f,-.095f);
-                        var d=AtRoad(t,-Width(t)+.07f,-.095f);
-                        var a=V(d.x,h-.095f,73.6f);var b=V(c.x,h-.095f,73.6f);
-                        Roof(a,b,c,d,Stone,Cement);
-                        var down=Vector3.down*.68f;
-                        if(s>0)Quad(d+down,c+down,c,d,Edge,Paint);
-                        else Quad(c+down,d+down,d,c,Edge,Paint);
-                        if(i==panels-1){
-                            if(s>0)Quad(c+down,b+down,b,c,Edge,Paint);
-                            else Quad(b+down,c+down,c,b,Edge,Paint);
-                        }
+                    if(u>.625f)continue;
+                    // The first half of each bend is level with all six doors.
+                    var start=P(-a,.08f);var end=Q(-b,.08f);
+                    var back=V(start.x,h+.08f,73.6f);var next=V(end.x,h+.08f,73.6f);
+                    Roof(back,next,end,start,Stone,Cement);
+                    if(s<0)Quad(back+down,start+down,end+down,next+down,Edge,Cement);
+                    else Quad(back+down,next+down,end+down,start+down,Edge,Cement);
+                    if(u==.625f){
+                        if(s>0)Quad(end+down,next+down,next,end,Edge,Paint);
+                        else Quad(next+down,end+down,end,next,Edge,Paint);
                     }
                 }
             }
+            if(deck==null && upper && near)ShuttleStops();
         }
+        void ShuttleStops(){
+            // The airport map separates hotel and parking shuttle stops from
+            // the through lanes. Crossings end in gaps between the islands.
+            const float h=UpperDeck;
+            for(int s=-1;s<=1;s+=2){
+                for(int j=0;j<14;j++){
+                    float z=81.41f+j,x=s*16.7f,y=h+.05f;
+                    Roof(V(x-2,y,z),V(x+2,y,z),V(x+2,y,z+.45f),V(x-2,y,z+.45f),Ivory,Paint);
+                }
+            }
+            for(int i=-1;i<=1;i++){
+                float x=33.4f*i;
+                Loft(Rect(28.6f,3.62f,h+.01f,x,94),Rect(28.32f,3.34f,h+.18f,x,94),Ivory,Cement);
+                Box(27.96f,3.01f,h+.17f,h+.2f,Stone,Cement,x,94);
+                for(int s=-1;s<=1;s+=2){
+                    float u=x+5.26f*s;
+                    Tube(V(u,h+.2f,94.7f),V(u,h+3.31f,94.7f),.118f,Frame,6);
+                    Tube(V(u,h+2.33f,94.7f),V(u,h+3.28f,92.78f),.082f,Silver,4);
+                    Box(3.3f,.55f,h+.22f,h+.65f,Frame,Metal,x+s*2.8f,94.19f);
+                }
+                Box(10.34f,.13f,h+.39f,h+2.92f,Blue,WidePane,x,94.78f);
+                Box(12.81f,3.22f,h+3.21f,h+3.47f,Silver,Metal,x,94);
+                Box(5.62f,.29f,h+2.58f,h+3.24f,0x214e69,Paint,x,92.63f);
+                Box(4.94f,.36f,h+2.68f,h+2.8f,0xffedd1,5,x,92.63f);
+            }
+        }
+        void RoadSupports(){
+            // Full-height portal legs stand beyond the edges of the arrivals
+            // road. Two shallow transverse girders carry the stacked slabs.
+            void Portal(Vector3 a,Vector3 b,float lower,float upper){
+                var c=(a+b)*.5f;
+                float angle=Mathf.Atan2(b.z-a.z,b.x-a.x);
+                float width=(b-a).magnitude+1.36f;
+                for(int j=0;j<2;j++){
+                    var p=j==0?a:b;
+                    Loft(Rect(1.28f,1.36f,-3,p.x,p.z,angle),Rect(1.38f,1.56f,upper-1.14f,p.x,p.z,angle),Stone,Cement,false);
+                    float h=j==0?lower:upper;
+                    Box(width,1.46f,h-1.21f,h-.5f,Edge,Cement,c.x,c.z,angle);
+                }
+            }
+            Portal(RoadPoint(true,1,-1,-12),RoadPoint(true,1,-1,12),LowerDeck,UpperDeck);
+            for(int s=-1;s<=1;s+=2){
+                for(int i=0;i<=4;i++){
+                    float t=i==0?-13f/51:i*.25f;
+                    float r=RoadWidth(false,t)+1.96f;
+                    Portal(RoadPoint(false,s,t,-r),RoadPoint(false,s,t,r),Grade(false,t),Grade(true,t));
+                }
+                // At the fork the two decks are no longer concentric. Span
+                // both projections before resuming independent hammerheads.
+                float split=32.25f/74.5f+1;
+                var outer=RoadPoint(false,s,split,0);
+                var inner=RoadPoint(true,s,1.25f,0);
+                Portal(outer+V(s*7.5f,0,0),V(inner.x-s*7.4f,outer.y,outer.z),outer.y,inner.y);
+                for(int i=2;i<=3;i++){
+                    var p=RoadPoint(true,s,1+i*.25f,0);
+                    float angle=Mathf.Atan2(-s*(i==2?67.5f:50.625f),129);
+                    Box(1.66f,1.55f,-3,p.y-1.5f,Stone,Cement,p.x,p.z,angle);
+                    Loft(Rect(1.66f,1.55f,p.y-1.51f,p.x,p.z,angle),
+                        Rect(8.4f,1.85f,p.y-.68f,p.x,p.z,angle),Edge,Cement);
+                }
+            }
+        }
+
+
         // Gate collars, recessed curtain walls and a continuous clerestory
         // run on the two surveyed 45-degree boarding spines. The bridge
         // roots stay on the mapped outline, including all projecting rooms.
@@ -348,6 +475,16 @@ namespace ReCivil {
                     Skin(a,b,11.25f,12.48f,Silver,Paint);
                     Skin(a,b,12.48f,17.78f,Blue,WidePane);
                     Skin(a,b,17.78f,18.84f,Edge,Metal);
+                    if(len>30){
+                        var u=edge.normalized;
+                        for(int k=-1;k<=1;k+=2){
+                            var v=(a+b)*.5f+u*(k*3)+outwards*.12f;
+                            Skin(v-u*2.42f,v+u*2.42f,.08f,4.27f,Frame,Metal);
+                            v+=outwards*.05f;
+                            Skin(v-u*2.14f,v+u*2.14f,.08f,3.81f,Edge,Flute);
+                            Skin(v-u*.74f,v+u*.74f,3.94f,4.11f,0xffedca,5);
+                        }
+                    }
                     if(len>3){
                         for(int j=0;j<2;j++){
                             var upper=Vector3.up*(j==0?11.33f:18.42f);
@@ -374,7 +511,7 @@ namespace ReCivil {
                 m.Tri(World(At(plan,triangles[j],18.84f)),World(At(plan,triangles[j+1],18.84f)),
                     World(At(plan,triangles[j+2],18.84f)),Silver,Metal);
             // A low barrel roof runs beyond the short cross-gate pavilions.
-            float start=143,end=north?488:447;
+            float start=143,end=north?482:447;
             float z=north?-116.4f:120.8f;
             yaw+=(north?45:135)*Mathf.Deg2Rad;
             int segments=near?14:6;
@@ -393,17 +530,25 @@ namespace ReCivil {
                 else Skin(V(b.x,0,b.z),V(a.x,0,a.z),18.84f,a.y,Frame,Paint);
             }
             if(near){
-                for(int i=0;i<12;i++){
-                    float x=Mathf.Lerp(start,end,(i+.5f)/12);
+                GateRooms(north,z);
+                if(north)GOverlook(z);
+                // Align the barrel ribs with the gate bays. Mechanical plant
+                // sits between the paired rooms, clear of the skylight spine.
+                var stations=north?new[]{166,200,223,247,263,291,326,343,365,390,427,469}
+                    :new[]{175,199,220,252,278,300,334,356,379,407,442};
+                for(int i=0;i<stations.Length;i++){
+                    float x=stations[i];
                     for(int j=0;j<8;j++){
                         var a=Section(j*.25f-1,x);var b=Section((j+1)*.25f-1,x);
                         Tube(a+Vector3.up*.11f,b+Vector3.up*.11f,.139f,Silver,4);
                     }
-                    if(i%3!=1)continue;
+                    if(i!=1 && i!=4 && i!=6 && i!=9)continue;
                     for(int s=-1;s<=1;s+=2){
                         float v=z+s*11.1f;
-                        Loft(Rect(8.3f,4.44f,20.22f,x,v),Rect(7.56f,4.02f,23.46f,x,v),Edge,Flute);
-                        for(int j=-1;j<=1;j++)Drum(12,.98f,.87f,23.46f,23.86f,Graphite,Metal,x+j*2.33f,v);
+                        int fans=(i+s+(north?1:0))%3==0?2:3;
+                        float width=2.33f*fans+.6f;
+                        Loft(Rect(width+.7f,4.44f,20.22f,x,v),Rect(width,4.02f,23.46f,x,v),Edge,Flute);
+                        for(int j=0;j<fans;j++)Drum(9,.98f,.87f,23.46f,23.86f,Graphite,Metal,x+(j-(fans-1)*.5f)*2.33f,v);
                     }
                 }
             }
@@ -423,10 +568,107 @@ namespace ReCivil {
                     else Quad(V(v,18.84f,a),V(v,18.84f,b),q,p,Blue,WidePane);
                     if(near)Tube(p,q,.19f,Edge);
                 }
+                if(near){
+                    // Transverse standing seams and two glazed daylight strips.
+                    Tube(V(middle-r,y+.07f,a),V(middle+r,y+.07f,a),.105f,Silver,4);
+                    foreach(int sign in new[]{-1,1}){
+                        float x=middle+sign*r*.45f;
+                        Roof(V(x-1.56f,y+.06f,a),V(x+1.56f,y+.06f,a),
+                            V(x+1.56f,h+.06f,b),V(x-1.56f,h+.06f,b),Lens,WidePane);
+                    }
+                }
                 if(i==0)Skin(V(middle+r,0,a),V(middle-r,0,a),18.84f,y,Silver,Paint);
                 if(i==n-1)Skin(V(middle-r,0,b),V(middle+r,0,b),18.84f,h,Silver,Paint);
             }
         }
+        // Local coordinates of the projecting gate-room faces, measured in
+        // the two pier frames. Keep the shared bridge attachment walls clear.
+        static readonly float[] GRooms={
+            122.8f,-147.2f,200,-144.4f,263.2f,-144.4f,342.5f,-144.5f,389.9f,-144.6f,
+            469.5f,-144.7f,247.5f,-88.4f,326.5f,-88.5f,390,-88.5f,469.4f,-88.6f};
+        static readonly float[] ARooms={
+            177,92.2f,252.1f,92.3f,299.8f,92.4f,378.8f,92.6f,442.3f,92.7f,
+            141.3f,148.8f,220.4f,149,299.9f,149.1f,378.9f,149.3f,442.4f,149.5f};
+        void GateRooms(bool north,float centre){
+            var rooms=north?GRooms:ARooms;
+            for(int i=0;i<rooms.Length;i+=2){
+                float x=rooms[i],front=rooms[i+1],side=front>centre?1:-1;
+                float w=north && i==0?10.6f:14.6f;
+                // A shallow folded hood and a recessed roof monitor span
+                // each bridge pair. The glass band faces the apron.
+                float a=front-side*7.4f,b=front+side*1.62f;
+                Vector3 P(float u,float y,float z)=>V(x+u*w,y,z);
+                var p=P(-.5f,18.92f,a);var q=P(.5f,18.92f,a);
+                var r=P(.55f,19.63f,b);var t=P(-.55f,19.63f,b);
+                Roof(p,q,r,t,Ivory,Rib);
+                var d=V(0,.39f,0);
+                if(side>0)Quad(t-d,r-d,r,t,Edge,Metal);
+                else Quad(r-d,t-d,t,r,Edge,Metal);
+                if(side>0){
+                    Quad(p-d,q-d,r-d,t-d,Silver,Metal);
+                    Quad(t,p,p-d,t-d,Edge,Metal);
+                    Quad(q,r,r-d,q-d,Edge,Metal);
+                }else{
+                    Quad(t-d,r-d,q-d,p-d,Silver,Metal);
+                    Quad(p,t,t-d,p-d,Edge,Metal);
+                    Quad(r,q,q-d,r-d,Edge,Metal);
+                }
+                float mid=front-side*3.6f;
+                Box(w*.85f,5.8f,18.8f,19.58f,Frame,Metal,x,mid);
+                for(int j=0;j<4;j++){
+                    float l=(j-2)*.2f+.01f,h=l+.18f;
+                    Roof(P(l,19.62f,mid-2.54f),P(h,19.62f,mid-2.54f),
+                        P(h,19.62f,mid+2.54f),P(l,19.62f,mid+2.54f),Lens,WidePane);
+                }
+                float v=front+side*.23f;
+                Box(w*.83f,.42f,14.32f,17.37f,DarkGlass,WidePane,x,v);
+                for(int j=-2;j<=2;j++){
+                    float u=j*.198f;
+                    Tube(P(u,14.25f,v+side*.23f),P(u,17.66f,v+side*.23f),.115f,Ivory,4);
+                }
+                Box(w*.89f,.69f,14.02f,14.33f,Silver,Metal,x,v);
+                Box(w*.9f,.91f,17.35f,17.66f,Silver,Metal,x,v);
+            }
+        }
+        // The observation terrace occupies the rounded end of G, beyond
+        // the skylight. Its curved windscreen follows the apron perimeter.
+        void GOverlook(float z){
+            const float start=482;
+            Vector3 Rim(int i){
+                float u=(i-5)*.2f;
+                return V(494.9f-2.65f*u*u,18.96f,z+u*13.8f);
+            }
+            Box(.35f,5.14f,18.87f,21.83f,Frame,Metal,start+.09f,z);
+            for(int s=-1;s<=1;s+=2)
+                Box(.18f,2.23f,18.95f,21.55f,DarkGlass,SmallPane,start+.27f,z+s*1.21f);
+            var up=Vector3.up*2.68f;
+            for(int i=0;i<10;i++){
+                var a=Rim(i);var b=Rim(i+1);
+                Roof(a,b,V(start,a.y,b.z),V(start,a.y,a.z),0xb7a58d,Paint);
+                Quad(b,a,a+up,b+up,Lens,WidePane);
+                Tube(a+up,b+up,.11f,Silver,4);
+                Tube(a,a+up,.083f,Silver,4);
+            }
+            for(int s=-1;s<=1;s+=2){
+                var a=Rim(s<0?0:10);var b=V(start,a.y,a.z);
+                if(s>0)Quad(b,a,a+up,b+up,Lens,WidePane);
+                else Quad(a,b,b+up,a+up,Lens,WidePane);
+                Tube(b+up,a+up,.11f,Silver,4);
+                Box(6.6f,2.35f,18.91f,19.49f,Edge,Metal,487.3f,z+s*10.65f);
+                Box(6.18f,1.95f,19.47f,19.75f,0x65836e,Paint,487.3f,z+s*10.65f);
+                for(int j=0;j<6;j++){
+                    float x=484.8f+j,offset=z+s*10.65f+(j%2==0?.27f:-.27f);
+                    Drum(6,.47f,.21f,19.69f,20.18f,j%2==0?0x64866e:0x93a071,Paint,x,offset);
+                }
+                for(int j=0;j<2;j++){
+                    float v=z+s*(3.48f+j*3.37f);
+                    Box(.72f,2.31f,18.94f,19.38f,Frame,Metal,488,v);
+                    Box(1.12f,2.71f,19.36f,19.51f,0xab8052,Paint,488,v);
+                    Box(.15f,2.71f,19.49f,20.04f,0x976a49,Paint,487.57f,v);
+                }
+            }
+        }
+
         // A concave waist opens into two flared cheeks. The recessed glass
         // slot faces the terminal loop. The cab is offset toward the runway.
         void ControlTower(){
