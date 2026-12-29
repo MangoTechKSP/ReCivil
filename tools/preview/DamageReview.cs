@@ -42,6 +42,9 @@ static class DamageReview {
             case "SHITCB":case "SHITCA":case "SHITCAndaz":case "SHITCMall":
             case "SHOneITC":case "SHTwoITC":case "Glories":case "Shanghai":
             case "101":case "Shard":case "JinMao":case "ChinaZun":case "SWFC":case "BOC":
+            case "WTC":case "Burj":case "Sail":case "EmiratesOffice":case "EmiratesHotel":
+            case "Lotte":case "SHMetroTower":case "SHMetroCity":
+            case "SHGateway1":case "SHGateway2":case "SHGateway66":
             case "ICC":case "PingAn":case "Willis":case "Merdeka":
             case "OSM636861359":case "OSM413056165":break;
             default:return;
@@ -49,6 +52,12 @@ static class DamageReview {
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
         var styles=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("paramsUV",flags).GetValue(b);
         var tex=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("uv",flags).GetValue(b);
+        bool chart=id=="WTC" || id=="Burj" || id=="Sail" || id=="EmiratesOffice" || id=="EmiratesHotel";
+        if(id=="Lotte" || id=="SHMetroCity" || id=="SHMetroTower" || id.StartsWith("SHGateway",StringComparison.Ordinal)){
+            var site=Landmark.All.First(m=>m.Id==id);
+            if(!Landmark.HasDistanceVariant(site) || Math.Abs(b.V.Max(point=>point.y)-site.Height)>.035f)
+                throw new Exception(id+" incorrect height or missing distance variant");
+        }
         if(id=="101"||id=="Shard"||id=="ICC"||id=="PingAn"||id=="Willis"||id=="Merdeka"){
             float top=id=="101"?508:id=="ICC"?484:id=="Willis"?527:
                       id=="Merdeka"?678.9f:id=="PingAn"?599.1f:309.6f;
@@ -97,7 +106,14 @@ static class DamageReview {
                b.LampGain(a)==0||b.LampGain(x)==0||b.LampGain(y)==0)
                 throw new Exception(id+" unpowered facade at "+j);
             var u=tex[x]-tex[a];var v=tex[y]-tex[a];
-            if(Math.Abs(u.x*v.y-u.y*v.x)<1e-7f)continue;
+            float determinant=u.x*v.y-u.y*v.x;
+            if(Math.Abs(determinant)<1e-7f)continue;
+            if(chart){
+                // Solve for dP/dV on this triangle. A powered wall can still
+                // turn desks sideways or place them on the ceiling.
+                var rise=((b.V[y]-b.V[a])*u.x-(b.V[x]-b.V[a])*v.x)/determinant;
+                if(rise.y<.64f*rise.magnitude)throw new Exception(id+" LOD "+lod+" inverted window grid at "+j);
+            }
             int side=Math.Abs(cross.x)>Math.Abs(cross.z)?(cross.x>0?0:1):(cross.z>0?2:3);
             sides[side]+=size;
             area+=size;
@@ -106,10 +122,16 @@ static class DamageReview {
         // The concrete tube at Glories has individual apertures. Even a
         // fully intact close mesh has only about 3,445 m2 of mapped glass.
         // Its distant mesh combines openings into larger groups.
-        double minimum=id=="Glories"?(lod==0?3100:4900):
+        double minimum=id=="SHMetroCity"?6300:id=="SHMetroTower"?3900:
+                       id=="Lotte"?82000:id=="Burj"?95000:
+                       id=="Glories"?(lod==0?3100:4900):
                        id=="ICC"?80000:id=="Willis"?90000:id=="Merdeka"?74000:
                        id=="SHITCB"?52000:id=="SHITCA"?25000:7500;
-        if(area<minimum || sides.Any(s=>s<100))
+        // The Emirates towers have triangular floor plates. The service
+        // shaft uses reflective glazing and does not count as a rented floor.
+        bool triangular=id=="EmiratesOffice" || id=="EmiratesHotel";
+        if(triangular)minimum=20000;
+        if(area<minimum || sides.Count(s=>s>=100)<(triangular?3:4))
             throw new Exception(id+" LOD "+lod+" missing mapped windows, area "+area+" sides "+string.Join(",",sides));
         if(id=="Glories" && lod==0 && windows<4400*2)
             throw new Exception("Missing recessed windows on the concrete shell");

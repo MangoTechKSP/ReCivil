@@ -440,7 +440,7 @@ namespace ReCivil
             grid.Sites=SitesFor(grid);
             bridge.Ksc.Protect(grid);
             Gardens.Collect(grid,airVisible && fields!=null);
-            if(airVisible)fields?.Protect(grid);
+            fields?.Protect(grid,airVisible?null:enabledAirports);
             Starbase.Reserve(grid,starbaseVab);
             if(!padFault)SpaceportScene.Protect(grid,enabledPads,airVisible);
             if(!wallFault)wall.Protect(grid);

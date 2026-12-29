@@ -82,6 +82,7 @@ namespace ReCivil
         }
         public int Index(int i)=>indices[i];
         internal Vector2 FacadeUV(int vertex)=>uv[vertex];
+        internal void SetFacadeUV(int vertex,float u,float v)=>uv[vertex]=new Vector2(u,v);
         internal float SurfaceSeed(int vertex)=>paramsUV[vertex].y;
         internal int Surface(int vertex)=>(int)paramsUV[vertex].x;
         public int Tint(int vertex){

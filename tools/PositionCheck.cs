@@ -61,6 +61,9 @@ class PositionCheck {
         foreach(var test in new[]{"中国尊|China Zun","中信大厦|China Zun","CITIC|China Zun","ZSPD|Shanghai Pudong","PVG|Shanghai Pudong","浦東機場|Shanghai Pudong","KSC39A|Kennedy","文昌|Wenchang","Starbase|Starbase","ZBAA|Beijing Capital","羽田空港|Tokyo",
                 "中國尊|China Zun","KATL|Atlanta","ORD|Hare","NRT|Narita","EDDF|Frankfurt","法蘭克福機場|Frankfurt",
                 "国贸汇一期|One ITC","國貿匯二期|Two ITC","恭城路160号|Two ITC","Huashan Road ITC|One ITC",
+                "港汇恒隆|Grand Gateway 66","港匯廣場|Grand Gateway 66","Grand Gateway Plaza II|Grand Gateway 66 Tower 2",
+                "美罗城|Metro City","美羅城|Metro City","美罗城水晶球|Metro City","Meiluocheng|Metro City",
+                "上海美罗大厦|Metro Tower","天钥桥路30号|Metro Tower","Метро Сити|Metro City",
                 "ITC T1|Three ITC Tower A","ITC T2|Three ITC Tower B","徐家匯中心|Three ITC","Andaz Xujiahui|Andaz","上海ITC商场|ITC Maison",
                 "靖國神社|Yasukuni","やすくにじんじゃ|Yasukuni","珠峰|Everest","Sagarmatha|Everest","布达拉宫|Potala","El Castillo|Kukul","普兰巴南|Prambanan","新天鹅堡|Neuschwanstein"}){
             string[] parts=test.Split('|');

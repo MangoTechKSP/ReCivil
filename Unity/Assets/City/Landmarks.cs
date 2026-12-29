@@ -23,6 +23,9 @@ namespace ReCivil
                     case "Neuschwanstein":return new Vector2(75,28);
                     case "Prambanan":return new Vector2(64,57);
                     case "Yasukuni":return new Vector2(15.2f,33);
+                    case "SHGateway1":case "SHGateway2":return new Vector2(20,20);
+                    case "SHGateway66":return new Vector2(77,81);
+                    case "SHMetroTower":return new Vector2(18.8f,21.9f);
                     case "SHBankChina":return new Vector2(18,30);
                     case "SHPeace":return new Vector2(19,42);
                     case "SHHSBC":return new Vector2(39,38);
@@ -59,8 +62,8 @@ namespace ReCivil
     {
         public static readonly Mark[] All;
         public static bool HasDistanceVariant(Mark mark) {
-            return mark is SurveyMark || SingaporeBay.Owns(mark) || Array.IndexOf(IndependentSites,mark)>=0 || mark.Id=="JinMao" || mark.Id=="Shard" || mark.Id=="101" || mark.Id=="Burj" || mark.Id=="Sail" || mark.Id=="BOC" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
-                || mark.Id=="PingAn" || mark.Id=="Willis" || mark.Id=="Merdeka"
+            return mark is SurveyMark || SingaporeBay.Owns(mark) || Array.IndexOf(IndependentSites,mark)>=0 || mark.Id=="Shanghai" || mark.Id=="JinMao" || mark.Id=="Shard" || mark.Id=="101" || mark.Id=="Burj" || mark.Id=="Sail" || mark.Id=="BOC" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
+                || mark.Id=="PingAn" || mark.Id=="Willis" || mark.Id=="Merdeka" || mark.Id=="Lotte"
                 || Array.IndexOf(AmericasSet,mark)>=0 || Array.IndexOf(GulfSet,mark)>=0
                 || Array.IndexOf(AncientSet,mark)>=0 || Array.IndexOf(OrientSet,mark)>=0 || Array.IndexOf(PacificSet,mark)>=0
                 || Array.IndexOf(NYModernSet,mark)>=0 || Array.IndexOf(NYCultureSet,mark)>=0

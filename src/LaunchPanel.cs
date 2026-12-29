@@ -40,6 +40,7 @@ namespace ReCivil {
                 departureDesk.Changed=(values,key)=>{
                     LaunchSettings.Save(values,key);
                     if(values==enabledPads){starbaseVab=enabledPads.Contains(LaunchSettings.Starbase);Reload();}
+                    else if(!airVisible && values==enabledAirports)Reload();
                 };
             }
             if(departureDesk==null){

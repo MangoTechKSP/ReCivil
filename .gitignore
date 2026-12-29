@@ -1,4 +1,5 @@
 /.work/
+/Pics/
 /bin/
 /obj/
 /Unity/Library/
@@ -23,6 +24,7 @@ __pycache__/
 /Checks/*
 !/Checks/airport-priorities.tsv
 !/Checks/architecture.tsv
+!/Checks/city-buildings.tsv
 !/Checks/landmarks.csv
 !/Checks/tiles.csv
 !/Checks/waterfalls.csv

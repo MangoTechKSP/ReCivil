@@ -98,14 +98,18 @@ namespace ReCivil {
             }
         }
         public bool Terminal(Runway r,out int side)=>terminals.TryGetValue(r,out side);
-        public void Protect(Grid g){
-            surveyed?.Protect(g,index);
+        public void Protect(Grid g,HashSet<string> terrainStarts=null){
+            // Terrain starts remain available when airport scenery is hidden.
+            if(terrainStarts!=null && terrainStarts.Count==0)return;
+            if(terrainStarts==null)surveyed?.Protect(g,index);
             index.Query(g.Lat,g.Lon,g.Size*.72+3800,scratch);
             var corner=Vector2.one*(g.Size*.5f);
             foreach(var r in scratch){
+                if(terrainStarts!=null && !terrainStarts.Contains(r.Code))continue;
                 var a=g.Local(r.A,r.B);var b=g.Local(r.C,r.D);
                 var axis=(b-a).normalized;
                 Add(g,new Grid.Clearance(a-axis*45,b+axis*45,r.Width+34),corner);
+                if(terrainStarts!=null)continue;
                 // Protect the off-pavement lights from procedural scenery.
                 // Coordinates here are always in the canonical runway frame,
                 // independent of the side selected for taxi access.
@@ -210,8 +214,7 @@ namespace ReCivil {
             var art=new Batch();
             // Turning the whole model moves the concourse without reflecting text or triangle winding.
             // Swap end labels so both survey thresholds retain their original designators.
-            bool terminal=terminals.TryGetValue(r,out int side);
-            item.Reversed=side<0;
+            bool terminal=terminals.ContainsKey(r);
             item.Mapped=terminal && surveyed!=null && surveyed.Mapped(r.Code);
             AirfieldArt.BuildRunway(art,(float)r.Length,r.Width,item.Reversed?r.High:r.Low,
                 item.Reversed?r.Low:r.High,r.Lit,terminal,detail,r.Code,
@@ -273,6 +276,8 @@ namespace ReCivil {
                     // permanent runway collider datum after returning to 1x.
                     if(built || (TimeWarp.CurrentRate>1f && TimeWarp.WarpMode==TimeWarp.Modes.HIGH))continue;
                     item=new Strip{Row=r,Alt=Datum(earth,r),Root=new GameObject("ReCivil "+r.Code+" "+r.Low,typeof(MeshFilter),typeof(MeshRenderer))};
+                    // Colliders can be created in map view before the first visible mesh.
+                    item.Reversed=terminals.TryGetValue(r,out int side) && side<0;
                     live.Add(item);
                     if(!render)built=true;
                     item.Root.layer=15;
