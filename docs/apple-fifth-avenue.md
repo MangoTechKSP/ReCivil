@@ -1,6 +1,6 @@
 # Apple Fifth Avenue and the General Motors Building
 
-Search for **Apple Fifth Avenue**, **Apple Cube** or **第五大道苹果店** to find the plaza at 40.763842559° N, 73.972964062° W. **767 Fifth Avenue** and **GM Building** lead to the office tower. They share the plaza grade and have separate structural damage.
+Search for **Apple Fifth Avenue**, **Apple Cube** or a localized store name to find the plaza at 40.763842559° N, 73.972964062° W. **767 Fifth Avenue** and **GM Building** lead to the office tower. They share the plaza grade and have separate structural damage.
 
 The entrance has three large clear panels on each side and three overhead. The close model includes the glass fins, pivot doors, suspended emblem, polished cylindrical lift, 43 stair treads and curved handrail. Eighteen brass-rimmed mirrored skylenses become seats above the hall. A further 62 flush skylights, two fountain strips and 28 trees frame the approach. The distant model simplifies the glazing and omits the basement.
 
