@@ -54,10 +54,8 @@ namespace ReCivil {
                 }
                 // One UV chart per triangle avoids the pinching from lofting
                 // rows of successively narrower quads toward the vertices.
-                m.Seed=113+i*53;
-                m.Tri(World(a),World(b),World(c),0x769aaf,3);
-                m.Seed=137+i*53;
-                m.Tri(World(c),World(d),World(a),0x91b0c0,3);
+                Curtain(a,b,c,0x769aaf,113+i*53);
+                Curtain(c,d,a,0x91b0c0,137+i*53);
                 Beam(a,c,far?.56f:.33f,silver,0,4);
                 Beam(a,d,far?.56f:.33f,silver,0,4);
                 Beam(c,d,.44f,paleBlue,5,4);
@@ -66,6 +64,20 @@ namespace ReCivil {
             }
             Box(45.12f,45.12f,413,416.6f,0x5a656b,6,0,0,Mathf.PI*.25f);
             FreedomAntenna();
+
+            void Curtain(Vector3 a,Vector3 b,Vector3 tip,int tint,int seed){
+                m.Seed=seed;
+                int first=m.V.Count;
+                m.Tri(World(a),World(b),World(tip),tint,3);
+                // A roof-based triangle points down, but all rooms face up.
+                // Follow the centres of the 4.24 m floor bands on every face.
+                float Level(Vector3 p)=>(p.y-baseY-.061f)*(3.9f/4.24f);
+                float width=(b-a).magnitude;
+                bool up=a.y<tip.y;
+                m.SetFacadeUV(first,up?0:width,Level(a));
+                m.SetFacadeUV(first+1,up?width:0,Level(b));
+                m.SetFacadeUV(first+2,width*.5f,Level(tip));
+            }
         }
         void WorldTradePane(Vector3 a,Vector3 b,Vector3 tip){
             bool upright=a.y<tip.y;

@@ -32,21 +32,19 @@ namespace ReCivil
         // initial mouth 50 degrees clockwise from south, with 120 degrees of
         // clockwise rotation between the 45 m and 605 m reference sections.
         Vector3[] PuProfile(float h,int n,float extra=0) {
-            float z=Mathf.Clamp(h,0,632);
-            float t=z/632;
-            // Above the last occupied reference section, the exposed crown
-            // continues vertically. Keep both sides of the return on its bearing.
-            float turn=-Mathf.Min(z,605)*(120f/560f)*Mathf.Deg2Rad;
-            float radius=54.4f*(1-.68f*t+.173f*t*t);
+            // Gensler reference plates at 45 and 605 m. Similar plans
+            // retain their corner radii relative to the broad arcs.
+            float turn=-StTurn(h)*Mathf.Deg2Rad;
+            float radius=52.1f*StScale(h);
             var ring=new Vector3[3*n];
             for(int side=0;side<3;side++){
                 float corner=turn-side*2.094395f;
                 for(int i=0;i<n;i++){
                     // Sample the narrow returns explicitly before following the
                     // broad arc to the next rounded corner on the floor plate.
-                    float angle=i<=2?(i-1)*5f:5f+110f*(i-2)/(n-2);
+                    float angle=StAngle(i,n);
                     float arc=Mathf.Sin(angle*1.5f*Mathf.Deg2Rad);
-                    float taper=.223f-.068f*t;
+                    const float taper=.223f;
                     // Rounding the absolute sine gives zero slope at each apex.
                     float curve=(Mathf.Sqrt(arc*arc+.0225f)-.15f)/.8611874f;
                     float r=radius*(1-taper*curve);
@@ -56,60 +54,21 @@ namespace ReCivil
             }
             return ring;
         }
-        void ShanghaiTower() {
-            int n=far?8:20, stacks=far?20:41, count=n*3;
-            var floor=PuProfile(-5,n);
-            var mid=PuProfile(285,n);
-            var uv=new float[count];
-            for(int i=0;i<count;i++)uv[i]=(mid[i]-mid[(i+1)%count]).magnitude;
-            for(int level=1;level<=stacks;level++){
-                float h=546f*level/stacks;
-                var top=PuProfile(h,n);
-                PdSkin(floor,top,0x839fac,3,level==stacks,uv);
-                if(!far) {
-                    for(int i=0;i<count;i+=n) {
-                        int j=i+2;
-                        Beam(floor[j],top[j],.275f,PdSilver,0,3);
-                    }
-                }
-                // Fold in the outer wall, more pronounced than the two smooth corners.
-                int edge=2*n+1;
-                Quad(floor[edge],floor[edge+1],top[edge+1],top[edge],0x324857);
-                Beam(floor[edge+1],top[edge+1],far?.9f:.68f,0xacc5cc,5,3);
-                floor=top;
-            }
-            foreach(float y in new[]{82f,158,229,301,374,449,521}) {
-                PdSkin(PuProfile(y-1.9f,n,.65f),PuProfile(y,n,.65f),0x506876,0);
-                if(!far)PdSkin(PuProfile(y,n,.65f),PuProfile(y+.43f,n,.65f),0x9ec2d0,5);
-            }
-            PuCrown(n,floor);
-            if(far)return;
-            // Low glazing and a projecting entrance canopy at street level.
-            PdSkin(PuProfile(-4,n,3),PuProfile(14,n,2),0x385468,4);
-            PdSkin(PuProfile(14,n,3.2f),PuProfile(15,n,3.3f),PdSilver,0,true);
-            // Keep the upper face of the canopy as an annulus, away from the main facade.
-            var lower=PuProfile(15,n,3.3f);var upper=PuProfile(16,n,.05f);
-            for(int i=0;i<count;i++) {
-                int j=(i+1)%count;Quad(lower[i],lower[j],upper[j],upper[i],PdSilver);
-            }
-            Box(40,8,7.65f,8.4f,Steel,0,1,-45,.085f);
-            for(int i=-2;i<=2;i++)Beam(V(i*9,0,-47+i*.7f),V(i*9,8,-47+i*.7f),.29f,Pale);
-        }
-
         // Shanghai Tower / zone 9, based on the L118–L129 section in the CTBUH
         // structural paper. A rising return at the curtain-wall fold closes the two
         // ends of the sloping rain collector. There is no flat lid over the crown.
         void PuCrown(int n,Vector3[] rim) {
             int count=3*n,split=2*n+1;
-            var at561=PuProfile(561,n);
+            var at561=rim;
             var at580=PuProfile(580,n);
-            PdSkin(rim,at561,0x618399,4);
-            PdSkin(at561,at580,0x314857,far?3:18);
+            PdSkin(at561,at580,0x314857,18);
+            PdRoof(at580,0x4e5c62);
+            foreach(float y in new[]{546.8f,558.8f,578.1f}){
+                int first=m.V.Count;
+                PdSkin(PuProfile(y,n,.16f),PuProfile(y+.32f,n,.16f),0xc5e6f5,5);
+                StGain(first,143);
+            }
             if(!far) {
-                for(int r=0;r<2;r++) {
-                    float y=r==0?546:558.8f;
-                    PdSkin(PuProfile(y,n,.18f),PuProfile(y+.45f,n,.18f),0xe9d6a5,5);
-                }
                 // Wind collectors occupy the service belt above the observation floors.
                 for(int i=0;i<count;i++){
                     var a=at561[i];var b=at580[i];
@@ -118,7 +77,7 @@ namespace ReCivil
                 }
                 for(int k=1;k<7;k++) {
                     float h=561+k*2.7f;
-                    PdSkin(PuProfile(h,n,.14f),PuProfile(h+.26f,n,.14f),k==6?0x91c5de:0x8398a6,k==6?5:0);
+                    PdSkin(PuProfile(h,n,.14f),PuProfile(h+.26f,n,.14f),0x8398a6,41);
                 }
             }
             // The mouth looks toward Jin Mao. Looking north from the tower,
@@ -148,7 +107,27 @@ namespace ReCivil
             Drum(8,7.5f,7.5f,597.5f,598.1f,0x586568,18);
             Drum(16,2.22f,2.22f,598.1f,598.36f,PdSilver);
             Drum(16,1.92f,1.92f,598.36f,598.49f,0x172b34);
+            // The visible damper head is set in a dark square maintenance
+            // grille inside an octagonal frame. The flood ring faces inward.
+            Box(12.3f,12.3f,598.08f,598.48f,0x26323b,40,0,0,.32f);
+            Drum(16,1.58f,1.58f,598.48f,598.67f,0xb5934a,41);
+            int lamp=m.V.Count;
+            Drum(16,1.24f,1.24f,598.67f,598.76f,0xffc350,5);
+            StGain(lamp,114);
+            for(int k=0;k<24;k++){
+                float a=k*Mathf.PI/12;
+                StLight(Polar(13.44f,596.77f,a),Polar(13.44f,596.77f,a+.192f),.235f,0xc9edff,183);
+            }
             if(!far) {
+                for(int i=-5;i<=5;i++){
+                    var a=Rotate(V(i*1.03f,598.52f,-5.87f),.32f);
+                    var b=Rotate(V(i*1.03f,598.52f,5.87f),.32f);
+                    if(Mathf.Abs(i)>=2)Beam(a,b,.056f,0x71838c,41,3);
+                    else {
+                        Beam(a,Rotate(V(i*1.03f,598.52f,-1.65f),.32f),.056f,0x71838c,41,3);
+                        Beam(Rotate(V(i*1.03f,598.52f,1.65f),.32f),b,.056f,0x71838c,41,3);
+                    }
+                }
                 for(int k=0;k<24;k++) {
                     float a=k*Mathf.PI/12;
                     var hub=Polar(10.75f,597,a);
@@ -169,8 +148,18 @@ namespace ReCivil
                 var u=lip[k];var v=lip[k+1];
                 var down=Vector3.up;
                 if(far){
-                    Quad(a,b,q,p,0x6b8fa0,3,580);
-                    Quad(p,q,q-down*.92f,p-down*.92f,0x91c4d8,5);
+                    Quad(a,b,q,p,0x64849a,18);
+                    Quad(p,q,v,u,0x99acb3,41);
+                    StCollector(StRad(a)*13.2f+down*596,StRad(b)*13.2f+down*596,u,v,k);
+                    for(int tier=1;tier<=2;tier++){
+                        float t=tier*15.8f;
+                        var l=Vector3.Lerp(a,p,t/(p.y-580));
+                        var r=Vector3.Lerp(b,q,t/(q.y-580));
+                        var g=StRad(l+r)*.24f;
+                        int j=m.V.Count;
+                        Quad(l+g,r+g,r+g+down*.32f,l+g+down*.32f,0x9bcbe0,5);StGain(j,151);
+                    }
+                    StLight(p,q,.213f,0xbedee6,151);
                     continue;
                 }
                 // Blue exterior glass, a second sloped liner over the fan deck, and
@@ -179,11 +168,11 @@ namespace ReCivil
                 Quad(p,q,v,u,0x99acb3);
                 var footA=V(a.x,0,a.z).normalized*13.2f+down*596;
                 var footB=V(b.x,0,b.z).normalized*13.2f+down*596;
-                Quad(footB,footA,u,v,0x485f6a,18);
-                Beam(p,q,.213f,0xbedee6,5,3);
+                StCollector(footA,footB,u,v,k);
+                StLight(p,q,.213f,0xbedee6,151);
                 Beam(u,v,.164f,PdSilver,0,3);
                 Beam(a,p,.115f,0xaec5ce,0,3);
-                if(k%2==0) {
+                if(k%2==0 && k+2<=count) {
                     Beam(footA,u,.231f,0x93acb7,0,3);
                     Beam(a,points[k+2]+down*16,.134f,0x93abb8,0,3);
                     Beam(a+down*16,p,.185f,PdSilver,0,3);
@@ -200,22 +189,22 @@ namespace ReCivil
                     var band=down*(light?.34f:.25f);
                     Quad(left,right,right+band,left+band,light?0x9bcbe0:0xb3c3ca,light?5:0);
                 }
-                for(int r=1;r<9;r++) {
-                    var innerA=Vector3.Lerp(footA,u,r/9f);
-                    var innerB=Vector3.Lerp(footB,v,r/9f);
-                    Quad(innerB,innerA,innerA+down*.12f,innerB+down*.12f,0x7c8a93);
-                }
+            }
+            // Small fixed obstruction heads on recessed brackets. All use
+            // the parcel light gain and stay within the 632 m envelope.
+            foreach(int k in new[]{n,2*n,count}){
+                var head=Vector3.Lerp(top[k],lip[k],.5f);
+                Drum(8,.215f,.215f,head.y-.12f,head.y+.18f,0x4a585e,41,head.x,head.z);
+                Drum(8,.17f,.17f,head.y+.18f,Mathf.Min(632,head.y+.48f),0xff342c,5,head.x,head.z);
             }
             // Close the rise with flat returns rather than a single diagonal spike.
             Quad(top[count],top[0],lip[0],lip[count],PdSilver);
             Beam(top[count],top[0],.18f,0x9fe1e8,5,3);
             m.Tri(World(points[0]),World(top[0]),World(top[count]),0x677a86,18);
-            m.Tri(World(points[0]),World(top[count]),World(top[0]),0x677a86,18);
+            var baseLip=StRad(points[0])*13.2f+Vector3.up*596;
+            m.Tri(World(baseLip),World(lip[count]),World(lip[0]),0x656d74,18);
             if(!far){
                 Beam(points[0],top[count],.29f,0xc7dce1,5,3);
-                var baseLip=V(points[0].x,0,points[0].z).normalized*13.2f+Vector3.up*596;
-                m.Tri(World(baseLip),World(lip[count]),World(lip[0]),0x656d74,18);
-                m.Tri(World(baseLip),World(lip[0]),World(lip[count]),0x656d74,18);
                 Beam(baseLip,lip[count],.27f,PdSilver,0,3);
             }
         }

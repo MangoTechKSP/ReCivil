@@ -113,38 +113,6 @@ namespace ReCivil {
                 for(int j=0;j<5;j++)Drum(8,2.12f-.36f*j,1.96f-.36f*j,359+j*19,369+j*19,0x9b3c33,0,i*15);
             }
         }
-        void Lotte(){
-            int n=far?12:32,k=far?7:23;
-            Vector3[] Shell(float t){
-                float radius=42-10*t-19*t*t;
-                return Track(n,radius,radius,500*t,3.6f-1.47f*t);
-            }
-            Box(90,85,-5,11,Glass,3);
-            var prev=Shell(0);
-            for(int j=1;j<=k;j++){
-                float t=j/(float)k;
-                var next=Shell(t);
-                JoinRings(prev,next,0x78a1b0,3);
-                for(int i=0;i<n;i++){
-                    if(far && i%3!=0)continue;
-                    Beam(prev[i],next[i],i%(n/4)==0?.75f:.27f,i%(n/4)==0?0xffdda1:0xc8d0cf,i%(n/4)==0?5:0,3);
-                }
-                prev=next;
-            }
-            Drum(n,13,12.7f,498,501,0x718d94);
-            for(int i=0;i<n;i++){
-                int j=(i+1)%n;
-                if(i%(n/2)==0)continue;
-                Vector3 Tip(int v){
-                    float a=-Turn*v/n;
-                    return Polar(9,555-43*Mathf.Pow(Mathf.Abs(Mathf.Cos(a)),3),a);
-                }
-                var a1=Tip(i);var b1=Tip(j);
-                Quad(prev[i],prev[j],b1,a1,0xacc5ce,18);
-                Beam(prev[i],a1,.41f,Steel,0,3);
-                Beam(a1,b1,.44f,0xffebb9,5,3);
-            }
-        }
         void Transamerica(){
             const int stone=0xe5dfd0;
             Box(56,56,-5,6,stone,15);

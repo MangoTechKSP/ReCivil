@@ -112,6 +112,11 @@ LOCAL_MODELS={
   'SHITCA': ('Three ITC Tower A', 'Xujiahui Center Tower A|Three International Trade Center Tower A|ITC T1|上海ITC A座'),
   'SHITCAndaz': ('Andaz Shanghai ITC', '安达仕酒店|安達仕酒店|Andaz Xujiahui'),
   'SHITCMall': ('ITC Maison, Shanghai', 'ITC Maison|Three ITC Mall|上海ITC商场|徐家汇中心商场|徐家匯中心商場|上海国贸中心商场'),
+  'SHMetroCity': ('Metro City, Xujiahui', 'Metro City|Metro-City|Mei Luo Cheng|Meiluocheng|Metro City Shanghai|上海美罗城|上海美羅城|徐家汇美罗城|徐家匯美羅城|美罗城水晶球|美罗城大球|美罗城商场|美羅城商場|肇嘉浜路1111号|美罗城球幕|美罗城玻璃球'),
+  'SHMetroTower': ('Metro Tower, Xujiahui', 'Metro Tower|Shanghai Metro Tower|Metro Tower Shanghai|美罗大厦|美羅大廈|上海美罗大厦|上海美羅大廈|Meiluo Dasha|Mei Luo Da Sha|天钥桥路30号'),
+  'SHGateway1': ('Grand Gateway 66 Tower 1', 'Grand Gateway Plaza I|Grand Gateway Office Tower I|港汇中心一座|港汇恒隆广场1座'),
+  'SHGateway2': ('Grand Gateway 66 Tower 2', 'Grand Gateway Plaza II|Grand Gateway Office Tower II|港汇中心二座|港汇恒隆广场2座'),
+  'SHGateway66': ('Grand Gateway 66', 'Grand Gateway Shanghai|Grand Gateway|港汇广场|港匯廣場|港汇恒隆广场购物中心|港汇66'),
  },
  'Singapore': {
   'SandsExpo': ('Sands Expo and Convention Centre', 'SandsExpo|Sands Expo|MBS Expo|Marina Bay Sands Expo|金沙会展|金沙會展'),
@@ -145,6 +150,8 @@ REVIEWED_TITLES=('BOC', 'OSM27087018', 'OSM42293714', 'OSM148554945', 'OSM636861
  'Burj', 'Sail', 'EmiratesOffice', 'EmiratesHotel', 'EmiratesBoulevard')
 CITY_COLLECTION=REVIEWED_TITLES+('Sands','SandsExpo','SandsCasino','SandsTheatre','SandsShoppes','BayCrystal','AppleBay',
  'SHOneITC','SHTwoITC','SHITCB','SHITCA','SHITCAndaz','SHITCMall',
+ 'SHMetroCity','SHMetroTower',
+ 'SHGateway1','SHGateway2','SHGateway66',
  'Fenchurch20', 'Leadenhall122', 'LloydsLondon', 'Orsay', 'NotreDameParis', 'PantheonParis', 'ArtScience', 'SingaporeFlyer', 'SupertreeGrove', 'TokyoMetroGov', 'Sensoji', 'ShinjukuPark', 'Seagram', 'GraceNY', 'Madison550', 'QVBSydney', 'SydneyTower', 'SydneyHall')
 ALIASES={
  'Q214855':'Bank of China Tower|中银大厦|中銀大廈|中国銀行タワー|Башня Банка Китая|tour de la Bank de Chine|香港中银大厦|BOC|BOC Tower|BOC Tower Hong Kong|Hong Kong Bank of China Tower|中銀大樓|中国银行大厦|中國銀行大廈|香港中国银行大厦|香港中國銀行大廈',

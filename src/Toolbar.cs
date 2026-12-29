@@ -41,6 +41,7 @@ namespace ReCivil {
         void SetToolbarVisible(bool value){
             if(value==showButton)return;
             showButton=value;
+            PlayerPrefs.SetInt(Preference+"button",value?1:0);PlayerPrefs.Save();
             if(!value)RemoveCityButton();
             else if(ApplicationLauncher.Ready)AddCityButton();
         }

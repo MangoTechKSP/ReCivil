@@ -712,7 +712,8 @@ namespace ReCivil
             List<RoadFloor> frontages=null;
             foreach(var mark in localMarks){
                 RoadFloor floor;
-                if(mark is SurveyMark s){
+                var s=mark as SurveyMark ?? Landmark.MetroStreet(mark);
+                if(s!=null){
                     floor=new RoadFloor(G.Local(s.Lat,s.Lon),s.Plan,s.Cap);
                 }else if(DubaiSite(mark)){
                     var boundary=DubaiRing(mark);
@@ -795,7 +796,7 @@ namespace ReCivil
                         for(int i=28;i<=75;i+=5)Circle(p+new Vector2(side*i,-1),10,Block);
                         Circle(p+new Vector2(side*85,-17),33,Block);
                     }
-                }else if(l is SurveyMark survey){
+                }else if((l as SurveyMark ?? Landmark.MetroStreet(l)) is SurveyMark survey){
                     var outline=new List<Vector2>(survey.Plan.Length);
                     foreach(var v in survey.Plan)outline.Add(p+v);
                     Fill(new List<List<Vector2>>{outline},Block);

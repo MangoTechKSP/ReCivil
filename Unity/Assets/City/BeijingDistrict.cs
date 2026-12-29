@@ -21,6 +21,9 @@ namespace ReCivil {
             if(l.Id=="Potala")return RedHillDatum(G,p);
             if(l.Id=="Neuschwanstein")return SwanRidgeDatum(G,p);
             if(EmiratesPlot(l))return EmiratesGrade();
+            if(l.Id=="SHGateway1" || l.Id=="SHGateway2" || l.Id=="SHGateway66")
+                return G.H(G.Local(31.1965,121.4325));
+            if(l.Id=="SHMetroCity" || l.Id=="SHMetroTower")return G.H(G.Local(31.194920,121.435120));
             if(ITCPlot(l))return ITCGrade();
             if(!PalaceGroup(l))return G.H(p);
             // All three anchors are in the same z14 tile. Sampling a shared

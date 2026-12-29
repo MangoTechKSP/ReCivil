@@ -18,6 +18,7 @@ namespace ReCivil {
                 case "BrooklynTower":case "Williamsburgh":case "Hudson30":case "Flatiron":
                 case "NYTimes":case "Verre":case "Seagram":case "GraceNY":case "Madison550":
                 case "Fenchurch20":case "Leadenhall122":
+                case "SHMetroTower":case "SHGateway1":case "SHGateway2":
                 case "Shanghai":case "JinMao":case "SWFC":case "Burj":case "EmiratesOffice":case "101":case "PingAn":
                 case "ChinaZun":case "ICC":case "BOC":case "Cocoon":case "Bitexco":case "Costanera":
                 case "Latino":case "KICC":case "Glories":case "Shard":case "Gherkin":

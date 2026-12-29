@@ -1,8 +1,8 @@
-# ReCivil 1.4.0-beta.6
+# ReCivil 1.4.0-beta.7
 
 **Beta for Kerbal Space Program 1.12.5 and full-scale Sol Earth**
 
-[Download the beta](https://github.com/MangoTechKSP/ReCivil/releases/tag/v1.4.0-beta.6) · [Landmark inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.6/Checks/landmarks.csv) · [Architecture review](docs/architecture.md) · [Model review](docs/model-review.md) · [Development targets](docs/targets.md) · [Report an issue](https://github.com/MangoTechKSP/ReCivil/issues)
+[Download the beta](https://github.com/MangoTechKSP/ReCivil/releases/tag/v1.4.0-beta.7) · [Landmark inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.7/Checks/landmarks.csv) · [Architecture review](docs/architecture.md) · [Model review](docs/model-review.md) · [Development targets](docs/targets.md) · [Report an issue](https://github.com/MangoTechKSP/ReCivil/issues)
 
 Explore real city streets and skylines, select an airport or rocket launch site and fly over terrain fitted to the local landscape. One archive contains the plugin, platform-specific asset bundles, all 734 offline vector tiles and their matching satellite-derived land-cover maps.
 
@@ -10,7 +10,7 @@ Explore real city streets and skylines, select an airport or rocket launch site 
 
 1. Install [Sol Real](https://github.com/RSS-Reborn/Sol-Configs/wiki), its dependencies including Kopernicus and ModuleManager, Harmony 2 and [ReAtmo](https://github.com/MangoTechKSP/ReAtmo/releases). ReAtmo conflicts with the Scatterer and Environmental Visual Enhancements runtimes. Stock Kerbin, plain RSS and rescaled worlds are unsupported.
 2. Close KSP. Back up custom placements and remove the previous ReCivil installation. Avoid duplicate scenery and road providers.
-3. Download **ReCivil-Sol-1.4.0-beta.6.zip** from the beta release. Extract it into the game root and merge GameData. The plugin should be at `GameData/ReCivil/Plugins/ReCivil.dll`. GitHub source archives omit compiled files.
+3. Download **ReCivil-Sol-1.4.0-beta.7.zip** from the beta release. Extract it into the game root and merge GameData. The plugin should be at `GameData/ReCivil/Plugins/ReCivil.dll`. GitHub source archives omit compiled files.
 4. Open the skyline icon in flight or press **Alt+Y**. English is the initial language. Choose automatic language selection or one of ten interface languages including English. ReCam and BDArmory integrations are optional.
 
 Windows, Linux and macOS use separate Unity bundles. Online imagery downloads and the native file picker require Windows. On Linux and macOS, type or paste a model path in the site editor. This beta has no in-game graphics or performance validation. Check the availability of the rest of your Sol installation on your platform and use a disposable save for experimental departures.
@@ -27,9 +27,9 @@ Windows, Linux and macOS use separate Unity bundles. Online imagery downloads an
 
 ## Models and coverage
 
-This beta revises the glass and service decks at [Three ITC](docs/xujiahui-itc.md) and the [office lighting](docs/glass-towers.md) shared by modern buildings. Explore the rebuilt International Commerce Centre, Ping An Finance Centre, Willis Tower and Merdeka 118. Inside [Jewel at Singapore Changi](docs/changi.md), planted terraces and two stairways surround the Rain Vortex. Equipment and room layouts are illustrative.
+This beta adds [Grand Gateway 66, Metro City and Metro Tower](docs/xujiahui-centres.md) near [Three ITC](docs/xujiahui-itc.md). Fly past the new [Shanghai Tower and Lotte World Tower](docs/skyline-glass.md), check office windows in New York and Dubai, or approach the [Daxing terminal](docs/daxing.md) after dark. [Launch sites](docs/airports.md) keeps enabled runways clear even with airport models hidden.
 
-The catalog contains 1,353 named models. Of these, 1,128 use surveyed outlines across 47 cities, with 24 per city. Some heights and floor counts are estimated. Many buildings share facade rules. Only a subset has individually reconstructed crowns, podiums and structural details. The airport library includes individual architectural studies at [48 airports](docs/airports.md#architectural-studies). Each study describes which halls or structures it covers. Other terminals and most apron layouts are approximations. Coverage outside the offline atlas varies.
+The catalog contains 1,358 named models. Of these, 1,128 use surveyed outlines across 47 cities, with 24 per city. Some heights and floor counts are estimated. Many buildings share facade rules. Only a subset has individually reconstructed crowns, podiums and structural details. The airport library includes individual architectural studies at [48 airports](docs/airports.md#architectural-studies). Each study describes which halls or structures it covers. Other terminals and most apron layouts are approximations. Coverage outside the offline atlas varies.
 
 - Review the models for [Shanghai and Beijing](docs/china-cities.md), the [Pearl River Delta](docs/pearl-river-delta.md), [Tokyo, Singapore and Taipei](docs/asia-model-review.md), [London and Paris](docs/channel-model-review.md), [US cities](docs/us-model-review.md) and [Rio de Janeiro](docs/rio-model-review.md). The [district facades](docs/district-facades.md) use projecting window bays, exterior services and layered glass. Original reference photographs stay private.
 - Explore [One and Two Manhattan West](docs/manhattan-west.md), [Marina Bay](docs/marina-bay.md), [Dubai](docs/dubai-towers.md) and Hong Kong’s [Bank of China Tower](docs/hong-kong.md), [Jardine House](docs/jardine-house.md), [One IFC](docs/one-ifc.md) and [Central Plaza](docs/central-plaza.md). The four bands on Central Plaza follow a six-hour light cycle.
@@ -48,7 +48,7 @@ dotnet run --project tools/PlaceTests -c Release
 ./tools/distant-check.ps1
 ./tools/unity.ps1 -Headless -Editor 'E:\unity\editor\2019.4.18f1\Editor\Unity.exe'
 ./tools/build.ps1 -Headless -UseCheckedBundle -KspRoot 'E:\SteamLibrary\steamapps\common\Kerbal Space Program'
-python tools/verify_release.py 1.4.0-beta.6
+python tools/verify_release.py 1.4.0-beta.7
 ```
 
 Headless checks cover geometry, local physics, data and bundle construction. The graphical path omits the Headless switch and needs a D3D11 GPU. Flight placement, SPH registration, runway contacts, GPU effects and frame rates require in-game validation. See the [flight checklist](docs/flight-checks.md).
@@ -59,7 +59,7 @@ Copyright © MangoTechKSP. Original code and shaders are licensed under [GNU AGP
 
 ## Data and credits
 
-- The [survey inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.6/Checks/buildings.csv) links each named outline to its OpenStreetMap way and records the source of the height and floor count. The extracted database, including the outline coordinates in [SurveyData.cs](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.6/Unity/Assets/City/SurveyData.cs), is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors. The [independent landmarks](docs/world-sanctuaries.md), [Neuschwanstein](docs/neuschwanstein.md) and [Kennedy VAB](docs/kennedy-vab.md) and [launch site](docs/launch-architecture.md) guides separate measured features from estimates. The [Everest](docs/everest.md), [geology](docs/geology.md) and [Great Wall](docs/great-wall.md) notes describe the elevation sources, measurements and approximations.
+- The [survey inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.7/Checks/buildings.csv) links each named outline to its OpenStreetMap way and records the source of the height and floor count. The extracted database, including the outline coordinates in [SurveyData.cs](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.7/Unity/Assets/City/SurveyData.cs), is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors. The [independent landmarks](docs/world-sanctuaries.md), [Neuschwanstein](docs/neuschwanstein.md) and [Kennedy VAB](docs/kennedy-vab.md) and [launch site](docs/launch-architecture.md) guides separate measured features from estimates. The [Everest](docs/everest.md), [geology](docs/geology.md) and [Great Wall](docs/great-wall.md) notes describe the elevation sources, measurements and approximations.
 
 - Global fallback canopy percentages are averaged and quantized from [GSI Global Map PTC v1](https://www.gsi.go.jp/kankyochiri/gm_global_e.html). © Geospatial Information Authority of Japan, Chiba University and collaborating organizations. [Source and modifications](docs/Canopy-sources.txt).
 - Climate classes use Beck et al. (2023), [High-resolution Köppen-Geiger maps](https://doi.org/10.1038/s41597-023-02549-6), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [wilderness notes](docs/wilderness.md) describe the projected source, conversion and limitations.
@@ -79,7 +79,7 @@ Copyright © MangoTechKSP. Original code and shaders are licensed under [GNU AGP
 After verification, run the following commands to stage a local release with the English release notes from the Distribution folder. The last check uses Node.js. The guide reads the packaged runway data and opens offline without KSP. Its diagrams are for simulation only.
 
 ```powershell
-python tools/stage_release.py 1.4.0-beta.6
-python tools/airport_guide.py 1.4.0-beta.6
-node tools/airport_guide_test.js Releases/Beta-06/Start-here.html
+python tools/stage_release.py 1.4.0-beta.7
+python tools/airport_guide.py 1.4.0-beta.7
+node tools/airport_guide_test.js Releases/Beta-07/Start-here.html
 ```

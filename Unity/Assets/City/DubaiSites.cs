@@ -40,6 +40,19 @@ namespace ReCivil {
                 if(Vector3.Dot(Vector3.Cross(b-a,d-a),n)>0)target.Face(At(a),At(b),At(c),At(d),rgb,style);
                 else target.Face(At(a),At(d),At(c),At(b),rgb,style);
             }
+            // Keep the original diagonal and winding. Reversing a face swaps
+            // vertices 1 and 3, but the room chart must still rise vertically.
+            void Curtain(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Vector3 n,int tint,int style,
+                         float width,float height,float u=0,float v=0,bool clear=false){
+                var target=clear&&near&&windows!=null?windows:m;
+                int first=target.V.Count;
+                bool forward=Vector3.Dot(Vector3.Cross(b-a,d-a),n)>0;
+                Face(a,b,c,d,n,tint,style,clear);
+                target.SetFacadeUV(first,u,v);
+                target.SetFacadeUV(first+(forward?1:3),u+width,v);
+                target.SetFacadeUV(first+2,u+width,v+height);
+                target.SetFacadeUV(first+(forward?3:1),u,v+height);
+            }
             void Tri(Vector3 a,Vector3 b,Vector3 c,Vector3 n,int rgb,int style=41) {
                 if(Vector3.Dot(Vector3.Cross(b-a,c-a),n)>0)m.Tri(At(a),At(b),At(c),rgb,style);
                 else m.Tri(At(a),At(c),At(b),rgb,style);
@@ -127,12 +140,16 @@ namespace ReCivil {
                     }
                     for(int r=Contours[i+3];r<Contours[i+4];r++){
                         int end=Ends[r];var a=Point(end-1);
+                        var stations=k>0 && k<=17?WindowStations(k,first,end):null;
                         for(int j=first;j<end;j++) {
                             var b=Point(j);var n=-Left(b-a);
                             if((b-a).sqrMagnitude>.0005f){
                                 if(retail)Arcade(a,b,n,low,top);
                                 else if(k==0)Pavilion(a,b,n,low,top);
-                                else KhalifaWall(k,a,b,n,low,top);
+                                else {
+                                    int edge=(j==first?end:j)-first-1;
+                                    KhalifaWall(k,a,b,n,low,top,stations,edge);
+                                }
                             }
                             a=b;
                         }
@@ -141,11 +158,11 @@ namespace ReCivil {
                 }
             }
             void GlassRun(Vector3 a,Vector3 b,Vector3 n,float lo,float hi,int color,float pitch,float step,bool clear=false) {
-                Pane(a,b,n,lo,hi,color,48,0,clear);
-                if(!near)return;
                 float run=(a-b).magnitude;
-                var d=(b-a)/run;
                 int spans=Math.Max(1,(int)Math.Round(run/pitch));
+                Curtain(H(a,lo),H(b,lo),H(b,hi),H(a,hi),n,color,48,spans,3*(hi-lo)/step,clear:clear);
+                if(!near)return;
+                var d=(b-a)/run;
                 for(int k=0;k<spans;k++){
                     var q=a+d*(k*run/spans);
                     Pane(q,q+d*.083f,n,lo,hi,Chrome,41,.077f);
@@ -221,15 +238,39 @@ namespace ReCivil {
                     default:return -1;
                 }
             }
+            // Simplification retains an ordered subset of each detailed ring.
+            // Measure both versions along the original perimeter, starting at
+            // their shared first vertex. The closing edges can differ by 9 m.
+            static float[] WindowStations(int k,int first,int end){
+                int row=0;
+                while(Contours[row]!=k || Contours[row+1]!=0)row+=7;
+                int start=Contours[row+2],stop=Ends[Contours[row+3]];
+                var station=new float[end-first+1];
+                float distance=0;
+                int next=first+1;
+                for(int j=start+1;j<stop;j++){
+                    distance+=(Point(j)-Point(j-1)).magnitude;
+                    if(next<end && Point(j)==Point(next))station[next++-first]=distance;
+                }
+                if(next!=end)throw new InvalidOperationException("Unmatched Burj facade outline");
+                station[end-first]=distance+(Point(start)-Point(stop-1)).magnitude;
+                return station;
+            }
             // A section is one connected outline. The nose of the chosen
             // wing recedes at the next level, leaving an exposed terrace.
-            void KhalifaWall(int k,Vector3 a,Vector3 b,Vector3 n,float lo,float top) {
+            void KhalifaWall(int k,Vector3 a,Vector3 b,Vector3 n,float lo,float top,float[] stations,int edge) {
                 float step=top<=221?3.2f:top<=390?3.5f:top<=526?4:top<=586?4.8f:6.4f;
                 float plant=Mechanical(k),hi=plant>0?plant:top;
                 float span=(a-b).magnitude;var t=(b-a)/span;
                 int tint=k>=23?0xb1bfc7:k>=19?0x95aab7:k>=12?0x829eb0:0x7896ab;
                 float head=hi-(plant>0?.12f:k>22?.33f:.55f);
-                Pane(a,b,n,lo,head,tint,k>22?41:47);
+                int floors=Math.Max(1,(int)Math.Round((hi-lo)/step));
+                float dy=(hi-lo)/floors;
+                // Use the same storey spacing as the projecting floor edges.
+                // The upper service sections above the last louvre bank stay dark.
+                if(k>17)Pane(a,b,n,lo,head,tint,k>22?41:18);
+                else Curtain(H(a,lo),H(b,lo),H(b,head),H(a,head),n,tint,3,stations[edge+1]-stations[edge],
+                             3.9f*(head-lo)/dy,stations[edge],3.9f*20*k);
                 if(plant<0)Pane(a,b,n,head,top,Chrome,41);
                 else {
                     Pane(a,b,n,head,plant+.23f,Chrome,41);
@@ -239,8 +280,6 @@ namespace ReCivil {
                         Pane(a,b,n,h,h+.16f,0x8399a3,41,.092f);
                 }
                 if(!near)return;
-                int floors=Math.Max(1,(int)Math.Round((hi-lo)/step));
-                float dy=(hi-lo)/floors;
                 for(int j=1;j<floors;j++){
                     float y=lo+j*dy;
                     Pane(a,b,n,y-.56f,y+.096f,k>=19?0x718998:0x5c7689,41,.047f);
@@ -397,7 +436,10 @@ namespace ReCivil {
                     var r=V(-46.21f,a.y,s*7.41f);var q=V(-46.21f,b.y,s*7.41f);
                     var n=Left(u-r)*s;
                     int col=near&&i%8==7?0x3f5964:0x1e4969;
-                    Face(r,u,v,q,n,col,48);Face(a,u,v,b,P(1,0),i%4==1?0x416981:0x355c79,48);
+                    // Keep the same 48 room rows behind both sets of wing ribs.
+                    float rise=3f*48/steps;
+                    Curtain(r,u,v,q,n,col,48,(u-r).magnitude,rise,0,i*rise);
+                    Curtain(a,u,v,b,P(1,0),i%4==1?0x416981:0x355c79,48,(u-a).magnitude,rise,0,i*rise);
                     Rod(u,v,.323f,Chrome,5);Rod(a,b,.43f,Shell,6);
                     float band=near?1.02f:1.41f;
                     Face(u+n*.09f,r+n*.09f,Lift(r+n*.09f,band),Lift(u+n*.09f,band),n,Shell);
@@ -689,7 +731,14 @@ namespace ReCivil {
                     }
                     return;
                 }
-                Pane(p,q,n,low,high,shaft?0x28485b:0x3e687a,shaft?18:48);
+                if(shaft)Pane(p,q,n,low,high,0x28485b,18);
+                else {
+                    // Centre the service strip of each 3-unit room behind its
+                    // physical spandrel. The office and hotel have different pitches.
+                    float offset=office?.48f:.42f;
+                    Curtain(H(p,low),H(q,low),H(q,high),H(p,high),n,0x3e687a,48,
+                            (q-p).magnitude/1.77f,floors*3,0,-offset);
+                }
                 int bands=near?floors:Math.Max(3,floors/3);
                 for(int j=0;j<bands;j++) {
                     float y=low+(high-low)*j/bands;

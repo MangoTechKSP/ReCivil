@@ -14,3 +14,15 @@ The model uses one ring of six primary oval daylight wells and two additional we
 The five modeled garden centers are 0.39–2.07 m from their mapped centroids. The convex hull of the complete near model clears the four catalog runway edges by at least 487 m. This does not establish clearances to aircraft, local scenery, uneven terrain or dynamic taxi traffic.
 
 The boarding system includes 50 fixed corridor projections from the OSM terminal outline, 17 small junctions and 82 movable bridge paths. Of these, 24 use the actual OSM centerlines to within 0.065 m at their endpoints. The other 58 approximate bridge orientation from nearby surveyed aircraft stand lines. Every root meets a fixed corridor or junction. The model does not claim to reproduce all 104 reported boarding bridges. Positions of the roof seams, intermediate heights, facade openings, planting and the road profile are architectural approximations. The interior is not modeled.
+
+## Roof, glazing and access
+
+The central lantern and eight principal light wells use triangular glazing, with panel edges defined by the three corners of each face. Curved ribs sweep outward from the hexagonal eye and meet the six glazed roof ribbons. The near model adds a second glazing ring and follows the changing bronze panel seams around each well. The curved entrance eave and the adjacent roof surface share the same interpolated edge. The white soffits receive warm indirect light.
+
+Passenger windows line up with the facade mullions and horizontal framing on both sides of each pier. The fixed and mobile boarding galleries have separate, dimmer lighting. The photovoltaic strips on the northern transport building remain unlit. The terminal and station share the same road alignment as before. The shelters now follow the curve of the elevated road, with their supports on the two passenger islands.
+
+## Offline checks
+
+The detailed mesh has 56,448 triangles and the distance mesh has 5,646. Both preserve the original overall bounds and the 45 m lantern apex. Clipping the exported geometry against an 18 m carriageway centered on the elevated road found no intrusion into the first 4.5 m of headroom. The minimum measured headroom was 5.21 m in the detailed model and 8.46 m at distance. The carriageway used for this check is a modelling assumption.
+
+Day and dusk comparisons used Direct3D 11 WARP with the exported geometry and City material functions. In nine near and five far cameras, setting every powered vertex gain to zero matched a separate render with global lighting intensity set to zero, pixel for pixel. The comparison holds the sky and exposure fixed. The offline wrapper uses an approximate lighting model without terrain, changing weather or live reflection probes. The low-detail model simplifies the lantern ribs, shelter details and mobile boarding equipment.

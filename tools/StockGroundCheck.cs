@@ -335,7 +335,7 @@ static class StockGroundCheck
                 var grid=new Grid(x,y);
                 Gardens.Collect(grid,true);
                 if(grid.Beds==null)continue;
-                protect.Invoke(air,new object[]{grid});
+                protect.Invoke(air,new object[]{grid,null});
                 pads.Invoke(null,new object[]{grid,null,true});
                 float half=grid.Size*.5f;
                 foreach(var b in grid.Beds){

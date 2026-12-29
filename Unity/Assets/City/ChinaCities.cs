@@ -11,6 +11,11 @@ namespace ReCivil {
             new Mark("SHITCA","Three ITC Tower A",31.195590,121.430173,39,220f,25.071585f),
             new Mark("SHITCAndaz","Andaz Shanghai ITC",31.194832595,121.428330006,54,76.2f,25.071585f),
             new Mark("SHITCMall","ITC Maison, Shanghai",31.196397541,121.429957998,166,56.5f,25.071585f),
+            new Mark("SHGateway1","Grand Gateway 66 Tower 1",31.196788642,121.433181215,29,262f,14.5f),
+            new Mark("SHGateway2","Grand Gateway 66 Tower 2",31.195933025,121.432626530,29,262f,14.5f),
+            new Mark("SHGateway66","Grand Gateway 66",31.1965,121.4325,128,76.5f,14.5f),
+            new Mark("SHMetroCity","Metro City, Xujiahui",31.194920,121.435120,116,46.95f,30),
+            new Mark("SHMetroTower","Metro Tower, Xujiahui",31.194863891,121.435909732,28,104.5f,30),
             new Mark("SHMuseum","Shanghai Museum",31.230191,121.471034,72,29.5f,36.6f),
             new Mark("SHGrandTheatre","Shanghai Grand Theatre",31.231479,121.467312,79,40,127.5f),
             new Mark("SHParkHotel","Park Hotel Shanghai",31.235596,121.466995,42,83.8f,-139.3f),
@@ -32,6 +37,8 @@ namespace ReCivil {
             switch(l.Id){
                 case "SHOneITC":case "SHTwoITC":NorthITC();break;
                 case "SHITCB":case "SHITCA":case "SHITCAndaz":case "SHITCMall":ThreeITC();break;
+                case "SHGateway1":case "SHGateway2":case "SHGateway66":GrandGateway();break;
+                case "SHMetroCity":case "SHMetroTower":MetroCentre();break;
                 case "SHMuseum":SHBronze();break;
                 case "SHGrandTheatre":SHTheatre();break;
                 case "SHParkHotel":SHPark();break;
