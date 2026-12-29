@@ -75,6 +75,7 @@ namespace ReCivil
         readonly List<Mesh> meshes=new List<Mesh>();
         readonly MeshRenderer roads,boxes,detail,marks,farMarks,windows;
         bool closeUp,mapHidden;
+        internal readonly bool HasPlatform;
         // This list is a scratch buffer on the Unity main thread. A map switch
         // affects renderers only, so no platform or building loses its collider.
         static readonly List<Renderer> visibility=new List<Renderer>();
@@ -127,6 +128,7 @@ namespace ReCivil
             Rebase(body);
             try {
                 if(d.Pads.Triangles>0){
+                    HasPlatform=true;
                     var pad=Create(d.Pads,"Site surface");
                     pad.shadowCastingMode=ShadowCastingMode.Off;
                     pad.gameObject.AddComponent<MeshCollider>().sharedMesh=pad.GetComponent<MeshFilter>().sharedMesh;

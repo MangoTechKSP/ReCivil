@@ -80,12 +80,12 @@ namespace ReCivil {
                     metres<=22500?1536:metres<=30720?2048:metres<=46080?3072:4096;
             }
             public bool Empty=>data.Length==0;
-            public bool Current(List<Area> areas,bool ordinary,double focusLat,double focusLon,bool allowMore=false) {
+            public bool Current(List<Area> areas,bool ordinary,double focusLat,double focusLon,bool allowMore=false,bool checkFocus=false) {
                 if(ordinary!=blocks || (split && (tileX!=(int)Grid.TileX(focusLon)||tileY!=(int)Grid.TileY(focusLat))))return false;
                 int k=0;
                 foreach(var a in areas){
                     if(a.Housing.All.Count==0 || (!blocks && a.Landmarks==0))continue;
-                    if(split){
+                    if(split || checkFocus){
                         double d=a.G.Lon-focusLon;
                         d-=360*Math.Round(d/360);
                         if(Math.Abs(a.G.Lat-focusLat)>FocusDegrees || Math.Abs(d*a.G.Cos)>FocusDegrees)continue;
@@ -109,6 +109,9 @@ namespace ReCivil {
                     };
                 }
                 tex.LoadRawTextureData(pixels);tex.Apply(false,false);
+                Bind(tex);
+            }
+            public void Bind(Texture2D tex){
                 double phi=lat*Grid.Rad,lambda=lon*Grid.Rad;
                 double c=Math.Cos(phi),s=Math.Sin(phi),u=Math.Cos(lambda),v=Math.Sin(lambda);
                 float scale=(float)(Grid.R/metres);
@@ -130,22 +133,41 @@ namespace ReCivil {
         Task<byte[]> worker;
         Texture2D texture;
         float next;
-        bool failed;
+        bool suspended,disposed;
+        // Map view only hides the shader inputs. A worker can finish there,
+        // but only the main thread can validate and publish its result.
+        public void Suspend(){
+            if(disposed || suspended)return;
+            Shader.SetGlobalVector(Centre,Vector4.zero);
+            Shader.SetGlobalTexture(Mask,null);
+            Shader.SetGlobalVector(East,Vector4.zero);
+            Shader.SetGlobalVector(North,Vector4.zero);
+            suspended=true;
+        }
         public void Tick(List<Area> areas,bool visible,bool blocks,double lat,double lon) {
-            if(failed)return;
+            if(disposed)return;
             if(!visible || areas.Count==0){
-                Clear();
+                if(!suspended || areas.Count==0)Clear();
                 return;
             }
             try {
+                if(suspended){
+                    suspended=false;
+                    // Recheck focus even if all districts were in range before
+                    // the switch. The vessel may have travelled while hidden.
+                    if(active!=null && texture && active.Current(areas,blocks,lat,lon,checkFocus:true))
+                        active.Bind(texture);
+                    else {active=null;next=0;}
+                    if(queued!=null && !queued.Current(areas,blocks,lat,lon,checkFocus:true))queued=null;
+                }
                 if(worker!=null) {
                     if(!worker.IsCompleted)return;
-                    var bytes=worker.GetAwaiter().GetResult();
+                    var done=worker;
                     worker=null;
                     if(queued!=null && queued.Current(areas,blocks,lat,lon,true)){
-                        queued.Apply(ref texture,bytes);
+                        queued.Apply(ref texture,done.GetAwaiter().GetResult());
                         active=queued;
-                    }
+                    }else _=done.Exception;
                     queued=null;
                 }
                 if(active!=null && active.Current(areas,blocks,lat,lon))return;
@@ -158,19 +180,25 @@ namespace ReCivil {
                 var work=queued;
                 worker=Task.Run(()=>work.Raster(storage));
             } catch(Exception e){
-                failed=true;Dispose();
+                Dispose();
                 Debug.LogWarning("[ReCivil] Mirage coverage disabled: "+e);
             }
         }
         public void Clear(){
-            queued=null;reuse=null;
-            if(active==null)return;
-            Shader.SetGlobalVector(Centre,Vector4.zero);
-            active=null;
+            if(active!=null)Suspend();
+            suspended=false;active=queued=null;reuse=null;next=0;
+            // Keep a running job as the single-worker gate until it drains.
+            if(worker!=null && worker.IsCompleted){_=worker.Exception;worker=null;}
         }
         public void Dispose(){
+            if(disposed)return;
+            Suspend();
+            disposed=true;
             Clear();
-            Shader.SetGlobalTexture(Mask,null);
+            if(worker!=null){
+                worker.ContinueWith(t=>{_=t.Exception;},TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously);
+                worker=null;
+            }
             Release(texture);
             texture=null;
         }

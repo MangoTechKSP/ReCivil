@@ -2,9 +2,15 @@
 
 ReCivil uses mapped meadow and forest masks on loaded near tiles. Geographic bands choose potential herds, not surveyed animal positions. Look for zebra in the southern African interior, caribou in northern North America and Scandinavia, pronghorn on the western North American plains, or deer in Nara and Richmond Park.
 
-Each herd probes parallel, tile-local routes up to 180 m long on mapped terrain. On [unmapped offline terrain](wilderness.md), the normal budget allows up to 480 m. Routes longer than 180 m use a 30-minute cycle. Reloading a herd restores the migration phase from universal time. Open routes from 28 to 180 m support a twelve-minute feeding cycle based on universal time. Animals graze locally when blocked. They cannot migrate across unloaded tiles. EVA proximity and approaching vessels trigger a head lift and flight response. The existing vessel collision test still excludes EVA. The renderer draws up to 24 animals or eight in performance mode.
+Each local herd probes parallel, tile-local routes up to 180 m long on mapped terrain. On [unmapped offline terrain](wilderness.md), the normal budget allows up to 480 m. Routes longer than 180 m use a 30-minute cycle. Reloading a herd restores the migration phase from universal time. Open routes from 28 to 180 m support a twelve-minute feeding cycle based on universal time. Animals graze locally when blocked. The local cycle stays within its tile. The [seasonal routes](migration.md) reconstruct the moving group on adjacent tiles. EVA proximity and approaching vessels trigger a head lift and flight response. The existing vessel collision test still excludes EVA. The renderer draws up to 24 animals or eight in performance mode.
 
 At high detail the forest grid spacing falls from 12 to 9.5 m. Silver birch, Mediterranean cypress and acacia add regional crowns and simplified distance meshes. Inventoried and hand-placed trees retain their original assignments. Each [regional form](forest-notes.md) has an approximate crown contact volume. Broken trees use the original family meshes.
+
+## Resident groups
+
+Elephant families and lion groups use open savanna in selected regions of Africa. Hippos choose dry banks near water. River depth and swimming are outside this release. Sheep use selected pastures. A matching latitude alone cannot place a group. The ground mask and available space still have to fit the animal. The positions are simulated, so a flight over a named reserve may encounter no herd.
+
+The migration category in Destinations tracks the three long-distance ground routes and fourteen bird routes by simulation time. Local groups use a shorter feeding cycle. Only loaded animals interact with the vessel. The renderer keeps its limit of 24 visible ground animals, or eight in performance mode.
 
 ## Flight checks for a GPU-equipped installation
 

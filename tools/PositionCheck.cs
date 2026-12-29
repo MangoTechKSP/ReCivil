@@ -45,6 +45,37 @@ class PositionCheck {
         Call(T("Texts"),"Load",null,data,"en-us");
         Console.WriteLine("PASS "+count+" indexed model labels across "+codes.Length+" languages");
     }
+    static void CheckCategories(object dir,object book){
+        var index=Activator.CreateInstance(T("DestinationIndex"),All,null,new object[]{dir,book},null);
+        var category=T("DestinationCategory");
+        var rows=(IList)Activator.CreateInstance(typeof(List<>).MakeGenericType(T("Place")));
+        var ids=new HashSet<string>();
+        var subsets=new HashSet<string>();
+        int total=0;
+        foreach(string name in new[]{"All","Buildings","Cities","Airports","Pads","Migration","Nature"}){
+            var c=Enum.Parse(category,name);
+            Call(T("DestinationIndex"),"Browse",index,c,"",rows);
+            if(rows.Count==0)throw new Exception("Empty category "+name);
+            if(name=="All")total=rows.Count;
+            foreach(object row in rows){
+                var kind=T("Place").GetField("Category",All).GetValue(row).ToString();
+                string id=(string)T("Place").GetField("DestinationId",All).GetValue(row);
+                if(string.IsNullOrWhiteSpace(id) || (name!="All" && kind!=name) ||
+                   !(name=="All"?ids:subsets).Add(kind+"/"+id))throw new Exception("Invalid entry "+name+"/"+kind+"/"+id);
+            }
+            Console.WriteLine(name+" = "+rows.Count);
+        }
+        if(!subsets.SetEquals(ids) || total!=ids.Count)throw new Exception("Inconsistent category union");
+        foreach(var row in new[]{"Airports|KSFO|KSFO","Airports|sfo|KSFO","Buildings|中国尊|ChinaZun",
+            "Pads|肯尼迪 39A|KSC39A","Migration|斑马|ChobeNxai","Nature|珠峰|Everest"}){
+            var test=row.Split('|');
+            Call(T("DestinationIndex"),"Browse",index,Enum.Parse(category,test[0]),test[1],rows);
+            if(rows.Count==0 || (test[0]=="Airports" && rows.Count!=1) ||
+                (string)T("Place").GetField("DestinationId",All).GetValue(rows[0])!=test[2])
+                throw new Exception("Category query "+row);
+        }
+        Console.WriteLine("PASS "+ids.Count+" unique destinations and a complete category union");
+    }
     static void Main(string[] args){
         string data=Path.GetFullPath(args.Length>2?args[2]:"GameData/ReCivil/PluginData");
         AppDomain.CurrentDomain.AssemblyResolve+=(o,e)=>{
@@ -58,6 +89,7 @@ class PositionCheck {
         var index=Activator.CreateInstance(T("DestinationIndex"),All,null,new object[]{dir},null);
         CheckLabels(index,data);
         var book=Call(T("PlaceBook"),"Read",null);
+        CheckCategories(dir,book);
         foreach(var test in new[]{"中国尊|China Zun","中信大厦|China Zun","CITIC|China Zun","ZSPD|Shanghai Pudong","PVG|Shanghai Pudong","浦東機場|Shanghai Pudong","KSC39A|Kennedy","文昌|Wenchang","Starbase|Starbase","ZBAA|Beijing Capital","羽田空港|Tokyo",
                 "中國尊|China Zun","KATL|Atlanta","ORD|Hare","NRT|Narita","EDDF|Frankfurt","法蘭克福機場|Frankfurt",
                 "国贸汇一期|One ITC","國貿匯二期|Two ITC","恭城路160号|Two ITC","Huashan Road ITC|One ITC",

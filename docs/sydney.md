@@ -1,6 +1,6 @@
 # Sydney Kingsford Smith (YSSY)
 
-The [model](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.9/Unity/Assets/City/TerminalYSSY.cs) replaces the international terminal and two domestic halls. It also supplies a separate Sydney 5 control tower and canopies. All 48 surveyed boarding paths remain in place.
+The [model](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.10/Unity/Assets/City/TerminalYSSY.cs) replaces the international terminal and two domestic halls. It also supplies a separate Sydney 5 control tower and canopies. All 48 surveyed boarding paths remain in place.
 
 ## Evidence
 

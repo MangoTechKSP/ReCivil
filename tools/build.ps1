@@ -60,9 +60,22 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $version=([xml](Get-Content -LiteralPath "$root\ReCivil.csproj" -Raw)).Project.PropertyGroup.Version | Where-Object { $_ }
 if($version -notmatch '^\d+\.\d+\.\d+(?:-beta\.[1-9]\d*)?$'){throw 'Invalid project version'}
 $archive=Join-Path $work "ReCivil-Sol-$version.zip"
-if(Test-Path -LiteralPath $archive){Remove-Item -LiteralPath $archive -Force}
 $files=Get-ChildItem -LiteralPath $mod -Recurse -File | Where-Object { ($_.DirectoryName -ne "$mod\docs" -or (Test-Path -LiteralPath (Join-Path "$root\docs" $_.Name))) -and $_.FullName -notlike "$mod\PluginData\Cache\*" -and $_.Extension -ne '.tmp' }
-if($files | Where-Object { $_.Extension -in '.exe','.bat','.cmd','.msi','.ps1','.py','.pdb' }){throw 'Unexpected tool in distribution'}
+# Validate the actual ZIP paths before replacing a previous local build.
+$payload='^GameData/ReCivil/(LICENSE|README\.md|ZZ_SolScatters\.cfg|Plugins/ReCivil\.dll|' +
+    'docs/[^/]+\.(md|tsv|txt)|PluginData/((Atlas|Cover|LiDAR|Models|Ortho|Trees|Vision)/)?' +
+    '[^/]+\.(agl|bundle|csv|ort|pts|rcc|rcm|rct|rcz|rtm|tsv|vision|wc))$'
+$entries=@{}
+foreach($item in $files){
+    $relative=$item.FullName.Substring($root.Length+1).Replace('\','/')
+    if($relative -cnotmatch $payload -or
+       $entries.ContainsKey($relative) -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)){
+        throw "Unexpected or duplicate distribution entry: $relative"
+    }
+    $entries[$relative]=$item
+}
+if(!$entries['GameData/ReCivil/LICENSE'].Length -or !$entries['GameData/ReCivil/Plugins/ReCivil.dll'].Length){throw 'Missing distribution license or plugin'}
+if(Test-Path -LiteralPath $archive){Remove-Item -LiteralPath $archive -Force}
 $zip=[IO.Compression.ZipFile]::Open($archive,[IO.Compression.ZipArchiveMode]::Create)
 try {
     foreach($item in $files){

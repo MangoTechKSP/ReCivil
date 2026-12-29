@@ -2,17 +2,33 @@ using System;
 using UnityEngine;
 
 namespace ReCivil {
-    public static class WildlifeArt {
+    public static partial class WildlifeArt {
         public const int Doe=0, Buck=1, Impala=2, Zebra=3, Caribou=4, Pronghorn=5, Bison=6, Moose=7, Oryx=8,
-            Hare=9, SpeciesCount=10, Shin=2*SpeciesCount, Thigh=Shin+1,
+            Hare=9, Elephant=10, Lion=11, Lioness=12, Hippo=13, Sheep=14,
+            SpeciesCount=15, Shin=2*SpeciesCount, Thigh=Shin+1,
             HareEar=Thigh+1, HareFore=HareEar+1, HareHaunch=HareEar+2, HareFoot=HareEar+3;
         public class PoseState {
             public int Kind;
             public float Size,Stride,Clock,Rest,Roll,Side,Alert,Brace,Attention;
             public Vector3 Feet,Forward;
         }
-        public static int Segment(int kind,int i)=>i==0?kind:i==1?kind+SpeciesCount:
-            kind==Hare?HareEar+(i-2)/2:(i&1)==0?Thigh:Shin;
+        const int ElephantParts=HareFoot+1, LionParts=ElephantParts+6,
+            HippoParts=LionParts+4, SheepParts=HippoParts+5;
+        public const int MeshCount=SheepParts+4;
+        // Slots 0 and 1 hold the body and head of each species. The limb
+        // buffers are shared by sides, and by both sexes of a lion pride.
+        static readonly int[] ElephantSlots={2,3,4,6,8,9};
+        static readonly int[] HippoSlots={2,3,4,6,8};
+        static readonly int[] LimbSlots={2,3,6,7};
+        public static int Segment(int kind,int i){
+            if(i<2)return kind+i*SpeciesCount;
+            if(kind==Hare)return HareEar+(i-2)/2;
+            if(kind==Elephant)return ElephantParts+(i<4?i-2:i<8?i/2:i-4);
+            if(kind==Hippo)return HippoParts+(i<4?i-2:i/2);
+            if(kind==Lion || kind==Lioness || kind==Sheep)
+                return (kind==Sheep?SheepParts:LionParts)+(i<6?0:2)+(i&1);
+            return (i&1)==0?Thigh:Shin;
+        }
         static Matrix4x4 Limb(Matrix4x4 world,Vector3 start,Vector3 end,float width){
             Vector3 axis=end-start;
             return world*Matrix4x4.TRS(start,Quaternion.FromToRotation(Vector3.up,axis),new Vector3(width,axis.magnitude,width));
@@ -59,6 +75,10 @@ namespace ReCivil {
         }
 
         public static void Articulate(PoseState a,Matrix4x4 map,Matrix4x4[] pose){
+            if(a.Kind==Elephant){ElephantPose(a,map,pose);return;}
+            if(a.Kind==Lion || a.Kind==Lioness){LionPose(a,map,pose);return;}
+            if(a.Kind==Hippo){HippoPose(a,map,pose);return;}
+            if(a.Kind==Sheep){SheepPose(a,map,pose);return;}
             if(a.Kind==Hare){HarePose(a,map,pose);return;}
             float fall=Mathf.SmoothStep(0,1,a.Roll);
             float bounce=a.Roll>.8f?Mathf.Sin((a.Roll-.8f)*Mathf.PI*5)*.04f:0;
@@ -98,13 +118,22 @@ namespace ReCivil {
 
         // Coat markings and the head move with their own mesh. All four
         // articulated legs share one upper and one lower mesh per herd.
-        public sealed class Sculpt : Form {
+        public sealed partial class Sculpt : Form {
             const int Fur=0x95603b,Light=0xe7d2ad,DarkCoat=0x593824,Hoof=0x251d1b;
             Sculpt(Batch batch):base(batch,Vector3.zero){}
             public static Batch Build(int id){
                 var batch=new Batch();
                 var art=new Sculpt(batch);
-                if(id==Hare)art.HareBody();
+                int kind=id%SpeciesCount,slot=id/SpeciesCount;
+                if(id>=SheepParts)art.SheepPart(LimbSlots[id-SheepParts]);
+                else if(id>=HippoParts)art.HippoPart(HippoSlots[id-HippoParts]);
+                else if(id>=LionParts)art.LionPart(LimbSlots[id-LionParts],true);
+                else if(id>=ElephantParts)art.ElephantPart(ElephantSlots[id-ElephantParts]);
+                else if(id<Shin && kind==Elephant)art.ElephantPart(slot);
+                else if(id<Shin && (kind==Lion || kind==Lioness))art.LionPart(slot,kind==Lion);
+                else if(id<Shin && kind==Hippo)art.HippoPart(slot);
+                else if(id<Shin && kind==Sheep)art.SheepPart(slot);
+                else if(id==Hare)art.HareBody();
                 else if(id==Hare+SpeciesCount)art.HareHead();
                 else if(id>=HareEar)art.HarePart(id);
                 else if(id<SpeciesCount)art.Body(id);

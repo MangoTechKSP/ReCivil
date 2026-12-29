@@ -45,11 +45,11 @@ namespace ReCivil {
             if(!value)RemoveCityButton();
             else if(ApplicationLauncher.Ready)AddCityButton();
         }
-        void OpenCityPanel(){if(cityButton)panel=true;}
+        void OpenCityPanel(){if(cityButton && !panel)OpenBrowser();}
         void CloseCityPanel(){if(cityButton)DismissPanel();}
         void DismissPanel(){
             panel=false;groundPick=false;navigation.Close();CancelSiteValidation();
-            resetPanelFocus=true;pendingSite=null;pendingPad=false;
+            resetPanelFocus=true;pendingSite=null;pendingPad=false;confirmation=null;
             LeaveLaunchSites();ReleasePositionLock();RangeLock(false);
             Save();
         }

@@ -4,11 +4,11 @@ The visual ambition is to exceed the reference flight simulator in comparable lo
 
 ## Current development sequence
 
-1. Complete the current release checks for [Barcelona](sagrada-familia.md), [Milan](milan-cathedral.md), [glass damage](glass-damage.md), [launch sites](launch-relief.md), [seasonal travel](migration.md) and [forest density](forest-density.md). Check online habitat gaps, tile boundaries and aircraft impacts alongside the existing airport and camera tests.
-2. Extend the wildlife set with African elephants, lions and lionesses, common hippos and grazing sheep. Check limb support, silhouettes, body size, herd composition, shoreline and pasture placement, hit volumes, memory and draw cost. Compare self-authored meshes with downloadable references. Include a third-party asset only if its provenance and redistribution terms are documented.
-3. Unify destination browsing and flight positioning. Keep the same search and category controls available from the game launcher and compatible ReCam shortcuts. Review the interface in ten languages and publish its previews for inspection.
+1. Check [map frame times and transitions](flight-checks.md#map-view) on a graphics-capable installation. Offline tests cover hidden districts, colliders and Mirage mask reuse. Compare low flight, orbit, a vessel switch and a long-range city view.
+2. Check the new [resident animals](ecology.md) against live terrain. Verify bank elevations, herd spacing, culling, the three [seasonal routes](migration.md) and impact response.
+3. Review destination browsing in ten languages. Confirm editor shortcuts, positioning and keyboard focus in the game. Test each supported ReCam version without displacing existing buttons.
 4. Improve automatically generated buildings, including their behaviour at distance, at night and after an impact. Compare identical map tiles before and after the change.
-5. Continue the launch and airfield reviews below. Keep airport activation independent of rocket pads. Inspect the six flagship cities, historic architecture, the [tallest-building inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.9/Checks/tallest.tsv), bridge connections, traffic, vegetation and terrain in subsequent batches.
+5. Continue the launch and airfield reviews below. Keep airport activation independent of rocket pads. Inspect the six flagship cities, historic architecture, the [tallest-building inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.10/Checks/tallest.tsv), bridge connections, traffic, vegetation and terrain in subsequent batches.
 
 Each batch needs a tested single archive and a numbered prerelease. Keep items open until there is evidence for both their model and their behaviour. A release date does not count as acceptance.
 

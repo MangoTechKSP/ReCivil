@@ -492,6 +492,7 @@ public static class CityBuild
         Debug.Log("ReCivil wilderness checks passed. Rainforest trees "+dense+" low budget "+sparse);
         var pose=new Matrix4x4[10];
         for(int kind=0;kind<WildlifeArt.SpeciesCount;kind++){
+            float maxRadius2=0,highest=0,lowest=0;
             var animal=new WildlifeArt.PoseState{Kind=kind,Size=1,Forward=Vector3.forward};
             for(int i=0;i<10;i++){
                 var part=WildlifeArt.Sculpt.Build(WildlifeArt.Segment(kind,i));
@@ -499,9 +500,22 @@ public static class CityBuild
                 for(int phase=0;phase<12;phase++){
                     animal.Stride=phase*Mathf.PI/6;animal.Alert=phase<4?1:0;animal.Rest=phase>9?1:0;
                     WildlifeArt.Articulate(animal,Matrix4x4.identity,pose);
-                    foreach(var v in part.V)Require(pose[i].MultiplyPoint3x4(v).sqrMagnitude<16,"Animal pose");
+                    foreach(var v in part.V){
+                        var p=pose[i].MultiplyPoint3x4(v);
+                        Require(!float.IsNaN(p.sqrMagnitude),"Non-finite animal pose");
+                        maxRadius2=Mathf.Max(maxRadius2,p.sqrMagnitude);
+                        lowest=Mathf.Min(lowest,p.y);
+                        highest=Mathf.Max(highest,p.y);
+                    }
                 }
             }
+            // The raised trunk projects forward from the adult elephant's head.
+            // Check its ground contact and shoulder height independently of reach.
+            string bounds="kind="+kind+" radius="+Mathf.Sqrt(maxRadius2)+" height="+lowest+".."+highest;
+            if(kind==WildlifeArt.Elephant){
+                Debug.Log("ReCivil elephant pose "+bounds);
+                Require(maxRadius2<4.75f*4.75f && highest>2.9f && highest<3.3f && lowest>-.01f,"Elephant pose "+bounds);
+            }else Require(maxRadius2<16,"Animal pose "+bounds);
         }
         var jet=new Batch();new ApronJet(jet,0,1).Build();
         Require(jet.Triangles>400 && jet.V.All(v=>v.y>=-.01f && v.y<=13 &&

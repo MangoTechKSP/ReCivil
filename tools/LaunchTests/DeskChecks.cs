@@ -21,7 +21,18 @@ namespace ReCivil {
             new TestSight{Id="ChinaZun",Name="China Zun",Lat=39.91,Lon=116.53}
         };
     }
+    static class Classic {
+        internal static readonly TestSight[] Towers={
+            new TestSight{Id="OldNorth",Name="Original WTC · North Tower",Lat=40.712140,Lon=-74.013176},
+            new TestSight{Id="OldSouth",Name="Original WTC · South Tower",Lat=40.711030,Lon=-74.013082}
+        };
+    }
     static class Cascades { internal static readonly TestSight[] All=Array.Empty<TestSight>(); }
+    sealed class Flyway {
+        internal static readonly Flyway[] Routes=Array.Empty<Flyway>();
+        internal double Station(double ut,int flock)=>ut;
+        internal TestSight Sample(double station)=>new TestSight();
+    }
     static class Geology {
         internal static readonly TestSight[] Parks={
             new TestSight{Name="OldFaithful",Kind=3,Lat=44.46,Lon=-110.83},
@@ -49,7 +60,51 @@ namespace ReCivil {
             return new LaunchDesk(airports,pads,new HashSet<string>(),new HashSet<string>(),
                 new HashSet<string>(),new HashSet<string>());
         }
+        static void BrowseChecks(LaunchDirectory airports){
+            var offline=new PlaceBook();
+            var city=new Place(39.90,116.40,"Beijing","CN",null,new[]{"","","","","zh-cn=北京"});
+            var sight=new Place(39.91,116.53,"China Zun","CN",city,new[]{"","","","","=Old directory alias"});
+            offline.All.Add(city);offline.All.Add(sight);
+            var index=new DestinationIndex(airports,offline);
+            var rows=new List<Place>();
+            index.Browse(DestinationCategory.All,"",rows);
+            int total=rows.Count,listed=0;
+            foreach(DestinationCategory c in Enum.GetValues(typeof(DestinationCategory))){
+                if(c==DestinationCategory.All)continue;
+                index.Browse(c,"   ",rows);
+                listed+=rows.Count;
+                Require(rows.Count>0 && rows.All(r=>r.Category==c),"category leak "+c);
+            }
+            Require(total==listed && offline.All.Count==2 && !sight.ModelReference,"offline survey changed");
+            foreach(var q in new[]{"CITIC","Old directory alias","北京 ChinaZun"}){
+                index.Browse(DestinationCategory.Buildings,q,rows);
+                Require(rows.Count==1 && rows[0].DestinationId=="ChinaZun" && rows[0].City==city,"merged alias "+q);
+            }
+            index.Browse(DestinationCategory.Airports,"",rows);
+            Require(rows.Count==airports.Count && rows[0].LaunchCode=="ZSPD","untruncated airport order");
+            index.Browse(DestinationCategory.Migration,"",rows);
+            foreach(var route in MigrationRoute.All){
+                var row=rows.Single(p=>p.DestinationId==route.Id);
+                foreach(double ut in new[]{-86400,0,137*86400.0}){
+                    row.CoordinatesAt(ut,out double lat,out double lon);
+                    var actual=route.At(route.Front(ut,out _),0,0);
+                    Require(actual.Lat==lat && actual.Lon==lon,"migration position "+route.Id);
+                }
+            }
+            var pending=new TaskCompletionSource<LaunchDirectory>();
+            LaunchCatalog.Source=pending.Task;
+            var before=DestinationIndex.Read();
+            Require(before.Wait(10000) && !before.Result.AirportsReady,"airport loading blocked base categories");
+            before.Result.Browse(DestinationCategory.Pads,"",rows);
+            Require(rows.Count==RocketPad.All.Length,"pending airports hid pads");
+            pending.SetException(new IOException("failed fixture"));
+            Require(System.Threading.SpinWait.SpinUntil(()=>DestinationIndex.Read()!=before,10000),"faulted directory stalled");
+            var after=DestinationIndex.Read().Result;
+            Require(after.AirportsReady && after.AirportError=="failed fixture","isolated source fault");
+            Console.WriteLine("PASS category totals, alias merge, moving targets and pending or faulted airports");
+        }
         internal static void Run(string root,LaunchDirectory airports,LaunchDirectory pads){
+            BrowseChecks(airports);
             var sample=Desk(airports,pads);
             sample.Issue=id=>id=="KSC39A"?"launch.slope":"launch.unsafe";
             sample.Select(true,"KSC39A");

@@ -57,7 +57,7 @@ namespace ReCivil {
                     for(int i=0;i<Texts.Labels.Length;i++)
                         Button(12+i%2*298,94+i/2*41,296,39,Texts.Labels[i],Texts.Codes[i]==Texts.Language?0x20252a:0x454d55,0xffffff);
                 }else{
-                    string[] tabs={"City","Nature","Cache","Sites","launch.imagery","Site editor","Position","launch.title"};
+                    string[] tabs={"City","Nature","Cache","Sites","launch.imagery","Site editor","browse.title","launch.title"};
                     int col=(w-24)/4;
                     for(int i=0;i<tabs.Length;i++){
                         int x=12+i%4*col,y=59+i/4*30;
@@ -112,6 +112,39 @@ namespace ReCivil {
                 image.Save(".work/review/ui-window-"+(languages?"language":page==7?"launch":page==5?"model":cape?"cape":"nature")+"-"+Texts.Language+".png",ImageFormat.Png);
             }
         }
+        void SaveDestinations(LaunchDirectory air,LaunchDesk desk,string lang,string root){
+            var index=new DestinationIndex(air,PlaceBook.Read());
+            var browser=new DestinationBrowser();
+            browser.Source(index);
+            void Frame(string id,DestinationCategory category,string query,int w=842,bool flight=true){
+                browser.Select(category);
+                browser.Search(query);
+                int h=w<775?616:470;
+                using(var image=new Bitmap(w*2,h*2))
+                using(g=Graphics.FromImage(image)){
+                    g.TextRenderingHint=TextRenderingHint.AntiAliasGridFit;
+                    g.ScaleTransform(2,2);
+                    browser.Draw(this,desk,flight,101.28*86400,w);
+                    image.Save(Path.Combine(root,"ui-browse-"+id+"-"+lang+".png"),ImageFormat.Png);
+                }
+            }
+            bool zh=lang=="zh-cn";
+            Frame("all",DestinationCategory.All,"");
+            Frame("building",DestinationCategory.Buildings,zh?"中国尊":"Milan Cathedral");
+            Frame("city",DestinationCategory.Cities,zh?"上海":"Barcelona");
+            Frame("migration",DestinationCategory.Migration,"");
+            Frame("mountain",DestinationCategory.Nature,zh?"珠峰":"Everest");
+            Frame("airport",DestinationCategory.Airports,"SFO");
+            Frame("pad",DestinationCategory.Pads,zh?"西昌":"Kennedy");
+            desk.Issue=id=>"launch.slope";
+            var blocked=browser.Selection.LaunchCode;
+            desk.Pads.Enabled.Add(blocked);
+            Frame("slope",DestinationCategory.Pads,zh?"西昌":"Kennedy");
+            desk.Pads.Enabled.Remove(blocked);desk.Issue=null;
+            Frame("compact",DestinationCategory.All,zh?"上海":"London",548);
+            Frame("editor",DestinationCategory.All,zh?"北京大兴":"Heathrow",842,false);
+        }
+
         static void Main(){
             Directory.CreateDirectory(".work/review");
             string root="GameData/ReCivil/PluginData";
@@ -120,6 +153,7 @@ namespace ReCivil {
                 Texts.Load(root,lang);
                 var desk=new LaunchDesk(air,new LaunchDirectory(RocketPad.All),new HashSet<string>(),new HashSet<string>(),new HashSet<string>(),new HashSet<string>());
                 var view=new Review();
+                view.SaveDestinations(air,desk,lang,".work/review");
                 view.Save(desk,"default-"+lang);
                 view.WindowStudy(desk,1,false);
                 view.WindowStudy(desk,1,false,true);

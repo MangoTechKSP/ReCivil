@@ -85,6 +85,7 @@ namespace ReCivil {
         readonly List<Runway> scratch=new List<Runway>();
         readonly Dictionary<Runway,int> terminals=new Dictionary<Runway,int>();
         float scan;
+        bool parked,terminalsHidden,inactive;
         VegetationBridge.Site stock;
         internal static bool Intersects(VegetationBridge.Site site,double lat,double lon,Vector2 start,Vector2 end,float half){
             if(!site.Measured)return false;
@@ -245,13 +246,33 @@ namespace ReCivil {
             item.Contact.Bind(damage,key,item.Root,sections);
             item.Detail=detail;
         }
-        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces,bool taxi,VegetationBridge.Site ksc,float precision=1,bool render=true){
-            if(!active){Dispose();return;}
+        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces,bool taxi,VegetationBridge.Site ksc,float precision=1,bool render=true,bool contacts=false){
+            if(!active){if(!inactive)Dispose();return;}
+            inactive=false;
+            bool updateTerminals=render || contacts;
+            if(!updateTerminals && !terminalsHidden){
+                surveyed?.Hide();
+                terminalsHidden=true;
+            }
+            if(!updateTerminals && !surfaces){
+                if(parked)return;
+                foreach(var item in live){
+                    Area.ShowSurface(item.Root,false,ref item.MapHidden);
+                    if(item.Deck.enabled)item.Deck.enabled=false;
+                    item.Taxi(false);
+                }
+                parked=true;
+                return;
+            }
+            // A vessel or launch site may have changed while scans were asleep.
+            if(parked || updateTerminals && terminalsHidden)scan=0;
+            parked=false;
+            if(updateTerminals)terminalsHidden=false;
             if(!stock.Same(ksc) || Time.unscaledTime>=scan || Math.Abs(lat-lastLat)>.025 || Math.Abs(Runway.Delta(lon-lastLon))>.025){
                 lastLat=lat;lastLon=lon;
                 scan=Time.unscaledTime+.65f;
                 stock=ksc;
-                surveyed?.Scan(index,lat,lon,lite,precision,ksc);
+                if(updateTerminals)surveyed?.Scan(index,lat,lon,lite,precision,ksc);
                 nearby.Clear();
                 int limit=lite?5:12;
                 double radius=lite?6500:12500;
@@ -263,12 +284,11 @@ namespace ReCivil {
                     live[i].Release();live.RemoveAt(i);
                 }
             }
-            // In map view, keep existing meshes but skip graphical work.
-            // Scanning above still retires airports after a vessel change.
+            // Hidden building contacts need live coordinates even without a runway deck.
             if(!render && !surfaces){
                 foreach(var item in live){
                     Area.ShowSurface(item.Root,false,ref item.MapHidden);
-                    item.Deck.enabled=false;
+                    if(item.Deck.enabled)item.Deck.enabled=false;
                     item.Taxi(false);
                     item.Rebase(earth);
                 }
@@ -280,11 +300,6 @@ namespace ReCivil {
             foreach(var r in nearby){
                 Strip item=null;
                 foreach(var s in live)if(s.Row==r){item=s;break;}
-                double d=r.Range2(lat,lon);
-                double cutoff=((lite?1900:4100)+(item!=null && item.Detail?550:0))*(.18+.82*precision);
-                bool detail=d<cutoff*cutoff;
-                if(!detail && r.Code=="ZSPD" && terminals.ContainsKey(r))
-                    detail=PudongRange2(r,lat,lon)<cutoff*cutoff;
                 if(item==null){
                     // A coarse warp-time point query must not become the
                     // permanent runway collider datum after returning to 1x.
@@ -299,20 +314,28 @@ namespace ReCivil {
                     item.Deck.size=new Vector3(r.Width,.45f,(float)r.Length);
                     item.Deck.center=new Vector3(0,-.225f,0);
                 }
-                if(render && !built && !item.Contact.Busy && (!item.Mesh || item.Detail!=detail || item.Mapped && !surveyed.Mapped(r.Code))){
-                    Model(item,material,detail);built=true;
+                if(render && !built && !item.Contact.Busy){
+                    double d=r.Range2(lat,lon);
+                    double cutoff=((lite?1900:4100)+(item.Detail?550:0))*(.18+.82*precision);
+                    bool detail=d<cutoff*cutoff;
+                    if(!detail && r.Code=="ZSPD" && terminals.ContainsKey(r))
+                        detail=PudongRange2(r,lat,lon)<cutoff*cutoff;
+                    if(!item.Mesh || item.Detail!=detail || item.Mapped && !surveyed.Mapped(r.Code)){
+                        Model(item,material,detail);built=true;
+                    }
                 }
                 Area.ShowSurface(item.Root,render,ref item.MapHidden);
-                item.Deck.enabled=surfaces;
+                if(item.Deck.enabled!=surfaces)item.Deck.enabled=surfaces;
                 item.Taxi(surfaces && taxi && r.Primary && terminals.ContainsKey(r));
                 item.Rebase(earth);
             }
-            surveyed?.Tick(earth,material,built,render);
+            if(updateTerminals)surveyed?.Tick(earth,material,built,render);
         }
         public void Dispose(){
             surveyed?.Dispose();
             foreach(var item in live)item.Release();
             live.Clear();nearby.Clear();scan=0;
+            parked=terminalsHidden=false;inactive=true;
         }
     }
     public sealed partial class Flight {
@@ -340,7 +363,7 @@ namespace ReCivil {
             headingText=heading.ToString("0.##",Inv);
             heightText=Math.Ceiling(height).ToString(Inv);
             pitchText=descend?"0":"90";easeDown=descend;
-            navigation.Select(6);
+            ShowCoordinateForm();
         }
         void Departure(Runway r,bool reverse,int apronSide=0){
             double lat,lon,bearing;

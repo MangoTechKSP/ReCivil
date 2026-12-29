@@ -132,6 +132,7 @@ namespace ReCivil {
             Check(hits[0].Id=="KJFK","Missing alias file");
             PanelChecks.Run(root);
             DeskChecks.Run(root,directory,pads);
+            DestinationChecks.Run(root,directory,pads);
             Console.WriteLine("Launch search passed: 2,766 airports, both directions on every strip, "+combinations+" localized pad labels and aliases.");
         }
     }

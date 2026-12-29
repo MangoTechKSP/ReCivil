@@ -17,7 +17,7 @@ namespace ReCivil {
             string language=code=="auto"?KSP.Localization.Localizer.CurrentLanguage:code;
             Texts.Load(Folder,language);
             tabs=new[]{Texts.T("City"),Texts.T("Nature"),Texts.T("Cache"),Texts.T("Sites"),Texts.T("launch.imagery"),Texts.T("Site editor"),
-                       Texts.T("Position"),Texts.T("launch.title")};
+                       Texts.T("browse.title"),Texts.T("launch.title")};
             qualityLabels=new[]{Texts.T("Simple"),Texts.T("Standard"),Texts.T("Maximum")};
             groups=new[]{Texts.T("Buildings"),Texts.T("Waterfalls")};
             quotaNote="";lastError="";
@@ -34,6 +34,7 @@ namespace ReCivil {
             if(!navigation.Layout(out string code))return;
             LeaveLaunchSites();ReleasePositionLock();RangeLock(false);
             if(page!=7 || languages)pendingSite=null;
+            if(!navigation.Coordinates)ResetPositionPanel();
             groundPick=false;scroll=Vector2.zero;resetPanelFocus=true;
             if(code==null)return;
             Localize(code);
@@ -143,7 +144,7 @@ namespace ReCivil {
                     case 3:Guide();break;
                     case 4:VisionPanel();break;
                     case 5:SitePanel();break;
-                    case 6:PositionPanel();break;
+                    case 6:DestinationPanel(width);break;
                     case 7:LaunchPanel();break;
                 }
                 if(!string.IsNullOrEmpty(lastError))GUILayout.Label(lastError.Substring(0,Math.Min(lastError.Length,92)));
@@ -163,7 +164,7 @@ namespace ReCivil {
         const string RangeControl="ReCivil.BuildingRange";
         void RangeLock(bool on){
             if(rangeLocked==on)return;
-            if(on)InputLockManager.SetControlLock(page==7?ControlTypes.ALLBUTCAMERAS:
+            if(on)InputLockManager.SetControlLock(page>=6?ControlTypes.ALLBUTCAMERAS:
                 ControlTypes.KEYBOARDINPUT|ControlTypes.ALL_SHIP_CONTROLS|ControlTypes.TIMEWARP,RangeControl);
             else InputLockManager.RemoveControlLock(RangeControl);
             rangeLocked=on;

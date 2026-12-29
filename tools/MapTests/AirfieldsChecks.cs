@@ -1,0 +1,174 @@
+// Run AirfieldsChecks.ps1 to insert the production Tick and Dispose methods.
+#if AIRFIELDS_OFFLINE
+using System;
+using System.Collections.Generic;
+
+namespace ReCivil.MapTests {
+    public static class AirfieldsChecks {
+        public static void Run(){
+            var fields=new Airfields();
+            fields.Check();
+            Console.WriteLine("PASS Airfields map parking, contact changes, craft switch, warp, resume and shutdown");
+        }
+    }
+
+    internal sealed class Airfields {
+        // The stand-ins count requests, including calls that would do no visible work.
+        public sealed class CelestialBody {}
+        public sealed class Material {}
+        sealed class MeshRenderer {}
+        sealed class MeshFilter {}
+        struct Vector3 { public Vector3(float x,float y,float z){} }
+        static class Time { public static float unscaledTime; }
+        static class TimeWarp {
+            public enum Modes { HIGH }
+            public static float CurrentRate=1;
+            public static Modes WarpMode=>Modes.HIGH;
+        }
+        public static class VegetationBridge {
+            public struct Site {
+                public bool Measured=>false;
+                public bool Same(Site other)=>true;
+            }
+        }
+        sealed class BoxCollider {
+            public bool enabled=true;
+            public Vector3 size,center;
+        }
+        sealed class GameObject {
+            public int layer,visibilityCalls;
+            public GameObject(string name,params Type[] parts){}
+            public T AddComponent<T>() where T:new()=>new T();
+        }
+        static class Area {
+            public static void ShowSurface(GameObject root,bool show,ref bool hidden){
+                root.visibilityCalls++;hidden=!show;
+            }
+        }
+        sealed class Runway {
+            public string Code,Low="09";
+            public bool Primary=>true;
+            public float Width=>45;
+            public double Length=>3000;
+            public double Lat;
+            public static double Delta(double d)=>d;
+            public double Range2(double lat,double lon)=>Math.Pow((lat-Lat)*111195,2)+Math.Pow((lon-12)*109000,2);
+        }
+        sealed class RunwayIndex {
+            public readonly Runway A=new Runway{Code="AAA",Lat=10},B=new Runway{Code="BBB",Lat=11};
+            public int Queries;
+            public void Query(double lat,double lon,double radius,List<Runway> result){
+                Queries++;
+                foreach(var r in new[]{A,B})if(r.Range2(lat,lon)<=radius*radius)result.Add(r);
+            }
+        }
+        sealed class TerminalScene {
+            public int Scans,Ticks,Hides,Disposals;
+            public bool Visible;
+            public double LastLat;
+            public void Scan(RunwayIndex index,double lat,double lon,bool lite,float precision,VegetationBridge.Site ksc){
+                Scans++;LastLat=lat;
+            }
+            public void Tick(CelestialBody earth,Material material,bool built,bool render){Ticks++;Visible=render;}
+            public void Hide(){Hides++;Visible=false;}
+            public void Dispose(){Disposals++;}
+            public bool Mapped(string code)=>false;
+        }
+        sealed class Strip {
+            public Runway Row;
+            public GameObject Root;
+            public BoxCollider Deck;
+            public bool Mesh,Detail,Reversed,MapHidden,TaxiOn,Released;
+            public bool Mapped=>false;
+            public int Alt,Rebases,TaxiCalls;
+            public Strip Contact=>this;
+            public bool Busy=>false;
+            public void Taxi(bool enabled){TaxiCalls++;TaxiOn=enabled;}
+            public void Rebase(CelestialBody earth){Rebases++;}
+            public void Release(){Released=true;}
+        }
+        readonly List<Strip> live=new List<Strip>();
+        readonly List<Runway> nearby=new List<Runway>();
+        readonly RunwayIndex index=new RunwayIndex();
+        readonly TerminalScene surveyed=new TerminalScene();
+        readonly Dictionary<Runway,int> terminals=new Dictionary<Runway,int>();
+        VegetationBridge.Site stock;
+        float scan;
+        double lastLat,lastLon;
+        bool parked,terminalsHidden,inactive;
+        int models,datums;
+        static bool Conflicts(VegetationBridge.Site site,Runway row)=>false;
+        static double PudongRange2(Runway r,double lat,double lon)=>r.Range2(lat,lon);
+        int Datum(CelestialBody body,Runway r)=>++datums;
+        void Model(Strip strip,Material mat,bool detail){models++;strip.Mesh=true;strip.Detail=detail;}
+
+        /* AIRFIELDS_METHODS */
+
+        static void Require(bool condition,string reason){
+            if(!condition)throw new InvalidOperationException(reason);
+        }
+        public void Check(){
+            terminals.Add(index.A,1);terminals.Add(index.B,-1);
+            var body=new CelestialBody();var mat=new Material();
+            Time.unscaledTime=1;
+            void Frame(bool render,bool deck,bool contacts=false,double lat=10,bool active=true){
+                Time.unscaledTime+=.016f;
+                Tick(body,mat,lat,12,active,false,deck,true,default,1,render,contacts);
+            }
+            Strip Current(Runway r,bool hidden,bool deck){
+                Require(live.Count==1 && live[0].Row==r && !live[0].Released,"wrong live runway");
+                var s=live[0];
+                Require(s.MapHidden==hidden && s.Deck.enabled==deck && s.TaxiOn==deck,"visibility or contact mismatch");
+                return s;
+            }
+            Frame(true,true);
+            var a=Current(index.A,false,true);
+            Require(a.Mesh && surveyed.Visible && surveyed.Scans==1,"initial flight");
+            Frame(false,false);
+            Current(index.A,true,false);
+            Require(!surveyed.Visible && surveyed.Hides==1,"terminals not hidden on map entry");
+            var idle=(index.Queries,surveyed.Scans,surveyed.Ticks,surveyed.Hides,a.Rebases,a.TaxiCalls,a.Root.visibilityCalls,models);
+            for(int i=0;i<180;i++)Frame(false,false,lat:11);
+            Require(idle==(index.Queries,surveyed.Scans,surveyed.Ticks,surveyed.Hides,a.Rebases,a.TaxiCalls,a.Root.visibilityCalls,models),
+                "parked frames queried, rendered or touched strips");
+            Frame(true,false,lat:11);
+            var b=Current(index.B,false,false);
+            Require(a.Released && b.Mesh && surveyed.Visible && surveyed.LastLat==11,"stale runway after map craft change");
+
+            // Wake contacts before the scan timer expires, without enabling runway physics.
+            Frame(false,false,lat:11);
+            int scans=surveyed.Scans,rebases=b.Rebases,ticks=surveyed.Ticks;
+            Frame(false,false,true,11);
+            Current(index.B,true,false);
+            Require(surveyed.Scans==scans+1 && surveyed.Ticks==ticks+1 && b.Rebases==rebases+1 && !surveyed.Visible,
+                "contact-only wake did not refresh hidden facilities");
+            Frame(false,false,lat:11);
+            Frame(false,false,lat:11);
+            Require(b.Rebases==rebases+1 && surveyed.Ticks==ticks+1,"contacts kept updating after disable");
+
+            // Keep decks physically current even if terminal work and mesh upload are asleep.
+            scans=surveyed.Scans;int builds=models;
+            for(int i=0;i<90;i++)Frame(false,true,lat:11);
+            Current(index.B,true,true);
+            Require(b.Rebases==rebases+91 && surveyed.Scans==scans && surveyed.Ticks==ticks+1 && models==builds,
+                "deck-only map work");
+            TimeWarp.CurrentRate=10;
+            int reads=datums;
+            Frame(false,true);
+            Require(b.Released && live.Count==0 && datums==reads,"warp created a permanent deck datum");
+            TimeWarp.CurrentRate=1;
+            Frame(false,true);
+            var fresh=Current(index.A,true,true);
+            Require(!fresh.Mesh && models==builds && datums==reads+1,"map should create only the new deck");
+            Frame(true,true);
+            Require(Current(index.A,false,true)==fresh && fresh.Mesh && models==builds+1 &&
+                surveyed.Visible && surveyed.LastLat==10 && surveyed.Scans==scans+1,"resume missed terminal refresh or rebuilt deck");
+            Frame(false,false,active:false);
+            Frame(false,false,active:false);
+            Require(fresh.Released && live.Count==0 && surveyed.Disposals==1,"repeated inactive disposal");
+            Frame(true,false);
+            Current(index.A,false,false);
+        }
+    }
+}
+#endif

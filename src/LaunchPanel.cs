@@ -25,7 +25,7 @@ namespace ReCivil {
             if(!OpenPosition())return false;
             ShowLaunchSites(query,pads);navigation.Open(7);return true;
         }
-        void LaunchPanel(){
+        void PrepareDesk(){
             // Install an asynchronous result on Layout, never midway through
             // an IMGUI frame that still has only the loading label allocated.
             if(!deskActive && Event.current.type==EventType.Layout){
@@ -43,6 +43,10 @@ namespace ReCivil {
                     else if(!airVisible && values==enabledAirports)Reload();
                 };
             }
+        }
+        void LaunchPanel(){
+            BackToDestinations();
+            PrepareDesk();
             if(departureDesk==null){
                 GUILayout.Label(airportDirectory!=null && airportDirectory.IsFaulted?
                     airportDirectory.Exception.GetBaseException().Message:Texts.T("Searching…"));
@@ -69,7 +73,7 @@ namespace ReCivil {
             GUILayout.Label(item.Id+"   ·   "+label+(label!=item.Name?"   ·   "+item.Name:""),launchNote);
             if(item.Pad!=null){
                 var pad=item.Pad;
-                GUILayout.Label(pad.Lat.ToString("F5",Inv)+"   "+pad.Lon.ToString("F5",Inv)+"   ·   "+pad.Heading.ToString("0.#",Inv)+"°");
+                GUILayout.Label(Texts.T("browse.vab")+"   ·   "+pad.Lat.ToString("F5",Inv)+"   "+pad.Lon.ToString("F5",Inv)+"   ·   "+pad.Heading.ToString("0.#",Inv)+"°");
                 if(!transfer.Busy && GUILayout.Button(Texts.T("launch.preview")))
                     OpenDeparture(pad.Lat,pad.Lon,pad.Heading,220,false);
                 return;

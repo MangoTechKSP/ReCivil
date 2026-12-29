@@ -46,6 +46,7 @@ namespace ReCivil {
             return Name;
         }
         internal string Codes=>Code+(Iata.Length==0?"":" / "+Iata);
+        internal bool StartsWithAlias(string key)=>words.IndexOf("\n"+key,StringComparison.Ordinal)>=0;
         internal int Rank(string key,string prefix,string exact,string[] tokens){
             if(key.Length==0)return 0;
             if(string.Equals(key,Code,StringComparison.OrdinalIgnoreCase) ||

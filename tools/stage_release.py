@@ -8,6 +8,12 @@ from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
+PAYLOAD = re.compile(
+    r"GameData/ReCivil/(?:LICENSE|README\.md|ZZ_SolScatters\.cfg|Plugins/ReCivil\.dll|"
+    r"docs/[^/]+\.(?:md|tsv|txt)|"
+    r"PluginData/(?:(?:Atlas|Cover|LiDAR|Models|Ortho|Trees|Vision)/)?"
+    r"[^/]+\.(?:agl|bundle|csv|ort|pts|rcc|rcm|rct|rcz|rtm|tsv|vision|wc))"
+)
 
 
 def digest(path):
@@ -18,19 +24,27 @@ def digest(path):
     return checksum.hexdigest()
 
 
+def validate_entries(archive):
+    """Accept only regular files in the install tree, including its license."""
+    seen = set()
+    for item in archive.infolist():
+        name = item.filename
+        key = name.casefold()
+        if (item.orig_filename != name or not PAYLOAD.fullmatch(name) or
+                any(c in name for c in "\\:") or key in seen or
+                (item.external_attr >> 16) & 0o170000 not in (0, 0o100000)):
+            raise ValueError(f"Unexpected or duplicate distribution entry: {name}")
+        seen.add(key)
+    for required in ("GameData/ReCivil/LICENSE", "GameData/ReCivil/Plugins/ReCivil.dll"):
+        if required.casefold() not in seen or not archive.getinfo(required).file_size:
+            raise ValueError(f"Missing distribution file: {required}")
+
+
 def inventory(path):
-    entries = {}
     with ZipFile(path) as archive:
-        for item in archive.infolist():
-            name = item.filename
-            key = name.casefold()
-            if (not name.startswith("GameData/ReCivil/") or
-                    set(name.split("/")) & {"", ".", ".."} or
-                    any(c in name for c in "\\:") or key in entries or
-                    (item.external_attr >> 16) & 0o170000 == 0o120000):
-                raise ValueError(f"Unsafe or duplicate path {name} in {path.name}")
-            entries[key] = name, hashlib.sha256(archive.read(item)).digest()
-    return entries
+        validate_entries(archive)
+        return {item.filename.casefold(): (item.filename, hashlib.sha256(archive.read(item)).digest())
+                for item in archive.infolist()}
 
 
 def validate_version(version):
