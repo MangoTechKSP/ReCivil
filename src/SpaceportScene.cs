@@ -68,7 +68,7 @@ namespace ReCivil {
             internal GameObject Root;
             internal PadGrade Grade;
             internal bool Close,Requested,Checked;
-            internal double Ground,Distance;
+            internal double Ground,Low,Distance;
             internal float Retry;
             internal void Release(){
                 ArmContact.Dispose();Contact.Dispose();
@@ -148,7 +148,7 @@ namespace ReCivil {
             // Cape apertures and embankments are already part of the
             // authored terrain. Do not turn a remote pipe yard or a track
             // hundreds of metres away into a second concrete platform.
-            site.Grade=new PadGrade(plot.Cape?new[]{plot.Slabs[0]}:plot.Slabs);
+            site.Grade=new PadGrade(plot.Cape?new[]{plot.Slabs[0]}:plot.Slabs,plot.Id=="XSLC2");
             site.Checked=live;
         }
         void Scan(double lat,double lon,bool lite,VegetationBridge.Site ksc,float precision){
@@ -175,9 +175,13 @@ namespace ReCivil {
             }
         }
         static readonly Plot hangar=plots.Find(p=>p.Id=="VAFB4HIF");
+        static readonly Plot factory=plots.Find(p=>p.Id=="KSC39AFactory");
         float? TrackOffset(Plot plot,Site site){
-            if(plot.Id!="VAFB4E" || !showing.TryGetValue(hangar,out var hall) || !hall.Root)return null;
-            return (float)(hall.Ground-site.Grade.Level);
+            var end=plot.Id=="VAFB4E"?hangar:plot.Id=="KSC39A"?factory:null;
+            if(end==null || !showing.TryGetValue(end,out var hall) || !hall.Root)return null;
+            // At 39A the hall's apron is 0.19 m above its datum and
+            // the track bed is 0.078 m above the mount datum.
+            return (float)(hall.Ground-site.Grade.Level)+(plot.Id=="KSC39A"?.19f-.078f:0);
         }
         sealed class Prepared {
             internal Plot Plot;
@@ -196,11 +200,14 @@ namespace ReCivil {
             // renderer, KSP vessel or Unity object is used by the worker.
             job.Work=Task.Run(()=>{
                 bool far=!job.Close;
-                var batch=plot.Build(far);
+                float depth=(float)(job.Grade.Level-job.Grade.Lowest)+1;
+                var batch=plot.Cape
+                    ?PadArt.Build(plot.Pad.Family,plot.Id,far,true,-depth,job.Rails??0)
+                    :plot.Build(far);
                 if(!plot.Cape)job.Grade.Foundation(batch,far);
                 // Rails are the permanent connection to a separate plot.
                 int stop=batch.Triangles;
-                if(job.Rails.HasValue)VandenbergWorks.Rails(batch,far,job.Rails.Value);
+                if(plot.Id=="VAFB4E" && job.Rails.HasValue)VandenbergWorks.Rails(batch,far,job.Rails.Value,depth);
                 job.Sections=new FacilitySections(batch,plot.Id,64,0,stop);
                 if(plot.Arm!=0)
                     job.Arm=new FacilitySections(PadArt.BuildCrewArm(plot.Id,far),plot.Id+"/access",64,floor:-plot.Pivot.y);
@@ -219,7 +226,7 @@ namespace ReCivil {
                 if(fault!=null)throw fault.GetBaseException();
                 var mesh=job.Sections.Model.Upload(plot.Id);
                 site.Release();site.Mesh=mesh;
-                site.Close=job.Close;site.Ground=site.Grade.Level;site.Rails=job.Rails;
+                site.Close=job.Close;site.Ground=site.Grade.Level;site.Low=site.Grade.Lowest;site.Rails=job.Rails;
                 site.Root=Model(plot.Id,mesh,material,site.Close);
                 Position(earth,plot,site);
                 site.Contact.Bind(Damage,plot.Id,site.Root,job.Sections);
@@ -266,7 +273,7 @@ namespace ReCivil {
                     if(site.Arm)AnimateArm(pair.Key,site);
                     if(site.Contact.Busy || site.ArmContact.Busy)continue;
                     if(site.Grade.Ready && site.Requested==site.Close && Math.Abs(site.Ground-site.Grade.Level)<.025 &&
-                        site.Rails==TrackOffset(pair.Key,site))continue;
+                        Math.Abs(site.Low-site.Grade.Lowest)<.025 && site.Rails==TrackOffset(pair.Key,site))continue;
                 }
                 if(pending!=null && (site.Grade.Ready || pending.Site==site))continue;
                 if(now<site.Retry || (candidate!=null && site.Distance>=candidate.Distance))continue;

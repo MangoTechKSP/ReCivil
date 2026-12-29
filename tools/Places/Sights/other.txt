@@ -30,6 +30,7 @@ Sagrada ES Q48435 Sagrada Família
 Pisa IT Q39054 Leaning Tower of Pisa
 Brandenburg DE Q82425 Brandenburg Gate
 Parthenon GR Q10288 Parthenon
+MilanDuomo IT - Milan Cathedral
 Florence IT Q191739 Florence Cathedral
 Cologne DE Q4176 Cologne Cathedral
 Belem PT Q215003 Belém Tower

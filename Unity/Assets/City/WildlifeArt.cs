@@ -4,18 +4,62 @@ using UnityEngine;
 namespace ReCivil {
     public static class WildlifeArt {
         public const int Doe=0, Buck=1, Impala=2, Zebra=3, Caribou=4, Pronghorn=5, Bison=6, Moose=7, Oryx=8,
-            SpeciesCount=9, Shin=2*SpeciesCount, Thigh=Shin+1;
+            Hare=9, SpeciesCount=10, Shin=2*SpeciesCount, Thigh=Shin+1,
+            HareEar=Thigh+1, HareFore=HareEar+1, HareHaunch=HareEar+2, HareFoot=HareEar+3;
         public class PoseState {
             public int Kind;
             public float Size,Stride,Clock,Rest,Roll,Side,Alert,Brace,Attention;
             public Vector3 Feet,Forward;
         }
-        public static int Segment(int kind,int i)=>i==0?kind:i==1?kind+SpeciesCount:(i&1)==0?Thigh:Shin;
+        public static int Segment(int kind,int i)=>i==0?kind:i==1?kind+SpeciesCount:
+            kind==Hare?HareEar+(i-2)/2:(i&1)==0?Thigh:Shin;
         static Matrix4x4 Limb(Matrix4x4 world,Vector3 start,Vector3 end,float width){
             Vector3 axis=end-start;
             return world*Matrix4x4.TRS(start,Quaternion.FromToRotation(Vector3.up,axis),new Vector3(width,axis.magnitude,width));
         }
+        // The torso and head occupy the usual two slots. The remaining
+        // eight animate ears, reaching forelegs, haunches and long hind feet.
+        internal static float HareLift(PoseState a){
+            float bound=(1-a.Rest)*(a.Brace>0?0:1);
+            float arc=Mathf.Max(0,Mathf.Sin(a.Stride));
+            return .147f+bound*(.019f+arc*(.049f+.087f*Mathf.Clamp01(a.Alert)));
+        }
+        static void HarePose(PoseState a,Matrix4x4 map,Matrix4x4[] pose){
+            float fall=Mathf.SmoothStep(0,1,a.Roll);
+            float lift=Mathf.Lerp(HareLift(a),.099f,fall);
+            float running=(a.Brace>0?0:1)*(1-a.Rest)*(1-fall);
+            float alert=Mathf.Clamp01(a.Alert);
+            var up=Quaternion.LookRotation(a.Forward,Vector3.up)*Quaternion.AngleAxis(a.Side*fall*90,Vector3.forward);
+            var root=map*Matrix4x4.TRS(a.Feet+Vector3.up*(lift*a.Size),up,Vector3.one*a.Size);
+            float pitch=-10*Mathf.Cos(a.Stride)*running;
+            pose[0]=root*Matrix4x4.Rotate(Quaternion.Euler(pitch,0,0));
+            float browse=a.Brace>0?0:a.Rest*(1-alert)*(1-fall);
+            float nod=35*browse*(1+Mathf.Sin(2*a.Clock))-11*alert+8*running;
+            float scan=Mathf.Lerp(11*Mathf.Sin(.86f*a.Clock),a.Attention,alert*.6f);
+            pose[1]=pose[0]*Matrix4x4.TRS(new Vector3(0,.055f,.133f),
+                Quaternion.Euler(nod+19*fall,scan*(1-fall),0),Vector3.one);
+            for(int k=0;k<2;k++){
+                float side=2*k-1;
+                float sweep=5*Mathf.Sin(3.2f*a.Clock+k*1.7f)*(1-fall);
+                var ear=Quaternion.Euler(-17-38*running-42*fall+sweep,side*17,-side*(12+sweep));
+                pose[2+k]=pose[1]*Matrix4x4.TRS(new Vector3(side*.025f,.092f,.051f+k*.012f),ear,Vector3.one);
+                float t=a.Stride+side*.15f;
+                float reach=Mathf.Cos(t)*running,air=Mathf.Max(0,Mathf.Sin(t))*running;
+                var shoulder=new Vector3(side*.043f,.002f,.121f);
+                var paw=new Vector3(side*.048f,-.146f-.019f*running+.039f*air,
+                    .159f-.12f*reach+.043f*air);
+                pose[4+k]=Limb(root,shoulder,paw,1);
+                var hip=new Vector3(side*.059f,.032f,-.115f);
+                var hock=new Vector3(side*.067f,-.085f-.02f*air,-.159f-.086f*reach);
+                var toe=new Vector3(side*.069f,-.141f-.018f*running+.024f*air,
+                    -.02f-.122f*reach-.296f*air);
+                pose[6+k]=Limb(root,hip,hock,1);
+                pose[8+k]=Limb(root,hock,toe,1);
+            }
+        }
+
         public static void Articulate(PoseState a,Matrix4x4 map,Matrix4x4[] pose){
+            if(a.Kind==Hare){HarePose(a,map,pose);return;}
             float fall=Mathf.SmoothStep(0,1,a.Roll);
             float bounce=a.Roll>.8f?Mathf.Sin((a.Roll-.8f)*Mathf.PI*5)*.04f:0;
             bool bull=a.Kind==Bison,moose=a.Kind==Moose,oryx=a.Kind==Oryx;
@@ -60,7 +104,10 @@ namespace ReCivil {
             public static Batch Build(int id){
                 var batch=new Batch();
                 var art=new Sculpt(batch);
-                if(id<SpeciesCount)art.Body(id);
+                if(id==Hare)art.HareBody();
+                else if(id==Hare+SpeciesCount)art.HareHead();
+                else if(id>=HareEar)art.HarePart(id);
+                else if(id<SpeciesCount)art.Body(id);
                 else if(id<Shin)art.Head(id-SpeciesCount);
                 else if(id==Thigh)art.Drum(6,.094f,.042f,-.09f,1.06f,Fur);
                 else{
@@ -149,6 +196,65 @@ namespace ReCivil {
                     Beam(V(.081f*s,.558f,.367f),V(.058f*s,.392f,.51f),.014f,Ink);
                 }
             }
+            const int Saddle=0x805637,Flank=0xab7948,Belly=0xe8d7ad;
+            void HareBody(){
+                // A continuous arched back, deep rump and narrower shoulders.
+                float[] z={-.244f,-.213f,-.151f,-.072f,.035f,.125f,.185f};
+                float[] y={.012f,.013f,.016f,.011f,.002f,.013f,.025f};
+                float[] w={.013f,.076f,.096f,.088f,.074f,.068f,.034f};
+                float[] h={.02f,.079f,.115f,.104f,.08f,.073f,.042f};
+                Vector3 Point(int i,int j){
+                    float angle=j*Mathf.PI/6;
+                    return V(w[i]*Mathf.Sin(angle),y[i]+h[i]*Mathf.Cos(angle),z[i]);
+                }
+                for(int j=0;j<12;j++){
+                    int band=Math.Min(j,11-j);
+                    for(int i=0;i<6;i++)
+                        m.Face(Point(i,j),Point(i+1,j),Point(i+1,j+1),Point(i,j+1),
+                            band>=4?Belly:band>=2?Flank:band==1?0x986741:Saddle);
+                    m.Tri(V(0,.01f,-.25f),Point(0,j),Point(0,j+1),Flank);
+                    m.Tri(V(0,.025f,.19f),Point(6,j+1),Point(6,j),Flank);
+                }
+                Ball(0,.018f,-.245f,.035f,.037f,0xf1e8d9,0,4,1.37f);
+                Ball(0,.036f,-.251f,.031f,.024f,0x483a30,0,4,1.29f);
+            }
+            void HareHead(){
+                Ball(0,.024f,.018f,.063f,.067f,Flank,0,5,1.24f);
+                Ball(0,.056f,.076f,.062f,.066f,0xa8754a,0,6,1.33f);
+                Ball(0,.041f,.133f,.041f,.039f,0xc79a69,0,5,1.19f);
+                Ball(0,.044f,.177f,.014f,.009f,0x39251d,0,4,.63f);
+                for(int side=-1;side<=1;side+=2){
+                    Ball(.025f*side,.023f,.14f,.023f,.022f,Belly,0,4,1.19f);
+                    Ball(.053f*side,.072f,.103f,.013f,.014f,0xe8bb77,0,4,1.52f);
+                    Ball(.061f*side,.072f,.106f,.009f,.012f,0x241e1a,0,4,1.17f);
+                    Ball(.068f*side,.077f,.111f,.0033f,.0033f,Ivory,0,3);
+                }
+            }
+            void HarePart(int id){
+                if(id==HareEar){
+                    // Pigmented front, buff edge and dark outer tip share seams.
+                    float[] widths={.011f,.019f,.020f,.016f,.009f,.001f};
+                    float[] heights={0,.042f,.09f,.124f,.143f,.152f};
+                    Vector3 Edge(int row,int j){
+                        float t=j*Mathf.PI*.25f;
+                        return V(widths[row]*Mathf.Sin(t),heights[row],
+                            widths[row]*.42f*Mathf.Cos(t)-.003f*row);
+                    }
+                    for(int n=0;n<5;n++)for(int j=0;j<8;j++)
+                        m.Face(Edge(n,j),Edge(n,j+1),Edge(n+1,j+1),Edge(n+1,j),
+                            n>=3?Ink:j==0 || j==7?0xb97965:j==1 || j==6?Belly:Flank);
+                }else if(id==HareFore){
+                    Drum(6,.024f,.012f,-.04f,.94f,Flank);
+                    Ball(0,.918f,0,.014f,.096f,Belly,0,4,1.41f);
+                }else if(id==HareHaunch){
+                    Ball(0,.34f,0,.049f,.65f,0x9c6b41,0,6,1.6f);
+                    Drum(6,.032f,.017f,.55f,1.02f,Flank);
+                }else{
+                    Drum(6,.016f,.011f,-.03f,1,0xc29766);
+                    Ball(0,.875f,0,.015f,.16f,Belly,0,4,1.12f);
+                }
+            }
+
             void Body(int kind){
                 if(kind==Bison){
                     Ball(0,0,-.13f,.323f,.32f,0x754a31,0,6,1.96f);

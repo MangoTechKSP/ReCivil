@@ -25,6 +25,6 @@ Opening a search returns whether the panel accepted the request. Results load as
 
 ## Cabin and input
 
-The optional assembly `ReVehicles` can expose `ReVehicles.ReVehiclesBridge` or a global `ReVehiclesBridge`. Use public static Boolean properties `Available` and `CabinActive`. Zero-argument Boolean methods and static Boolean fields also work. Binding happens on flight setup. ReCivil only reads these flags. It never calls a cockpit toggle or tutorial and never acquires camera ownership.
+The optional assembly `ReVehicles` can expose `ReVehicles.ReVehiclesBridge` or a global `ReVehiclesBridge`. Use public static Boolean properties `Available` and `CabinActive`. Zero-argument Boolean methods and static Boolean fields also work. Binding happens on flight setup. The scan checks both camera owners regardless of assembly order. ReCivil only reads these flags. It never calls a cockpit toggle or tutorial and never acquires camera ownership.
 
 With an active cabin ReCivil declines position requests and transfer authorization, closes its open position or departure view and releases its associated locks. The flight shortcut is Alt+Y. An aircraft's raw Unity shortcuts should also respect KSP keyboard locks, text entry and IME composition. Use `IsOpen()` to detect either ReCivil picker when implementing conflicting raw shortcuts. The camera check is independent of the optional ReCam integration.

@@ -8,14 +8,15 @@ using Object=UnityEngine.Object;
 namespace ReCivil {
     // All transforms are relative to the terrain tile. Floating-origin shifts
     // never change an animal's trail, its gait, or a recorded resting position.
-    internal sealed class Wildlife : IDisposable {
+    internal sealed partial class Wildlife : IDisposable {
         const int DrawLimit=24;
         readonly Dictionary<Area,List<Animal>> herds=new Dictionary<Area,List<Animal>>();
         readonly List<Area> expired=new List<Area>();
         readonly Dictionary<long,Animal> fallen=new Dictionary<long,Animal>();
-        readonly Mesh[] models=new Mesh[Thigh+1];
-        readonly Matrix4x4[][] matrices=new Matrix4x4[Thigh+1][];
-        readonly int[] counts=new int[Thigh+1];
+        readonly Mesh[] models=new Mesh[HareFoot+1];
+        readonly Matrix4x4[][] matrices=new Matrix4x4[HareFoot+1][];
+        readonly int[] counts=new int[HareFoot+1];
+        readonly List<Animal> shownLocalAnimals=new List<Animal>();
         readonly Material material;
         public int Visible {get;private set;}
         public int Killed=>fallen.Count;
@@ -43,6 +44,57 @@ namespace ReCivil {
                     Escape=Vector2.Dot(new Vector2(Feet.x-source.x,Feet.z-source.z),Route)<0?-1:1;
             }
             public bool Dead,Excluded;
+            public long RestingTile;
+            public double Epoch;
+            public Vector2 Velocity;
+
+            void FollowFront(Grid g,float dt,double time){
+                Alert=Mathf.Max(0,Alert-dt);
+                Brace=Mathf.Max(0,Brace-dt);
+                float alarm=Brace>0?0:Mathf.Clamp01(Alert);
+                // A short swerve stays inside the clearing validated around
+                // the route. Ease back after the warning without teleporting.
+                float old=Drive;
+                Drive=Mathf.MoveTowards(Drive,2.1f*Escape*alarm,dt*(alarm>0?3.2f:.55f));
+                var p=Centre+Velocity*(float)(time-Epoch)+Route*Drive;
+                float travel=Velocity.magnitude;
+                float shift=Drive-old;
+                Rest=(1-Mathf.Clamp01(travel*12))*(1-Mathf.Clamp01(Alert))*
+                    Mathf.SmoothStep(0,1,.5f+.55f*Mathf.Sin(Clock*.43f+Phase));
+                Stride+=Mathf.Abs(travel*dt+shift)*(Mathf.PI*2/(1.32f*Size));
+                var heading=shift < -travel*dt?-Route:Route;
+                Feet=Batch.P(p,g.H(p));
+                var look=Batch.P(heading,g.H(p+heading*.5f)-g.H(p-heading*.5f)).normalized;
+                Forward=Forward==Vector3.zero?look:Vector3.RotateTowards(Forward,look,dt*4,0);
+            }
+
+            // One low, winding run inside a checked meadow. Distance controls
+            // the stride so the bound length is independent of frame rate.
+            void Bound(Grid g,float dt){
+                float length=Route.magnitude;
+                Vector2 along=Route/length;
+                Vector2 across=new Vector2(-along.y,along.x);
+                bool alarm=Alert>0;
+                if(Progress<.08f)Escape=1;
+                if(Progress>length-.08f)Escape=-1;
+                var tangent=along+across*(.3525f*Mathf.Cos(Progress*.47f+Phase));
+                float yaw=Mathf.Atan2(tangent.x,tangent.y)+(Escape<0?Mathf.PI:0);
+                float heading=Forward==Vector3.zero?yaw:Mathf.Atan2(Forward.x,Forward.z);
+                float turn=Mathf.DeltaAngle(heading*Mathf.Rad2Deg,yaw*Mathf.Rad2Deg);
+                heading+=Mathf.Clamp(turn,-690*dt,690*dt)*Mathf.Deg2Rad;
+                bool pause=Brace>0 || Mathf.Abs(turn)>40 || (!alarm && Mathf.Sin(.95f*Clock+Phase)>.05f);
+                Drive=Mathf.MoveTowards(Drive,pause?0:alarm?7.5f:1.15f,dt*(pause?32:18));
+                float before=Progress;
+                if(Mathf.Abs(turn)<=40)Progress=Mathf.Clamp(Progress+Escape*Drive*dt,0,length);
+                float hop=Mathf.Abs(Progress-before);
+                Stride+=hop*(2*Mathf.PI/(Size*Mathf.Lerp(.68f,2.32f,Mathf.Clamp01((Drive-1)/6.5f))));
+                Rest=1-Mathf.Clamp01(Drive/1.15f);
+                float curve=Progress*.47f+Phase;
+                var p=Centre+along*Progress+across*(.75f*Mathf.Sin(curve));
+                var aim=new Vector2(Mathf.Sin(heading),Mathf.Cos(heading));
+                Feet=Batch.P(p,g.H(p));
+                Forward=Batch.P(aim,g.H(p+aim*.5f)-g.H(p-aim*.5f)).normalized;
+            }
 
             public void Step(Grid g,float dt,double time){
                 if(Dead){
@@ -54,6 +106,12 @@ namespace ReCivil {
                     if(Delay<=0){Warn(Origin,Mathf.Infinity,Duration);Duration=0;}
                 }
                 Clock+=dt;
+                if(Key<0){FollowFront(g,dt,time);return;}
+                if(Kind==Hare){
+                    Alert=Mathf.Max(0,Alert-dt);
+                    Brace=Mathf.Max(0,Brace-dt);
+                    Bound(g,dt);return;
+                }
                 // Pause to graze between walks. Ramp speed before moving the hooves.
                 float grazing=Mathf.Sin(Clock*.31f+Phase);
                 Rest=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.33f,.75f,grazing));
@@ -138,7 +196,7 @@ namespace ReCivil {
             return (float)Math.Max(0,Math.Min(1,fraction))*length;
         }
         static float Burst(int kind)=>kind==Bison?2.7f:kind==Moose?3.8f:kind==Oryx?5.2f:3.3f;
-        static float StartleDelay(int kind)=>kind==Bison?.83f:kind==Moose?.49f:kind==Oryx?.16f:0;
+        static float StartleDelay(int kind)=>kind==Hare?.24f:kind==Bison?.83f:kind==Moose?.49f:kind==Oryx?.16f:0;
         static bool Relay(int group,int otherGroup,float separation2,bool down,bool excluded)=>
             !down && !excluded && group==otherGroup && separation2<36*36;
 
@@ -170,6 +228,9 @@ namespace ReCivil {
 
         // Standalone check for the assembly probe. No Unity engine calls.
         public static void CheckBehavior(){
+            if(!HareRange(52.1,.4) || !HareRange(50,10) || HareRange(35,140) ||
+                HareRange(61,12) || StartleDelay(Hare)<=0 || Relay(-1,0,1,false,false))
+                throw new InvalidOperationException("Hare range or alarm");
             if(SharedRoute(0,480)!=480 || SharedRoute(27,180)!=180 || SharedRoute(148,480)!=148 ||
                 SharedRoute(280,148)!=148 || Response(0,true)!=7 || Response(210,true)!=0 ||
                 Response(78,false)!=0 || Response(165,true)<=0 || Response(10,true)<=Response(60,true) ||
@@ -192,22 +253,22 @@ namespace ReCivil {
                 throw new InvalidOperationException("Species reaction timing");
         }
 
-        static bool Clearing(Grid grid,byte[] mask,Vector2 middle,float radius,bool park){
+        static bool Clearing(Grid grid,byte[] mask,Vector2 middle,float radius,bool park,bool clipped=false,float datum=0){
             // Check every mask cell in the walk including the length of the head.
             float density=District.Pixels/grid.Size;
             int x=(int)((middle.x+grid.Size*.5f)*density);
             int z=(int)((middle.y+grid.Size*.5f)*density);
             int reach=Mathf.CeilToInt((radius+1.65f)*density);
-            if(x<reach || z<reach || x+reach>=District.Pixels || z+reach>=District.Pixels)return false;
-            for(int j=z-reach;j<=z+reach;j++){
+            if(!clipped && (x<reach || z<reach || x+reach>=District.Pixels || z+reach>=District.Pixels))return false;
+            for(int j=Math.Max(0,z-reach);j<=Math.Min(District.Pixels-1,z+reach);j++){
                 int row=j*District.Pixels;
-                for(int i=x-reach;i<=x+reach;i++){
+                for(int i=Math.Max(0,x-reach);i<=Math.Min(District.Pixels-1,x+reach);i++){
                     int flags=mask[row+i];
                     if((flags&District.Meadow)==0 || (flags&(District.Block|District.Water|District.Verge|District.Forest))!=0)return false;
                     if(!park && (flags&District.Urban)!=0)return false;
                 }
             }
-            float ground=grid.H(middle);
+            float ground=clipped?datum:grid.H(middle);
             if(!(ground>.05f))return false;
             for(int k=0;k<8;k++){
                 float a=k*Mathf.PI*.25f;
@@ -218,7 +279,9 @@ namespace ReCivil {
         }
 
         static bool Open(Area area,Vector2 p,float radius,bool park){
-            if(!Clearing(area.G,area.Flags,p,radius,park))return false;
+            return Clearing(area.G,area.Flags,p,radius,park) && ClearOfTrees(area,p,radius);
+        }
+        static bool ClearOfTrees(Area area,Vector2 p,float radius){
             var point=Batch.P(p,area.G.H(p));
             float range=radius+1.6f;
             foreach(var group in area.Canopy.Groups){
@@ -295,7 +358,44 @@ namespace ReCivil {
                     animal.Step(grid,0,now);
                 }
             }
+            TryHare(area,herd,baseId);
+            RestoreTravellers(grid,herd);
             return herd;
+        }
+
+        // Illustrative brown-hare country. The meadow, slope and canopy
+        // checks below decide whether a location is actually usable.
+        static bool HareRange(double lat,double lon)=>
+            (lat>=50.7 && lat<=54.7 && lon>=-3 && lon<=1.8) ||
+            (lat>=47 && lat<=54.5 && lon>=-1.8 && lon<=20);
+
+        void TryHare(Area area,List<Animal> herd,long baseId){
+            var g=area.G;
+            if(!HareRange(g.Lat,g.Lon) || g.Distant)return;
+            // An independent stream and ID keep the other populations stable.
+            var random=new System.Random(unchecked((int)(baseId/32)^0x52414242));
+            if(random.Next(4)!=0)return;
+            long key=baseId+28;
+            for(int trial=0;trial<48;trial++){
+                float span=g.Size-60;
+                var p=new Vector2((float)random.NextDouble()-.5f,(float)random.NextDouble()-.5f)*span;
+                if(g.H(p)>550 || !Open(area,p,3,false))continue;
+                float angle=(float)random.NextDouble()*(2*Mathf.PI);
+                var axis=new Vector2(Mathf.Sin(angle),Mathf.Cos(angle));
+                // Four-metre steps overlap even at the extremes of the curved run.
+                int length=0;
+                while(length<40 && Open(area,p+axis*(length+4),3,false))length+=4;
+                if(length<24)continue;
+                if(!fallen.TryGetValue(key,out var animal)){
+                    animal=new Animal{Kind=Hare,Key=key,Group=-1,Centre=p,Route=axis*length,
+                        Phase=(float)random.NextDouble()*6.28f,Size=.94f+.12f*(float)random.NextDouble(),
+                        Clock=(float)random.NextDouble()*12,Progress=length*.5f,Escape=1};
+                    animal.Step(g,0,0);
+                }
+                animal.Excluded=true;
+                herd.Add(animal);
+                return;
+            }
         }
 
         void Pose(int id,Matrix4x4 model){
@@ -313,10 +413,14 @@ namespace ReCivil {
 
         public void Draw(List<Area> areas,ViewCone view,bool lite,float dt,float night,VegetationBridge.Site site,CelestialBody earth){
             Visible=0;
+            // Clear eligibility first, even if this tile is culled entirely.
+            foreach(var previous in shownLocalAnimals)previous.Excluded=true;
+            shownLocalAnimals.Clear();
             expired.Clear();
             foreach(var item in herds)if(!areas.Contains(item.Key))expired.Add(item.Key);
-            foreach(var item in expired)herds.Remove(item);
+            foreach(var item in expired){herds.Remove(item);passages.Remove(item);}
             if(!SystemInfo.supportsInstancing)return;
+            passageAreas=areas;
             float radius=lite?175:350;
             int budget=lite?8:DrawLimit;
             double time=Planetarium.GetUniversalTime();
@@ -332,18 +436,24 @@ namespace ReCivil {
                     herd=Populate(area);
                     herds.Add(area,herd);
                 }
+                RefreshPassage(area,herd,local,radius,time);
                 var map=root.localToWorldMatrix;
                 var ksc=site.Enabled?root.InverseTransformPoint(spaceCentre):Vector3.zero;
                 foreach(var a in herd){
                     a.Step(grid,Mathf.Clamp(dt,0,.12f),time);
-                    a.Excluded=site.Excludes(ksc,a.Feet,2);
-                    if(a.Excluded || Visible>=budget || (a.Feet-local).sqrMagnitude>radius*radius)continue;
+                    bool hare=a.Kind==Hare;
+                    bool blocked=site.Excludes(ksc,a.Feet,2);
+                    a.Excluded=hare || a.Key<0 || blocked;
+                    float limit=hare?(lite?55:95):radius;
+                    if(blocked || Visible>=budget || (a.Feet-local).sqrMagnitude>limit*limit)continue;
                     Vector3 point=map.MultiplyPoint3x4(a.Feet);
-                    if(!view.Contains(point,a.Kind==Moose?4:3) || !view.Near(point,radius))continue;
+                    if(!view.Contains(point,hare?1:a.Kind==Moose?4:3) || !view.Near(point,limit))continue;
                     DrawAnimal(a,map);
+                    if(hare || a.Key<0){a.Excluded=false;shownLocalAnimals.Add(a);}
                     Visible++;
                 }
             }
+            passageAreas=null;
             for(int i=0;i<counts.Length;i++){
                 if(counts[i]==0)continue;
                 Graphics.DrawMeshInstanced(models[i],0,material,matrices[i],counts[i],null,
@@ -353,8 +463,9 @@ namespace ReCivil {
         }
 
         static bool Strike(Animal animal,Vessel vessel,Matrix4x4 local,Vector3 movement){
-            var centre=animal.Feet+Vector3.up*(.72f*animal.Size);
-            var body=(animal.Kind==Bison?new Vector3(.4f,.56f,.9f):
+            var centre=animal.Feet+Vector3.up*((animal.Kind==Hare?HareLift(animal):.72f)*animal.Size);
+            var body=(animal.Kind==Hare?new Vector3(.104f,.135f,.272f):
+                animal.Kind==Bison?new Vector3(.4f,.56f,.9f):
                 animal.Kind==Moose?new Vector3(.33f,.69f,.91f):new Vector3(.33f,.48f,.79f))*animal.Size;
             var rotation=Quaternion.Inverse(Quaternion.LookRotation(animal.Forward,Vector3.up));
             var relative=Matrix4x4.Rotate(rotation)*local;
@@ -398,13 +509,16 @@ namespace ReCivil {
                         if(!Strike(a,v,local,travel))continue;
                         a.Side=Vector3.Dot(travel,Vector3.Cross(Vector3.up,a.Forward))>0?-1:1;
                         a.Dead=true;
+                        if(a.Key<0)a.RestingTile=Tile(area.G);
                         fallen[a.Key]=a;
                     }
                 }
             }
         }
         public void Reset(){
+            shownLocalAnimals.Clear();
             herds.Clear();
+            passages.Clear();passageAreas=null;
             fallen.Clear();
             Visible=0;
         }

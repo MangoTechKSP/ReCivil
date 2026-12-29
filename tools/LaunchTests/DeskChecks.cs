@@ -50,6 +50,15 @@ namespace ReCivil {
                 new HashSet<string>(),new HashSet<string>());
         }
         internal static void Run(string root,LaunchDirectory airports,LaunchDirectory pads){
+            var sample=Desk(airports,pads);
+            sample.Issue=id=>id=="KSC39A"?"launch.slope":"launch.unsafe";
+            sample.Select(true,"KSC39A");
+            var pick=sample.Detail;
+            Require(pick!=null && sample.LastIssue(pick)==null,"diagnostic on a disabled pad");
+            sample.Toggle(sample.Pads,pick);
+            Require(sample.LastIssue(pick)=="launch.slope","slope warning not shown");
+            sample.Toggle(sample.Pads,pick);
+            Require(sample.LastIssue(pick)==null,"stale warning after disabling");
             var indexTest=new DestinationIndex(airports);
             foreach(string name in new[]{"Singapore","Sydney","Sao Paulo"}){
                 var city=new Place(0,0,name,"",null,new string[0]);
@@ -88,6 +97,7 @@ namespace ReCivil {
             ui.Draw(new Canvas{X=737,Y=98});
             Require(ui.Detail==null && !ui.Pads.OnlyStars && ui.Pads.Query=="" && ui.Pads.Matches.Count==pads.Count,"reset pad list");
             Require(ui.Pads.Enabled.Count==0 && ui.PadFavorites.Count==1,"reset mutated preferences");
+            MigrationChecks.Run();
             VehicleChecks.Run();
             ui.Select(false,"ZSPD");
             ui.Draw(new Canvas{Pad="KSC39A"});

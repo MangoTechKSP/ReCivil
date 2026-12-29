@@ -133,6 +133,9 @@ namespace ReCivil {
                 desk.Favorites.Add(desk.Airports.Matches[0].Id);
                 desk.PadFavorites.Add(desk.Pads.Matches[0].Id);
                 view.Save(desk,"search-"+lang);
+                desk.Issue=id=>id==desk.Detail.Id?"launch.slope":"launch.unsafe";
+                view.Save(desk,"warning-"+lang);
+                desk.Issue=null;
                 desk.Pads.OnlyStars=desk.Airports.OnlyStars=true;
                 desk.Pads.Search("",desk.PadFavorites);desk.Airports.Search("",desk.Favorites);
                 view.Save(desk,"favorites-"+lang);

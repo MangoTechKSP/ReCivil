@@ -12,10 +12,13 @@ namespace ReCivil {
             return Build(family,id,far,false);
         }
         public static Batch Build(PadFamily family,string id,bool far,bool separateArm){
+            return Build(family,id,far,separateArm,0,0);
+        }
+        public static Batch Build(PadFamily family,string id,bool far,bool separateArm,float skirtFloor,float factoryRise){
             if(family==PadFamily.Starship)throw new ArgumentException("Use the articulated tower");
             if(id=="VAFB4E")return VandenbergWorks.Build(id,far);
             var b=new Batch();
-            var art=new PadArt(b,far);
+            var art=new PadArt(b,far){skirtFloor=skirtFloor,factoryRise=factoryRise};
             if(!art.CapeMount(family,id,separateArm))art.Compose(family,id);
             return b;
         }
@@ -106,7 +109,7 @@ namespace ReCivil {
                 for(int j=1;j<=2;j++)Box(w,.072f,y+.49f*j,y+.49f*j+.07f,Rail,42,x,z+k*d*.5f);
             }
         }
-        void Table(float w,float d,float height,float opening){
+        void Table(float w,float d,float height,float opening,bool openTrench=false){
             for(int s=-1;s<=1;s+=2){
                 float rail=(w-opening)*.5f;
                 float edge=(d-opening)*.5f;
@@ -122,10 +125,10 @@ namespace ReCivil {
                     }
                 }
             }
-            Box(opening,d+8,0,.065f,0x444445);
+            if(!openTrench)Box(opening,d+8,0,.065f,0x444445);
             if(far)return;
             for(int s=-1;s<=1;s+=2){
-                Box(.23f,d+8,.05f,.34f,Steel,41,s*opening*.5f);
+                if(!openTrench)Box(.23f,d+8,.05f,.34f,Steel,41,s*opening*.5f);
                 for(float j=-d*.44f;j<d*.44f;j+=1.28f)
                     Box(.13f,.88f,height-1.55f,height-.15f,0x686d70,0,s*w*.5f,j);
             }

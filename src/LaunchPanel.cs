@@ -70,7 +70,6 @@ namespace ReCivil {
             if(item.Pad!=null){
                 var pad=item.Pad;
                 GUILayout.Label(pad.Lat.ToString("F5",Inv)+"   "+pad.Lon.ToString("F5",Inv)+"   ·   "+pad.Heading.ToString("0.#",Inv)+"°");
-                if(deskGui.LayoutEnabled && AirportSites.Unavailable(pad.Id))GUILayout.Label(Texts.T("launch.unsafe"),launchNote);
                 if(!transfer.Busy && GUILayout.Button(Texts.T("launch.preview")))
                     OpenDeparture(pad.Lat,pad.Lon,pad.Heading,220,false);
                 return;
@@ -87,8 +86,6 @@ namespace ReCivil {
                 if(ramp)departureDesk.Aprons.Remove(item.Id);else departureDesk.Aprons.Add(item.Id);
                 LaunchSettings.Save(departureDesk.Aprons,"apronStarts.v2");
             }
-            if(deskGui.LayoutEnabled && AirportSites.Unavailable(item.Id))
-                GUILayout.Label(Texts.T("launch.unsafe"),launchNote);
             string selected=choice;
             GUILayout.Label(Texts.T("air.end")+"   ·   "+primary.Municipality,launchNote);
             foreach(var r in item.Strips){

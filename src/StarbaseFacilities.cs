@@ -132,9 +132,9 @@ namespace ReCivil {
                     Beam(V(x,y,1.6f),V(x,y,23.2f),.18f,j<2?Steel:White,0,6);
                     Beam(V(x,y,1.6f),V(x,3.3f,-.7f),.18f,Steel,41,6);
                 }
-                for(int i=0;i<=5;i++)Box(2.9f,.17f,.01f,.27f,Iron,41,0,3+i*3.7f);
+                for(int i=0;i<=5;i++)Box(i==0?2.48f:2.9f,.17f,.01f,.27f,Iron,41,0,3+i*3.7f);
                 for(int s=-1;s<=1;s+=2){
-                    float x=1.32f*s;
+                    float x=1.12f*s;
                     Beam(V(x,2.39f,2),V(x,6.28f,1.1f),.21f,Frame,41,6);
                     Beam(V(x,6.28f,1.1f),V(x,2.35f,15),.105f,Steel,41,4);
                     Beam(V(x,6.28f,1.1f),V(x,2.35f,21),.115f,Steel,41,4);
@@ -150,8 +150,8 @@ namespace ReCivil {
                 // Shielded mount-side service cabinet, pipe riser and
                 // triangular brackets. These stop outside the central bore.
                 Box(5.95f,3.3f,10.4f,15.7f,Iron,41,0,-9.58f);
-                Box(5.2f,2.1f,15.7f,17.7f,Frame,41,0,-8.49f);
-                Box(4.9f,2.32f,17.7f,18.04f,Steel,41,0,-8.4f);
+                Loft(Rect(5.78f,4.22f,15.7f,0,-9.34f),Rect(5.16f,2.46f,18.14f,0,-8.62f),Frame,41);
+                Box(5.25f,2.57f,18.14f,18.31f,Brace,41,0,-8.62f);
                 for(int s=-1;s<=1;s+=2){
                     Beam(V(s*2.54f,4,-10),V(s*2.54f,11.2f,-10),.32f,Frame,41,6);
                     Beam(V(s*2.54f,4,-10),V(s*2.54f,11.2f,-7.4f),.27f,Iron,41,6);
@@ -167,7 +167,7 @@ namespace ReCivil {
             void ArmRigging(){
                 for(int i=0;i<3;i++){
                     float z=3.6f+i*4.2f;
-                    Box(2.56f,.4f,-2.13f,2.2f,Iron,41,0,z);
+                    Beam(V(-1.07f,1.81f,z),V(1.07f,1.81f,z),.16f,Frame,41,6);
                     Beam(V(-1.39f,-1.31f,z),V(1.39f,-1.31f,z),.29f,Ochre,42,8);
                 }
                 for(int s=-1;s<=1;s+=2){
@@ -178,7 +178,7 @@ namespace ReCivil {
                 }
                 for(int i=0;i<10;i++)
                     Beam(V(-.91f,-1.78f,3.5f*i),V(.91f,-1.78f,3.5f*(i+1)),.128f,Frame,41,4);
-                Box(2.33f,.41f,.55f,1.21f,Ochre,42,0,35.02f);
+                Box(2.33f,.29f,.55f,.74f,Frame,41,0,35.02f);
             }
         }
     }

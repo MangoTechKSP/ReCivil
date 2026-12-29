@@ -69,15 +69,21 @@ namespace ReCivil {
             Box(17.4f,61,.03f,.09f,Brick,42,0,4);
             Loft(Rect(15.9f,14,.1f,0,-2),Rect(15.9f,.95f,5.61f,0,-7.95f),Hot,41);
         }
-        void MobileTower(){
+        void MobileTower(bool fitted=false){
             const float size=40*Foot,h=345*Foot,top=Deck39+h,x=-16.32f;
             var feet=Rect(size,size,Deck39,x,0);
             for(int i=0;i<4;i++){
                 var a=feet[i];var b=feet[(i+1)&3];
                 Box(.73f,.73f,a.y,top,Girder,41,a.x,a.z);
-                int spans=far?4:9;
+                int spans=fitted?17:far?4:9;
                 for(int j=0;j<spans;j++){
                     var low=Vector3.up*(h*j/spans);var high=Vector3.up*(h*(j+1)/spans);
+                    if(fitted){
+                        var peak=(a+b)*.5f+high;
+                        Beam(a+low,peak,.29f,Trim,41,4);
+                        Beam(b+low,peak,.29f,Trim,41,4);
+                        continue;
+                    }
                     Beam(a+low,b+high,.28f,Girder,41,4);
                     if(!far)Beam(b+low,a+high,.23f,Steel,41,4);
                 }
@@ -85,7 +91,8 @@ namespace ReCivil {
             Box(3.71f,4.38f,Deck39,top+.14f,Trim,40,x-1.9f,.7f);
             for(int j=1;j<=17;j++){
                 float y=Deck39+j*20*Foot;
-                Box(size+1.11f,size+1.11f,y-.43f,y,Girder,42,x);
+                if(fitted && !far)MobileLanding39(x,y,size+1.11f,j);
+                else Box(size+1.11f,size+1.11f,y-.43f,y,Girder,42,x);
                 if(far)continue;
                 Box(1.83f,.36f,y-3.08f,y-.47f,Hot,42,x-1.9f,2.91f);
                 GuardEdge(V(x-6.44f,y,-6.43f),V(x+6.44f,y,-6.43f),Trim);

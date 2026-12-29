@@ -17,6 +17,7 @@ namespace ReCivil {
         static class Legacy {public static bool CabinActive=true;}
         static class Wrong {public static int CabinActive=>1;}
         internal static void Run(){
+            BindingChecks.Run();
             var c=new VehicleCamera(typeof(Bridge));
             Bridge.Available=false;Bridge.CabinActive=true;
             if(c.Active || new VehicleCamera(null).Active || new VehicleCamera(typeof(Unavailable)).Active ||

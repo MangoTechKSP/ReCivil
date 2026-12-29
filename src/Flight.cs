@@ -222,7 +222,7 @@ namespace ReCivil
                 var t=originArea.Root.transform;
                 var frame=t.worldToLocalMatrix;
                 float now=Time.unscaledTime;
-                if(!mirror.Due(now))return;
+                if(!mirror.Due(now,night,gain,destruction.MeshRevision))return;
                 Vector3 offset=t.InverseTransformPoint(view.Focus);
                 float ground=originArea.G.H(new Vector2(offset.x,offset.z));
                 offset.y=Mathf.Clamp(offset.y,ground+34,ground+240);
@@ -576,10 +576,21 @@ namespace ReCivil
             return false;
         }
         bool InWanted(Grid g)=>desired.Contains(Key(g));
+        // A protected-area boundary or a track is often the only feature in
+        // a rural vector tile. Neither describes the ground below the route.
+        static bool CorridorBackground(Grid g,List<Feature> map){
+            if(g.Cover!=null || g.Ortho!=null)return false;
+            foreach(var feature in map){
+                if(feature.Layer=="landcover" || feature.Layer=="landuse" || feature.Layer=="building")return false;
+                if(feature.Layer!="park" && feature.Layer!="transportation" && feature.Layer!="water")return false;
+            }
+            return true;
+        }
         void Request(Grid g,Area replace){
             bool live=online && source.Online;var data=source;
             g.SparseHabitat=lite;
-            bool fill=wilderness && !g.Distant && replace==null && mode>0;
+            bool corridor=wilderness && !g.Distant && mode>0 && MigrationRoute.Covers(g.Lat,g.Lon,g.Size);
+            bool fill=wilderness && !g.Distant && (replace==null || corridor) && mode>0;
             if(!fill){
                 jobs.Add(new Job{G=g,Replace=replace,Input=Task.Run(()=>data.Read(g,live))});
                 return;
@@ -590,7 +601,7 @@ namespace ReCivil
                 try{map=data.Read(g,live);}
                 catch(System.Net.WebException ex) when(ex.Status!=System.Net.WebExceptionStatus.RequestCanceled){map=null;}
                 catch(System.IO.IOException){map=null;}
-                if(map!=null && map.Count>0)return map;
+                if(map!=null && map.Count>0 && (!corridor || !CorridorBackground(g,map)))return map;
                 var code=lookup.Value?.Zone(g.X,g.Y)??0;
                 if(code==0 || code==30)return map;
                 // Reserve the centers of known towns even outside the offline map coverage.
@@ -599,7 +610,7 @@ namespace ReCivil
                 if(!Habitats.Rural(g,book))return map;
                 g.Climate=code;
                 g.TreeCover=lookup.Value.TreeCover;
-                return new List<Feature>();
+                return map??new List<Feature>();
             })});
         }
         void Stream() {

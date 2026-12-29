@@ -15,6 +15,81 @@ static class DamageReview {
         };
         try{Run(args[1],args.Skip(2).ToArray());return 0;}catch(Exception e){Console.WriteLine(e);return 1;}
     }
+    static void CheckPaneHistory(){
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var field=typeof(LandmarkShell).GetField("Broken",flags);
+        var history=Activator.CreateInstance(field.FieldType,true);
+        var add=field.FieldType.GetMethod("Add",flags);
+        bool Strike(Vector3 p,float energy)=>(bool)add.Invoke(history,new object[]{p,energy,1f});
+        var pane=new Batch();var frame=new Batch();
+        Vector3 P(float x,float y,float z=0)=>new Vector3(x,y,z);
+        pane.Face(P(-8,-8),P(8,-8),P(8,8),P(-8,8),0x728899,18);
+        frame.Face(P(-.08f,-8,.07f),P(.08f,-8,.07f),P(.08f,8,.07f),P(-.08f,8,.07f),0x444444);
+        var shell=new LandmarkShell("pane",frame,new Batch(),pane);
+        field.SetValue(shell,history);
+        var hits=new[]{P(-1.34f,-1.34f),P(-1.34f,1.34f),P(1.34f,-1.34f),P(1.34f,1.34f)};
+        foreach(var p in hits)if(!Strike(p,960))throw new Exception("Lost a pane history slot");
+        if(Strike(P(6,6),960))throw new Exception("Pane history exceeded its limit");
+        LandmarkShell Bake(){
+            var v=new System.Collections.Generic.List<Vector3>();
+            typeof(LandmarkShell).GetMethod("ContactGeometry",flags).Invoke(shell,new object[]{Vector3.zero,20f,v});
+            var batch=new Batch();
+            for(int i=0;i<v.Count;i+=3)batch.Tri(v[i],v[i+1],v[i+2],0x444444);
+            return new LandmarkShell("native",batch,new Batch(),new Batch());
+        }
+        var native=Bake();
+        void Verify(Vector3 p,bool open){
+            var d=Vector3.forward*.3f;
+            if(shell.Sweep(p-d,p+d,out _)==open || native.Sweep(p+d,p-d,out _)==open)
+                throw new Exception("Pane sweep or native contact differs from the visible opening");
+        }
+        // Eight rays per slot, starting east and rotating counterclockwise.
+        // The glass fragment shader leaves a different set of gaps at each orientation.
+        int[] openings={0x8d,0x41,0x14,0x72};
+        for(int k=0;k<hits.Length;k++)for(int i=0;i<8;i++){
+            float a=i*Mathf.PI/4;
+            Verify(hits[k]+P(Mathf.Cos(a),Mathf.Sin(a))*1.58f,(openings[k]&(1<<i))!=0);
+        }
+        Verify(P(6,6),false);
+        if(!Strike(hits[1],2900))throw new Exception("Full pane history blocked in-place expansion");
+        native=Bake();
+        Verify(hits[1]+Vector3.up*1.58f,true);
+        Verify(P(0,1.34f),false);
+        if(shell.Closest(hits[0],.2f,out _) || !shell.Closest(hits[0],2,out var rim) ||
+            !native.Closest(hits[0],2,out var baked) ||
+            Math.Abs((rim-hits[0]).magnitude-(baked-hits[0]).magnitude)>.002f)
+            throw new Exception("Pane rim distance");
+        Console.WriteLine("PASS four oriented glazing cuts, capped growth, retained frame and native contacts");
+    }
+    static void CheckCladding(){
+        // Opaque curtain walls must still carry the structure. A steel post
+        // immediately in front must intercept an impact before the glazing.
+        var grid=new Grid(8192,8192);
+        foreach(int style in new[]{0,3,4,15,16,18,28,31,32,47,48,51,52,53,54}){
+            var batch=new Batch();
+            void Panel(float x,float distance,float width,int surface){
+                var a=new Vector3(x,0,distance);var b=a+Vector3.right*width;
+                batch.Face(a,b,b+Vector3.up*5,a+Vector3.up*5,0x7196a5,surface);
+            }
+            Panel(-5,0,10,style);
+            Panel(-.1f,.08f,.2f,0);
+            var shell=new LandmarkShell("Cladding",batch,new Batch(),new Batch());
+            var housing=new Housing(16);
+            var lot=housing.All[housing.AddLandmark(shell,0)-1];
+            foreach(bool post in new[]{false,true}){
+                var hit=new Vector3(post?0:1.5f,2.5f,post?.08f:0);
+                var response=StructureHealth.Resolve(lot,hit,Vector3.back*57,240f);
+                if(!response.Valid)throw new Exception("Missing wall contact");
+                var sim=new Collapse(grid,lot,hit,Vector3.back*57,2*StructureHealth.Capacity(lot),2,response);
+                bool expect=!post && (style==3 || style==4 || style==18 || style==28 ||
+                                      style==47 || style==48 || style==52);
+                if(sim.Shards!=(expect?29:0))throw new Exception("Cladding "+style+" post "+post+" shards "+sim.Shards);
+                if(!shell.Sweep(hit+Vector3.forward,hit-Vector3.forward,out _))
+                    throw new Exception("Opaque wall lost its collision face");
+            }
+        }
+        Console.WriteLine("PASS glass, steel mullions, stone, ETFE and equipment on 30 structural strikes");
+    }
     static void CheckGlazing(string id,Grid grid,LandmarkShell shell,Lot lot,Batch glass){
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
         var broken=typeof(LandmarkShell).GetField("Broken",flags);
@@ -377,8 +452,10 @@ static class DamageReview {
     [MethodImpl(MethodImplOptions.NoInlining)]
     static void Run(string pluginData,string[] selected){
         CheckFractureMapping();
+        CheckCladding();
         StructureHealth.CheckImpacts();
         DamageChecks.Basic();
+        CheckPaneHistory();
         if(selected.Length==0){
             DenseModelReview.Run();
             FacilityReview.Run(pluginData);
@@ -406,7 +483,7 @@ static class DamageReview {
                 if(mark.Id=="Apple" && lot.Sweep(new Vector3(0,56,0),Vector3.zero,out _))
                     throw new Exception("Apple Park courtyard obstruction");
                 if(retainsGlass || lod==0 && (mark.Id=="Apple" ||
-                    mark.Id=="NYColumbus" || mark.Id=="SHITCB" || mark.Id=="SHAppleJingan"))
+                    mark.Id=="AppleBay" || mark.Id=="NYColumbus" || mark.Id=="SHITCB" || mark.Id=="SHAppleJingan"))
                     CheckGlazing(mark.Id,grid,shell,lot,lod==0?glass:distantGlass);
                 if(mark.Id=="SHAppleJingan")CheckJinganStore(housing,lot,source,glass,lod);
                 if(mark.Id=="ChinaZun"){

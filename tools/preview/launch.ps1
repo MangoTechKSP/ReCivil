@@ -9,7 +9,7 @@ try {
     $refs = 'mscorlib','System','System.Core','System.Drawing','System.IO.Compression' |
         ForEach-Object { "/r:$framework\$_.dll" }
     $files = @('tools/preview/LaunchReview.cs', 'tools/LaunchTests/Program.cs',
-        'tools/LaunchTests/DeskChecks.cs', 'tools/LaunchTests/VehicleChecks.cs', 'src/VehicleCamera.cs', 'tools/LaunchTests/PanelChecks.cs', 'src/PanelRoute.cs', 'src/SiteValidation.cs', 'src/DepartureStart.cs', 'src/Runway.cs',
+        'tools/LaunchTests/DeskChecks.cs', 'tools/LaunchTests/MigrationChecks.cs', 'src/MigrationRoute.cs', 'tools/LaunchTests/VehicleChecks.cs', 'src/VehicleCamera.cs', 'tools/LaunchTests/PanelChecks.cs', 'src/PanelRoute.cs', 'src/SiteValidation.cs', 'src/DepartureStart.cs', 'src/Runway.cs',
         'src/LaunchDesk.cs', 'src/LaunchDirectory.cs', 'src/DestinationIndex.cs',
         'src/RocketPad.cs', 'src/Texts.cs', 'src/Places/Coordinates.cs',
         'src/Places/PlaceBook.cs', 'Unity/Assets/City/PadFamily.cs')

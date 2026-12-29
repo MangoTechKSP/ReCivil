@@ -11,11 +11,50 @@ namespace ReCivil {
         internal int Revision{get;private set;}
         internal int Count{get;private set;}
         internal float Latest{get;private set;}
+        // Two overlapping irregular cuts share the same supporting planes as
+        // Glass.shader. Axes are orthonormal, |axis distance| <= .76 radius,
+        // L1 <= 1.34 radius, so every corner fits the old bounding sphere.
+        internal const int Faces=14,Parts=2;
+        internal static readonly Vector3[][] Slabs=MakeSlabs();
+        static Vector3[][] MakeSlabs(){
+            var table=new Vector3[Limit*Parts][];
+            for(int j=0;j<table.Length;j++){
+                bool b=(j&1)!=0;
+                var x=b?new Vector3(-.36f,.8f,.48f):new Vector3(.8f,.6f,0);
+                var y=b?new Vector3(.8f,0,.6f):new Vector3(-.48f,.64f,.6f);
+                var z=b?new Vector3(.48f,.6f,-.64f):new Vector3(.36f,-.48f,.8f);
+                Vector3 Face(Vector3 v){
+                    if((j&2)!=0)v=new Vector3(v.z,v.x,v.y);
+                    if((j&4)!=0)v=new Vector3(-v.z,v.y,v.x);
+                    return v;
+                }
+                x=Face(x);y=Face(y);z=Face(z);
+                var a=table[j]=new Vector3[Faces];
+                a[0]=x/.76f;a[1]=-x/.49f;
+                a[2]=y/.52f;a[3]=-y/.71f;
+                a[4]=z/.68f;a[5]=-z/.56f;
+                for(int k=0;k<8;k++)
+                    a[k+6]=(((k&1)==0?x:-x)+((k&2)==0?y:-y)+((k&4)==0?z:-z))/1.34f;
+            }
+            return table;
+        }
+        static float Reach(Vector3 delta,int hole){
+            float best=float.PositiveInfinity;
+            for(int part=0;part<Parts;part++){
+                float d=0;
+                foreach(var plane in Slabs[Parts*hole+part]){
+                    d=Mathf.Max(d,Vector3.Dot(plane,delta));
+                    if(d>=best)break;
+                }
+                best=Mathf.Min(best,d);
+            }
+            return best;
+        }
         internal bool Open(Vector3 p){
             for(int i=0;i<Count;i++){
                 var h=Holes[i];
                 float x=p.x-h.x,y=p.y-h.y,z=p.z-h.z;
-                if(x*x+y*y+z*z<h.w*h.w)return true;
+                if(x*x+y*y+z*z<h.w*h.w && Reach(new Vector3(x,y,z),i)<h.w)return true;
             }
             return false;
         }
@@ -23,7 +62,7 @@ namespace ReCivil {
             float radius=Mathf.Clamp(.24f+Mathf.Sqrt(damage)*(.027f+.025f*alignment),.25f,3.2f);
             for(int i=0;i<Count;i++){
                 var h=Holes[i];
-                float span=(p-new Vector3(h.x,h.y,h.z)).magnitude;
+                float span=Reach(p-new Vector3(h.x,h.y,h.z),i);
                 if(span>h.w+.42f*radius || span+radius>3.2f)continue;
                 h.w=Mathf.Max(h.w,span+radius);
                 Holes[i]=h;Latest=radius;Revision++;return true;
@@ -51,6 +90,17 @@ namespace ReCivil {
         internal bool GlassAt(Vector3 point,out Vector3 contact){
             contact=point;
             return HasWindows && Closest(point,.18f,out contact,out int index) && index>=windowStart;
+        }
+        // A curtain wall can be an opaque surface with shader windows.
+        // Only distinct transparent triangles admit the next ray, but both
+        // types of glazing shed fragments during a structural failure.
+        internal bool StrikeMaterial(Vector3 point,out bool glazed){
+            glazed=false;
+            if(!Closest(point,.18f,out _,out int index))return false;
+            int style=faces[index].Style;
+            glazed=index>=windowStart || style==3 || style==4 || style==18 ||
+                   style==28 || style==47 || style==48 || style==52;
+            return true;
         }
         bool Through(int index,Vector3 point)=>index>=windowStart && Broken!=null && Broken.Open(point);
         readonly Bounds[] boxes;
@@ -212,24 +262,13 @@ namespace ReCivil {
             double sum=va+vb+vc;
             return sum>1e-20?a+ab*(float)(vb/sum)+ac*(float)(vc/sum):a;
         }
-        // A sphere cuts a circle in the pane's plane. Subtract a circumscribed
-        // 40-gon so contact never caps the opening. The radial excess is at most
-        // 0.31% plus half a millimetre for rounding at tile-space coordinates.
-        // Each split leaves convex pieces. Only their exposed sides proceed to
-        // the next hole, and each plane can add at most one polygon vertex.
+        // Subtract the two footprints in sequence. Every cut adds at most
+        // one vertex to a convex piece. A half-millimetre of tolerance keeps
+        // tile-relative float roundoff from sealing a visible opening.
         sealed class PaneCut {
-            const int Sides=40,Capacity=4+Sides*GlassBreaks.Limit;
-            readonly Vector3[][] work=new Vector3[2*GlassBreaks.Limit+1][];
-            readonly Vector3[] axes=new Vector3[Sides];
-            static readonly Vector2[] unit=Directions();
-            static Vector2[] Directions(){
-                var ring=new Vector2[Sides];
-                for(int i=0;i<Sides;i++){
-                    float a=2*Mathf.PI*i/Sides;
-                    ring[i]=new Vector2(Mathf.Cos(a),Mathf.Sin(a));
-                }
-                return ring;
-            }
+            const int Cuts=GlassBreaks.Parts*GlassBreaks.Limit;
+            const int Capacity=4+GlassBreaks.Faces*Cuts;
+            readonly Vector3[][] work=new Vector3[2*Cuts+1][];
             internal PaneCut(){
                 for(int i=0;i<work.Length;i++)work[i]=new Vector3[Capacity];
             }
@@ -243,15 +282,12 @@ namespace ReCivil {
                 float square=cross.sqrMagnitude;
                 if(!(square>1e-16f))return;
                 normal=cross/Mathf.Sqrt(square);
-                var x=Vector3.Cross(normal,Mathf.Abs(normal.y)<.9f?Vector3.up:Vector3.right).normalized;
-                var y=Vector3.Cross(normal,x);
-                for(int i=0;i<Sides;i++)axes[i]=x*unit[i].x+y*unit[i].y;
                 var p=work[0];p[0]=face.A;p[1]=face.B;p[2]=face.C;
                 Cut(breaks,output,0,p,3);
             }
             void Cut(GlassBreaks breaks,List<Vector3> output,int hole,Vector3[] polygon,int n){
-                for(;hole<breaks.Count;hole++){
-                    var sphere=breaks.Holes[hole];
+                for(;hole<breaks.Count*GlassBreaks.Parts;hole++){
+                    var sphere=breaks.Holes[hole/GlassBreaks.Parts];
                     var centre=new Vector3(sphere.x,sphere.y,sphere.z);
                     float offset=Vector3.Dot(centre-polygon[0],normal);
                     float square=sphere.w*sphere.w-offset*offset;
@@ -264,9 +300,9 @@ namespace ReCivil {
                         }
                     }
                     if(!intersects)continue;
-                    float radius=Mathf.Sqrt(square)+.0005f;
+                    float radius=sphere.w+.0005f;
                     var inside=work[2*hole+1];var outside=work[2*hole+2];
-                    foreach(var axis in axes){
+                    foreach(var axis in GlassBreaks.Slabs[hole]){
                         int kept=0,exposed=0;
                         var a=polygon[n-1];
                         float da=Vector3.Dot(a-centre,axis)-radius;

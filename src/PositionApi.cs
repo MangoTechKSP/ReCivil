@@ -21,14 +21,14 @@ namespace ReCivil {
                     continue;
                 }
                 if(a.name!="ReCam" || busy!=null)continue;
-                var method=a.assembly.GetType("ReCam.CameraApi")?.GetMethod("PositionBusy",
-                    BindingFlags.Public|BindingFlags.Static,null,Type.EmptyTypes,null);
-                if(method?.ReturnType==typeof(bool))busy=(Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>),method);
-                else {
-                    try{LegacyReCam.Install();busy=LegacyReCam.Busy;}
-                    catch(Exception e){Debug.LogWarning("[ReCivil] ReCam toolbar unavailable: "+e.Message);}
-                }
-                break;
+                // ReCam and ReVehicles can be loaded in either order.
+                try{
+                    var method=a.assembly.GetType("ReCam.CameraApi")?.GetMethod("PositionBusy",
+                        BindingFlags.Public|BindingFlags.Static,null,Type.EmptyTypes,null);
+                    if(method?.ReturnType==typeof(bool) && !method.ContainsGenericParameters)
+                        busy=(Func<bool>)Delegate.CreateDelegate(typeof(Func<bool>),method);
+                    else {LegacyReCam.Install();busy=LegacyReCam.Busy;}
+                }catch(Exception e){Debug.LogWarning("[ReCivil] ReCam toolbar unavailable: "+e.Message);}
             }
         }
         internal static void Unbind(Flight scene){
