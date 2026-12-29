@@ -31,7 +31,12 @@ namespace ReCivil {
         const string Pref=LaunchSettings.Prefix;
         static string PadKey(RocketPad pad)=>pad.Id==LaunchSettings.Starbase?"ReCivil Starbase East":"ReCivil VAB "+pad.Id;
         static readonly HashSet<string> rejected=new HashSet<string>(StringComparer.Ordinal);
+        static readonly Dictionary<string,string> padIssues=new Dictionary<string,string>(StringComparer.Ordinal);
         internal static bool Unavailable(string id)=>rejected.Contains(id);
+        internal static string Issue(string id){
+            if(!Unavailable(id))return null;
+            return padIssues.TryGetValue(id,out var reason)?reason:"launch.unsafe";
+        }
         static readonly Dictionary<string,string> registered=new Dictionary<string,string>();
         static readonly Dictionary<string,LaunchSite> owned=new Dictionary<string,LaunchSite>();
         static bool DeckEnabled=>PlayerPrefs.GetInt(Pref+"runwayContact",0)!=0 &&
@@ -59,7 +64,7 @@ namespace ReCivil {
             }
         }
         IEnumerator Reconcile(PSystemSetup setup,CelestialBody earth,int revision){
-            rejected.Clear();
+            rejected.Clear();padIssues.Clear();
             var wanted=new Dictionary<string,string>(StringComparer.Ordinal);
             var selectedPads=LaunchSettings.Pads();
             foreach(var pad in RocketPad.All)
@@ -102,6 +107,7 @@ namespace ReCivil {
                     try{RegisterPad(setup,earth,key,pad);}
                     catch(Exception e){Debug.LogWarning("[ReCivil] Unable to register "+key+": "+e.Message);}
                 }
+                else padIssues[pad.Id]="launch.conflict";
                 if(!owned.ContainsKey(key))rejected.Add(pad.Id);
             }
             int batch=0;
@@ -124,12 +130,15 @@ namespace ReCivil {
             double lat=pad.Lat,lon=pad.Lon;
             if(!(Math.Abs(lat)<89 && Math.Abs(lon)<=180 && pad.Heading>=0 && pad.Heading<360))return;
             double terrain=earth.TerrainAltitude(lat,lon,true);
-            if(!(terrain>.05 && terrain<15000))return;
+            if(!(terrain>.05 && terrain<15000)){
+                padIssues[pad.Id]="launch.ground";return;
+            }
             double scale=111195*Math.Cos(lat*Math.PI/180);
             for(int i=0;i<8;i++){
                 double a=Math.PI*i/4;
                 double edge=earth.TerrainAltitude(lat+Math.Sin(a)*16/111195,Runway.Delta(lon+Math.Cos(a)*16/scale),true);
-                if(!(edge>0 && Math.Abs(edge-terrain)<=.8))return;
+                if(!(edge>0)){padIssues[pad.Id]="launch.ground";return;}
+                if(Math.Abs(edge-terrain)>.8){padIssues[pad.Id]="launch.slope";return;}
             }
             Create(setup,earth,key,lat,lon,terrain,pad.Heading,EditorFacility.VAB,"LaunchPad","");
         }

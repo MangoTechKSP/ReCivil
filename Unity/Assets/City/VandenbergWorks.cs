@@ -56,8 +56,13 @@ namespace ReCivil {
             var b=new Batch();Rails(b,far,hifAbovePad);return b;
         }
         public static void Rails(Batch target,bool far,float hifAbovePad){
+            Rails(target,far,hifAbovePad,2.74f);
+        }
+        public static void Rails(Batch target,bool far,float hifAbovePad,float depth){
             if(float.IsNaN(hifAbovePad)||float.IsInfinity(hifAbovePad))throw new ArgumentException(nameof(hifAbovePad));
-            new VandenbergWorks(target,far).Corridor(hifAbovePad);
+            // Both endpoints can be high above the intervening slope even
+            // when their elevations match. Extend the existing side faces.
+            new VandenbergWorks(target,far).Corridor(hifAbovePad,Mathf.Max(2.74f,depth));
         }
         const int Zinc=0x9ba6a9,Fascia=0xe7e7e2,Shell=0xdddeda,Iron=0x3b484e,Graphite=0x272f34,Oxide=0x79746a,
             Haze=0xb8bfbd,Stone=0xafa999,Chalk=0xd3cfc0,Ice=0xa5c3cf,Ocean=0x456c80,
@@ -156,7 +161,7 @@ namespace ReCivil {
                     if(k==0 && side<0)Rod(a,Node(i,1,0),.174f,Shell,far?4:7,Paint);
                     if(i==heights.Length-1)continue;
                     var end=Node(i+1,side,k);
-                    Rod(a,end,i<4?.246f:.197f,Fascia,far?5:10,Paint);
+                    Rod(a,end,i<4?.268f:.211f,i<2?Haze:Fascia,far?5:8,Paint);
                     if(k==0){
                         Rod(a,Node(i+1,side,1),.143f,Shell,far?4:7,Paint);
                         if(!far||i<4)Rod(b,end,.132f,Shell,far?4:7,Paint);
@@ -168,6 +173,7 @@ namespace ReCivil {
                     }
                 }
                 var pivot=V(side*3.72f,4.3f,9.38f);
+                Cradle(side,Node(0,side,0),Node(2,side,0),pivot);
                 var bottom=V(side*5.84f,1.5f,23.5f);
                 var high=Node(4,side,1);
                 var split=Vector3.Lerp(bottom,high,.535f);
@@ -177,6 +183,8 @@ namespace ReCivil {
                 Rod(bottom-E*.7f,bottom+E*.7f,.61f,Iron,far?6:14);
                 Box(2.17f,3.92f,.16f,1.42f,Iron,Metal,bottom.x,bottom.z);
                 Rod(pivot-E*.75f,pivot+E*.75f,.649f,Iron,far?8:20);
+                // A pair of weathered webs carries the pivot over the deck.
+                Box(1.12f,1.52f,.215f,4.09f,Graphite,Metal,pivot.x,pivot.z);
                 Rod(pivot,V(side*4.98f,4.95f,2.1f),.25f,Fascia,far?4:8,Paint);
                 Rod(Node(2,side,0),V(side*4.98f,4.95f,2.1f),.215f,Shell,far?4:8,Paint);
                 Rod(Node(1,side,0),V(side*4.98f,4.95f,2.1f),.112f,Zinc,6);
@@ -188,6 +196,9 @@ namespace ReCivil {
                     Rod(Node(j-1,side,0),b,.11f,Shell,far?4:7,Paint);
                     Rod(b,b-E*(side*.87f),.178f,Graphite,far?4:9);
                     if(!far){
+                        Box(.48f,.91f,b.y-.24f,b.y+.29f,Zinc,Metal,b.x,b.z+.31f);
+                        var mount=Node(j,side,0);
+                        Rod(mount-U*.43f,mount+U*.31f,.31f,Iron,7);
                         for(int h=0;h<7;h++){
                             Vector3 Cable(float t)=>Vector3.Lerp(b+E*side*.22f,Node(j-1,side,0)+U*1.54f,t)-U*(8.63f*t*(1-t));
                             Rod(Cable(h/7f),Cable((h+1)/7f),.069f,Graphite,6);
@@ -202,6 +213,15 @@ namespace ReCivil {
                     for(int j=2;j<heights.Length;j+=3){
                         var a=Node(j,side,1);
                         Box(1.54f,2.43f,a.y-.26f,a.y,Iron,Metal,a.x+side*.55f,a.z-.98f);
+                        var outside=P(a.x+side*1.25f,a.z-2.15f);
+                        var inside=P(a.x-side*.13f,a.z-2.15f);
+                        Rod(outside+U*(a.y-.14f),inside+U*(a.y-1.33f),.077f,Iron);
+                        LoopRail(outside,inside,a.y);
+                        LoopRail(outside+N*2.31f,inside+N*2.31f,a.y);
+                        if(j==5 || j==11){
+                            var light=outside+U*1.1f;
+                            Rod(light-U*.07f,light+U*.26f,.093f,0xff7241,6,5);
+                        }
                         LoopRail(P(a.x+side*1.25f,a.z-2.15f),P(a.x+side*1.25f,a.z+.16f),a.y);
                     }
                 }
@@ -212,27 +232,121 @@ namespace ReCivil {
             Rod(fwd+E*1.36f+U*1.17f,fwd+E*3.83f,.116f,Steel,6);
             if(far)return;
             Box(2.09f,1.72f,49.8f,52.2f,Oxide,Rib,0,13.4f);
-            for(int i=0;i<=37;i++){
-                float y=7.35f+i*1.21f;float z=14.87f+(y-7.35f)*.0024f;
-                Rod(V(-.36f,y,z),V(.36f,y,z),.055f,Zinc,5);
+            Box(2.25f,1.89f,52.2f,52.34f,Iron,Metal,0,13.4f);
+            for(int k=0;k<5;k++){
+                float h=50.02f+k*.345f;
+                Box(1.78f,.117f,h,h+.105f,Graphite,Metal,0,12.51f);
             }
-            for(int s=-1;s<=1;s+=2)Rod(V(s*.36f,7.35f,14.87f),V(s*.36f,52.12f,14.98f),.074f,Iron,6);
+            // Small collars and split utility runs keep the rear elevation
+            // distinct from the open launch-facing truss.
+            for(int side=-1;side<=1;side+=2){
+                for(int j=1;j<12;j++){
+                    var a=Node(j,side,1)-E*side*.68f-N*.37f;
+                    Rod(a-E*.41f,a+E*.41f,.088f,Haze,4,Paint);
+                    var b=Node(j,side,0);
+                    Rod(b+U*.16f,b-U*.16f,.298f,j<4?Iron:Zinc,6);
+                }
+                var run=V(side*.87f,5.05f,14.25f);
+                Rod(run,run+U*44.97f,.134f,0x56616a,6);
+                for(int k=0;k<4;k++){
+                    float y=7.34f+k*11.26f;
+                    var a=V(side*.87f,y,14.25f);
+                    Rod(a+U*.15f,a-U*.15f,.186f,Shell,6,Paint);
+                }
+            }
+            // The service ladder sits behind the cross braces. Model flat
+            // rungs at walking scale and tie each stile into the rear frame.
+            const float ladderRun=44.77f;
+            for(int i=0;i<138;i++){
+                float y=7.35f+i*(ladderRun/137);float z=15.46f+(y-7.35f)*.0024f;
+                var p=V(0,y,z);
+                Quad(p-E*.35f-U*.024f,p+E*.35f-U*.024f,p+E*.35f+U*.024f,p-E*.35f+U*.024f,Zinc,Metal);
+            }
+            for(int s=-1;s<=1;s+=2){
+                Rod(V(s*.35f,7.35f,15.46f),V(s*.35f,52.12f,15.57f),.057f,Graphite,6);
+                for(int j=1;j<=11;j++){
+                    var rung=V(s*.35f,heights[j],15.46f+(heights[j]-7.35f)*.0024f);
+                    Rod(rung,V(rung.x,rung.y,Node(j,s,1).z),.05f,Zinc);
+                }
+                // Tapered head with a weather hood, trim and inspection light.
+                Box(.49f,1.53f,52.4f,53.17f,Iron,Metal,s*1.26f,12.43f);
+                Box(.55f,1.65f,53.17f,53.37f,Haze,Paint,s*1.26f,12.43f);
+                Rod(V(s*1.26f,52.75f,12.43f),Node(12,s,0),.108f,Zinc);
+                Box(.33f,.08f,52.5f,53.04f,0xffdeac,5,s*1.26f,11.627f);
+            }
         }
+        // Flared lower cheek plates and gussets follow the open triangular
+        // cradle. Their backs remain clear of the swept vehicle opening.
+        void Cradle(int side,Vector3 bottom,Vector3 shoulder,Vector3 pivot){
+            var front=V(side*4.98f,4.95f,2.1f);
+            Box(.94f,1.57f,3.93f,4.97f,Iron,Metal,front.x,front.z);
+            Box(.88f,2.02f,3.94f,4.32f,Iron,Metal,pivot.x,pivot.z);
+            var toe=front+U*.32f;
+            var rear=bottom+U*.76f;
+            var upper=Vector3.Lerp(toe,shoulder,.66f)+U*.26f;
+            var outside=E*(side*.16f);
+            Quad(toe+outside,rear+outside,shoulder+outside,upper+outside,0x71777a,Paint);
+            Rod(toe,upper,.142f,Haze,5,Paint);
+            Rod(upper,shoulder,.184f,Zinc,5,Paint);
+            if(far)return;
+            for(int j=1;j<4;j++){
+                var a=Vector3.Lerp(toe,rear,j*.25f)+outside;
+                var b=Vector3.Lerp(upper,shoulder,j*.25f)+outside;
+                Rod(a,b,.095f,Haze,4,Paint);
+            }
+            var pin=front+E*(side*.18f);
+            Rod(pin-E*.47f,pin+E*.47f,.284f,Iron,10);
+            var corner=P(side*6.13f,-2.16f);
+            Box(1.22f,2.86f,3.87f,4.29f,Graphite,Metal,corner.x,corner.z);
+            Loft(Rect(1.09f,2.38f,4.26f,corner.x,corner.z),Rect(.78f,1.73f,5.1f,corner.x,corner.z+.26f),0x73777a,Paint);
+            for(int j=-1;j<=1;j++)Box(.06f,.18f,4.44f,4.88f,Graphite,Metal,side*6.59f,corner.z+j*.42f);
+            Box(2.32f,.32f,3.95f,4.22f,Oxide,Metal,side*9.01f,-5.7f);
+            for(int j=0;j<7;j++){
+                var a=V(side*(8.14f+j*.29f),4.07f,-5.88f);
+                Quad(a-E*.075f-U*.083f,a+E*.075f-U*.083f,a+E*.075f+U*.083f,a-E*.075f+U*.083f,0xe5c98a,5);
+            }
+        }
+
+        // The projecting shade, recessed lens and dark rear are separate.
+        // Only the front disc is luminous, including at long range.
         void Flood(float x,float z,float height,float angle){
             Round(x,z,-.67f,1.49f,.72f,.53f,Stone,Concrete,16);
             Round(x,z,1.42f,height,.295f,.122f,Zinc,Metal,14);
             int cols=height>18?6:3;
-            var ax=Rotate(E,angle);var outDir=Rotate(N,angle);
+            var ax=Rotate(E,angle);var forward=Rotate(N,angle);
             var t=V(x,height,z);
-            Rod(t-ax*(cols*.29f),t+ax*(cols*.29f),.132f,Graphite);
-            if(far){Box(cols*.56f,.48f,height-.34f,height+.45f,Iron,Metal,x,z,angle);return;}
-            for(int i=0;i<cols;i++)for(int k=-1;k<=1;k+=2){
-                var p=t+ax*((i-(cols-1)*.5f)*.562f)+U*(k*.263f);
-                var front=p+outDir*.26f-U*.08f;
-                Rod(p-outDir*.18f,front,.268f,Iron,8);
-                Rod(front,front+outDir*.042f,.217f,Chalk,8,Paint);
+            float half=cols*.286f;
+            Rod(t-ax*half,t+ax*half,.132f,Graphite);
+            if(far){
+                Box(2*half,.48f,height-.48f,height+.48f,Iron,Metal,x,z,angle);
+                var a=t+forward*.251f;var across=ax*(half-.11f);
+                Quad(a-across-U*.34f,a+across-U*.34f,a+across+U*.34f,a-across+U*.34f,0xcad4cf,5);
+                return;
+            }
+            for(int k=-1;k<=1;k+=2){
+                var cross=t+U*(k*.285f)-forward*.21f;
+                Rod(cross-ax*half,cross+ax*half,.071f,Zinc,4);
+                var support=t+ax*((half-.31f)*k);
+                Rod(support-U*.92f-ax*((half-.31f)*k),support,.061f,Iron);
+                Rod(support-forward*.21f-U*.33f,support-forward*.21f+U*.33f,.057f,Iron);
+                for(int i=0;i<cols;i++){
+                    var p=t+ax*((i-(cols-1)*.5f)*.562f)+U*(k*.285f);
+                    var ray=(forward-U*(k>0?.34f:.58f)).normalized;
+                    var vertical=Vector3.Cross(ray,ax);
+                    var rear=p-ray*.26f;var front=p+ray*.296f;
+                    Vector3 Rim(int j)=>ax*Mathf.Cos(j*Mathf.PI/4)+vertical*Mathf.Sin(j*Mathf.PI/4);
+                    for(int j=0;j<8;j++){
+                        var u=Rim(j);var v=Rim(j+1);
+                        Quad(rear+u*.182f,rear+v*.182f,front+v*.266f,front+u*.266f,Graphite,Metal);
+                        var a=front+u*.221f;var b=front+v*.221f;
+                        Quad(front+u*.266f,front+v*.266f,b,a,Zinc,Metal);
+                        m.Tri(World(front),World(a),World(b),k>0?0xf7e6ce:0xd6e2ee,5);
+                        m.Tri(World(rear),World(rear+v*.182f),World(rear+u*.182f),Iron,Metal);
+                    }
+                }
             }
         }
+
         void Launch(){
             yaw=-.1017f;
             // The exhaust recess is modelled above grade. Never carve terrain.
@@ -483,7 +597,16 @@ namespace ReCivil {
                 var front=V(s*(x+.41f),h,-z-.58f);
                 var back=V(s*(x+.41f),h,z+.58f);
                 var a=V(0,ridge,-z-.58f);var b=V(0,ridge,z+.58f);
-                Cap(front,a,b,back,through?Zinc:Haze,Metal,true);
+                // The city material is two-sided. Separate the lower liner
+                // from the HIF roof skin to prevent coplanar flicker.
+                Cap(front,a,b,back,through?Zinc:Haze,Metal,through);
+                if(!through){
+                    var delta=U*.21f;
+                    Quad(front-delta,a-delta,b-delta,back-delta,0x979a97,Rib);
+                    Quad(a-delta,front-delta,front,a,Iron,Metal);
+                    Quad(back-delta,b-delta,b,back,Iron,Metal);
+                    Quad(front,front-delta,back-delta,back,Zinc,Metal);
+                }
                 Moulding(front,back,.242f,Iron);Moulding(front,a,.225f,Iron);Moulding(back,b,.225f,Iron);
                 float edge=z*s;
                 if(through||s<0){
@@ -492,6 +615,14 @@ namespace ReCivil {
                         Box(.39f,1.08f,.16f,clear+.62f,Zinc,Metal,j*r,edge-.49f*s);
                         if(far)continue;
                         Box(.58f,1.46f,.16f,clear-.22f,Iron,Metal,j*(r+.22f),edge-s*1.72f);
+                        if(!through){
+                            Box(.74f,.23f,2.39f,2.56f,0xffdfa4,5,j*(x-1.26f),edge+s*.31f);
+                            Box(.18f,.19f,4.16f,4.55f,0xf2b65c,5,j*(r+.43f),edge+s*.16f);
+                            for(int h0=0;h0<4;h0++){
+                                float low=.52f+h0*.44f;
+                                Box(.37f,.14f,low,low+.21f,Yellow,Paint,j*(r+.45f),edge+s*.12f);
+                            }
+                        }
                         for(int k=0;k<4;k++)Box(.31f,opening*.025f,.16f,clear-.42f,k%2==0?Zinc:Haze,Rib,j*(r+.27f*k),edge-s*(1.06f+k*.52f));
                         Box(1.13f,.25f,.118f,2.58f,Iron,Metal,j*(x-1.26f),edge+s*.07f);
                         Box(1.82f,.78f,2.58f,2.78f,Graphite,Metal,j*(x-1.26f),edge+s*.21f);
@@ -517,7 +648,7 @@ namespace ReCivil {
                     if(j<bays){
                         float zt=t+depth/bays*.5f;
                         if(through || j%3==1){
-                            Box(.42f,depth/bays*.84f,h*.65f,h*.79f,Ocean,Window,x*s,zt);
+                            Box(.42f,depth/bays*.84f,h*.65f,h*.79f,Ocean,through?Window:47,x*s,zt);
                             Box(.56f,depth/bays*.88f,h*.79f,h*.79f+.21f,Iron,Metal,x*s,zt);
                         }
                         if(j%2==1){
@@ -546,7 +677,11 @@ namespace ReCivil {
                     var p=V(.58f*s*x,h+(ridge-h)*.42f,t);
                     if(!through){
                         var e=V(s*1.76f,-(ridge-h)*1.76f/x,0);
-                        Cap(p-e-N*.46f+U*.088f,p+e-N*.46f+U*.088f,p+e+N*.46f+U*.088f,p-e+N*.46f+U*.088f,Glass,Glazed);
+                        Cap(p-e-N*.46f+U*.088f,p+e-N*.46f+U*.088f,p+e+N*.46f+U*.088f,p-e+N*.46f+U*.088f,Glass,48);
+                        for(int j=-1;j<=1;j+=2){
+                            var sill=p+N*(j*.473f)+U*.09f;
+                            Rod(sill-e,sill+e,.039f,Steel,4);
+                        }
                         Rod(p-e+U*.12f,p+e+U*.12f,.061f,Zinc);
                         continue;
                     }
@@ -554,11 +689,45 @@ namespace ReCivil {
                     Box(1.88f,3.01f,p.y+.41f,p.y+.68f,Fascia,Metal,p.x,t);
                 }
             }
+            if(!through){
+                for(int j=-1;j<=1;j+=2){
+                    float x0=j*r*.76f;
+                    Box(3.44f,.31f,clear-.44f,clear-.21f,0xffe0a9,5,x0,-z-3.075f);
+                    if(far)continue;
+                    for(int k=1;k<bays;k++){
+                        float t=depth*((float)k/bays-.5f);
+                        Box(.71f,3.44f,h-2.61f,h-2.37f,Iron,Metal,x0,t);
+                        Box(.59f,3.16f,h-2.64f,h-2.59f,0xf9eac7,5,x0,t);
+                        Rod(V(x0,h-2.2f,t),V(x0,h-2.49f,t),.081f,Iron);
+                    }
+                }
+            }
             Moulding(V(0,ridge,-z),V(0,ridge,z),.234f,Fascia);
             if(!far){
                 for(int k=-1;k<=1;k+=2)Box(.134f,depth-.6f,.143f,.188f,Yellow,Paint,k*(r-.56f));
                 if(!through){
                     for(int k=-1;k<=1;k+=2)Box(.27f,depth,.138f,.31f,Iron,Metal,6.755f*k+1.147f);
+                    // High-level wall beams, suspended luminaires and the
+                    // yellow crane return frame sit behind the clear doorway.
+                    for(int sign=-1;sign<=1;sign+=2){
+                        float railX=(x-1.16f)*sign;
+                        Box(.64f,depth-1.53f,h-5.24f,h-4.88f,Iron,Metal,railX);
+                        Box(.19f,depth-1.53f,h-4.89f,h-4.52f,Zinc,Metal,railX);
+                        for(int j=1;j<bays;j++){
+                            float t=(j/(float)bays-.5f)*depth;
+                            Box(.98f,.45f,h-5.43f,h-5.19f,Zinc,Metal,railX,t);
+                            if(j%2==0){
+                                var a=V(railX,h-5.32f,t);
+                                Rod(a,a-E*(sign*1.17f)-U*.74f,.081f,Steel,5);
+                                Box(1.42f,.25f,h-6.09f,h-5.87f,0xffdca2,5,railX-sign*1.05f,t);
+                            }
+                        }
+                        Box(1.82f,.77f,h-4.95f,h-3.24f,Iron,Metal,railX,-z+14f);
+                        for(int j=0;j<6;j++){
+                            float t=-z+4.4f+j*3.81f;
+                            Box(.21f,2.4f,.19f,.207f,Chalk,Paint,sign*10.37f,t);
+                        }
+                    }
                     Box(width-2.15f,1.32f,h-4.72f,h-3.42f,Yellow,Paint,0,-z+14f);
                     Box(width-2.15f,.46f,h-4.9f,h-4.64f,Iron,Metal,0,-z+14f);
                     Box(3.46f,2.62f,h-5.96f,h-4.87f,Oxide,Metal,-4.25f,-z+14f);
@@ -737,7 +906,7 @@ namespace ReCivil {
             return path[path.Length-1];
         }
         public static Vector3 RailCentre(float t)=>(RailPoint(WestRail,t)+RailPoint(EastRail,t))*.5f;
-        void Corridor(float rise){
+        void Corridor(float rise,float depth){
             // Butt joints at the pad and HIF. No duplicated slabs in the bay.
             int count=far?16:64;
             Vector3 PointOn(Vector3[] path,float t)=>RailPoint(path,t)+U*(.219f+t*(rise-.046f));
@@ -749,8 +918,8 @@ namespace ReCivil {
                 var left=w-ax*1.72f;var leftEnd=a-bx*1.72f;
                 var right=e+ax*1.72f;var rightEnd=b+bx*1.72f;
                 Cap(left,leftEnd,rightEnd,right,i%4==0?0xb3ad9f:0xb9b3a6,Concrete);
-                Quad(leftEnd,left,left-U*2.74f,leftEnd-U*2.74f,Stone,Concrete);
-                Quad(right,rightEnd,rightEnd-U*2.74f,right-U*2.74f,Stone,Concrete);
+                Quad(leftEnd,left,left-U*depth,leftEnd-U*depth,Stone,Concrete);
+                Quad(right,rightEnd,rightEnd-U*depth,right-U*depth,Stone,Concrete);
                 void Span(Vector3 p,Vector3 q,float s){
                     Cap(p-ax*.29f+U*.024f,q-bx*.29f+U*.024f,q+bx*.29f+U*.024f,p+ax*.29f+U*.024f,Iron);
                     if(far)return;

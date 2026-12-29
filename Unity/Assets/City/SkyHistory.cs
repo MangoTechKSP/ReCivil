@@ -14,7 +14,7 @@ namespace ReCivil {
         Camera attached;
         RenderTexture history,write;
         int previousFrame;
-        float next,last,light;
+        float next,last,light,captureLight;
         bool disabled;
         public bool Live{get;private set;}
         public SkyHistory(Shader shader,Material city,Material glass){
@@ -43,7 +43,7 @@ namespace ReCivil {
             if(!ReferenceEquals(attached,c))return;
             Detach();
             var old=history;history=write;write=old;
-            Bind(history);last=Time.unscaledTime;
+            light=captureLight;Bind(history);last=Time.unscaledTime;
         }
         void Stop(){
             Detach();blit.Clear();Bind(null);
@@ -53,21 +53,26 @@ namespace ReCivil {
         public void Tick(Camera cam,Quaternion frame,bool active,float night){
             if(disabled || !project)return;
             try{
-                if(!ReferenceEquals(attached,null) && previousFrame!=Time.frameCount)Detach();
+                if(!ReferenceEquals(attached,null) && (previousFrame!=Time.frameCount || Math.Abs(captureLight-night)>=.08f))Detach();
                 if(!active || !cam || cam.orthographic || (cam.depthTextureMode & DepthTextureMode.Depth)==0){
                     if(attached || history || write)Stop();
                     return;
                 }
                 float time=Time.unscaledTime;
+                // Unbind daylight before the throttle. A scheduled camera may
+                // never render, so only After can certify a new sky exposure.
+                if(Live && (!history || !history.IsCreated() || Math.Abs(light-night)>=.08f)){
+                    Bind(null);next=0;
+                }
                 if(time<next || attached)return;
                 next=time+.29f;
                 if(!write)write=Map();
                 if(!write.IsCreated())write.Create();
-                bool valid=history && history.IsCreated() && Math.Abs(light-night)<.08f;
+                bool valid=Live;
                 project.SetFloat("_Keep",valid?Mathf.Exp(-Mathf.Max(0,time-last)/7f):0);
                 project.SetTexture("_History",valid?(Texture)history:Texture2D.blackTexture);
                 project.SetMatrix("_SkyClip",cam.projectionMatrix*cam.worldToCameraMatrix*Matrix4x4.Rotate(frame));
-                light=night;
+                captureLight=night;
                 blit.Clear();
                 blit.Blit(BuiltinRenderTextureType.CameraTarget,new RenderTargetIdentifier(write),project,0);
                 blit.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);

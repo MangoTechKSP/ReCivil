@@ -24,52 +24,8 @@ namespace ReCivil {
         }
         static float ArmRun(string id) {return id=="KSC39A"?17.94f:id=="CCS40"?18.96f:19.43f;}
         void CapeArm(string id) {
-            bool enclosed=id!="CCS41";
-            float end=ArmRun(id);float bay=end-3.26f;
-            int count=far?4:enclosed?10:8;
-            Box(bay+.43f,2.68f,-.34f,0,0x515b62,41,bay*.5f);
-            Loft(Rect(bay+.35f,2.71f,2.46f,bay*.5f),Rect(bay+.31f,2.06f,2.93f,bay*.5f),Snow,42);
-            // Hinged knee, bearing caps and moving roof tie-rod head.
-            Drum(far?8:22,1.32f,1.32f,-.51f,.05f,Shadow,41);
-            Drum(far?8:20,1.14f,1.14f,2.45f,2.96f,Aluminium,41);
-            for(int s=-1;s<=1;s+=2) {
-                float z=1.266f*s;
-                Box(bay,.16f,.015f,.64f,Snow,42,bay*.5f,z);
-                Box(bay,.146f,2.25f,2.52f,Aluminium,41,bay*.5f,z);
-                if(enclosed)Box(bay,.105f,.61f,2.29f,0x253c48,18,bay*.5f,z);
-                for(int i=0;i<count;i++) {
-                    float a=i*bay/count,b=(i+1)*bay/count;
-                    Box(.162f,.24f,0,2.5f,Snow,41,a,z);
-                    if(!enclosed || i%3==0)
-                        Beam(V(a,.16f,z+s*.09f),V(b,2.39f,z+s*.09f),.084f,enclosed?Zinc:Snow,41,4);
-                }
-                Beam(V(.11f,.33f,z),V(.09f,5.93f,z),.181f,Aluminium,41,far?4:8);
-                Beam(V(.12f,5.88f,z),V(bay*.67f,2.66f,z),.104f,Steel,41,far?4:7);
-                Beam(V(.13f,5.81f,z),V(2.13f,2.6f,z),.137f,Zinc,41,5);
-                if(!far) {
-                    Beam(V(.19f,5.21f,z),V(bay*.83f,2.67f,z),.068f,SilverCape,41,5);
-                    Box(bay,.15f,.91f,1.01f,enclosed?SilverCape:Rail,41,bay*.5f,z+s*.09f);
-                    Box(bay,.16f,.02f,.174f,Shadow,41,bay*.5f,z+s*.087f);
-                    for(int j=1;j<=4;j++)Box(.13f,.246f,-.16f,.22f,0xd5c579,42,bay*j/5,z+.028f*s);
-                }
-            }
-            // Wide, radiused white room and folded weather seal around its vehicle port.
-            float cab=bay+1.36f;
-            Box(2.94f,3.54f,-.31f,3.08f,Snow,40,cab);
-            for(int s=-1;s<=1;s+=2) {
-                Drum(far?8:20,.68f,.68f,-.29f,3.09f,Snow,42,end-.71f,s*1.1f);
-                Box(.982f,1.13f,-.28f,3.07f,Snow,42,end-1.2f,s*1.12f);
-                Box(1.81f,.071f,.82f,2.28f,Window,18,cab,s*1.787f);
-                Box(.125f,.084f,.71f,2.36f,Aluminium,41,cab,s*1.813f);
-                if(!far)Box(2.64f,.081f,.19f,.39f,Shadow,41,cab,s*1.802f);
-            }
-            Box(.44f,2.09f,.05f,2.75f,Shadow,40,end-.12f);
-            if(!far) {
-                for(int j=0;j<3;j++)Box(.066f,2.22f,.04f,2.81f,Black,40,end-.34f+j*.155f);
-                Box(.08f,1.46f,.19f,2.46f,0x1d2328,41,end+.147f);
-                for(int k=0;k<5;k++)Box(.087f,1.91f,2.92f,2.99f,Aluminium,41,bay*(k+.45f)/5);
-                Beam(V(.09f,5.93f,-1.36f),V(.09f,5.93f,1.36f),.164f,Zinc,41,7);
-            }
+            if(id=="KSC39A"){Crew39();return;}
+            if(id=="CCS40")Dragon40();else Starliner41();
         }
         const int SilverCape=0xc8ced0;
         void HingeDeck(string id,bool separate) {
@@ -81,6 +37,7 @@ namespace ReCivil {
             Box(2.65f,3.55f,-.67f,-.04f,Aluminium,41,-3.06f);
             for(int k=-1;k<=1;k+=2)
                 Beam(V(-4.65f,-4.59f,k*1.45f),V(-.18f,-.98f,k*1.45f),.237f,Steel,41,6);
+            if(id=="KSC39A")Boarding39();else BoardingCape(id=="CCS40");
             if(!separate)CapeArm(id);
             origin=old;
         }
@@ -98,7 +55,7 @@ namespace ReCivil {
                 CrownEquipment(a);
                 origin+=Vector3.up*Grade39;
                 if(b) {
-                    MobileBase(true);MobileTower();
+                    MobileBase(true);MobileTower(true);MobileSteel39();
                     Umbilical39(140,-2.2f,5.6f);Umbilical39(180,2.15f,5.6f);
                     Umbilical39(200,-1.5f,6.3f);Umbilical39(240,1.25f,6.55f);
                     Umbilical39(274,-3.24f,8.03f,true);Umbilical39(280,2.31f,7.61f);
@@ -108,17 +65,17 @@ namespace ReCivil {
                             Box(18.53f,.33f,-1.35f,.081f,Trim,41,0,k*15.3f+i*2.61f);
                     }
                 } else {
-                    Table(14,16,6.4f,6.6f);
+                    Table(14,16,6.4f,6.6f,true);
                     // Longitudinal rail transporter behind the mount. Its two trunnions
                     // bear on the crosshead over the south end of the channel.
                     origin=centre+Vector3.up*Grade39;
                     yaw=Mathf.PI*.5f;
-                    Swingback(55,-5.3f,3.7f,0x575e62);yaw=0;
+                    Erector39();yaw=0;
                     SupportTable(8.84f,7.96f);
                 }
                 origin=Vector3.zero;
                 if(a) {
-                    AccessTower(-9.42f,-9.13f,Grade39,100,12.42f,10,true);
+                    AccessTower(-9.42f,-9.13f,Grade39,247*Foot,12.42f,12,true);
                     HingeDeck(id,separateArm);
                     Water(-1,122.06f,107.76f,80.5f);
                     Service39A();
@@ -136,27 +93,22 @@ namespace ReCivil {
                 ApronFinish(top,u);
                 origin+=Vector3.up*top;
                 if(s) {
-                    Table(14,16,6.4f,6.6f);
+                    Table(14,16,6.4f,6.6f,true);
                     yaw+=Mathf.PI*.5f;
-                    Swingback(55,-5.3f,3.7f,0x606b72);
+                    Transporter40();
                     yaw-=Mathf.PI*.5f;
                 } else {
-                    Table(17,21,6.6f,7.8f);
-                    Mast(0,-14.73f,58,4.6f,Dark);
-                    for(int j=0;j<5;j++) {
-                        float y=14.6f+j*8.65f;
-                        Platform(0,-14.71f,y,6.22f,6.14f,Girder);
-                        Box(2.57f,7.62f,y-.22f,y+.82f,Zinc,41,0,-9.56f);
-                    }
+                    Table(17,21,6.6f,7.8f,true);
+                    AtlasPlatform41();
                 }
                 SupportTable(u?8.8f:7.32f,u?10.09f:8.04f);
                 origin=Vector3.zero;yaw=0;
                 if(s) {
-                    AccessTower(-15.81f,6.02f,Grade40,79.6f,10.18f,8,false);
+                    AccessTower(-15.81f,6.02f,Grade40,79.6f,10.18f,11,false);
                     StormRing(new[]{V(-36,0,-57),V(41.96f,0,-70.81f),V(65.86f,0,51.9f),V(-13.06f,0,65.74f)},65.9f,18.32f);
                     Service40();
                 } else {
-                    AccessTower(-15.99f,3.28f,Grade41,200*Foot,7.72f,13,false);
+                    AccessTower(-15.99f,3.28f,Grade41,200*Foot,7.72f,12,false);
                     StormRing(new[]{V(-33.88f,0,-56.21f),V(43.2f,0,-69.95f),V(66.01f,0,50.98f),V(-10.6f,0,62.34f)},88.4f,30.5f);
                     Service41();
                 }
@@ -175,21 +127,41 @@ namespace ReCivil {
         }
         void AccessTower(float x,float z,float baseY,float height,float width,int stories,bool historic) {
             var old=origin;origin=V(x,baseY,z);
-            float r=width*.5f,pitch=(height-5.26f)/stories;
-            int paint=historic?0x575d61:0x747f83;
+            bool dragon=baseY==Grade40;
+            int landing=dragon?9:stories-1;
+            float board=historic?212*Foot:dragon?62.7f:172*Foot;
+            float r=width*.5f,pitch=(board-.58f)/landing;
+            int paint=historic?0x292f36:dragon?0x282e33:0x4a5153;
             Box(width+2,width+2,-1.03f,.39f,Concrete,43);
-            Box(width*.31f,width*.41f,.29f,height+1.47f,0x838b90,40,-r*.31f,r*.27f);
+            Box(width*.31f,width*.41f,.29f,historic?height-.55f:height+1.47f,historic?paint:0x838b90,40,-r*.31f,r*.27f);
             for(int i=0;i<4;i++) {
                 float a=i*Mathf.PI*.5f;
                 var n=Rotate(Vector3.forward,a);
                 var t=Rotate(Vector3.right,a);
                 var first=n*r-t*r;var last=n*r+t*r;
-                Box(.72f,.72f,.08f,height+1.81f,paint,41,first.x,first.z);
+                Box(.72f,.72f,.08f,historic?height-.26f:height+1.81f,paint,41,first.x,first.z);
                 for(int j=0;j<stories;j++) {
                     float lo=.58f+pitch*j,hi=lo+pitch;
                     var p=first+Vector3.up*lo;var q=last+Vector3.up*lo;
+                    if(!historic && i==3 && j==landing) {
+                        // Clear the actual offset boarding door in the eastern frame.
+                        float gate=dragon?-2.51f:-.12f;
+                        for(int k=-1;k<=1;k+=2){
+                            var jamb=V(r,lo,gate+k*1.76f);
+                            Beam(jamb,jamb+Vector3.up*pitch,.17f,paint,41,4);
+                            Beam(V(r,lo,k*r),jamb+Vector3.up*pitch,.16f,paint,41,4);
+                            GuardEdge(jamb,V(r,lo,k*r),paint);
+                        }
+                        continue;
+                    }
+                    if(historic && i==3 && j==stories-1) {
+                        // A clear landing on the east face at the 212 ft boarding level.
+                        Beam(p,p+t*4+Vector3.up*pitch,.24f,paint,41,4);
+                        Beam(q,q-t*4+Vector3.up*pitch,.24f,paint,41,4);
+                        continue;
+                    }
                     Beam(p,q+Vector3.up*pitch,historic?.237f:.189f,paint,41,far?4:6);
-                    if(!far || historic)Beam(q,p+Vector3.up*pitch,.181f,0x788388,41,4);
+                    if(!far || historic)Beam(q,p+Vector3.up*pitch,.181f,historic?paint:0x788388,41,4);
                     if(!far) {
                         var mid=(p+q)*.5f;
                         Beam(mid,mid+Vector3.up*pitch,.107f,Steel,41,4);
@@ -197,7 +169,7 @@ namespace ReCivil {
                         Beam(p+Vector3.up*(pitch-.68f),q+Vector3.up*(pitch-.68f),.13f,Girder,41,4);
                         for(int k=0;k<3;k++) {
                             var v=first+n*.084f+Vector3.up*(hi+.34f+k*.324f);
-                            Beam(v,v+t*width,.051f,k==2?Rail:Steel,42,4);
+                            if(i!=3 || j!=landing-1)Beam(v,v+t*width,.051f,k==2?Rail:Steel,42,4);
                         }
                     }
                 }
@@ -242,7 +214,7 @@ namespace ReCivil {
                         float y0=y+halfRise;
                         Box(1.6f,2.64f,y0-.21f,y0,Aluminium,41,-xx,-r+2);
                         for(int t=-1;t<=1;t+=2){
-                            float u=-r+2+t*1.18f;
+                            float u=-r+2+t*(!historic && !dragon?1.03f:1.18f);
                             Beam(V(-xx,y0-.12f,u),V(r,y0-1.32f,u),.14f,Girder,41,4);
                         }
                     }
@@ -254,7 +226,9 @@ namespace ReCivil {
             }
             Box(width+.62f,width+.62f,height-1.4f,height-.53f,paint,41);
             Box(3.65f,4.77f,height-.61f,height+1.72f,SilverCape,40,-r*.41f,0);
+            if(!historic)CapeHead(dragon,height,r,board,pitch);
             if(historic) {
+                FixedDeck39(height,r,pitch);
                 // LC-39A's blanketed north faces and the retained white lightning mast.
                 for(int side=0;side<2;side++) {
                     float a=side*Mathf.PI*.5f;var n=Rotate(Vector3.forward,a);var t=Rotate(Vector3.right,a);
@@ -262,7 +236,7 @@ namespace ReCivil {
                         float y=.6f+j*pitch;
                         var p=n*(r+.515f)+Vector3.up*y;
                         var h=Vector3.up*(pitch-.66f);
-                        Quad(p-t*r,p+t*r,p+t*r+h,p-t*r+h,j%3==1?0x484f55:0x424a51,40);
+                        Quad(p-t*r,p+t*r,p+t*r+h,p-t*r+h,j%3==1?0x33393f:0x2c3339,40);
                         // A folded top flashing and bottom return tie the fabric
                         // enclosure back to the beams, including the distant tier.
                         var inner=n*.43f;
@@ -276,7 +250,7 @@ namespace ReCivil {
                         }
                     }
                 }
-                Drum(far?9:24,1.17f,.76f,height-.58f,height+30.6f,Snow,42);
+                Drum(far?9:24,.83f,.63f,height-.58f,height+30.6f,Snow,42);
                 Drum(far?8:18,.73f,.21f,height+30.59f,height+32.18f,AlloyCape,41);
                 Beam(V(0,height+32.12f,0),V(0,height+34.95f,0),.15f,Dark,41,6);
                 Box(6.14f,3.26f,height-.63f,height+.64f,Shadow,41,5.12f);
@@ -302,7 +276,11 @@ namespace ReCivil {
             Vector3 n=V(a.z-b.z,0,b.x-a.x).normalized*(width*.5f);
             RoofFace(a+n,b+n,b-n,a-n,col,style);
         }
+        // The crown and tunnel floor keep their authored heights. Only the
+        // outer embankment faces and the separate hall connection follow grade.
+        float skirtFloor,factoryRise;
         void Crown(bool falcon) {
+            float foot=Mathf.Min(-3.86f,skirtFloor);
             const float lip=8.84f,top=Grade39;
             float from=falcon?-63:-58,to=falcon?72:116.05f;
             int gunite=0xaaa9a1;
@@ -316,15 +294,23 @@ namespace ReCivil {
                 var a=V(edge,top,from);var b=V(edge,top,to);
                 var c=V(bank,.063f,to);var d=V(bank,.063f,from);
                 RoofFace(a,b,c,d,k<0?0x828450:0x858755,38);
-                Facet(d,c,Lift(c,-3.86f),Lift(d,-3.86f),V(k,0,0),0x908b74);
-                Facet(b,c,Lift(c,-3.86f),Lift(b,-3.86f),Vector3.forward,0x998f7f);
-                Facet(a,d,Lift(d,-3.86f),Lift(a,-3.86f),-Vector3.forward,0x998f7f);
-                Box(.31f,to-from,.12f,top-.23f,BrickRed,37,face+k*.11f,(from+to)*.5f);
+                Facet(d,c,Lift(c,foot),Lift(d,foot),V(k,0,0),0x908b74);
+                Facet(b,c,Lift(c,foot),Lift(b,foot),Vector3.forward,0x998f7f);
+                Facet(a,d,Lift(d,foot),Lift(a,foot),-Vector3.forward,0x998f7f);
+                Box(.31f,to-from,.12f,top-.23f,falcon?BrickRed:0xbea182,37,face+k*.11f,(from+to)*.5f);
                 Box(.54f,to-from,top-.33f,top+.14f,Aluminium,41,face+k*.1f,(from+to)*.5f);
+                for(int j=0;j<3;j++)BermStair39(bank,edge,from+(j+.66f)*(to-from)/3);
                 // Flood and service pipe gallery on the crown shoulder.
                 for(int j=0;j<(far?1:4);j++) {
                     float x=(width-3.4f-j*.89f)*k;
                     Beam(V(x,top+.88f,from+8),V(x,top+.88f,to-9),j==0?.41f:.27f,j%2==0?Snow:SilverCape,41,far?5:10);
+                }
+                int cells=(int)((to-from)/6.88f);
+                for(int j=1;j<cells;j+=6) {
+                    float z=from+j*(to-from)/cells;
+                    var p=V(edge-k*1.2f,top,z);
+                    Beam(p,p+Vector3.up*4.7f,.105f,Girder,41,far?4:6);
+                    Box(1.06f,.44f,top+4.38f,top+4.88f,0xddd8b9,5,p.x,z);
                 }
                 if(far) {
                     // Preserve the main line's supports when the three smaller
@@ -336,20 +322,14 @@ namespace ReCivil {
                     }
                     continue;
                 }
-                int cells=(int)((to-from)/6.88f);
                 for(int j=1;j<cells;j++) {
                     float z=from+j*(to-from)/cells;
                     if(j%2==0) {
                         Box(4.45f,.51f,top,top+.67f,0x747877,43,k*(width-4.76f),z);
                         Box(.17f,1.08f,top,top+.48f,Zinc,41,k*(width-.66f),z);
                     }
-                    Box(.16f,.26f,.26f,top-.39f,0x625246,43,face-k*.065f,z);
+                    Box(.16f,.26f,.26f,top-.39f,falcon?0x625246:0x917c61,43,face-k*.065f,z);
                     Trace(V(face+k*.4f,top+.05f,z),V(edge,top+.05f,z),.09f,0x878784,43);
-                    if(j%6==1) {
-                        var p=V(edge-k*1.2f,top,z);
-                        Beam(p,p+Vector3.up*4.7f,.105f,Girder,41,6);
-                        Box(1.06f,.44f,top+4.38f,top+4.88f,0xddd8b9,5,p.x,z);
-                    }
                 }
                 for(int j=1;j<=5;j++) {
                     float x=k*(lip+(width-lip)*j/6);
@@ -357,18 +337,10 @@ namespace ReCivil {
                 }
                 for(int j=1;j<=12;j++) {
                     float y=j*.92f;
-                    Box(.11f,to-from-.9f,y,y+.085f,0x8d6a53,37,face-k*.064f,(to+from)*.5f);
-                }
-                for(int j=0;j<3;j++) {
-                    float z=from+(j+.66f)*(to-from)/3;
-                    Trace(V(edge,top+.11f,z),V(bank,.1f,z),1.41f,Gravel,43);
-                    for(int i=0;i<7;i++) {
-                        var step=Vector3.Lerp(V(edge,top,z),V(bank,.06f,z),(i+.65f)/7);
-                        Box(1.67f,1.5f,step.y-.38f,step.y+.4f,Gravel,43,step.x,step.z);
-                    }
+                    Box(.11f,to-from-.9f,y,y+.085f,falcon?0x8d6a53:0xb89873,37,face-k*.064f,(to+from)*.5f);
                 }
             }
-            Box(lip*2-.034f,to-from,-3.8f,.124f,0x6f6258,37,0,(from+to)*.5f);
+            Box(lip*2-.034f,to-from,-3.8f,.124f,falcon?0x6f6258:0x94887b,37,0,(from+to)*.5f);
             // Curved plate diverter surfaces. The two shoulders taper to a narrow crest.
             float last=-10,previous=top-1.13f;
             for(int k=0;k<(far?4:12);k++) {
@@ -380,9 +352,15 @@ namespace ReCivil {
                     Facet(V(x,previous,last),V(x,y,z),V(x,.09f,z),V(x,.09f,last),V(sign,0,0),0x474646,41);
                 }
                 if(!far)Beam(V(-8.26f,y+.08f,z),V(8.26f,y+.08f,z),.089f,Girder,41,6);
+                if(!falcon && !far) {
+                    // Longitudinal breaks across the bolted steel courses.
+                    for(int i=-3;i<=3;i++)
+                        Trace(V(i*2.06f,previous+.047f,last),V(i*2.06f,y+.047f,z),.048f,0x252d33,41);
+                }
                 previous=y;last=z;
             }
-            RoofFace(V(-8.24f,.13f,-28.6f),V(8.24f,.13f,-28.6f),V(8.24f,top-1.13f,-10),V(-8.24f,top-1.13f,-10),0x46494b,41);
+            if(!falcon)Deflector39();
+            else RoofFace(V(-8.24f,.13f,-28.6f),V(8.24f,.13f,-28.6f),V(8.24f,top-1.13f,-10),V(-8.24f,top-1.13f,-10),0x46494b,41);
             // The tail of the crawlerway descends to the ground. A shallow skirt
             // makes the edges tolerant of small differences in local terrain.
             float run=falcon?199.7f:225;
@@ -390,32 +368,36 @@ namespace ReCivil {
             RampTrack(0,from,run,Grade39,18.31f,falcon);
             if(falcon) {
                 float length=425-run+from;
-                if(length>0)FlatTrack(0,from-run,length+.99f,13.07f,true,-6.11f);
+                if(length>0)FlatTrack(0,from-run,length+.99f,13.07f,true,-6.11f,factoryRise);
             }
         }
-        void FlatTrack(float x,float z,float len,float half,bool rail,float offset=0) {
+        void FlatTrack(float x,float z,float len,float half,bool rail,float offset=0,float rise=0) {
+            float foot=Mathf.Min(-3.7f,skirtFloor);
             var a=V(x-half,.078f,z);var b=V(x+half,.078f,z);
-            var c=b+V(offset,0,-len);var d=a+V(offset,0,-len);
+            var c=b+V(offset,rise,-len);var d=a+V(offset,rise,-len);
             RoofFace(a,b,c,d,Gravel,43);
-            Facet(a,d,Lift(d,-3.7f),Lift(a,-3.7f),-Vector3.right,Concrete,43);
-            Facet(b,c,Lift(c,-3.7f),Lift(b,-3.7f),Vector3.right,Concrete,43);
+            Facet(a,d,Lift(d,foot+rise),Lift(a,foot),-Vector3.right,Concrete,43);
+            Facet(b,c,Lift(c,foot+rise),Lift(b,foot),Vector3.right,Concrete,43);
             for(int s=-1;s<=1;s+=2) {
                 float q=x+s*6.4f;
-                Trace(V(q,.123f,z),V(q+offset,.123f,z-len),rail?4.14f:8.36f,rail?0x9a9894:0xc8b9a7,43);
+                Trace(V(q,.123f,z),V(q+offset,.123f+rise,z-len),rail?4.14f:8.36f,rail?0x9a9894:0xc8b9a7,43);
                 if(rail)for(int k=-1;k<=1;k+=2) {
                     float r=q+k*1.05f;
-                    Beam(V(r,.213f,z),V(r+offset,.213f,z-len),.126f,Girder,41,4);
+                    Beam(V(r,.213f,z),V(r+offset,.213f+rise,z-len),.126f,Girder,41,4);
                 }
             }
         }
         void RampTrack(float x,float z,float run,float top,float half,bool rail) {
-            float toe=z-run;
+            float toe=z-run,foot=Mathf.Min(-3.72f,skirtFloor);
             RoofFace(V(x-half,top,z),V(x+half,top,z),V(x+half,.09f,toe),V(x-half,.09f,toe),Gravel,43);
             for(int k=-1;k<=1;k+=2) {
                 var a=V(x+half*k,top,z);var b=V(x+half*k,.09f,toe);
                 var c=V(x+(half+20)*k,.04f,z);var d=V(x+(half+1.77f)*k,.04f,toe);
-                RoofFace(a,b,d,c,0x8c8c63,38);
-                Facet(c,d,Lift(d,-3.72f),Lift(c,-3.72f),V(k,0,0),0x8e8b74,38);
+                // The toe is narrower than the head of this bank. Keep the
+                // existing diagonal, but give each slope its own normal.
+                m.Tri(World(a),World(k<0?b:c),World(d),0x8c8c63,38);
+                m.Tri(World(a),World(d),World(k<0?c:b),0x8c8c63,38);
+                Facet(c,d,Lift(d,foot),Lift(c,foot),V(k,0,0),0x8e8b74,38);
                 float q=x+k*6.4f;
                 Trace(V(q,top+.051f,z),V(q,.16f,toe),rail?4.14f:8.36f,rail?0x929494:0xc7bdac,43);
                 if(rail)for(int j=-1;j<=1;j+=2) {
@@ -429,17 +411,29 @@ namespace ReCivil {
                 }
             }
         }
+        float serviceFoot;
         void CapeApron(float top,bool atlas) {
             float last=atlas?58.8f:75,back=atlas?-67:-64;
+            // The outer equipment yards are beyond the surveyed main slab.
+            // Seat their existing footings another half metre into the slope.
+            serviceFoot=skirtFloor-.5f;
+            float foot=Mathf.Min(-3.87f,skirtFloor);
             const float half=7.94f;
             // North and south shoulders, west hinge footing and an open east mouth.
-            Box(-back-3,half*2,-3.84f,top,Concrete,43,(back-3)*.5f,0);
+            Box(-back-4.21f,half*2,foot,top,Concrete,43,(back-4.21f)*.5f,0);
             for(int k=-1;k<=1;k+=2) {
                 float z=k*31.4f;
-                Box(34-back,31.4f-half,-3.87f,top,Concrete,43,(back+34)*.5f,k*(31.4f+half)*.5f);
-                Box(last+3,.75f,-3.8f,top-.27f,0x928477,43,(last-3)*.5f,k*half);
-                Box(last+3,.51f,top-.28f,top+.106f,Zinc,41,(last-3)*.5f,k*half);
-                RoofFace(V(back,top,z),V(34,top,z),V(38,.054f,k*43.6f),V(back-7,.054f,k*43.6f),0x828862,38);
+                Box(34-back,31.4f-half,foot,top,Concrete,43,(back+34)*.5f,k*(31.4f+half)*.5f);
+                Box(last+4.21f,.75f,foot,top-.27f,0x928477,43,(last-4.21f)*.5f,k*half);
+                Box(last+4.21f,.51f,top-.28f,top+.106f,Zinc,41,(last-4.21f)*.5f,k*half);
+                // Close all three free edges of the sloping shoulders down to
+                // the surveyed skirt floor. Do not cover the exhaust channel.
+                var w=V(back,top,z);var e=V(34,top,z);
+                var f=V(38,.054f,k*43.6f);var g=V(back-7,.054f,k*43.6f);
+                RoofFace(w,e,f,g,0x828862,38);
+                Facet(w,g,Lift(g,foot),Lift(w,foot),-Vector3.right,0x89876e,38);
+                Facet(e,f,Lift(f,foot),Lift(e,foot),Vector3.right,0x89876e,38);
+                Facet(f,g,Lift(g,foot),Lift(f,foot),V(0,0,k),0x89876e,38);
                 if(far)continue;
                 for(int i=1;i<=6;i++) {
                     float x=back+i*(34-back)/7;
@@ -450,10 +444,21 @@ namespace ReCivil {
                     Box(.31f,.95f,.031f,top-.24f,0x81786c,43,x,k*half);
                 }
             }
-            Box(last+3,2*half,-3.86f,.104f,0x75655a,37,(last-3)*.5f);
-            RoofFace(V(-3,top-.48f,-7.35f),V(-3,top-.48f,7.35f),V(15,.15f,7.35f),V(15,.15f,-7.35f),Hot,41);
+            Box(last+4.21f,2*half,foot,.104f,0x75655a,37,(last-4.21f)*.5f);
+            RoofFace(V(-4.25f,top-.48f,-7.35f),V(-4.25f,top-.48f,7.35f),V(15,.15f,7.35f),V(15,.15f,-7.35f),Hot,41);
             RampTrack(0,-31.37f,atlas?101f:91f,top,13.23f,true);
             if(!atlas)FlatTrack(0,-122.37f,44,10.36f,true);
+            float toe=atlas?-132.37f:-122.37f;
+            var left=V(-13.23f,.09f,toe);var right=V(13.23f,.09f,toe);
+            Facet(left,right,Lift(right,foot),Lift(left,foot),-Vector3.forward,Concrete,43);
+            for(int k=-1;k<=1;k+=2) {
+                var inner=V(k*13.23f,.09f,toe);var outer=V(k*15,.04f,toe);
+                Facet(inner,outer,Lift(outer,foot),Lift(inner,foot),-Vector3.forward,0x8e8b74,38);
+            }
+            if(!atlas) {
+                var p=V(-10.36f,.078f,-166.37f);var q=V(10.36f,.078f,-166.37f);
+                Facet(p,q,Lift(q,foot),Lift(p,foot),-Vector3.forward,Concrete,43);
+            }
         }
 
 
@@ -485,7 +490,7 @@ namespace ReCivil {
             }
             for(int i=0;i<4;i++) {
                 var foot=Corner(i,0);
-                Box(3.47f,3.47f,-4.6f,.53f,Concrete,43,foot.x,foot.z,.16f);
+                Box(3.47f,3.47f,Mathf.Min(-4.6f,serviceFoot),.53f,Concrete,43,foot.x,foot.z,.16f);
                 Drum(far?6:12,1.24f,.85f,.52f,1.94f,Gravel,43,foot.x,foot.z);
                 for(int k=0;k<count;k++) {
                     float y=k*pitch;
@@ -653,7 +658,7 @@ namespace ReCivil {
         }
         void ApronFinish(float y,bool atlas) {
             // Broad head wall below the vehicle table. It backs onto the west service level.
-            Box(6.53f,16.11f,y-.92f,y+.054f,Hot,41,-4.41f,0);
+            Box(6.53f,16.11f,y-.92f,y+.054f,Hot,41,-7.351f,0);
             Box(14.24f,13.53f,y-1.12f,y+.06f,0x626e71,41,0,-13.55f);
             for(int k=-1;k<=1;k+=2) {
                 Box(16.05f,1.72f,y-.72f,y+.11f,Hot,41,.05f,k*7.74f);
@@ -703,7 +708,7 @@ namespace ReCivil {
         void CapeHut(float x,float z,float w,float d,float h,float angle,bool vents) {
             var old=origin;float theta=yaw;
             origin=V(x,0,z);yaw=angle;
-            Box(w+1.64f,d+1.62f,-3.33f,.21f,Gravel,43);
+            Box(w+1.64f,d+1.62f,Mathf.Min(-3.33f,serviceFoot),.21f,Gravel,43);
             Box(w,d,.2f,h,vents?0xb5b9b9:0xdddcd1,40);
             Box(w+.55f,d+.55f,h-.25f,h+.19f,0x899092,41);
             if(!far) {
@@ -746,7 +751,7 @@ namespace ReCivil {
                     }
                 }
                 float t=s*l*.64f;
-                Box(1.18f,radius*1.66f,-3.55f,1.93f,Concrete,43,t,0);
+                Box(1.18f,radius*1.66f,Mathf.Min(-3.55f,serviceFoot),1.93f,Concrete,43,t,0);
                 if(far)continue;
                 Beam(V(t-.16f,y,0),V(t+.16f,y,0),radius+.083f,Steel,41,steps);
                 Beam(V(s*(l+radius*.91f),y,0),V(s*(l+radius+.86f),y,0),.22f,Zinc,41,8);
@@ -763,7 +768,7 @@ namespace ReCivil {
         void SphereStore(float x,float z,float r) {
             var old=origin;origin=V(x,0,z);
             int count=far?8:18;
-            Drum(count+4,r*1.19f,r*1.19f,-3.6f,.25f,Gravel,43);
+            Drum(count+4,r*1.19f,r*1.19f,Mathf.Min(-3.6f,serviceFoot),.25f,Gravel,43);
             float y=r*1.48f;
             for(int j=0;j<8;j++) {
                 var p=Polar(r*.72f,.13f,j*Mathf.PI/4);
@@ -791,15 +796,9 @@ namespace ReCivil {
         }
         void Service39A() {
             CapeHut(-90.8f,23.18f,12.31f,5.9f,4.81f,0,true);
-            // A launch-side equipment gallery and the separate crew elevator riser.
-            Box(6.36f,9.92f,Grade39,Grade39+68.25f,0x595f63,40,-6.18f,-19.69f);
-            Box(6.73f,10.32f,Grade39+68.22f,Grade39+68.84f,Zinc,41,-6.18f,-19.69f);
+            // The elevator is inside the retained steel tower. Keep the service
+            // side exposed and reserve the upper outboard balcony for boarding.
             if(far)return;
-            for(int i=0;i<8;i++) {
-                float y=Grade39+3.62f+8.47f*i;
-                Box(6.51f,10.06f,y,y+.27f,Steel,41,-6.18f,-19.69f);
-                Box(3.53f,.16f,y+1.16f,y+3.07f,0x25343c,18,-6.18f,-24.72f);
-            }
             for(int j=0;j<3;j++) {
                 var a=V(-26.15f+j*1.08f,Grade39+1.31f,-45);
                 Beam(a,a+V(0,0,81),.325f,j==0?Snow:Zinc,41,8);

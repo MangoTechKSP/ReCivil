@@ -169,7 +169,7 @@ static class Program
         LinkedSite("New York","One Manhattan West",40.75273056,-73.99768284,"OSM636861359","1 Manhattan West");
         LinkedSite("New York","Two Manhattan West",40.75204345,-73.99809355,"OSM413056165","2 Manhattan West");
         book.Search("",hits);
-        Check(hits.Count==854+1193,"offline catalog size");
+        Check(hits.Count==854+1206,"offline catalog size");
         using(var data=typeof(PlaceBook).Assembly.GetManifestResourceStream("ReCivil.Places.gz"))
             Console.WriteLine("PASS {0} checks, {1} places, {2} bytes",checks,hits.Count,data.Length);
     }

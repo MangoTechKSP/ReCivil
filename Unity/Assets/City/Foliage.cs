@@ -138,7 +138,14 @@ namespace ReCivil
                 int canopy=measured?samples.At(y).Percent(x):-1;
                 float cover=canopy<0?.82f:Mathf.Clamp01((canopy-15)/60f);
                 uint pick=Mix(seed^0xa0bc2939u);
-                if(Low(pick)>=cover*(.38f+.61f*density))continue;
+                float chance=cover*(.38f+.61f*density);
+                // In a measured, closed stand admit a few more of the same
+                // short-range candidates. Keep sparse and unmeasured gaps.
+                if(land==10 && canopy>65){
+                    float closed=Mathf.Clamp01((canopy-65)*.04f);
+                    chance+=closed*Mathf.Min(.18f,(1-chance)*.6f);
+                }
+                if(Low(pick)>=chance)continue;
                 float h=g.H(p);
                 if(h<-.4f || h>3600 || Mathf.Abs(g.H(p+Vector2.up*6)-h)+Mathf.Abs(g.H(p+Vector2.right*6)-h)>4)continue;
                 float mix=Mathf.Clamp01(.5f+(Stand(g,u,v,32,0x4c6ba1a5u)-.5f)*1.52f);

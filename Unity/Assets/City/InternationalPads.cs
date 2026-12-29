@@ -265,9 +265,10 @@ namespace ReCivil {
             }
         }
         void LongMarchGantry(string id){
-            bool crew=id=="JSLC921",coast=id=="WSLC101" || id=="WSLC201",west=id=="XSLC2";
-            int paint=crew?0x4e838d:coast?0x5186ab:west?0x668990:0x809f90;
-            float h=crew?89.52f:id=="WSLC101"?91.7f:coast?85.8f:west?74:62;
+            if(id=="XSLC2"){Xichang();return;}
+            bool crew=id=="JSLC921",coast=id=="WSLC101" || id=="WSLC201";
+            int paint=crew?0x4e838d:coast?0x5186ab:0x809f90;
+            float h=crew?89.52f:id=="WSLC101"?91.7f:coast?85.8f:62;
             float w=coast?19:crew?17:13;
             int levels=crew?10:coast?11:8;
             Saddle(4.8f,paint,true);
@@ -332,8 +333,6 @@ namespace ReCivil {
                 Beam(V(-12,54,-24),V(-12,7,-24),1.22f,IntTank,42,far?10:24);
                 Box(8,11,0,7.1f,IntGray,41,-12,-25);
                 for(int i=0;i<6;i++)Box(1,1,56,57.7f,IntRed,42,-6+i*1.5f,-17.5f);
-            }else if(west){
-                XichangBogie();
             }else if(!coast){
                 Box(19,7,0,6,IntTank,40,0,-34);
                 Box(12,4,h-10,h-5,White,42,0,-15);
@@ -346,63 +345,6 @@ namespace ReCivil {
                 Beam(V(-3,h+5,-24),V(-3,h+2.4f,-24),.23f,IntSafety);
                 Beam(V(11.7f,h+2,-24),V(11.7f,h-4,-24),.065f,IntDark);
             }
-        }
-        // The mobile service tower is parked south of the fixed tower.
-        // Its hoist spans two wheeled piers. Keep the central throat open.
-        void XichangBogie(){
-            Box(25.4f,28.48f,-3.2f,.005f,Concrete,43,0,-51.76f);
-            for(int s=-1;s<=1;s+=2){
-                float x=s*9.65f;
-                Box(2.1f,34.4f,.018f,.122f,IntGray,43,x,-48.1f);
-                for(int t=-1;t<=1;t+=2){
-                    float rail=x+t*.62f,z=-54+t*5.1f;
-                    Box(.19f,34.4f,.12f,.32f,Steel,41,rail,-48.1f);
-                    Box(3.2f,3.2f,1.05f,2.08f,IntDark,41,x,z);
-                    if(far)Box(2.33f,3,.32f,1.11f,Steel,41,x,z);
-                    else for(int u=-1;u<=1;u+=2){
-                        var axle=V(x,.81f,z+.78f*u);
-                        Beam(axle-V(1.03f,0,0),axle+V(1.03f,0,0),.28f,Steel,41,8);
-                        for(int k=-1;k<=1;k+=2){
-                            var wheel=axle+V(k*.62f,0,0);
-                            Beam(wheel-V(.2f,0,0),wheel+V(.2f,0,0),.49f,IntDark,41,12);
-                        }
-                    }
-                }
-                Box(3.56f,14,2.06f,3.6f,IntGray,41,x,-54);
-                for(int k=-1;k<=1;k+=2){
-                    float p=x+k*1.51f;
-                    for(int t=-1;t<=1;t+=2)Box(.54f,.6f,3.6f,55.2f,White,42,p,-54+5.96f*t);
-                    for(int i=0;i<7;i++){
-                        float y=3.6f+i*7.35f,d=(i%2==0?1:-1)*5.96f;
-                        Beam(V(p,y,-54+d),V(p,y+7.35f,-54-d),.26f,IntGray,41,4);
-                        if(k>0)continue;
-                        Box(3.76f,12.84f,y+6.93f,y+7.35f,White,42,x,-54);
-                        if(!far){
-                            GuardEdge(V(p,y+7.35f,-59.9f),V(p,y+7.35f,-48.1f));
-                            for(int t=-1;t<=1;t+=2)
-                                Beam(V(x-1.5f,y,-54+t*5.96f),V(x+1.5f,y+7.35f,-54+t*5.96f),.15f,IntGray,41,4);
-                        }
-                    }
-                }
-                if(!far){
-                    Drum(8,.23f,.23f,3.6f,55,IntRed,42,x+2.1f*s,-58.5f);
-                    for(int j=0;j<14;j++)Box(1.76f,.23f,.12f,.24f,Steel,41,x,-31.8f-j*2.43f);
-                }
-            }
-            Box(23,13,55.18f,56.57f,IntRed,42,0,-54);
-            Box(22.8f,12.84f,56.57f,64.21f,IntTank,40,0,-54);
-            Loft(Rect(23.42f,13.54f,64.21f,0,-54),Rect(22.5f,12.63f,65,0,-54),White,42);
-            for(int s=-1;s<=1;s+=2){
-                Box(18,.5f,54.06f,55.18f,IntSafety,42,0,-54+3*s);
-                for(int i=-4;i<=4;i++)
-                    Box(1.85f,.17f,59.54f,61.23f,SHouseGlass,0,i*2.38f,-54+s*6.46f);
-                if(far)continue;
-                GuardEdge(V(-11.4f,64.8f,-54+s*6.4f),V(11.4f,64.8f,-54+s*6.4f));
-                for(int j=-5;j<=5;j++)Box(.115f,.29f,56.58f,64.19f,White,42,j*2.12f,-54+s*6.41f);
-                Beam(V(-1.3f,53.4f,-54+s*.68f),V(-1.3f,49.3f,-54+s*.21f),.059f,IntDark,41,5);
-            }
-            Box(3.1f,7.5f,52.92f,54.06f,IntGray,41,-1.3f,-54);
-            if(!far)Box(.84f,.89f,48.68f,49.41f,IntSafety,42,-1.3f,-54);
         }
         void Kourou(){
             RollbackHouse(true);

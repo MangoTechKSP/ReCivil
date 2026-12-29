@@ -18,6 +18,7 @@ namespace ReCivil
             get {
                 switch(Id){
                     case "BOC":return new Vector2(35.45f,30.72f);
+                    case "MilanDuomo":return new Vector2(80,46.8f);
                     case "Potala":return new Vector2(192,109);
                     case "Kukulkan":return new Vector2(34,34);
                     case "Neuschwanstein":return new Vector2(75,28);
@@ -170,6 +171,7 @@ namespace ReCivil
             new Mark("JobsPavilion","Steve Jobs Theater",37.33087828,-122.00745397,28,9.58f),
             ColumbusCircle.Site,
             new Mark("Yasukuni","Yasukuni Shrine",35.694027,139.742923,37,17.04f,-75),
+            new Mark("MilanDuomo","Duomo di Milano",45.46418531,9.191608,90,108.5f,-.60f),
             new Mark("Potala","Potala Palace",29.6578,91.117466,206,110),
             new Mark("Neuschwanstein","Neuschwanstein Castle",47.5574925,10.7495006,82,65,23.4f),
             new Mark("Prambanan","Prambanan Temple Compounds",-7.7520,110.4915,89,47),
@@ -195,6 +197,7 @@ namespace ReCivil
             if(l==Brooklyn){BrooklynBridge();return;}
             switch(l.Id) {
                 case "Yasukuni": Yasukuni();break;
+                case "MilanDuomo": MilanDuomo();break;
                 case "Potala": PotalaPalace();break;
                 case "Neuschwanstein": BavarianCastle();break;
                 case "Prambanan": PrambananCompound();break;

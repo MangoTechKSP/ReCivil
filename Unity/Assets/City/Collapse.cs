@@ -115,14 +115,16 @@ namespace ReCivil {
             else FractureBuilding(lite);
             // Structural failure still ejects a spray from a struck curtain
             // wall before its carriers and floor slabs begin to descend.
-            if(contactInfo.Valid && lot.Shell!=null && lot.Shell.GlassAt(impact,out _))
-                PaneFragments(Mathf.Clamp(force*1.5f,.7f,2.8f));
+            bool glazed=false;
+            bool classified=contactInfo.Valid && lot.Shell!=null &&
+                            lot.Shell.StrikeMaterial(impact,out glazed);
+            if(glazed)PaneFragments(Mathf.Clamp(force*1.5f,.7f,2.8f));
             if(height>=55)BuildTowerCore();
             int flakes=lite?14:quality==1?22:32;
             for(int k=0;k<flakes;k++){
                 Vector3 p=contact+V(Rand()-.5f,Rand()-.5f,Rand()-.5f)*2;
                 int first=m.V.Count;float r=.06f+Rand()*.42f;
-                bool glass=!lite && k%3==0;
+                bool glass=!classified && !lite && k%3==0;
                 if(glass){
                     // A tapered splinter with a thin polished edge. Keep all faces together.
                     float yaw=Rand()*6.283185f;

@@ -18,7 +18,22 @@ namespace ReCivil {
         Vector4 evening,lastEvening;
         float lastNight=-2,next;
         public bool Busy=>face!=0;
-        internal bool Due(float now)=>probe && (Busy || now>=next);
+        int revision;
+        internal bool Due(float now,float dark,float gain,int meshRevision){
+            if(!probe)return false;
+            // A previously lit cube overrides the night panorama in both
+            // materials. Drop it before the cooldown and discard any partial
+            // six-face capture from the old lighting or damage state.
+            bool changed=revision!=meshRevision;
+            revision=meshRevision;
+            if(Busy && (changed || Math.Abs(dark-night)>=.12f || Math.Abs(gain-intensity)>=.01f)){
+                face=0;next=0;cmd.Clear();
+            }
+            if(lastNight>=0 && (changed || Math.Abs(dark-lastNight)>=.12f || Math.Abs(gain-lastIntensity)>=.01f)){
+                Bind(null);lastNight=-2;next=0;
+            }
+            return Busy || now>=next;
+        }
         internal struct FacilityPage {
             internal Mesh Mesh;
             internal Matrix4x4 Frame;
@@ -110,7 +125,7 @@ namespace ReCivil {
             if(visible || work)Bind(null);
             if(visible){visible.Release();Release(visible);visible=null;}
             if(work){work.Release();Release(work);work=null;}
-            cmd.Clear();face=0;next=0;
+            cmd.Clear();face=0;next=0;lastNight=-2;
         }
         static void Release(Object obj){
             if(Application.isPlaying)Object.Destroy(obj);else Object.DestroyImmediate(obj);

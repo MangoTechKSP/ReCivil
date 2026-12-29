@@ -155,7 +155,7 @@ LOCAL_MODELS={
     'Fortune':('Beijing Fortune Financial Center','Fortune Financial Center|Fortune Finance Center|FFC|北京财富金融中心|财富金融中心|财富中心三期')
  }
 }
-REVIEWED_TITLES=('BOC', 'OSM27087018', 'OSM42293714', 'OSM148554945', 'OSM636861359', 'OSM413056165',
+REVIEWED_TITLES=('MilanDuomo','BOC', 'OSM27087018', 'OSM42293714', 'OSM148554945', 'OSM636861359', 'OSM413056165',
  'Burj', 'Sail', 'EmiratesOffice', 'EmiratesHotel', 'EmiratesBoulevard')
 CITY_COLLECTION=REVIEWED_TITLES+('Sands','SandsExpo','SandsCasino','SandsTheatre','SandsShoppes','BayCrystal',
  'Apple','JobsPavilion','HKMusea','JPOmokado','NYApple','NYGM','NYColumbus','IONOrchard','AppleBay',
@@ -283,7 +283,9 @@ def build():
         for extra in ALIASES.get(ident,synonyms).split('|'):
             append('',extra)
             append('',trad(extra))
-        if city:fields.append('@='+city)
+        # These two sites belong to cities outside the batch query table.
+        host={'MilanDuomo':'Milan','Sagrada':'Barcelona'}.get(model,city)
+        if host:fields.append('@='+host)
         assert not any('\t' in f or '\n' in f for f in fields)
         out.append('\t'.join(fields))
     for city,ids in selection():
@@ -299,7 +301,11 @@ def build():
     others=[t.split(' ',3) for t in (BASE/'other.txt').read_text(encoding='utf8').splitlines()]
     data=labels('other',[r[2] for r in others if r[2]!='-'])
     for model,cc,ident,title in others:
-        record(ident,data.get(ident,{}),cc,'',model,title)
+        names_extra={
+            'Sagrada':'Sagrada Familia|Basílica de la Sagrada Família|Gaudí Barcelona|Gaudi Barcelona|巴塞罗那圣家堂|圣家族大教堂|圣家大教堂|高迪圣家堂|サグラダファミリア|Basilique de la Sagrada Família',
+            'MilanDuomo':'Duomo di Milano|Santa Maria Nascente|Cattedrale Metropolitana della Natività della Beata Vergine Maria|Piazza del Duomo Milano|米兰主教座堂|밀라노 대성당'
+        }
+        record('model:'+model if ident=='-' else ident,data.get(ident,{}),cc,'',model,title,names_extra.get(model,''))
     # Landmark.All and the site labels form a second, model-specific
     # in-game index. The independent city list is deliberately a subset.
     linked=set(modelids.values())|{id for group in LOCAL_MODELS.values() for id in group}

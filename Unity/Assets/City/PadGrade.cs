@@ -8,7 +8,10 @@ namespace ReCivil {
     public sealed class PadGrade {
         public struct Slab {
             public readonly float West,East,South,North;
-            public Slab(float west,float east,float south,float north){
+            internal readonly bool Terraced;
+            public Slab(float west,float east,float south,float north):this(west,east,south,north,false){}
+            internal Slab(float west,float east,float south,float north,bool terraced){
+                Terraced=terraced;
                 West=west;East=east;South=south;North=north;
             }
             public Grid.Clearance Reserve(Vector2 centre,float margin,bool allowsBeds=false){
@@ -21,7 +24,7 @@ namespace ReCivil {
             if(family==PadFamily.Electron)return new[]{new Slab(-18,18,-20.5f,20.5f)};
             var apron=new Slab(-41,41,-37.5f,37.5f);
             switch(id){
-                case "XSLC2":return new[]{apron,new Slab(-13,13,-66,-37.5f)};
+                case "XSLC2":return new[]{new Slab(-41,41,-37.5f,37.5f,true),new Slab(-13,13,-66,-37.5f)};
                 case "CSGELA4":return new[]{apron,new Slab(-28,28,-87,-37.5f)};
                 case "Vost1S":return new[]{apron,new Slab(-21,21,-65,-37.5f)};
                 case "KSC39A":return new[]{
@@ -70,14 +73,18 @@ namespace ReCivil {
             }
         }
         public readonly Slab[] Slabs;
-        readonly Vector2[] probes;
-        public int Count=>probes.Length;
+        readonly List<Vector2> probes;
+        Vector2 summit;
+        float step;
+        public int Count=>probes.Count;
         public int Completed {get;private set;}
         public double Highest {get;private set;}=double.NegativeInfinity;
         public double Lowest {get;private set;}=double.PositiveInfinity;
         public double Level=>Highest+.18;
         public bool Ready=>Completed==Count;
-        public PadGrade(Slab[] slabs){
+        public PadGrade(Slab[] slabs):this(slabs,false){}
+        public PadGrade(Slab[] slabs,bool refineSummit){
+            if(refineSummit)step=6.25f;
             Slabs=slabs;
             var points=new List<Vector2>{Vector2.zero};
             foreach(var s in slabs){
@@ -88,15 +95,32 @@ namespace ReCivil {
                     if(p.sqrMagnitude>.0001f)points.Add(p);
                 }
             }
-            probes=points.ToArray();
+            probes=points;
+        }
+        // A coarse survey can straddle a narrow ridge at Xichang. Refine
+        // inside the real slabs around the highest reading, in the same
+        // per-frame budget. Flat sites need no extra samples.
+        void Refine(){
+            if(step<.78f || Highest-Lowest<1.1)return;
+            for(int z=-1;z<=1;z++)for(int x=-1;x<=1;x++){
+                if(x==0 && z==0)continue;
+                var p=summit+new Vector2(x*step,z*step);
+                foreach(var s in Slabs){
+                    if(p.x<s.West || p.x>s.East || p.y<s.South || p.y>s.North)continue;
+                    probes.Add(p);break;
+                }
+            }
+            step*=.5f;
         }
         public bool Advance(ref int budget,Func<Vector2,double> sample){
             while(!Ready && budget>0){
                 var p=probes[Completed];budget--;
                 var y=sample(p);
                 if(!(y>=-50 && y<9000))return false;
-                Highest=Math.Max(Highest,y);Lowest=Math.Min(Lowest,y);
+                if(y>Highest){Highest=y;summit=p;}
+                Lowest=Math.Min(Lowest,y);
                 Completed++;
+                if(Ready && step>0)Refine();
             }
             return Ready;
         }
@@ -108,6 +132,9 @@ namespace ReCivil {
         // close gaps on the downhill side. No edits to the planet's terrain.
         sealed class RetainingWall:Form {
             internal RetainingWall(Batch b,Slab[] slabs,float low,bool far):base(b,Vector3.zero){
+                if(slabs.Length==2 && slabs[0].Terraced && low<=-4.4f){
+                    Hillside(slabs[0],slabs[1],low,far);return;
+                }
                 foreach(var s in slabs){
                     float w=s.East-s.West,d=s.North-s.South;
                     float x=(s.West+s.East)*.5f,z=(s.South+s.North)*.5f;
@@ -119,6 +146,70 @@ namespace ReCivil {
                     for(int i=1;i<=courses;i++){
                         float t=i/(courses+1f),y=Mathf.Lerp(-.08f,low,t),extra=.35f+2*toe*t;
                         Box(w+extra,d+extra,y-.12f,y,0x736e61,43,x,z);
+                    }
+                }
+            }
+            // Follow the union of the apron and the narrower rollback slab.
+            // The downhill fill is a visual approximation to a terraced bank.
+            // All grades, terrain samples and scenery reservations stay fixed.
+            void Hillside(Slab pad,Slab tail,float low,bool far){
+                Vector3[] RingAt(float y,float r){
+                    return new[]{
+                        V(pad.West-r,y,pad.North+r),V(pad.East+r,y,pad.North+r),
+                        V(pad.East+r,y,pad.South-r),V(tail.East+r,y,pad.South-r),
+                        V(tail.East+r,y,tail.South-r),V(tail.West-r,y,tail.South-r),
+                        V(tail.West-r,y,pad.South-r),V(pad.West-r,y,pad.South-r)};
+                }
+                var last=RingAt(-.035f,-.36f);
+                void Course(float y,float r,int colour,int style=43){
+                    var edge=RingAt(y,r);
+                    Loft(edge,last,colour,style,false);
+                    last=edge;
+                }
+                float toe=Mathf.Min(-low*.22f,4.5f),cap=Mathf.Min(-low*.22f,1.92f);
+                Course(-.035f,.16f,0xaba89b);
+                Course(-.28f,.16f,0x857e70);
+                Course(-cap,.21f,0x999487);
+                int n=Mathf.Clamp(Mathf.CeilToInt((-low-cap)/10.6f),1,6);
+                float rise=(-low-cap)/n,run=(toe-.21f)/n;
+                for(int tier=0;tier<n;tier++){
+                    float y=-cap-rise*tier,r=.21f+run*tier;
+                    // Concrete catch drain, cut slope and planted toe.
+                    Course(y-.035f,r+run*.33f,0x737168);
+                    Course(y-.41f,r+run*.33f,0xa39c88);
+                    var top=last;
+                    float pitch=rise-Mathf.Min(rise*.23f,run*.68f);
+                    Course(y-pitch,r+run*.47f,tier==0?0x86836e:0x727454,38);
+                    if(!far)BankLining(last,top);
+                    Course(y-rise,r+run,0x687049,38);
+                }
+                // On steep ground the outer toe can be below every survey
+                // point on the slab. Continue the face into the hillside.
+                Course(low-toe*1.25f,toe,0x6c6955,38);
+            }
+            void BankLining(Vector3[] bottom,Vector3[] top){
+                for(int i=0;i<top.Length;i++){
+                    int j=(i+1)%top.Length;
+                    var side=top[j]-top[i];
+                    var u=side.normalized;
+                    var outwards=Vector3.Cross(u,Vector3.up);
+                    int bays=Mathf.Max(2,Mathf.RoundToInt(side.magnitude/7.7f));
+                    // Raised concrete frame on the pitched face. Leave the
+                    // corners unlined so adjacent runs never overlap.
+                    for(int k=0;k<bays;k++){
+                        float a=(k+.055f)/bays,b=(k+.945f)/bays;
+                        var p=Vector3.Lerp(bottom[i],bottom[j],a)+outwards*.022f;
+                        var q=Vector3.Lerp(bottom[i],bottom[j],b)+outwards*.022f;
+                        var v=Vector3.Lerp(top[i],top[j],a)+outwards*.022f;
+                        var w=Vector3.Lerp(top[i],top[j],b)+outwards*.022f;
+                        var width=u*.132f;
+                        Quad(p-width,p+width,w+width,w-width,0x999785,43);
+                        var d=outwards*.012f;
+                        Quad(q-width+d,q+width+d,v+width+d,v-width+d,0x999785,43);
+                        // Weep opening on the lower edge, between the ribs.
+                        var c=(p+q)*.5f+d;var lip=u*.22f;
+                        var high=Vector3.Lerp(c,(v+w)*.5f+d,.067f);
+                        Quad(c-lip,c+lip,high+lip,high-lip,0x393c35,41);
                     }
                 }
             }

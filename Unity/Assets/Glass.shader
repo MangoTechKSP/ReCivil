@@ -52,9 +52,22 @@ Shader "ReCivil/Glass" {
                     float4 hole=_PaneHoles[k];
                     float3 d=p-hole.xyz;
                     float d2=dot(d,d);
-                    clip(d2-hole.w*hole.w);
                     if(d2>hole.w*hole.w*8.41)continue;
-                    float r=sqrt(d2)/hole.w;
+                    // Both hulls match GlassBreaks.MakeSlabs, including the
+                    // per-hit rotation. A sharp notch can cross triangle edges.
+                    float3 e=d;
+                    if(k>=2)e=float3(e.z,e.y,-e.x);
+                    if(k==1 || k==3)e=e.yzx;
+                    float3 c0=float3(dot(e,float3(.8,.6,0)),dot(e,float3(-.48,.64,.6)),dot(e,float3(.36,-.48,.8)));
+                    float3 c1=float3(dot(e,float3(-.36,.8,.48)),dot(e,float3(.8,0,.6)),dot(e,float3(.48,.6,-.64)));
+                    float reach=1e6;
+                    [unroll] for(int j=0;j<2;j++){
+                        float3 q=j==0?c0:c1;
+                        float3 slab=max(q/float3(.76,.52,.68),-q/float3(.49,.71,.56));
+                        reach=min(reach,max(max(slab.x,max(slab.y,slab.z)),dot(abs(q),float3(1,1,1))/1.34));
+                    }
+                    clip(reach-hole.w);
+                    float r=reach/hole.w;
                     float a=atan2(dot(d,v),dot(d,u))*0.15915494+.5;
                     float wedge=floor(a*19);
                     float seed=frac((wedge+17.13+k*6.1)*(wedge+2.57)*.4719);

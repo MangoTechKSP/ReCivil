@@ -80,7 +80,7 @@ WTC4,"4 World Trade Center",40.7103162,-74.0119941,297.79,1595,0,99
 WTC7,"7 World Trade Center",40.7134134,-74.0120753,225.86,2028,0,68
 BrooklynBridge,"Brooklyn Bridge",40.7056991,-73.9963476,96.1,19848,0,1748
 ArcTriomphe,"Arc de Triomphe",48.873778,2.295028,49.54,6540,0,372
-Sagrada,"Sagrada Família",41.40369,2.17433,172.5,15256,0,4916
+Sagrada,"Sagrada Família",41.403548,2.174404,172.5,100825,0,15913
 Pisa,"Leaning Tower of Pisa",43.72296,10.3966,56.67,15912,0,2160
 Brandenburg,"Brandenburg Gate",52.51627,13.3777,26,4004,0,1352
 Parthenon,"Parthenon",37.9715,23.72663,13.72,4068,0,1170
@@ -237,6 +237,7 @@ NYGM,"General Motors Building",40.763571581,-73.972324751,215,4128,56,1058
 JobsPavilion,"Steve Jobs Theater",37.33087828,-122.00745397,9.58,8748,240,1722
 NYColumbus,"Deutsche Bank Center",40.768558662,-73.98305184,228.6,34624,46,5430
 Yasukuni,"Yasukuni Shrine",35.694027,139.742923,17.04,24688,0,3492
+MilanDuomo,"Duomo di Milano",45.46418531,9.191608,108.5,67979,0,8061
 Potala,"Potala Palace",29.6578,91.117466,110,46274,0,4436
 Neuschwanstein,"Neuschwanstein Castle",47.5574925,10.7495006,65,31105,1842,3883
 Prambanan,"Prambanan Temple Compounds",-7.752,110.4915,47,19494,0,3192

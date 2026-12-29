@@ -2,6 +2,12 @@
 
 The tower is an original, approximate reconstruction of the original orbital pad at [Starbase, Texas](https://liftoffwatch.com/rockets/starship?fleetStage=stacked). The mount is centered at 25.997° N, 97.156° W. By default the arms only follow the craft. An experimental mode can support its weight at normal speed. The tower has no docking port or resource connection.
 
+## Model configuration
+
+This reconstruction follows the circular mount used during [Flight 5](https://www.spacex.com/launches/starship-flight-5/). The six support legs, twenty clamp positions, service lines and cooling plate belong to that configuration. The catch arms carry raised rails and deep trusses with braced roots. The overhead sheaves, hoist ropes, work platforms and disconnect arm have separate travel paths.
+
+The fully deployed service plate has only about 15 mm of model clearance around a perfectly centred cylinder of 4.5 m radius. Even small protrusions or an off-centre approach can use up this gap. Check your craft with the plate retracted first. These are model dimensions. Verify physical clearance with each craft.
+
 ## Operate the tower
 
 Open **Alt+Y → Nature** within 5 km of the mount. The parked carriage is 86 m above the pad. Disable tracking for manual control. The carriage opens the arms before a large change in height. **Park arms** clears both automatic requests.

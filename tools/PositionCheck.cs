@@ -68,6 +68,8 @@ class PositionCheck {
                 "銅鑼灣時代廣場|Times Square","Shell Tower|Times Square","铜锣湾时代广场|Times Square",
                 "Omohara Forest|Omokado","おもはらの森|Omokado","东急广场表参道原宿|Omokado",
                 "Time Warner Center|Deutsche Bank Center","哥伦布圆环|Deutsche Bank Center","時代華納中心|Deutsche Bank Center",
+                "高迪圣家堂|Holy Family","Gaudi Barcelona|Holy Family","サグラダファミリア|Holy Family",
+                "米兰主教座堂|Milan Cathedral","Mailänder Dom|Milan Cathedral","Duomo di Milano|Milan Cathedral",
                 "静安寺苹果店|Apple Jing’an","Apple Jingan|Apple Jing’an","南京西路1699号|Apple Jing’an",
                 "Apple Fifth Avenue|Apple Fifth Avenue","紐約第五大道 Apple 直營店|Apple Fifth Avenue",
                 "通用汽车大厦|General Motors Building","EmiratesMall|Mall of the Emirates",

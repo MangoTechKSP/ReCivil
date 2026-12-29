@@ -43,6 +43,11 @@ namespace ReCivil {
         internal readonly HashSet<string> Favorites,PadFavorites,Aprons;
         internal Action<HashSet<string>,string> Changed;
         internal LaunchEntry Detail;
+        internal Func<string,string> Issue;
+        internal string LastIssue(LaunchEntry row){
+            if(row==null || Issue==null)return null;
+            return (row.Pad==null?Airports:Pads).Enabled.Contains(row.Id)?Issue(row.Id):null;
+        }
         const int Base=0x101a25,Panel=0x172636,Row=0x203246,Text=0xeff6fb,Muted=0xb2c5d4,
                   Aqua=0x5ae2c1,Sand=0xffc47e,Off=0x34495f;
         internal LaunchDesk(LaunchDirectory airports,LaunchDirectory pads,HashSet<string> air,HashSet<string> rockets,
@@ -79,7 +84,8 @@ namespace ReCivil {
             c.Fill(0,0,Width,Height,Base);
             DrawSide(c,Airports,10,Aqua);
             DrawSide(c,Pads,426,Sand);
-            c.Label(18,425,Width-36,45,Texts.T("launch.help"),Muted,13);
+            string reason=LastIssue(Detail);
+            c.Label(18,425,Width-36,45,Texts.T(reason??"launch.help"),reason==null?Muted:0xffac91,13);
         }
         void DrawSide(ILaunchCanvas c,LaunchColumn side,int x,int accent){
             bool pads=side==Pads;
@@ -114,8 +120,13 @@ namespace ReCivil {
                 if(Detail==item)c.Fill(x+10,y,3,54,accent);
                 string label=item.Label(Texts.Language);
                 string key=pads?item.Id:item.Codes+"   ·   "+item.Country+"   ·   "+Texts.T("launch.runways",item.Strips.Count);
+                string problem=LastIssue(item);
+                if(problem!=null){
+                    key="!  "+(pads?item.Id:item.Codes)+"   ·   "+Texts.T(problem+".short");
+                    c.Fill(x+10,y+6,3,42,0xff967b);
+                }
                 c.Label(x+19,y+2,rowWidth-17,24,label,Text,13,true);
-                c.Label(x+19,y+26,rowWidth-17,23,key,Muted,12);
+                c.Label(x+19,y+26,rowWidth-17,23,key,problem==null?Muted:0xffac91,12);
                 if(c.Button(x+284,y,34,54,stars.Contains(item.Id)?"★":"☆",back,Sand)){
                     if(!stars.Remove(item.Id))stars.Add(item.Id);
                     Changed?.Invoke(stars,pads?"padFavorites":"departures");refilter=side.OnlyStars;

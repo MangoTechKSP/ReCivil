@@ -227,7 +227,87 @@ static class StockGroundCheck
             previous=lift;
         }
     }
+    static void CheckXichang(){
+        var slabs=PadGrade.Layout("XSLC2",PadFamily.LongMarch);
+        var grade=new PadGrade(slabs,true);
+        while(!grade.Ready){
+            int remaining=4;
+            grade.Advance(ref remaining,p=>1900+.62*p.x-.21*p.y);
+        }
+        foreach(bool far in new[]{false,true}){
+            var m=PadArt.Build(PadFamily.LongMarch,"XSLC2",far,true);
+            int first=m.V.Count;
+            grade.Foundation(m,far);
+            var shell=new LandmarkShell("XSLC2",m,new Batch(),new Batch());
+            float fraction;
+            for(int x=-9;x<=9;x+=3)for(int z=-9;z<=9;z+=3){
+                var at=new Vector3(x,.15f,z);
+                Require(!shell.Sweep(at,at+Vector3.up*185,out fraction),"Xichang blocked throat");
+                Require(shell.Sweep(at,at-Vector3.up,out fraction),"Xichang open floor");
+            }
+            foreach(int x in new[]{-4,0,4})for(int y=6;y<=78;y+=9)
+                Require(!shell.Sweep(new Vector3(x,y,-74),new Vector3(x,y,10),out fraction),"Xichang rollback path");
+            bool toe=false;
+            for(int i=0;i<m.V.Count;i++){
+                var p=m.V[i];
+                Require(p.x>=-45.501f && p.x<=45.501f && p.z>=-70.501f && p.z<=42.001f,"Xichang exposed reservation");
+                if(i<first)continue;
+                Require(p.y<0,"Xichang raised foundation");
+                if(p.x<=-45.49f && p.z>=41.99f && p.y<=grade.Lowest-grade.Level-4)toe=true;
+            }
+            Require(toe,"Xichang downhill retaining toe");
+        }
+    }
+    static void CheckRelief(){
+        CheckXichang();
+        // The highest point sits between the ordinary 13 m survey lines.
+        var slabs=PadGrade.Layout("XSLC2",PadFamily.LongMarch);
+        var grade=new PadGrade(slabs,true);
+        int coarse=grade.Count;
+        while(!grade.Ready){
+            int left=4,before=grade.Completed;
+            grade.Advance(ref left,p=>{
+                double x=p.x-23.2,z=p.y+32.4;
+                return 500-.04*(x*x+z*z);
+            });
+            Require(grade.Completed>before && grade.Completed-before==4-left &&
+                left>=0 && grade.Count<=coarse+32,"Xichang refinement budget");
+        }
+        Require(grade.Level>=500 && grade.Level<=500.18,"Xichang ridge through apron");
+        var flat=new PadGrade(slabs,true);
+        int budget=coarse;
+        Require(flat.Advance(ref budget,p=>23.5) && budget==0,"unnecessary flat refinement");
+        foreach(bool far in new[]{false,true}){
+            var original=VandenbergWorks.BuildRails(far,-.87f);
+            var high=new Batch();
+            VandenbergWorks.Rails(high,far,-.87f,15);
+            Require(original.Triangles==high.Triangles,"Vandenberg skirt topology");
+            int lower=0;
+            for(int i=0;i<original.V.Count;i++){
+                var a=original.V[i];var b=high.V[i];
+                if(a.y> -2)Require((a-b).sqrMagnitude<1e-8f,"Vandenberg raised rail");
+                else{Require(b.y< -14 && a.x==b.x && a.z==b.z,"Vandenberg open skirt");lower++;}
+            }
+            Require(lower>0,"missing Vandenberg retaining faces");
+            var track=PadArt.Build(PadFamily.Falcon,"KSC39A",far,true,-13,-10);
+            bool toe=false,joint=false,bank=false;
+            foreach(var p in track.V){
+                toe|=(p-new Vector3(7.48f,.078f,-270.5f)).sqrMagnitude<.0001f;
+                joint|=(p-new Vector3(1.37f,-9.922f,-433.79f)).sqrMagnitude<.0001f;
+                bank|=Math.Abs(p.x+56.35f)<.01f && p.y<=-13;
+            }
+            Require(toe && joint && bank,"Kennedy ramp, hall connection or bank");
+            for(int i=0;i<track.Triangles;i++){
+                int a=track.Index(i*3),b=track.Index(i*3+1),c=track.Index(i*3+2);
+                if(track.Tint(a)!=0x8c8c63)continue;
+                var n=Vector3.Cross(track.V[b]-track.V[a],track.V[c]-track.V[a]).normalized;
+                Require(n.y>0 && Vector3.Dot(n,track.Normals[a])>.999f,"Kennedy bank normal");
+            }
+        }
+        Console.WriteLine("Graded launch pad relief and retaining faces passed at both distances.");
+    }
     static void CheckGrading(){
+        CheckRelief();
         var pad=typeof(Grid).Assembly.GetType("ReCivil.RocketPad",true);
         var pads=(Array)pad.GetField("All").GetValue(null);
         int n=0,requests=0;
@@ -389,6 +469,34 @@ static class StockGroundCheck
             if(trunk.Range<=800)shortRange++;else regular++;
         }
         Require(shortRange==interior && key.Count==dense.Plants.Count,"canopy range classification");
+        // Exercise the measured branch even on installations without the optional RCT.
+        // Both 75% and 90% already saturate the basic cover gate. Extra density
+        // must therefore be local to the closed stand, with every old stem retained.
+        Func<byte,District> stand=percent=>{
+            var g=new Grid(x,y){Climate=1,Cover=new byte[65536]};
+            for(int i=0;i<g.Cover.Length;i++)g.Cover[i]=10;
+            for(int i=0;i<g.Heights.Length;i++)g.Heights[i]=42;
+            var field=typeof(Grid).GetField("DensityWindow",access);
+            object window=field.GetValue(g);
+            var codes=new byte[9];
+            for(int i=0;i<codes.Length;i++)codes[i]=percent;
+            field.FieldType.GetField("Codes",access).SetValue(window,codes);
+            field.SetValue(g,window);
+            g.Clearances=new List<Grid.Clearance>{new Grid.Clearance(new Vector2(0,-1200),new Vector2(0,1200),100)};
+            var d=new District(g);d.Build(new List<Feature>());
+            return d;
+        };
+        var canopy75=stand(75);
+        var canopy90=stand(90);
+        var stems=new HashSet<Vector3>();
+        foreach(var p in canopy75.Plants)stems.Add(p.Position);
+        int added=0;
+        foreach(var p in canopy90.Plants){
+            if(stems.Remove(p.Position))continue;
+            Require(p.Infill && (Math.Abs(p.Position.x)>47 || Math.Abs(p.Position.z)>1199),"closed canopy over runway or new primary");
+            added++;
+        }
+        Require(stems.Count==0 && added>0 && added<canopy75.Plants.Count/8,"closed stand density and continuity");
         Console.WriteLine("Forest rehearsal passed, mature "+regular+", infill "+interior+", sparse "+thin.Plants.Count+
             ", satellite tile "+actual.Plants.Count+".");
     }

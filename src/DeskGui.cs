@@ -137,7 +137,7 @@ namespace ReCivil {
         }
         internal static LaunchDesk Create(LaunchDirectory directory,HashSet<string> air,HashSet<string> pads){
             return new LaunchDesk(directory,new LaunchDirectory(RocketPad.All),air,pads,
-                LaunchSettings.Read("departures"),LaunchSettings.Aprons(),LaunchSettings.Read("padFavorites")){Changed=LaunchSettings.Save};
+                LaunchSettings.Read("departures"),LaunchSettings.Aprons(),LaunchSettings.Read("padFavorites")){Changed=LaunchSettings.Save,Issue=AirportSites.Issue};
         }
     }
 
@@ -223,7 +223,6 @@ namespace ReCivil {
                     string details=site.Label(Texts.Language)+"   ·   "+site.Codes;
                     if(site.Pad==null)foreach(var r in site.Strips)details+="    "+r.Low+" / "+r.High;
                     GUILayout.Label(details);
-                    if(Unavailable(site.Id))GUILayout.Label(Texts.T("launch.unsafe"));
                 }
             }
             GUILayout.EndScrollView();

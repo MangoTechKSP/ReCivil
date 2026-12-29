@@ -4,7 +4,7 @@ namespace ReCivil {
     public sealed partial class Landmark {
         static readonly Mark[] EuropeSet={
             new Mark("ArcTriomphe","Arc de Triomphe",48.873778,2.295028,27,49.54f,67),
-            new Mark("Sagrada","Sagrada Família",41.40369,2.17433,54,172.5f,-45),
+            new Mark("Sagrada","Sagrada Família",41.403548,2.174404,54,172.5f,135),
             new Mark("Pisa","Leaning Tower of Pisa",43.72296,10.39660,14,56.67f),
             new Mark("Brandenburg","Brandenburg Gate",52.51627,13.37770,34,26,-95),
             new Mark("Parthenon","Parthenon",37.97150,23.72663,38,13.72f,12),
@@ -210,42 +210,6 @@ namespace ReCivil {
                 }
                 Box(length,.48f,h-.46f,h-.16f,AmberEu,5,0,.5f*s*w);
             }
-        }
-        void EuGaudi(){
-            EuNave(89,28,37,0xc6aa86,0xe5d0ae);
-            Box(25,63,-2,42,0xb69a75,0,7);
-            void tower(float x,float z,float h,float r,int cap){
-                int sides=far?8:12;
-                Drum(sides,r*1.27f,r,2,h*.52f,0xc7ac89,0,x,z);
-                Drum(sides,r*.87f,r*.19f,h*.52f,h-8,0x78634f,0,x,z);
-                for(int j=0;j<sides;j++){
-                    float a=j*2*Mathf.PI/sides;
-                    var u=V(x,0,z);
-                    Beam(u+Polar(r,h*.5f,a),u+Polar(r*.22f,h-7,a),r*.089f,0xe3cb9e,0,4);
-                }
-                if(!far)for(int j=0;j<8;j++){
-                    float u=j*.121f,y=Mathf.Lerp(h*.52f,h-8,u),b=r*(1-.78f*u);
-                    Drum(sides,b,b*.99f,y,y+.6f,Ivory,0,x,z);
-                }
-                Drum(sides,r*.34f,r*.19f,h-8,h-2,cap,0,x,z);
-                Ball(x,h-2,z,1.54f,2,cap,5,far?4:6);
-            }
-            foreach(int s in new[]{-1,1}){
-                for(int j=0;j<4;j++){
-                    float a=(j-1.5f)*9.35f;
-                    tower(a+7,31*s,j==0||j==3?99:111,4.32f,j%2==0?0xdf9947:0x9dd5ba);
-                    tower(-39,a,j==0||j==3?105:119,4.45f,0xddad69);
-                }
-                for(int j=-1;j<=1;j++){
-                    float x=7+j*10;
-                    Beam(V(x-5,0,36*s),V(x,34,34*s),1.02f,Ivory);
-                    Beam(V(x+5,0,36*s),V(x,34,34*s),1.02f,Ivory);
-                }
-                tower(7+s*12,-11,135,5.3f,0xffd573);
-                tower(7+s*12,11,135,5.3f,0xffd573);
-            }
-            tower(32,0,138,8,0xa6cfef);tower(7,0,158,11,Ivory);
-            EuCross(7,0,172.5f,17);
         }
         void EuSophia(){
             const int stone=0xd2aa92,roof=0x7e898c;

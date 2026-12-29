@@ -4,13 +4,41 @@ The visual ambition is to exceed the reference flight simulator in comparable lo
 
 ## Current development sequence
 
-1. Continue the visual review of the shopping districts, Apple Park and flagship stores. Verify the [glass damage response](glass-damage.md) on local impacts, heavier strikes, repairs and reloads. Confirm night lighting on both detail levels.
-2. Improve the in-game controls. Keep airport groups and launch pads separate. Make enabled sites easy to find and disable. Review every page transition, the close action, narrow windows and language changes. Repeat offline landmark, airport and launch searches in multiple languages.
-3. Review and refine launch infrastructure, beginning with Xichang, Kennedy, Cape Canaveral, Vandenberg and Starbase. Check grading, service structures, working tower arms, PAPI and exclusion zones around relocated space centres.
-4. Expand the [tallest-building inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.8/Checks/tallest.tsv) and six flagship cities. Check both members of a twin-tower complex. Continue the 48 terminal studies below.
-5. Add landmark bridges, connect elevated road levels to driveable lanes, then revisit vegetation, terrain, wildlife and damage under the performance tests below.
+1. Complete the current release checks for [Barcelona](sagrada-familia.md), [Milan](milan-cathedral.md), [glass damage](glass-damage.md), [launch sites](launch-relief.md), [seasonal travel](migration.md) and [forest density](forest-density.md). Check online habitat gaps, tile boundaries and aircraft impacts alongside the existing airport and camera tests.
+2. Extend the wildlife set with African elephants, lions and lionesses, common hippos and grazing sheep. Check limb support, silhouettes, body size, herd composition, shoreline and pasture placement, hit volumes, memory and draw cost. Compare self-authored meshes with downloadable references. Include a third-party asset only if its provenance and redistribution terms are documented.
+3. Unify destination browsing and flight positioning. Keep the same search and category controls available from the game launcher and compatible ReCam shortcuts. Review the interface in ten languages and publish its previews for inspection.
+4. Improve automatically generated buildings, including their behaviour at distance, at night and after an impact. Compare identical map tiles before and after the change.
+5. Continue the launch and airfield reviews below. Keep airport activation independent of rocket pads. Inspect the six flagship cities, historic architecture, the [tallest-building inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.9/Checks/tallest.tsv), bridge connections, traffic, vegetation and terrain in subsequent batches.
 
 Each batch needs a tested single archive and a numbered prerelease. Keep items open until there is evidence for both their model and their behaviour. A release date does not count as acceptance.
+
+### Destination browser
+
+- One window covers All, Buildings, Cities, Airports, Rocket pads, Migration areas and Natural landmarks. The default All view works with an empty query. Every category has its own complete browsable list, pagination, query, selection and reset. Preserve favourites, enabled-only filters, aliases, ICAO and IATA codes, coordinates and localised names.
+- Preserve the two separate launch controls in flight, both editors, the space centre and tracking station. Airports and pads start disabled. Selecting a result cannot change an opt-in or move a vessel. A flight move requires confirmation.
+- Test both camera assembly orders, alternate shortcut owners, compact displays, long labels, input locks, focus changes, tab transitions and closing or reopening during index loading. Verify the controls with and without optional integrations.
+
+### Automatic buildings
+
+Follow surveyed footprint rings and inner courtyards. Preserve wings and annexes. Add setbacks, varied roof profiles, recessed openings, entrance canopies, parapets, balconies and mechanical rooms where the measurements support them. Keep the silhouette, power state and collision response coherent across detail levels. Report generation time, memory, screen-space aliasing and triangle counts on matched urban and suburban samples. Keep generated buildings separate from individually studied landmarks in coverage totals.
+
+### Chinese launch facilities
+
+Review each location against dated public photographs and map evidence. A searchable start is only the first step. Keep site-specific models, functional checks and remaining limitations separate in the review record.
+
+| Order | Facility | Next review |
+| --- | --- | --- |
+| 1 | Xichang LC-2 | Verify the fixed tower, mobile enclosure and rail corridor. Check the retaining walls and drainage on both sides of the hillside. |
+| 2 | Wenchang 101 and 201 | Distinguish the two towers, integration buildings and transfer routes. Check the coastal approaches, service arms and landscaping. |
+| 3 | Hainan Commercial Space Launch Site | Survey this site independently from Wenchang. Document each modelled pad and add separate opt-in entries with multilingual aliases after checking placement. |
+| 4 | Jiuquan 921 | Review the crew access structure, assembly hall, transfer corridor, desert ground cover and night lighting. |
+| 5 | Taiyuan LC-7 | Check the inclined approaches, pad grading, service equipment, retaining walls and hillside transitions. |
+
+For each pad, inspect the approach, close views, distant silhouette, night lighting and loss of power. Exercise the tower travel, support contacts, damage and repair wherever applicable. Keep trees and traffic clear of the start. Recheck the default-off VAB entry, place search, local terrain and KSC relocation before closing a site.
+
+### Historic architecture
+
+Revisit Barcelona’s [Sagrada Família](sagrada-familia.md) and [Milan Cathedral](milan-cathedral.md). Compare the two bell-tower groups, central lanterns, star, cross, portal silhouettes, stained glass and the unfinished Glory side against dated sources. Review existing Florence, Cologne and Paris cathedral models separately. Expand the inventory with additional major landmarks outside the flagship cities. Distinguish map search entries from built, collision-tested geometry.
 
 ### Tracking the towers
 
@@ -43,6 +71,21 @@ The inventory follows the completed-building ranking by architectural height fro
 | Oceania | YSSY NZAA YMML |
 
 The terminal review set is a priority list. Catalogue coverage alone does not qualify a terminal as reviewed. Spaceport support strips are tracked separately.
+
+## Wildlife and canopy follow-up
+
+### Migration and small animals
+
+- The [first seasonal corridors](migration.md) supplement the local trails. Treat the regional bird circuits and nearby herd movement separately from long-distance migration. Extend seasonal routes with repeatable positions, outward and return legs, pauses and herd spacing. Check time warp, the two hemispheres and tile transitions. Do not advance the entire population every frame.
+- Add small animals near suitable habitat. Use distinct proportions and motion for resting, foraging, startling and fleeing. Keep wildlife off water, built footprints, traffic lanes, active runways and launch pads. Keep insects independently switchable.
+- Preserve the loaded-vessel impact test for ground animals. A confirmed hit can kill an animal and nearby survivors can flee. Record the result for the current flight and exercise streaming, scene changes, repair, duplicate impacts, very fast crossings and harmless EVA proximity. Audit flying animals separately.
+- Measure active instance counts, frame work and memory with normal and reduced detail. Verify a wildlife-free scene when disabled. Offline tests and model renders do not confirm in-flight behaviour.
+
+### Satellite-guided forest density
+
+- Review the [closed-stand measurements](forest-density.md) and use the offline land-cover maps to distinguish continuous canopy, sparse woodland, edges and open ground. Increase the density of dense stands first. Preserve clearings, riparian edges and field boundaries. Vary crown spacing, height, colour and species by region.
+- Compare identical map windows with their image-derived coverage, including high-latitude, tropical, mountain and suburban samples. Report canopy closure, crown overlap, bare patches and changes at tile seams. Check disagreements against dated imagery where available.
+- Keep every road, bridge, waterway, airport, launch pad and relocated KSC clear at all detail levels. Continue suppressing duplicate third-party vegetation. Compare generation time, memory, draw calls and visible instance counts before adjusting the default.
 
 ## Evidence
 
