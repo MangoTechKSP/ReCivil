@@ -1,6 +1,6 @@
 # Runway lighting and pavement
 
-Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK, HKG, SIN, CDG, SEA or FRA. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
+Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK, HKG, SIN, CDG, SEA, FRA, ICN or AMS. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
 
 ## London Heathrow
 
@@ -86,6 +86,14 @@ All six approaches have a 900 m array with an inward flash sequence from 900 to 
 The [Hong Kong AIP](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/html/eAIP/VH-AD-2-VHHH-en-US.html), [aerodrome plan](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/pdf/VH-AD-2-VHHH-ADC-1.pdf) and [lighting plan](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/pdf/VH-AD-2-VHHH-ADC-3.pdf) distinguish the two takeoff origins on the centre runway. Its published 171 m displacements use different origins. Projecting the published thresholds onto the existing simulation axis moves the two starts inwards by 158.47 and 278.75 m. Residual lateral differences are about 11 and 5 m. PAPI stations are flat-deck estimates based on minimum eye height.
 
 The centre runway's wheel surface now includes the arrow-marked pavement beyond the original endpoints, 266.53 m west and 146.25 m east. No additional terrain is flattened. A coarse elevation check suggests a possible 0.33 m protrusion near 25C. Test the wheels on the installed terrain before relying on a full rollout.
+
+## Incheon
+
+All four [strips](incheon-runways.md) have 120 m stopways. The red stopway lamps face outbound traffic. Compare concrete depths of 300 m at the eastern thresholds, 700 m at 16L and 34R, and 842 m at 16R and 34L. The game keeps its existing contact deck. The terrain survey takes up to eight samples per step and shares its results between detail levels. The regression raises a synthetic terrain plane 2 m to exercise flush lights, raised rows and unchanged PAPI positions.
+
+## Amsterdam Schiphol
+
+The [six runway pairs](schiphol-runways.md) use different centreline spacing and approach lengths. Compare 04/22's simple 450 m systems, 27's 750 m approach and the displaced thresholds at 06 and 36C. In the 18L starter area the lights skip the crossing with 09/27. Check both light directions at the crossing and compare the deck elevations before taxiing across.
 
 ## Frankfurt Main
 

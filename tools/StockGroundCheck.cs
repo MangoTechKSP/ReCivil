@@ -26,7 +26,82 @@ static class StockGroundCheck
             Environment.ExitCode=1;
         }
     }
+    static void CheckDamageReplay(){
+        const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
+        var surface=typeof(Batch).GetMethod("Surface",flags);
+        var seed=typeof(Batch).GetMethod("SurfaceSeed",flags);
+        int destroyed=0;
+        foreach(bool distant in new[]{false,true}){
+            var g=new Grid(8192,8192){Distant=distant};
+            // A small terrain change used to round 101.5 m to different whole
+            // metres when computing the damage key from the placed vertices.
+            for(int i=0;i<g.Heights.Length;i++)g.Heights[i]=distant?26.51f:26.54f;
+            var tower=new Feature{Layer="building",H=101.5f};
+            tower.Paths.Add(new List<Vector2>{Vector2.zero,new Vector2(0,19),new Vector2(27,19),new Vector2(27,0)});
+            var other=new Feature{Layer="building",H=118};
+            other.Paths.Add(new List<Vector2>{new Vector2(40,0),new Vector2(40,19),new Vector2(67,19),new Vector2(67,0)});
+            var d=new District(g);
+            d.Build(distant?new List<Feature>{other,tower}:new List<Feature>{tower,other});
+            var lot=d.Housing.All.Find(l=>l.Min.x==0);
+            if(!distant)destroyed=lot.Stamp;
+            Require(lot.Stamp==destroyed && lot.Id==(distant?2:1),"lost tower damage after terrain or order changed");
+            int masked=0,live=0;
+            for(int i=0;i<d.Buildings.V.Count;i++){
+                var arg=new object[]{i};
+                if((int)surface.Invoke(d.Buildings,arg)!=58)continue;
+                int id=(int)(float)seed.Invoke(d.Buildings,arg);
+                bool target=d.Buildings.V[i].x<35;
+                Require((id==lot.Id)==target && (d.Housing.All[id-1].Stamp==destroyed)==target,"wrong tower lamp masked");
+                if(id==lot.Id)masked++;else live++;
+            }
+            Require(masked>0 && live>0,"missing lamp control");
+            var fall=new Collapse(g,lot,new Vector3(0,70,4),Vector3.right,StructureHealth.Capacity(lot),0);
+            fall.Settle();
+            Require(fall.Total && fall.Moving==0,"total collapse replay");
+            int dark=0;
+            for(int i=0;i<fall.MeshData.V.Count;i++)if(fall.MeshData.Powered(i)){
+                Require(fall.MeshData.LampGain(i)==0,"powered tower rubble");
+                dark++;
+            }
+            Require(dark>0,"no tower circuit tested");
+        }
+        // Two opposite ties and an integer round to 102 m on one footprint.
+        var prior=new Dictionary<int,int>();
+        foreach(bool far in new[]{false,true}){
+            var grid=new Grid(8192,8192){Distant=far};
+            for(int i=0;i<grid.Heights.Length;i++)grid.Heights[i]=far?26.51f:26.54f;
+            var features=new List<Feature>();
+            foreach(float h in new[]{101.5f,102f,102.5f}){
+                var f=new Feature{Layer="building",H=h};
+                f.Paths.Add(new List<Vector2>{Vector2.zero,new Vector2(0,14),new Vector2(23,14),new Vector2(23,0)});
+                features.Add(f);
+            }
+            if(far)features.Reverse();
+            var d=new District(grid);
+            d.Build(features);
+            var used=new HashSet<int>();
+            foreach(var l in d.Housing.All){
+                int half=(int)Math.Round((l.Top-l.Base)*2);
+                Require(used.Add(l.Stamp),"different heights shared damage");
+                if(far)Require(prior[half]==l.Stamp,"height key depended on lot order");
+                else prior[half]=l.Stamp;
+            }
+            Require(used.Count==3,"lost stacked parcel");
+            if(far)foreach(var f in features){
+                var solo=new District(grid);
+                solo.Build(new List<Feature>{f});
+                var lot=solo.Housing.All[0];
+                Require(lot.Stamp==prior[(int)(f.H*2)],"height key depended on sibling presence");
+                // The public API retains the original whole-metre key.
+                var external=new Housing(grid.Size);
+                external.Add(f.Paths,Vector2.zero,new Vector2(23,14),-2.5f,f.H,0,322,0,0,3);
+                int original=external.All[0].Stamp;
+                Require(original==prior[204] && ((lot.Stamp^original)&2047)==0,"public key or low detail bits changed");
+            }
+        }
+    }
     static void CheckObstructionLights(){
+        CheckDamageReplay();
         const BindingFlags hidden=BindingFlags.Static|BindingFlags.NonPublic;
         var roof=typeof(District).GetMethod("RoofLights",hidden);
         var tower=typeof(District).GetMethod("TowerLights",hidden);

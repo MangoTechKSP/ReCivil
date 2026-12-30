@@ -179,6 +179,7 @@ namespace ReCivil {
                     marginA=AirfieldArt.SeattlePad(r.Low)+5;
                     marginB=AirfieldArt.SeattlePad(r.High)+5;
                 }
+                if(layout==AirfieldArt.Layout.Incheon)marginA=marginB=AirfieldArt.IncheonStopway+5;
                 if(layout==AirfieldArt.Layout.Frankfurt){
                     marginA=Mathf.Max(45,AirfieldArt.FrankfurtPad(r.Low)+5);
                     marginB=Mathf.Max(45,AirfieldArt.FrankfurtPad(r.High)+5);
@@ -215,7 +216,8 @@ namespace ReCivil {
                              layout==AirfieldArt.Layout.Haneda || layout==AirfieldArt.Layout.LosAngeles ||
                              layout==AirfieldArt.Layout.Kennedy || layout==AirfieldArt.Layout.Changi ||
                              layout==AirfieldArt.Layout.Paris || layout==AirfieldArt.Layout.Seattle ||
-                             layout==AirfieldArt.Layout.Frankfurt)){
+                             layout==AirfieldArt.Layout.Frankfurt || layout==AirfieldArt.Layout.Incheon ||
+                             layout==AirfieldArt.Layout.Schiphol)){
                     for(int s=-1;s<=1;s+=2){
                         string id=s<0?r.Low:r.High;
                         float length=AirfieldArt.ApproachSpan(layout,id);
@@ -381,10 +383,10 @@ namespace ReCivil {
                 r.Lit,terminal,detail,r.Code,
                 item.Reversed?r.HighOffset:r.LowOffset,item.Reversed?r.LowOffset:r.HighOffset,r.Concrete,item.Mapped,
                 from,to,r.ApronAlong);
-            if(r.Code=="EGLL" || r.Code=="WSSS" || r.Code=="LFPG" || r.Code=="KSEA" || r.Code=="EDDF"){
-                if(item.Ground==null)item.Ground=ApproachGround.Create(r,item.Alt,item.Reversed,art);
-                item.Ground?.Apply(art);
-            }
+            // Keep one eligibility check for every surveyed approach. A missing
+            // guide is a supported result and does not touch the wheel surface.
+            if(item.Ground==null)item.Ground=ApproachGround.Create(r,item.Alt,item.Reversed,art);
+            item.Ground?.Apply(art);
             string key="apron/"+r.Code+"/"+r.Low;
             var sections=art.BuildingStart<0?null:new FacilitySections(art,key,88,art.BuildingStart);
             Mesh next=art.Upload("ReCivil "+r.Code+" "+r.Low);

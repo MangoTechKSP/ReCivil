@@ -1,0 +1,22 @@
+# Seoul Incheon • RKSI • runway study
+
+## Primary references
+
+The [Korea Office of Civil Aviation eAIP, RKSI AD 2](https://aim.koca.go.kr/eaipPub/Package/2026-12-23-AIRAC/html/eAIP/KR-AD-2.RKSI-en-GB.html) labels this amendment effective **23 December 2026**. The [official aerodrome and marking charts](https://aim.koca.go.kr/eaipPub/Package/2026-12-23-AIRAC/pdf/AD/RKSI/%282-1%29%20AD%20CHART.pdf) are in the matching PDF. Page 2 is AD CHART 2-2, dated 30 April 2026. It supplies the arrangement of stopway chevrons, shoulder stripes, touchdown groups and the eight ALSF-II arrays. These are the original published chart dates. [Incheon International Airport Corporation](https://www.airport.kr/co_en/4385/subview.do) describes completion of Phase 4 and the fourth runway. The operator's [Phase 4 brochure](https://www.airport.kr/static/ai/files/4th_brochure_en.pdf) gives its nominal dimensions.
+
+| Runway | AIP length × width, m | Stored end-to-end length, m | Concrete at each end, m | MEHT, ft | Approximate aiming block start, m |
+|---|---:|---:|---:|---:|---:|
+| 15L / 33R | 3,750 × 60 | 3,770.08 | 300 | 64.64 | 400 |
+| 15R / 33L | 3,750 × 60 | 3,779.80 | 300 | 64.64 | 400 |
+| 16L / 34R | 4,000 × 60 | 3,989.23 | 700 | 67.14 | 427 |
+| 16R / 34L | 3,750 × 60 | 3,739.70 | 842 | 67.14 | 427 |
+
+- AD 2.9, 2.12 and 2.13 establish the marking families, grooved runways, mixed concrete/asphalt construction and 120 × 60 m stopways outside the landing length. The surrounding overrun shoulder treatment reaches 42 m either side. The site guard uses the existing model's exact pairs, stored lengths within 1 m, width within 0.1 m, zero offsets and flexible surface flag. The usable deck, colliders, start data, thresholds and existing departure apron placement stay unchanged. Any length difference is absorbed by the asphalt middle.
+- AD 2.14 lists 900 m ALSF-II, 900 m touchdown lighting, green threshold and wing lights, red end and stopway lights, 15 m white/red centre lights, 60 m white/yellow edge lights and 3° left PAPI for all eight ends. The table prints the 15L unit as “t”. The value matches 15R, 33L and 33R, which are explicitly feet. ReCivil interprets 15L the same way. MEHT maps to nominal level-deck stations 383.55 m and 398.94 m using the existing 0.72 m lens centre and lower 2°50′ on-slope boundary. These stations are model calibrations. They are independent of the aiming blocks.
+- The [Esri World Imagery service](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer) supplied visual checks of all eight thresholds. The aerial mosaic has no verified capture date in the exported frames. The white targets measure about 10 × 60 m. The 45 m threshold stripes, roughly 30 m shoulder hatch rhythm, relative slab shades and especially dark landing deposits on 16R/34L follow that visual review. These are illustrative, with no claim of surveying individual paint or fixture coordinates. The rendered mesh embeds no source imagery.
+
+## Scope and limits
+
+The four strips are parallel. No runway crossing requires a gap or suppression of the sequencers. Each array stays outside the other three runway decks and outside the measured terminal envelope. Inside the paved 120 m tails, flush fixtures replace raised bars. The first posts start at 150 m. Red stopway lamps only face rollout. Directional colour changeovers, metric approach bar geometry, sequencer spacing and stroke shapes are schematic. The existing grooved-asphalt and jointed-concrete materials are reused. The concrete sections use the existing slab appearance and do not reproduce individual grooves. No new taxiway network, ATC-dependent light switching or live closures are inferred from the images.
+
+The one-time terrain probes include stopway edges and intermediate widths. Each whole lamp row follows the highest valid sample. On an uneven heightfield, lower parts of the row can stand above nearby pavement. Terrain may still hide pavement or lamps between sample points, on elevations beyond the existing 8 m rejection limit, or on different scenery. The optional height correction only moves the optical fixtures and upper ends of approach supports. It never changes the simulated runway profile. CPU previews use the exported unadjusted mesh, illustrative level ground, simple directional light compositing and no shader simulation or PAPI beams. They are not gameplay screenshots or navigation data.

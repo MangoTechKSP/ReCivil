@@ -129,6 +129,11 @@ namespace ReCivil {
             return false;
         }
         public int Add(List<List<Vector2>> paths,Vector2 min,Vector2 max,float floor,float top,float foundation,float area,int wall,int roof,int style){
+            return Add(paths,min,max,floor,top,foundation,area,wall,roof,style,null,out _);
+        }
+        // Use the source height for parcels. Adding terrain and then subtracting
+        // it can move a half-metre tie across the rounding boundary on reload.
+        internal int Add(List<List<Vector2>> paths,Vector2 min,Vector2 max,float floor,float top,float foundation,float area,int wall,int roof,int style,float? sourceHeight,out int detailStamp){
             if(All.Count>=65534)throw new InvalidOperationException("House index budget");
             var l=new Lot{Id=All.Count+1,Min=min,Max=max,Floor=floor,Top=top,Base=foundation,Area=area,Wall=wall,Roof=roof,
                 Style=style,Rings=new Vector2[paths.Count][]};
@@ -136,7 +141,14 @@ namespace ReCivil {
             unchecked {
                 int key=17;
                 foreach(var p in paths[0])key=(key*31+Mathf.RoundToInt(p.x*4))*31+Mathf.RoundToInt(p.y*4);
-                l.Stamp=key*31+Mathf.RoundToInt(top-foundation);
+                int metres=Mathf.RoundToInt(sourceHeight??(top-foundation));
+                // Window details use the original seed, including its high bits.
+                detailStamp=l.Stamp=key*31+metres;
+                // Keep half-metre parcels separate from the integer and the
+                // opposite tie, even if a sibling is absent at this detail.
+                // Heights are below 1100 m. Preserve the low 11 detail bits.
+                if(sourceHeight.HasValue && Mathf.Abs(sourceHeight.Value-metres)==.5f)
+                    l.Stamp+=sourceHeight.Value<metres?2048:4096;
             }
             All.Add(l);
             int endX=Cell(max.x),endY=Cell(max.y);

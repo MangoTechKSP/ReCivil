@@ -12,6 +12,12 @@ Generated towers check nearby buildings once during tile construction. A beacon 
 
 In 20 offline districts at a flat ground datum, 147 of 7,096 ordinary lights moved at each detail level. Near-view roof lots with every light centre hidden from all sampled directions fell from 39 to 27. The distant count fell from 38 to 26. The check used identical positions and phases at both distances. On seven measured districts the placement pass took less than 0.4% of the district worker's CPU cycles. A narrow Bangkok roof remains hidden behind nearby equipment in the close model.
 
+## Damage and distance
+
+The damage record for a generated lot uses its outline and rounded source height. Deriving that height from the placed roof and foundation could move half-metre values across a rounding boundary when terrain samples changed. A Manhattan outline with a 101.5 m tower reproduced the error on a controlled 3 cm change of terrain. The same four lights now follow the same building at either detail level. A half-metre tie has a separate damage key even if another building on the same outline has the adjacent whole-metre height. This distinction leaves the seed used for window details alone. Changed footprints, distinct data sources or coincident parcels can still be ambiguous.
+
+Records are local to the current flight. The first damaged building needs no per-area lookup table. A second damaged building creates an index for the remaining records. Replaying still follows housing order. Run `pwsh -File tools/MapTests/DamageReplayChecks.ps1` to check repeated hits and area isolation. The test uses 4,096 lots and 2,048 damage records, then changes the capacity and recreates the housing. Separately, the stock checks verify aperture ownership and power after collapse.
+
 ## Intermediate levels
 
 The [CITIC Tower corner-access system](https://www.coxgomyl.com/project/citic-tower/) and [Ping An facade access record](https://www.manntech.com/wp-content/uploads/2017/08/Manntech-Ping-An-Finance-Center-Shenzhen-Case-Study.pdf) document service floors. The following light positions are artistic estimates on the model. They have not been surveyed on either building.
