@@ -62,6 +62,45 @@ namespace ReCivil {
         // terminal walls offline. Keep the terminal, taxi deck and runway ends.
         internal bool ApronObstructed=>Code=="KHHR" || Code=="MYCA" || Code=="PHHN" ||
             Code=="RJKI" || Code=="RPUY" || Code=="VTCH";
+        // Metres along the painted apron, in the terminal-side frame.
+        // Keep the route to the parallel taxiway clear of surveyed bridges.
+        internal int ApronAlong {
+            get {
+                switch(Code){
+                    case "EGJJ":return 44;
+                    case "FASS":return -52;
+                    case "KCRQ":return -60;
+                    case "KMGW":return 28;
+                    case "NTMN":return -24;
+                    case "NTTM":return -56;
+                    case "NTTP":return -24;
+                    case "NZAP":return 28;
+                    case "RPUH":return 16;
+                    case "RPVA":return -24;
+                    case "SKBS":return 48;
+                    case "SKMD":return 40;
+                    case "SPJJ":return -36;
+                    case "TJIG":return -36;
+                    case "VEGT":return 104;
+                    case "WASK":return -48;
+                    case "WIOK":return -60;
+                    default:return 0;
+                }
+            }
+        }
+        // Conservative whole-metre bounds from the planar terminal survey.
+        // Only meaningful with a surveyed terminal and a published side.
+        internal int ApronSurveyRadius {
+            get {
+                switch(Code){
+                    case "WIOK":return 33;
+                    case "VEGT":return 43;
+                    case "NTTM":return 45;
+                    case "SBNF":return 50;
+                    default:return 55;
+                }
+            }
+        }
         public const double ApronOffset=137;
         public double ApronSpawn(int side,out double lat,out double lon){
             if(!Primary || (side!=1 && side!=-1))throw new ArgumentException("No terminal on this side");
@@ -72,8 +111,9 @@ namespace ReCivil {
                 lon=Delta(Lon+(z*Math.Sin(heading)+x*Math.Cos(heading))/(111195*Math.Cos(Lat*Rad)));
                 return (Heading+90)%360;
             }
-            lat=Lat-side*ApronOffset*Math.Sin(heading)/111195;
-            lon=Delta(Lon+side*ApronOffset*Math.Cos(heading)/(111195*Math.Cos(Lat*Rad)));
+            double along=ApronAlong;
+            lat=Lat+side*(along*Math.Cos(heading)-ApronOffset*Math.Sin(heading))/111195;
+            lon=Delta(Lon+side*(along*Math.Sin(heading)+ApronOffset*Math.Cos(heading))/(111195*Math.Cos(Lat*Rad)));
             return (Heading-side*90+360)%360;
         }
         public void TaxiRectangle(int part,out double x,out double z,out double width,out double length){
@@ -108,19 +148,24 @@ namespace ReCivil {
             public double Height,Slope;
             public Profile(double height,double slope=0){Height=height;Slope=slope;}
         }
-        public Profile Fit(double radius,double[] terrain){
+        public Profile Fit(double radius,double[] terrain,double publishedRise=0){
             if(terrain==null || terrain.Length<2 || !(radius>0))throw new ArgumentException("Runway samples");
             int last=terrain.Length-1;
             for(int i=0;i<=last;i++)
                 if(!(terrain[i]>=-12000 && terrain[i]<20000))throw new InvalidDataException("Terrain unavailable at "+Code);
-            if(Code!="KVBG"){
+            // Do not impose a grade on a flattened airport or follow an
+            // inverted heightfield. The surveyed rise also caps endpoint noise.
+            double rise=Math.Max(0,terrain[last])-Math.Max(0,terrain[0]);
+            bool seattle=Code=="KSEA" && rise*publishedRise>0;
+            if(Code!="KVBG" && !seattle){
                 double flat=0;
                 for(int i=0;i<=last;i++)flat=Math.Max(flat,terrain[i]);
                 return new Profile(flat+.24);
             }
             // Vandenberg rises by about 40 metres. Fit to the installed
             // terrain, preserving the sign of the climb in either orientation.
-            double slope=(Math.Max(0,terrain[last])-Math.Max(0,terrain[0]))/Length;
+            if(seattle && Math.Abs(rise)>Math.Abs(publishedRise))rise=publishedRise;
+            double slope=rise/Length;
             slope=Math.Max(-.02,Math.Min(.02,slope));
             double height=0;
             for(int i=0;i<=last;i++){

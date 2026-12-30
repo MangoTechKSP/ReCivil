@@ -114,6 +114,8 @@ namespace ReCivil {
             }
         }
         public bool Terminal(Runway r,out int side)=>terminals.TryGetValue(r,out side);
+        internal int SurveyRadius(Runway r)=>r.Code!="KTTS" && surveyed!=null && surveyed.Mapped(r.Code) &&
+            !r.ApronObstructed && terminals.ContainsKey(r)?r.ApronSurveyRadius:0;
         public void Protect(Grid g,HashSet<string> terrainStarts=null){
             // Terrain starts remain available when airport scenery is hidden.
             if(terrainStarts!=null && terrainStarts.Count==0)return;
@@ -173,6 +175,10 @@ namespace ReCivil {
                     marginA=AirfieldArt.ParisPad(r.Low)+5;
                     marginB=AirfieldArt.ParisPad(r.High)+5;
                 }
+                if(layout==AirfieldArt.Layout.Seattle){
+                    marginA=AirfieldArt.SeattlePad(r.Low)+5;
+                    marginB=AirfieldArt.SeattlePad(r.High)+5;
+                }
                 float reserve=layout==AirfieldArt.Layout.Heathrow?96:r.Width+34;
                 Add(g,new Grid.Clearance(a-axis*marginA,b+axis*marginB,reserve),corner);
                 if(terrainStarts!=null)continue;
@@ -204,7 +210,7 @@ namespace ReCivil {
                 if(r.Lit && (layout==AirfieldArt.Layout.Heathrow || layout==AirfieldArt.Layout.Bay ||
                              layout==AirfieldArt.Layout.Haneda || layout==AirfieldArt.Layout.LosAngeles ||
                              layout==AirfieldArt.Layout.Kennedy || layout==AirfieldArt.Layout.Changi ||
-                             layout==AirfieldArt.Layout.Paris)){
+                             layout==AirfieldArt.Layout.Paris || layout==AirfieldArt.Layout.Seattle)){
                     for(int s=-1;s<=1;s+=2){
                         string id=s<0?r.Low:r.High;
                         float length=AirfieldArt.ApproachSpan(layout,id);
@@ -315,7 +321,34 @@ namespace ReCivil {
                 r.At(i/12.0,out double lat,out double lon);
                 samples[i]=body.TerrainAltitude(lat,lon,true);
             }
-            return r.Fit(body.Radius,samples);
+            double rise=0;
+            if(r.Code=="KSEA" && AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,r.Width,
+                r.LowOffset,r.HighOffset,r.Concrete)==AirfieldArt.Layout.Seattle)
+                rise=AirfieldArt.SeattleRise(r.Low);
+            var profile=r.Fit(body.Radius,samples,rise);
+            if(rise==0)return profile;
+            // A coarse DEM can miss the west embankment or clip a deck
+            // edge between samples. Check both edges around the highest
+            // interior residual only, with six bounded extra calls at fit.
+            double gap=double.NegativeInfinity;
+            int crest=1;
+            for(int i=1;i<12;i++){
+                r.At(i/12.0,out double lat,out double lon);
+                double d=samples[i]-r.DeckAltitude(body.Radius,profile,lat,lon);
+                if(d>gap){gap=d;crest=i;}
+            }
+            // All three surveyed KSEA axes run true north to south.
+            double dx=r.Width*.5/(111195*Math.Cos(r.Lat*Math.PI/180));
+            for(int j=-1;j<=1;j++){
+                r.At(crest/12.0+j*32/r.Length,out double lat,out double lon);
+                for(int side=-1;side<=1;side+=2){
+                    double x=lon+side*dx;
+                    double h=body.TerrainAltitude(lat,x,true);
+                    double lift=h+.24-r.DeckAltitude(body.Radius,profile,lat,x);
+                    if(lift>0 && lift<8)profile.Height+=lift;
+                }
+            }
+            return profile;
         }
         float nextSurvey;
         bool FitApproach(Strip item,CelestialBody body){
@@ -331,12 +364,19 @@ namespace ReCivil {
             // Swap end labels so both survey thresholds retain their original designators.
             bool terminal=terminals.ContainsKey(r);
             item.Mapped=terminal && surveyed!=null && surveyed.Mapped(r.Code);
-            AirfieldArt.BuildRunway(art,(float)r.Length,r.Width,item.Reversed?r.High:r.Low,
-                item.Reversed?r.Low:r.High,r.Lit,terminal,detail,r.Code,
+            string low=item.Reversed?r.High:r.Low,high=item.Reversed?r.Low:r.High;
+            var from=lights?.Find(r.Code,low)??default;
+            var to=lights?.Find(r.Code,high)??default;
+            if(r.Code=="KSEA" && item.Alt.Slope!=0){
+                double slope=item.Alt.Slope*(item.Reversed?-1:1);
+                from=AirfieldArt.SeattleOnPlane(low,from,r.Lit,slope);
+                to=AirfieldArt.SeattleOnPlane(high,to,r.Lit,-slope);
+            }
+            AirfieldArt.BuildLayout(art,(float)r.Length,r.Width,low,high,
+                r.Lit,terminal,detail,r.Code,
                 item.Reversed?r.HighOffset:r.LowOffset,item.Reversed?r.LowOffset:r.HighOffset,r.Concrete,item.Mapped,
-                lights?.Find(r.Code,item.Reversed?r.High:r.Low)??default,
-                lights?.Find(r.Code,item.Reversed?r.Low:r.High)??default);
-            if(r.Code=="EGLL" || r.Code=="WSSS" || r.Code=="LFPG"){
+                from,to,r.ApronAlong);
+            if(r.Code=="EGLL" || r.Code=="WSSS" || r.Code=="LFPG" || r.Code=="KSEA"){
                 if(item.Ground==null)item.Ground=ApproachGround.Create(r,item.Alt,item.Reversed,art);
                 item.Ground?.Apply(art);
             }

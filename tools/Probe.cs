@@ -266,7 +266,7 @@ class Probe {
                        Math.Abs(Math.Sin(bearing*Math.PI/180-yaw)-1)>.0001)throw new Exception("SLF apron position");
                     continue;
                 }
-                if(!(Math.Abs(across-137)<.01 && Math.Abs(along)<.01 &&
+                if(!(Math.Abs(across-137)<.01 && Math.Abs(along-side*(int)runway.GetProperty("ApronAlong",flags).GetValue(strip,null))<.01 &&
                     bearing>=0 && bearing<360 && Math.Abs(Math.Sin(bearing*Math.PI/180-yaw)+side)<.0001))
                     throw new Exception("Invalid apron orientation");
                 for(int section=0;section<4;section++){
@@ -278,7 +278,7 @@ class Probe {
                         (section==0 && (left!=93 || right!=117 || depth!=len-80 || z!=0)) ||
                         ((section==1 || section==2) && (left!=width/2 || right!=93 ||
                          Math.Abs(Math.Abs(z)+depth/2-(len/2-40))>.0001 || Math.Sign(z)!=(section==1?-1:1))) ||
-                        (section==3 && (left!=117 || right!=235 || across-12<left || across+12>right || z!=0)))
+                        (section==3 && (left!=117 || right!=235 || across-12<left || across+12>right || Math.Abs(along)+42>depth/2 || z!=0)))
                         throw new Exception("Apron or taxiway contact gap");
                 }
                 named.Remove((string)runway.GetField("Code").GetValue(pair.Key));

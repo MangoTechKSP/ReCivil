@@ -49,3 +49,9 @@ Raw fragments fell 9.25% in aggregate. Six views had more raw fragments and 17.4
 The renderer keeps local blade transforms and four terrain snapshots, about 179 KiB in total per grove renderer. It compares the current heights before reusing a tile. Each placement also has to match its source, point and scale. Grass still follows the current view, terrain exclusions, pavement masks, burns and floating origin. A cache collision causes a fresh calculation.
 
 An offline replay matched 1,106,609 ordered transforms across 7,030 calls. In a separate 24-view comparison the local placement work used about 39% fewer CPU cycles at maximum detail. Moving the camera to a distant, uncached area every frame instead cost about 6–8% more CPU cycles. These figures measure one part of the grass renderer. For a quick check of mask changes, rebasing, terrain edits and cache collisions, run `pwsh -File tools/MapTests/MeadowChecks.ps1` in the source tree.
+
+## Forest colour at distance
+
+A tree's orientation previously controlled both its colour variation and its maximum visible range. The last trees to disappear were also the warmest. Measured natural stands now permute the 16-bit orientation sample for colour only. The map's local palette, species, ground elevation, cover and patch variation still apply. Placed trees, municipal inventories and imagery-derived stands keep their original colours.
+
+In 34 mountain samples with 856,200 trees, the last tenth by display range averaged 35.07 signed tint units warmer than the full population. The difference fell to 0.05 units. A separate comparison across 99 cases retained the positions, models and ranges of 1,925,544 trees. Computing the tint took about 1.4% more worker CPU cycles. The change adds no per-frame tree pass. These measurements compare model output. Actual leaf colour and GPU rendering need a visual check.

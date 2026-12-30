@@ -20,7 +20,15 @@ Use `PositionApi.FindAirport("KLAX")` for a known field or `PositionApi.OpenLaun
 
 The [apron list](aprons.tsv) contains one outbound reference pose per eligible airport. Columns are airport ID, side, latitude, longitude and clockwise true heading in degrees. The normal position is 137 m from the runway centreline facing the parallel taxiway. The heading already accounts for a reversed terminal side. KTTS uses a separate pose. Read the generated coordinates directly if displaying a preview. Never use the row index, a mapped bridge way, mesh order or the word `apron` as a gate identifier.
 
-Beta 16 exposes no public gate enumeration, reservation, pushback, boarding bridge motion or aircraft placement method. Bridge paths describe scenery. They have no verified stand ID, docking envelope or live interlock. `TryGetAirfieldSurface` identifies a hit on a streamed contact surface. It cannot certify stand clearance. The departure terrain check covers a 12 m ring. It cannot establish wing or tail clearance for a narrow-body aircraft or a 747-400. Do not advertise a supported maximum span at an ordinary apron.
+Beta 17 exposes no public gate enumeration, reservation, pushback, boarding bridge motion or aircraft placement method. Bridge paths describe scenery. They have no verified stand ID, docking envelope or live interlock. `TryGetAirfieldSurface` identifies a hit on a streamed contact surface. It cannot certify stand clearance. The departure terrain check covers a 12 m ring. It cannot establish wing or tail clearance for a narrow-body aircraft or a 747-400. Do not advertise a supported maximum span at an ordinary apron.
+
+### In-flight clearance estimates
+
+With a supported ReVehicles aircraft, choose the apron in the flight picker. The line above the runway ends shows the aircraft and span. An orange warning recommends another start when the centred outline plus 3 m of horizontal margin exceeds the model radius, or when the aircraft is taller than the 23 m survey ceiling. The outline radius is half the diagonal of the aircraft's length and span. A missing measurement does not imply a free path. This advisory never changes the enabled starts or bypasses confirmation.
+
+The offline check projects both levels of the mapped terminal, including bridge geometry, onto the ground. It measures the shortest horizontal distance to the 32 m straight segment from the apron origin to the parallel taxiway. It considers triangles intersecting the height band from 0.8 to 23 m in a common level frame. The reported radius rounds down and stops at 55 m. At WIOK, VEGT, NTTM and SBNF the bounds are 33, 43, 45 and 50 m respectively. The survey covers 2,499 mapped layouts. KTTS and fields without a mapped terminal have no estimate.
+
+Seventeen published origins moved along the apron. For example, the old outbound line at NTTM crossed the projected terminal mesh. Moving the marking 56 m along the apron leaves about 45.9 m to the nearest projected triangle. The checks do not cover turns after reaching the taxiway, vertical terrain offsets, other aircraft, gear positions or the offset of a vessel's root from the centre of its envelope.
 
 ### Pudong geometry check
 
@@ -30,7 +38,7 @@ The internal study point `ZSPD/17L-35R/REMOTE-157` is a simulated remote stop on
 
 ### Aircraft-side contract for future gate selection
 
-ReVehicles provides the following optional callbacks on `ReVehiclesGateApi`. These are aircraft-side methods. This release does not call them or require ReVehicles.
+ReVehicles provides the following optional callbacks on `ReVehiclesGateApi`. These are aircraft-side methods. ReCivil uses `TryGetEnvelope` in the flight picker. It can bind `TryGetDoor` for compatibility checks. The picker does not move a bridge or use a live door position. ReVehicles remains optional.
 
 ```csharp
 bool TryGetEnvelope(Vessel vessel, out string variant, out float length, out float span, out float height)

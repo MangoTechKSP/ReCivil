@@ -69,6 +69,33 @@ namespace ReCivil {
             if(Event.current.type==EventType.Repaint)deskTyping=DeskGui.Typing;
         }
         GUIStyle launchNote;
+        GUIStyle apronWarning;
+        bool apronTight;
+        string apronInfo="",apronLocale;
+        uint apronFlight;
+        Runway apronSite;
+        int apronRange;
+        float nextEnvelope;
+        string ApronInfo(Runway row){
+            // Never add or remove a control on a mouse event. Refresh dimensions
+            // only while the player is looking at an apron in flight.
+            if(Event.current.type!=EventType.Layout)return apronInfo;
+            var api=PositionApi.Aircraft;
+            var craft=FlightGlobals.ActiveVessel;
+            if(api==null || !craft || !craft.rootPart){
+                apronSite=null;return apronInfo="";
+            }
+            int radius=fields.SurveyRadius(row);
+            var id=craft.rootPart.flightID;
+            float now=Time.unscaledTime;
+            if(row==apronSite && id==apronFlight && radius==apronRange && apronLocale==Texts.Language &&
+               now<nextEnvelope)return apronInfo;
+            apronSite=row;apronFlight=id;apronRange=radius;apronLocale=Texts.Language;
+            nextEnvelope=now+1;
+            bool known=api.TryEnvelope(craft,out var e);
+            apronTight=known && e.Exceeds(radius);
+            return apronInfo=known?e.Advisory(radius):"";
+        }
         void LaunchDetail(LaunchEntry item){
             if(launchNote==null)launchNote=new GUIStyle(GUI.skin.label){wordWrap=true,richText=false,fontSize=13};
             GUILayout.Space(5);
@@ -94,7 +121,13 @@ namespace ReCivil {
                 LaunchSettings.Save(departureDesk.Aprons,"apronStarts.v2");
             }
             string selected=choice;
-            GUILayout.Label(Texts.T("air.end")+"   ·   "+primary.Municipality,launchNote);
+            string aircraft=choice==Runway.ApronChoice && apron?ApronInfo(local):"";
+            bool warn=aircraft.Length>0 && apronTight;
+            if(warn && apronWarning==null){
+                apronWarning=new GUIStyle(launchNote);
+                apronWarning.normal.textColor=new Color(1f,.68f,.56f);
+            }
+            GUILayout.Label(aircraft.Length>0?aircraft:Texts.T("air.end")+"   ·   "+primary.Municipality,warn?apronWarning:launchNote);
             foreach(var r in item.Strips){
                 bool matches=r.IsChoice(choice,out bool reverse) || (choice.Length==0 && r.Primary);
                 GUILayout.BeginHorizontal();

@@ -138,6 +138,16 @@ namespace ReCivil {
             var fallback=new LaunchDirectory(strips,null);
             fallback.Find("JFK",null,hits);
             Check(hits[0].Id=="KJFK","Missing alias file");
+            foreach(var language in Texts.Codes){
+                Texts.Load(root,language);
+                var jet=new AircraftGeometry.Envelope("747-400",70.67f,64.92f,19.51f);
+                foreach(int radius in new[]{0,33,55}){
+                    string message=jet.Advisory(radius);
+                    Check(!message.Contains("air.") && !message.Contains("{") &&
+                          (radius==0 || message.Contains(radius.ToString())),"Apron warning "+language);
+                }
+            }
+            Texts.Load(root,"ja");
             PanelChecks.Run(root);
             DeskChecks.Run(root,directory,pads);
             DestinationChecks.Run(root,directory,pads);

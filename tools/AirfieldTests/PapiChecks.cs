@@ -28,7 +28,7 @@ static class PapiChecks {
                 var batch=new Batch();
                 var g0=rev?high:low;var g1=rev?low:high;
                 float l0=rev?row.HighOffset:row.LowOffset,l1=rev?row.LowOffset:row.HighOffset;
-                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK" || row.Code=="LFPG");
+                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK" || row.Code=="LFPG" || row.Code=="KSEA");
                 AirfieldArt.BuildRunway(batch,(float)row.Length,row.Width,rev?row.High:row.Low,rev?row.Low:row.High,
                     row.Lit,false,close,row.Code,l0,l1,row.Concrete,true,g0,g1);
                 var lenses=new List<int>();
@@ -105,6 +105,18 @@ static class PapiChecks {
                 Test(expected==lenses.Count,row.Code+" unexpected directional faces");
             }
         }
+        var sea=AirfieldArt.Layout.Seattle;
+        foreach(string end in new[]{"16L","34R","16C","34C","16R","34L"}){
+            var g=book.Find("KSEA",end);
+            var fallback=AirfieldArt.SiteGuide(sea,end,default,true);
+            Test(g.Count==4 && g.Count==fallback.Count && g.Side==fallback.Side &&
+                 g.Side==(end=="16R"?'R':'L') && g.Degrees==(end=="34R"?2.75f:3) &&
+                 g.Degrees==fallback.Degrees && g.Station==fallback.Station,"KSEA guide "+end);
+            Test(Math.Abs(AirfieldArt.ApproachSpan(sea,end)-731.52f)<.01f,"KSEA approach "+end);
+        }
+        Test(AirfieldArt.LayoutFor("KSEA","34C","16C",2868.72f,45.7f,0,0,false)==sea &&
+             AirfieldArt.LayoutFor("KSEA","34C","16L",2868.72f,45.7f,0,0,false)!=sea &&
+             AirfieldArt.LayoutFor("KSEA","34C","16C",2868.72f,45.7f,10,0,false)!=sea,"KSEA gate");
         var paris=AirfieldArt.Layout.Paris;
         foreach(string end in new[]{"08L","26R","08R","26L","09L","27R","09R","27L"}){
             var g=book.Find("LFPG",end);

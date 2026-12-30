@@ -1,6 +1,6 @@
 # Runway lighting and pavement
 
-Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK, HKG, SIN or CDG. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
+Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK, HKG, SIN, CDG or SEA. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
 
 ## London Heathrow
 
@@ -86,6 +86,12 @@ All six approaches have a 900 m array with an inward flash sequence from 900 to 
 The [Hong Kong AIP](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/html/eAIP/VH-AD-2-VHHH-en-US.html), [aerodrome plan](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/pdf/VH-AD-2-VHHH-ADC-1.pdf) and [lighting plan](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/pdf/VH-AD-2-VHHH-ADC-3.pdf) distinguish the two takeoff origins on the centre runway. Its published 171 m displacements use different origins. Projecting the published thresholds onto the existing simulation axis moves the two starts inwards by 158.47 and 278.75 m. Residual lateral differences are about 11 and 5 m. PAPI stations are flat-deck estimates based on minimum eye height.
 
 The centre runway's wheel surface now includes the arrow-marked pavement beyond the original endpoints, 266.53 m west and 146.25 m east. No additional terrain is flattened. A coarse elevation check suggests a possible 0.33 m protrusion near 25C. Test the wheels on the installed terrain before relying on a full rollout.
+
+## Seattle–Tacoma
+
+The three 16 approaches use ALSF-2 lights. All three 34 approaches use MALSR. Look for touchdown lights on 34R and all three 16 ends. The PAPI on 16R sits to the right. The 34R glide angle is 2.75°. The other five guides use 3°. See the [runway table and imagery sources](seattle-runways.md).
+
+The deck follows the terrain grade up to the published difference in threshold heights. It stays level where the terrain slopes in the opposite direction. Six extra height samples check both edges around the largest interior crest. The optical cutoffs account for the resulting slope. The approach supports follow the terrain in batches of up to eight probes. On one independent heightfield, 34C fell inside the 3 m launch tolerance. The 34R and western runway starts still exceeded it. The exposed fill and tall approach supports can look exaggerated. Inspect the local terrain before taxiing.
 
 ## Singapore Changi
 
