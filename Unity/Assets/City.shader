@@ -91,9 +91,44 @@ Shader "ReCivil/City"
                     v.vertex.xyz=centre;
                 #endif
             }
+            // Runway lights with signed approach codes use U = -82 or -80.
+            // One quad serves both bearings, so red and white never overlap.
+            UNITY_BRANCH if(style==5 && v.texcoord.x>=-82 && v.texcoord.x<=-80){
+                float code=round(v.texcoord.y*.25);
+                float2 corner=float2(v.texcoord.y-4*code,v.texcoord.x+81);
+                float3 centre=v.vertex.xyz-.24*float3(corner.x,0,corner.y);
+                float3 eye=mul(unity_WorldToObject,float4(_WorldSpaceCameraPos,1)).xyz-centre;
+                float axial=-eye.z*sign(code);
+                // Code 1 is a one-way fitting, 2 is red with a white reverse,
+                // and 3 is a two-way white light. Leave circuit gain intact.
+                float optic=abs(code);
+                if(optic==2 && axial<0)o.tint.rgb=half3(.98,.96,.88);
+                // The displaced segment has red/amber edges. At the opposite
+                // threshold the same fitting shows green inbound and red outbound.
+                if(optic==4 && axial<0)o.tint.rgb=half3(1,.773,.333);
+                if(optic==5 && axial<0)o.tint.rgb=half3(1,.192,.125);
+                float pixel=2*abs(eye.z)/max(1,_ScreenParams.y*abs(UNITY_MATRIX_P._m11));
+                float radius=clamp(pixel*.66,.24,1.35);
+                float lift=smoothstep(60,230,abs(eye.z))*(1-smoothstep(.25,.75,abs(eye.y)/max(1,abs(eye.z))));
+                // Present the aperture to a shallow approach without pulling
+                // the lower edge into the pavement or lifting the near fitting.
+                float top=eye.z>0?-corner.y:corner.y;
+                v.vertex.xyz=centre+float3(corner.x,lift*(top+1),corner.y*(1-lift))*radius;
+                if((optic==1 || optic>=6) && axial<=0)v.vertex.xyz=centre;
+                // Two approach sweeps per second. The 10L REIL pair (6) is in
+                // sync. ALSF-2 (10..24) and MALSR (30..34) travel inwards.
+                UNITY_BRANCH if(optic>=6){
+                    float delay=optic>=30?(optic-30)*.14:optic>=10?(optic-10)*.04:0;
+                    float pulse=(1-smoothstep(.035,.095,frac(_Time.y*2-delay)))*saturate(v.color.a);
+                    v.vertex.xyz=centre+(v.vertex.xyz-centre)*pulse*1.45;
+                }
+                #if defined(UNITY_PASS_SHADOWCASTER)
+                    v.vertex.xyz=centre;
+                #endif
+            }
             // Loft caps use style zero. Exclude glazing, lights, roads, pools
             // and vertical surfaces before reading the local weather chart.
-            if(v.normal.y>.38 && (style==0 || style==6 || style==15 || style==17 || style==19 || style==32 || (style>=34 && style<=43)))
+            if(v.normal.y>.38 && (style==0 || (style>=55 && style<=57) || style==6 || style==15 || style==17 || style==19 || style==32 || (style>=34 && style<=43)))
                 o.powder=half2(settledSnow(v.vertex.xyz),v.normal.y);
             o.coords=float4(v.texcoord.xy,v.texcoord1.xy);
             if(_HasDamage>.5){
@@ -175,6 +210,38 @@ Shader "ReCivil/City"
             float edgeF=pow(1-saturate(abs(dot(N,V))),4);
             float3 R=rcSharedRay(normalize(mul((float3x3)unity_WorldToObject,reflect(-V,N))));
             float2 env=rcSkyUV(R);
+            // The deck stays one quad. Reuse filtered grain at two scales in
+            // strip-local metres, independent of the floating origin and paint.
+            UNITY_BRANCH if(kind>=55 && kind<=57) {
+                float2 q=i.local.xz;
+                float2 wide=float2(.024*q.x+.003*q.y,.011*q.y-.007*q.x);
+                float2 fine=float2(.35*q.x-.16*q.y,.16*q.x+.35*q.y);
+                half2 grain=half2(ATLAS(_Roof,wide).r,ATLAS(_Roof,fine).r);
+                #ifdef UNITY_COLORSPACE_GAMMA
+                    grain-=.473;
+                #else
+                    grain-=.196;
+                #endif
+                half tone=clamp(.36*grain.x+.48*grain.y,-.125,.125);
+                if(kind!=56){
+                    // Nominal transverse saw cuts. Integrate over each pixel
+                    // before wrapping, retaining the mean at approach distance.
+                    float pitch=q.y/.0381;
+                    float groove=rcStripe(pitch,1./6.,fwidth(pitch))-1./6.;
+                    float feather=smoothstep(1.8,3.2,(kind==55?30.5:25)-abs(q.x));
+                    tone-=.21*groove*feather;
+                    o.Smoothness=.19+.12*grain.x-.065*groove*feather;
+                }else{
+                    // The slab grid coincides with the edges of the panel mesh.
+                    float2 slab=float2(q.x/7.5,(p.x-8)/12);
+                    float shade=noise21(floor(slab))-.5;
+                    tone+=.075*shade*(1-rcDistant(fwidth(slab)));
+                    o.Smoothness=.16+.065*grain.x;
+                }
+                o.Albedo=base*(1+tone);
+                roofSnow(i,o);
+                return;
+            }
             UNITY_BRANCH if(kind==52) {
                 // Jewel. Barycentric coordinates keep all three gaskets attached
                 // to each pane. Integrate fine edges as the roof recedes.

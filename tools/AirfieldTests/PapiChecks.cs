@@ -28,7 +28,7 @@ static class PapiChecks {
                 var batch=new Batch();
                 var g0=rev?high:low;var g1=rev?low:high;
                 float l0=rev?row.HighOffset:row.LowOffset,l1=rev?row.LowOffset:row.HighOffset;
-                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO");
+                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD");
                 AirfieldArt.BuildRunway(batch,(float)row.Length,row.Width,rev?row.High:row.Low,rev?row.Low:row.High,
                     row.Lit,false,close,row.Code,l0,l1,row.Concrete,true,g0,g1);
                 var lenses=new List<int>();
@@ -36,9 +36,21 @@ static class PapiChecks {
                     Test(i+3<batch.V.Count && batch.Surface(i+3)==33,"Lamp mesh alignment");
                     lenses.Add(i);i+=3;
                 }
+                if(row.Code=="ZBAD" && (row.Low=="11L" || row.High=="11L")){
+                    int sign=(rev?row.High:row.Low)=="11L"?-1:1;
+                    int threshold=0,wings=0;
+                    for(int j=0;j<batch.V.Count;j++){
+                        int tint=batch.Tint(j);
+                        if(tint!=0x65ff96 && tint!=0x7bff9d)continue;
+                        Test(batch.V[j].z*sign<0,"11L must have no green threshold or wing lights");
+                        if(tint==0x65ff96)threshold++;else wings++;
+                    }
+                    Test(threshold==44 && wings==40,"29R green threshold or wing count");
+                }
                 int expected=0;
                 for(int s=-1;s<=1;s+=2){
                     var g=s<0?g0:g1;
+                    if(row.Code=="ZBAD" && ((s<0)!=rev?row.Low:row.High)=="11L")continue;
                     if(!g.Known && row.Lit)g=new PapiGuide{Count=4,Side='L',Degrees=3,
                         Station=Mathf.Min(((float)row.Length-l0-l1)*.21f,328)};
                     if(g.Count==0)continue;
@@ -73,7 +85,19 @@ static class PapiChecks {
                 Test(expected==lenses.Count,row.Code+" unexpected directional faces");
             }
         }
-        Test(sources==1460 && other==161 && book.Count==known.Count,"Approach data coverage");
+        Test(sources==1471 && other==161 && book.Count==known.Count,"Approach data coverage");
+        foreach(string end in new[]{"09L","09R","27L","27R"}){
+            var g=book.Find("EGLL",end);
+            float station=end=="09L"?417:end=="27R"?469:420;
+            Test(g.Count==4 && g.Side=='L' && g.Degrees==3 && g.Station==station,"EGLL optical bank "+end);
+        }
+        Test(!book.Find("ZBAD","11L").Known,"11L has no PAPI");
+        foreach(var pair in new Dictionary<string,int>{{"01L",452},{"19R",463},
+            {"17L",450},{"35R",449},{"17R",450},{"35L",448},{"29R",455}}){
+            var g=book.Find("ZBAD",pair.Key);
+            Test(g.Count==4 && g.Side=='L' && g.Degrees==3 && g.Station==pair.Value,
+                "ZBAD optical bank "+pair.Key);
+        }
         Test(book.Find("KSFO","28L").Degrees==2.85f && book.Find("KSFO","19R").Degrees==3.15f,"SFO slope");
         Test(book.Find("KDEN","16R").Side=='R' && book.Find("VHHH","25R").Degrees==3.1f &&
              book.Find("WSSS","20C").Side=='L' && book.Find("WSSS","02C").Side=='B',"Bank selection");

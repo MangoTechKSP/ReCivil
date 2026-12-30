@@ -173,6 +173,7 @@ static class Program {
         CheckSupport(strips);
         PapiChecks.Run(strips);
         BayRunwayChecks.Run(strips);
+        ApproachGeometryChecks.Run(strips);
         TerminalChecks.Check(strips);
         CheckPudongPlacement(strips);
         int longEnds=0;

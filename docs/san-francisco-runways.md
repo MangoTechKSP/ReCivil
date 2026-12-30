@@ -9,7 +9,7 @@ The airport code, surface, width, runway pair and offsets must all match before 
 - Sixteen threshold stripes start 20 ft inside each threshold. Each is 150 ft long and 5.75 ft wide. A stacked suffix and number lead to the first 120 ft centreline segment. The aiming blocks start at 1,020 ft.
 - At close range 10L, 28L and 28R show five touchdown pairs with three, two, two, one and one stripes on each side. In both photographic surveys 10R showed the aiming blocks alone. The 28 ends show heavier rubber deposits in the photographs. The streaks approximate that difference and vary in width and intensity.
 - The yellow fields use eight repeats on 10L, seven on 10R and three on each 28. Their approximate extents are 265, 230 and 100 m. These measurements describe visible paint only.
-- Four left-side PAPI lamps remain at each end. The simulation uses 2.85 degrees at 28L and 3 degrees at the other three ends. This pass preserves the existing guide stations, generalised edge lights and threshold lights. Surveyed taxiway intersections, signs and approach light arrays over the bay remain open work.
+- Four left-side PAPI lamps remain at each end. The simulation uses 2.85 degrees at 28L and 3 degrees at the other three ends. The [lighting pass](runway-lighting.md) preserves the guide stations and adds directional fittings and the two approach arrays over the bay. Surveyed taxiway intersections and signs remain open work.
 
 ## Review evidence
 

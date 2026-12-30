@@ -1,0 +1,81 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ReCivil;
+
+// Verify the encoded emitter orientation at every corner. A single swapped UV
+// can move an aperture to a different optical mode during a shallow approach.
+static class ApproachGeometryChecks {
+    static void Check(bool ok,string description){
+        if(!ok)throw new Exception(description);
+    }
+    internal static void Run(List<Runway> rows){
+        var book=new ApproachLights("GameData/ReCivil/PluginData");
+        int lanes=0,fixtures=0;
+        foreach(var row in rows){
+            bool bay=row.Code=="KSFO" && (row.Low=="10L" || row.Low=="10R");
+            bool london=row.Code=="EGLL",beijing=row.Code=="ZBAD";
+            if(!bay && !london && !beijing)continue;
+            lanes++;
+            foreach(bool rev in new[]{false,true})foreach(bool near in new[]{false,true}){
+                string low=rev?row.High:row.Low,high=rev?row.Low:row.High;
+                float a=rev?row.HighOffset:row.LowOffset,b=rev?row.LowOffset:row.HighOffset;
+                float length=(float)row.Length;
+                var mesh=new Batch();
+                AirfieldArt.BuildRunway(mesh,length,row.Width,low,high,true,false,near,row.Code,
+                    a,b,row.Concrete,true,book.Find(row.Code,low),book.Find(row.Code,high));
+                // Missing optional data must leave the same lens positions and
+                // slopes, including a completely dark 11L PAPI in either orientation.
+                var fallback=new Batch();
+                AirfieldArt.BuildRunway(fallback,length,row.Width,low,high,true,false,near,row.Code,
+                    a,b,row.Concrete,true);
+                Check(mesh.V.Count==fallback.V.Count,"Site guide changed the mesh size at "+row.Code);
+                for(int j=0;j<mesh.V.Count;j++)if(mesh.Surface(j)==33 || fallback.Surface(j)==33){
+                    Check(mesh.Surface(j)==fallback.Surface(j) && mesh.V[j]==fallback.V[j] &&
+                          mesh.SurfaceSeed(j)==fallback.SurfaceSeed(j),"Missing catalogue changed "+row.Code+" PAPI");
+                }
+                int kind=bay?55:beijing?56:57;
+                Check(Enumerable.Range(0,mesh.V.Count).Count(i=>mesh.Surface(i)==kind)==4,
+                      "Invalid single-quad deck at "+row.Code+"/"+low);
+                int count=0,flashes=0;
+                var extents=new float[2];
+                for(int i=0;i<mesh.V.Count;i++){
+                    if(mesh.Surface(i)!=5 || mesh.FacadeUV(i).x!=-82)continue;
+                    int code=(int)Math.Round(mesh.FacadeUV(i).y/4);
+                    int dir=Math.Sign(code),mode=Math.Abs(code);
+                    Check(mode>=1 && (mode<=6 || (mode>=10 && mode<=24) || (mode>=30 && mode<=34)),
+                        "Unexpected optical mode");
+                    var centre=(mesh.V[i]+mesh.V[i+2])*.5f;
+                    for(int j=i;j<i+4;j++){
+                        var uv=mesh.FacadeUV(j);
+                        float x=uv.y-code*4,z=uv.x+81;
+                        var delta=mesh.V[j]-centre;
+                        Check(mesh.Surface(j)==5 && Math.Abs(x)==1 && Math.Abs(z)==1 &&
+                            Math.Abs(delta.x-x*.24f)<.001f && Math.Abs(delta.z-z*.24f)<.001f,
+                            "Runway lamp optical corner alignment");
+                    }
+                    int side=dir>0?0:1;
+                    float d=-dir*centre.z-length/2+(side==0?a:b);
+                    extents[side]=Math.Max(extents[side],d);
+                    if(mode>=6)flashes++;
+                    if(beijing && mode==1){
+                        bool inbound=dir*centre.z<0;
+                        Check(inbound==(mesh.Tint(i)!=0xff3822),"Daxing threshold or end light reversed");
+                        if(inbound)Check((dir>0?low:high)!="11L","Departure-only threshold has landing lights");
+                    }
+                    i+=3;count++;
+                }
+                Check(count>0,"Missing directional lights "+row.Code);
+                if(bay)Check(flashes==(row.Low=="10L"?17:5),"SFO sequencer count");
+                if(london)for(int j=0;j<2;j++){
+                    string id=j==0?low:high;
+                    int span=id=="09L"?860:id=="09R"?939:id=="27L"?922:905;
+                    Check(Math.Abs(extents[j]-span)<.01f,"Calvert approach extent at "+id);
+                }
+                fixtures+=count;
+            }
+        }
+        Check(lanes==8,"Missing studied runway pair");
+        Console.WriteLine("Checked {0} directional fixtures on {1} lanes in both orientations and LODs.",fixtures,lanes);
+    }
+}
