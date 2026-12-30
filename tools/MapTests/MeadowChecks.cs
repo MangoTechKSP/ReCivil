@@ -64,7 +64,7 @@ namespace ReCivil.MapTests {
 
         static void Check(bool ok,string reason){if(!ok)throw new Exception(reason);}
         readonly byte[] flags=new byte[1024*1024];
-        void Compare(Grid g,int x=0,float scale=1,float shift=0,bool lite=false,bool fill=false,bool visible=true,bool hit=false){
+        void Compare(Grid g,int x=0,float scale=1,float shift=0,bool lite=false,bool fill=false,bool visible=true,bool hit=false,bool fit=false){
             long source=0;
             var p=new Vector2(3*x,0);
             var world=new Matrix4x4{position=new Vector3{x=shift}};
@@ -72,7 +72,7 @@ namespace ReCivil.MapTests {
             void Draw(ref GrassCell slot){
                 Grass=model=0;result=default;
                 var pt=new Vector3{x=p.x,y=slot.Height-.055f,z=p.y};
-                Meadow(ref slot,g,flags,512+3*x,512,p,pt,slot.Height,yaw,scale,world,lite);
+                Meadow(ref slot,g,flags,512+3*x,512,p,pt,slot.Height,yaw,scale,world,lite,fit);
             }
             // An uncached control always samples the current surface and builds
             // its own local matrix. It shares only the production fit and guard.
@@ -99,6 +99,23 @@ namespace ReCivil.MapTests {
             foreach(byte flag in new byte[]{District.Block,District.Water,District.Verge}){
                 flags[edge]=flag;Compare(a,visible:false);
                 flags[edge]=0;Compare(a,hit:true);
+            }
+            // On a 1.5 m mask, a growing fan crosses its first pixel at 0.789x.
+            // Only the outer ring may be fitted. The inner square stays protected.
+            var field=new Grid(33,22,90){Size=1536};
+            foreach(byte mask in new byte[]{District.Block,District.Water,District.Verge}){
+                flags[edge]=mask;
+                Compare(field,scale:.78f,fit:true);
+                Compare(field,scale:.80f,fit:true);
+                float radius=1.90f*(float)Math.Sqrt(result.m00*result.m00+result.m20*result.m20);
+                Check(radius>1.49f && radius<=1.5f,"Fitted fan must stay in its first clear pixel");
+                Compare(field,scale:1.1f,fit:true,hit:true);
+                Compare(field,scale:1.1f,fit:false,visible:false);
+                flags[edge-1]=mask;
+                Compare(field,scale:1.1f,fit:true,visible:false);
+                flags[edge-1]=flags[edge]=0;
+                Compare(field,scale:1.1f,fit:true);
+                Check(result.m00*result.m00+result.m20*result.m20>1.2f,"Cleared ring must allow full growth");
             }
             // Map gap. A neighbouring elevation changes while the root height
             // is identical, then the world origin moves on the first live frame.

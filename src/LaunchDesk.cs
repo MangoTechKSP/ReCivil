@@ -74,6 +74,15 @@ namespace ReCivil {
             col.OnlyStars=col.OnlyEnabled=false;
             col.Search(lookup,Stars(col));
             Detail=string.IsNullOrWhiteSpace(lookup) || col.Matches.Count==0?null:col.Matches[0];
+            if(pad || Detail==null)return;
+            // Aircraft integrations pass ICAO or IATA codes. Keep name and
+            // prefix suggestions, but don't pick their runway automatically.
+            string key=lookup.Trim();
+            if(key.Length!=3 && key.Length!=4)return;
+            foreach(char c in key)if((c<'A'||c>'Z') && (c<'a'||c>'z'))return;
+            // Exact codes rank first. Two such rows need an explicit choice.
+            if(!Detail.MatchesCode(key) || col.Matches.Count>1 && col.Matches[1].MatchesCode(key))
+                Detail=null;
         }
         internal void Toggle(LaunchColumn col,LaunchEntry item){
             bool pads=col==Pads;

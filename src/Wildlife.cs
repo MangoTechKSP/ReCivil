@@ -156,38 +156,49 @@ namespace ReCivil {
 
         // Regional approximations. The land-cover mask selects the actual
         // openings. The more densely sampled parks have long-established herds.
-        static int Species(double lat,double lon,out bool park){
+        // With a nonzero margin this is an overlap query. Park windows
+        // stay first because they allow trials beyond the general budget.
+        static int Species(double lat,double lon,out bool park,double dy=0,double dx=0){
+            double south=lat-dy,north=lat+dy,west=lon-dx,east=lon+dx;
             park=false;
-            if(Math.Abs(lat-34.685)<.011 && Math.Abs(lon-135.843)<.016){
+            if(Math.Abs(lat-34.685)<.011+dy && Math.Abs(lon-135.843)<.016+dx){
                 park=true;
                 return Doe;
             }
-            if(Math.Abs(lat-51.445)<.014 && Math.Abs(lon+.271)<.022){
+            if(Math.Abs(lat-51.445)<.014+dy && Math.Abs(lon+.271)<.022+dx){
                 park=true;
                 return Buck;
             }
-            if(Math.Abs(lat-38.962)<.029 && Math.Abs(lon+77.047)<.009){
+            if(Math.Abs(lat-38.962)<.029+dy && Math.Abs(lon+77.047)<.009+dx){
                 park=true;
                 return Buck;
             }
             // Herd ranges within the northern Great Plains and Rockies.
-            if((lat>=44.1 && lat<45.2 && lon>=-111.2 && lon<=-109.9) ||
-               (lat>=43.3 && lat<44 && lon>=-103.65 && lon<=-102.0) ||
-               (lat>=47.5 && lat<48.1 && lon>=-108.7 && lon<=-107.4) ||
-               (lat>=34.65 && lat<34.83 && lon>=-98.88 && lon<=-98.5))return Bison;
-            if((lat>=46 && lat<56 && lon>=-95 && lon<=-66) ||
-               (lat>=53 && lat<59 && lon>=-132 && lon<=-101) ||
-               (lat>=59 && lat<63 && lon>=-153 && lon<=-145) ||
-               (lat>=56 && lat<63 && lon>=12 && lon<=28))return Moose;
-            if(lat>=-29 && lat< -18 && lon>=14 && lon<=24)return Oryx;
-            if(lat>=56 && lat<73 && ((lon>=-168 && lon<=-59) || (lon>=11 && lon<=39)))return Caribou;
-            if(lat>=30 && lat<=51 && lon>=-115 && lon< -95)return Pronghorn;
-            if(lat>=-22 && lat<=-8 && lon>=21 && lon<=36)return Zebra;
-            if(lat>=26 && lat<=49 && lon>=-95 && lon<=-69)return Buck;
-            if(lat>=41 && lat<=45.6 && lon>=139 && lon<=146)return Doe;
-            if(lat>=-4.5 && lat<=-1 && lon>=34 && lon<=37)return Impala;
-            if(lat>=-25.6 && lat<=-22.3 && lon>=31 && lon<=32)return Impala;
+            if((north>=44.1 && south<45.2 && east>=-111.2 && west<=-109.9) ||
+               (north>=43.3 && south<44 && east>=-103.65 && west<=-102.0) ||
+               (north>=47.5 && south<48.1 && east>=-108.7 && west<=-107.4) ||
+               (north>=34.65 && south<34.83 && east>=-98.88 && west<=-98.5))return Bison;
+            if((north>=46 && south<56 && east>=-95 && west<=-66) ||
+               (north>=53 && south<59 && east>=-132 && west<=-101) ||
+               (north>=59 && south<63 && east>=-153 && west<=-145) ||
+               (north>=56 && south<63 && east>=12 && west<=28))return Moose;
+            if(north>=-29 && south< -18 && east>=14 && west<=24)return Oryx;
+            if(north>=56 && south<73 && ((east>=-168 && west<=-59) || (east>=11 && west<=39)))return Caribou;
+            if(north>=30 && south<=51 && east>=-115 && west< -95)return Pronghorn;
+            if(north>=-22 && south<=-8 && east>=21 && west<=36)return Zebra;
+            if(north>=26 && south<=49 && east>=-95 && west<=-69)return Buck;
+            if(north>=41 && south<=45.6 && east>=139 && west<=146)return Doe;
+            if(north>=-4.5 && south<=-1 && east>=34 && west<=37)return Impala;
+            if(north>=-25.6 && south<=-22.3 && east>=31 && west<=32)return Impala;
             return -1;
+        }
+
+        static int HerdTrials(Grid grid,bool featured){
+            // The first 80 featured points can be outside the normal square.
+            // For other tiles the half-width includes the 20 m edge margin.
+            if(featured)return 384;
+            double dy=grid.Size*.5/111195.0;
+            return Species(grid.Lat,grid.Lon,out bool park,dy,dy/grid.Cos)<0?0:park?384:128;
         }
 
         // Longer wilderness corridors use a slower cycle to avoid sprinting between pastures.
@@ -230,6 +241,16 @@ namespace ReCivil {
 
         // Standalone check for the assembly probe. No Unity engine calls.
         public static void CheckBehavior(){
+            Grid At(double lat,double lon)=>new Grid((int)Grid.TileX(lon),(int)Grid.TileY(lat));
+            // A centre outside a park can still supply an eligible candidate.
+            if(HerdTrials(At(1.29,103.86),false)!=0 || HerdTrials(At(1.29,103.86),true)!=384 ||
+                HerdTrials(At(44.61,-110.54),false)!=128 ||
+                HerdTrials(At(38.962,-77.039),false)!=384 ||
+                HerdTrials(At(51.445,-.25),false)!=384 ||
+                HerdTrials(At(34.685,135.858),false)!=384 ||
+                Species(-8.001,36.005,out _,.01,.01)!=Zebra ||
+                Species(56.005,-90,out _,.01,.01)!=Moose)
+                throw new InvalidOperationException("Herd search limits or habitat margins");
             if(!GrazingCountry(52.4,-3.8) || !GrazingCountry(-45.7,169.3) ||
                 GrazingCountry(51.445,-.271) || !RiverCountry(-15.73,29.31) ||
                 !Savanna(-1.47,35.02) || Savanna(1.29,103.86) || StartleDelay(Elephant)<=StartleDelay(Sheep))
@@ -305,14 +326,15 @@ namespace ReCivil {
             var herd=new List<Animal>();
             double now=Planetarium.GetUniversalTime();
             long baseId=((long)grid.Y*Grid.N+grid.X)*32;
-            var rng=new System.Random((int)(baseId/32));
             // Probe the principal clearings first in the three bundled parks.
             // Every candidate still passes exactly the same terrain checks.
             var focus=grid.Local(34.685,135.843);
             if(focus.magnitude>grid.Size)focus=grid.Local(51.445,-.271);
             if(focus.magnitude>grid.Size)focus=grid.Local(-1.47,35.02);
             bool featured=focus.magnitude<grid.Size;
-            for(int trial=0;trial<384 && herd.Count<12;trial++){
+            int trials=HerdTrials(grid,featured);
+            var rng=trials==0?null:new System.Random((int)(baseId/32));
+            for(int trial=0;trial<trials && herd.Count<12;trial++){
                 float span=grid.Size-40;
                 var centre=new Vector2((float)rng.NextDouble()-.5f,(float)rng.NextDouble()-.5f)*span;
                 if(featured && trial<80){

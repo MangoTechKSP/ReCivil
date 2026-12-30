@@ -64,6 +64,9 @@ namespace ReCivil {
             }
             Box(45.12f,45.12f,413,416.6f,0x5a656b,6,0,0,Mathf.PI*.25f);
             FreedomAntenna();
+            // Single optical proxy for the aviation strobe, separate from
+            // the decorative illumination along the communications mast.
+            m.ObstructionHead(World(V(0,l.Height+.25f,0)),0);
 
             void Curtain(Vector3 a,Vector3 b,Vector3 tip,int tint,int seed){
                 m.Seed=seed;

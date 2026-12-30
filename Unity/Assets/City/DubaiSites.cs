@@ -365,7 +365,8 @@ namespace ReCivil {
                 float[] rr={1.3f,1.02f,.94f,.83f,.686f,.58f,.36f};
                 for(int i=0;i<6;i++)
                     Drum(sides,rr[i],rr[i+1],y0[i],y0[i+1],i==5?0x71221d:Chrome,i==5?0:41,-.46f,.024f);
-                m.ObstructionHead(World(V(-.46f,(y0[5]+y0[6])*.5f,.024f)),2);
+                // Keep the optical centre clear of the tapered housing on low approaches.
+                m.ObstructionHead(World(V(-.46f,(y0[5]+y0[6])*.5f,.024f)),4);
                 if(!near)return;
                 for(int j=0;j<13;j++) {
                     float h=759.21f+j*4.95f,d=1.29f-.053f*j;

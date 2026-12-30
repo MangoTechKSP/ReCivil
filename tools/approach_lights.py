@@ -119,6 +119,10 @@ def extract(source):
     # Heathrow Aerodrome Manual 6.3.4 specifies a single four-unit bank on the left.
     for end, station in (("09L",417), ("27R",469), ("09R",420), ("27L",420)):
         catalog["EGLL",end] = ("4L", "3.000", f"{station:.2f}")
+    # CAAC ZSPD AD 2.14, AIRAC 01/27. Published distances inward from threshold.
+    for end, station in (("16L",454), ("34R",455), ("16R",452), ("34L",452),
+                         ("17L",464), ("35R",464), ("17R",452), ("35L",452)):
+        catalog["ZSPD",end] = ("4L", "3.000", f"{station:.2f}")
     # AIP China ZBAD AD 2.14, effective 25 December 2025, metres from threshold.
     # 11L is departure-only with no PAPI. Daxing.cs suppresses the generic fallback.
     for end, station in (("01L",452), ("19R",463), ("17L",450), ("35R",449),

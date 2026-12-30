@@ -96,6 +96,25 @@ namespace ReCivil {
             var pads=new LaunchDirectory(RocketPad.All);
             var ui=new LaunchDesk(directory,pads,new HashSet<string>(),new HashSet<string>(),
                 new HashSet<string>{"ZSPD"},new HashSet<string>());
+            ui.Select(false,"ZBA");
+            Check(ui.Detail==null && ui.Airports.Matches.Any(h=>h.Id=="ZBAA") &&
+                  ui.Airports.Matches.Any(h=>h.Id=="ZBAD"),"Partial airport code picked a departure");
+            ui.Inspect(ui.Airports);
+            Check(ui.Detail==ui.Airports.Matches[0],"Explicit airport selection");
+            ui.Select(false," zsp ");
+            Check(ui.Detail==null && ui.Airports.Matches.Any(h=>h.Id=="ZSPD"),"Single suggestion picked a departure");
+            ui.Select(false,"  lax ");
+            Check(ui.Detail?.Id=="KLAX","Exact code with other suggestions");
+            ui.Select(false,"ZBHH");
+            Check(ui.Detail?.Id=="CN-0418","ICAO alias of stable ID");
+            ui.Select(false,"Shanghai");
+            Check(ui.Detail!=null,"Airport name lookup");
+            var duplicate=new LaunchDirectory(new[]{
+                new Runway{Code="TEST1",Name="North",Iata="XYZ"},
+                new Runway{Code="TEST2",Name="South",Iata="XYZ"}},null);
+            var ambiguous=new LaunchDesk(duplicate,pads,empty,empty,empty,empty);
+            ambiguous.Select(false,"xyz");
+            Check(ambiguous.Detail==null && ambiguous.Airports.Matches.Count==2,"Ambiguous exact code");
             ui.Select(false,"PVG");
             var selected=ui.Detail;
             Check(selected.Id=="ZSPD" && ui.Airports.Enabled.Count==0,"No implicit registration");

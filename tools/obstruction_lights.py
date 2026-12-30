@@ -1,4 +1,4 @@
-"""Check the night beacon envelope directly against the City shader constants."""
+"""Check the red and white beacon envelopes directly against the City shader constants."""
 from pathlib import Path
 import math
 import re
@@ -95,6 +95,30 @@ def check():
     assert phases == 64 and hz == .5 and 0 <= low < high <= 1
     assert all(math.isclose(point/hz, seconds) for point, seconds in
                zip((start, rise, fall, end), (0, .056, .354, .480)))
+
+    # A white high-intensity strobe has its own clock. The model chooses
+    # pulse lengths within the L-856 ranges, independent of the red circuit.
+    period, slots = parse(r'floatcycle=frac\(_Time.y/NVAL\+tag.x/NVAL\)')
+    short, long, dusk, dark = parse(r'floatwidth=lerp\(NVAL,NVAL,smoothstep\(NVAL,NVAL,_Night\)\)')
+    on, up, down, off = parse(r'power=smoothstep\(NVAL,NVAL,u\)\*\(1-smoothstep\(NVAL,NVAL,u\)\)')
+    assert 'if(v.color.b>.5)' in section and 'if(i.tint.b>.5)' in section
+    assert 'floatu=cycle/width;' in section and 'lerp(1.5,1,smoothstep(.65,.9,_Night))*_Intensity*v.color.a' in section
+    assert 60/period == 40 and slots == phases and 0 == on < up < down < off == 1
+    assert 0 < short*period < .1 and .1 <= long*period <= .25 and 0 < dusk < dark <= 1
+    for night in (0, .5, .8, 1):
+        scale = smooth(dusk, dark, night)
+        width = short + (long-short)*scale
+        def xenon(seconds, slot, gain=1, alpha=1):
+            u = ((seconds/period + slot/slots) % 1) / width
+            return smooth(on, up, u) * (1-smooth(down, off, u)) * (1.5-.5*scale) * gain * alpha
+        for slot in range(64):
+            peak = (-slot/slots + width*(up+down)*.5) * period
+            assert xenon(peak, slot) >= 1
+            assert xenon(peak, slot, 0) == xenon(peak, slot, 1, 0) == 0
+            cycle = [xenon(ms/1000, slot) for ms in range(1500)]
+            assert sum(v > .5 >= cycle[i-1] for i, v in enumerate(cycle)) == 1
+            assert all(abs(v-xenon(period+i/1000, slot)) < 1e-11 for i, v in enumerate(cycle))
+    print('PASS white strobe, 40 flashes per minute, 75/180 ms day/night, gain and power gates')
 
     def light(seconds, phase, night=1, intensity=1):
         t = (hz*seconds + phase/phases) % 1
