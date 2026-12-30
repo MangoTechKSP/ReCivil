@@ -28,7 +28,7 @@ static class PapiChecks {
                 var batch=new Batch();
                 var g0=rev?high:low;var g1=rev?low:high;
                 float l0=rev?row.HighOffset:row.LowOffset,l1=rev?row.LowOffset:row.HighOffset;
-                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK");
+                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK" || row.Code=="LFPG");
                 AirfieldArt.BuildRunway(batch,(float)row.Length,row.Width,rev?row.High:row.Low,rev?row.Low:row.High,
                     row.Lit,false,close,row.Code,l0,l1,row.Concrete,true,g0,g1);
                 var lenses=new List<int>();
@@ -105,6 +105,26 @@ static class PapiChecks {
                 Test(expected==lenses.Count,row.Code+" unexpected directional faces");
             }
         }
+        var paris=AirfieldArt.Layout.Paris;
+        foreach(string end in new[]{"08L","26R","08R","26L","09L","27R","09R","27L"}){
+            var g=book.Find("LFPG",end);
+            var fallback=AirfieldArt.SiteGuide(paris,end,default,true);
+            int feet=end=="08L" || end=="26R" || end=="27L"?66:63;
+            Test(g.Count==4 && g.Count==fallback.Count && g.Side==fallback.Side && g.Degrees==3 &&
+                 g.Degrees==fallback.Degrees && g.Station==fallback.Station,"LFPG guide "+end);
+            Test(g.Side==(end.StartsWith("08") || end.StartsWith("27")?'R':'L') &&
+                 Math.Abs(.72+g.Station*Math.Tan((3.0-1.0/6)*Math.PI/180)-feet*.3048)<.001,
+                 "LFPG MEHT or side "+end);
+            Test(AirfieldArt.ApproachSpan(paris,end)==900,"LFPG approach span "+end);
+        }
+        var changi=AirfieldArt.Layout.Changi;
+        foreach(string end in new[]{"02L","20R","02C","20C","02R","20L"}){
+            var published=book.Find("WSSS",end);
+            var fallback=AirfieldArt.SiteGuide(changi,end,default,true);
+            Test(published.Count==4 && published.Count==fallback.Count && published.Side==fallback.Side &&
+                 published.Degrees==fallback.Degrees && published.Station==fallback.Station,"WSSS guide "+end);
+            Test(AirfieldArt.ApproachSpan(changi,end)==900,"WSSS approach span "+end);
+        }
         var kennedy=AirfieldArt.Layout.Kennedy;
         foreach(string end in new[]{"04L","04R","13L","13R","22L","22R","31L","31R"}){
             var published=book.Find("KJFK",end);
@@ -115,7 +135,7 @@ static class PapiChecks {
             Test(Math.Abs(AirfieldArt.ApproachSpan(kennedy,end)-(approach?731.52f:0))<.002f,
                  "KJFK approach span "+end);
         }
-        Test(sources==1481 && other==161 && book.Count==known.Count,"Approach data coverage");
+        Test(sources==1489 && other==161 && book.Count==known.Count,"Approach data coverage");
         foreach(string end in new[]{"09L","09R","27L","27R"}){
             var g=book.Find("EGLL",end);
             float station=end=="09L"?417:end=="27R"?469:420;

@@ -189,7 +189,11 @@ namespace ReCivil
             // The Taj Mahal uses the same helper for its decorative finial.
             bool beacon=l.Id!="Taj";
             Drum(8,.58f,.33f,b-1.5f,b,beacon?0x71221d:0xff4036,beacon?0:5);
-            if(beacon)m.ObstructionHead(World(V(0,b-.75f,0)),3);
+            if(beacon){
+                // Four braces meet above the Faisaliah housing. Seat its lens on the central cap.
+                float y=l.Id=="Faisaliah"?b+.15f:b-.75f;
+                m.ObstructionHead(World(V(0,y,0)),3);
+            }
         }
         public void Build() {
             if(l is SurveyMark survey){SurveyBuilding(survey);return;}

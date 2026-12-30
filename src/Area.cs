@@ -421,9 +421,51 @@ namespace ReCivil
             draws[i][counts[i]++]=world*Matrix4x4.TRS(p,Quaternion.AngleAxis(yaw,Vector3.up),Vector3.one*scale);
             if(counts[i]==Limit)Flush(i);
         }
+        // An active tile and its neighbours occupy distinct parity slots.
+        // Retain just the sampled elevations, never the Area, mask or world frame.
+        sealed class Ground {
+            internal int X=-1,Y;
+            internal long Revision;
+            internal readonly float[] H=new float[(Grid.Steps+1)*(Grid.Steps+1)];
+        }
+        readonly Ground[] ground={new Ground(),new Ground(),new Ground(),new Ground()};
+        long revision;
+        long Surface(Grid grid){
+            var page=ground[(grid.X&1)|((grid.Y&1)<<1)];
+            var h=grid.Heights;
+            if(page.X==grid.X && page.Y==grid.Y){
+                int i=0;
+                while(i<h.Length && h[i]==page.H[i])i++;
+                if(i==h.Length)return page.Revision;
+            }
+            Array.Copy(h,page.H,h.Length);
+            page.X=grid.X;page.Y=grid.Y;
+            return page.Revision=++revision;
+        }
+        struct GrassCell {
+            internal long Source;
+            internal Vector2 Point;
+            internal float Height,Scale;
+            internal Matrix4x4 Local;
+        }
+        // One rolling window for each placement pattern. Collisions only evict
+        // work, with a full source and coordinate check before every reuse.
+        const int Primary=39*39,Infill=11*11;
+        readonly GrassCell[] meadow=new GrassCell[Primary+Infill];
+        ref GrassCell Sample(Grid grid,ref long source,int x,int z,Vector2 p,bool fill){
+            if(source==0)source=Surface(grid);
+            int index=fill?(x*11+z)%Infill:(x*39+z)%Primary;
+            if(index<0)index+=fill?Infill:Primary;
+            ref var cell=ref meadow[fill?Primary+index:index];
+            if(cell.Source!=source || cell.Point.x!=p.x || cell.Point.y!=p.y){
+                cell.Source=source;cell.Point=p;
+                cell.Height=grid.H(p);cell.Scale=0;
+            }
+            return ref cell;
+        }
         // Match the bilinear terrain under wide fans. Restrict extra samples
         // to visible grass. Shearing the base keeps the blades upright.
-        void Meadow(Grid grid,byte[] flags,int i,int j,Vector2 p,Vector3 point,float height,
+        void Meadow(ref GrassCell cell,Grid grid,byte[] flags,int i,int j,Vector2 p,Vector3 point,float height,
                     float yaw,float scale,Matrix4x4 world,bool lite){
             if(scale<=0)return;
             float footprint=1.90f*scale;
@@ -436,11 +478,53 @@ namespace ReCivil
                 int end=y*1024+i+span;
                 for(int k=end-2*span;k<=end;k++)if((flags[k]&blocked)!=0)return;
             }
-            float east=grid.H(p+Vector2.right)-height,north=grid.H(p+Vector2.up)-height;
+            // Flags and all camera-dependent decisions are evaluated live.
+            // Reuse only an exact scale match, including the distance fade.
+            if(cell.Scale==scale){
+                Queue(lite?Foliage.LightGrass:3,world*cell.Local);
+                Grass++;return;
+            }
+            // Inside a terrain cell the bilinear surface gives both slopes from
+            // its four corners. Reserve extra height probes for the cell seams.
+            float gx=(p.x/grid.Size+.5f)*Grid.Steps,gz=(p.y/grid.Size+.5f)*Grid.Steps;
+            int ix=(int)gx,iz=(int)gz;
+            float u=gx-ix,v=gz-iz,inv=Grid.Steps/grid.Size;
+            float edge=Mathf.Max(1,footprint)*inv;
+            bool crossX=u<edge || u>1-edge,crossZ=v<edge || v>1-edge;
+            float east,north;
+            if(crossX || crossZ){
+                east=grid.H(p+Vector2.right)-height;north=grid.H(p+Vector2.up)-height;
+                if(east*east+north*north>.86f)return;
+                // Match the chord on each crossing. Lower the anchor at a crest
+                // but never lift grass over a valley.
+                float diameter=Mathf.Max(.001f,2*footprint);
+                if(crossX){
+                    var dx=Vector2.right*footprint;
+                    float a=grid.H(p-dx),b=grid.H(p+dx);
+                    point.y+=Mathf.Min(0,(a+b)*.5f-height);
+                    east=(b-a)/diameter;
+                }
+                if(crossZ){
+                    var dz=Vector2.up*footprint;
+                    float a=grid.H(p-dz),b=grid.H(p+dz);
+                    point.y+=Mathf.Min(0,(a+b)*.5f-height);
+                    north=(b-a)/diameter;
+                }
+            }else{
+                int row=iz*(Grid.Steps+1)+ix,next=row+Grid.Steps+1;
+                var h=grid.Heights;
+                east=Mathf.Lerp(h[row+1]-h[row],h[next+1]-h[next],v)*inv;
+                north=Mathf.Lerp(h[next]-h[row],h[next+1]-h[row+1],u)*inv;
+                // Retain the original comparison at borderline grades.
+                if(east*east+north*north>.85f){
+                    east=grid.H(p+Vector2.right)-height;north=grid.H(p+Vector2.up)-height;
+                }
+            }
             if(east*east+north*north>.86f)return;
             var local=Matrix4x4.TRS(point,Quaternion.AngleAxis(yaw,Vector3.up),Vector3.one*scale);
             local.m10=local.m00*east+local.m20*north;
             local.m12=local.m02*east+local.m22*north;
+            cell.Local=local;cell.Scale=scale;
             Queue(lite?Foliage.LightGrass:3,world*local);
             Grass++;
         }
@@ -577,7 +661,13 @@ namespace ReCivil
                 if(placedOnly || Mathf.Max(Mathf.Abs(cam.x),Mathf.Abs(cam.z))>half+57 || Mathf.Abs(cam.y-g.H(new Vector2(cam.x,cam.z)))>57 ||
                     (view.Focus-view.Origin).sqrMagnitude>1 && !view.Near(view.Focus,82))continue;
                 float now=Time.time;
+                long source=0;
                 int u=(int)(cam.x/3),v=(int)(cam.z/3);
+                // Align adjacent half-windows to their shared tile edge.
+                // Only cache indices move. Planting remains in local metres.
+                int edge=(int)(half/3+.5f);
+                int dx0=u+19>=edge?edge:u-19<=-edge?-edge:0;
+                int dz0=v+19>=edge?edge:v-19<=-edge?-edge:0;
                 for(int x=u-reach;x<=u+reach;x++)for(int z=v-reach;z<=v+reach;z++) {
                     uint n=Mix(unchecked((uint)(x*731523+z*374761393+g.X)));
                     Vector2 p=new Vector2(x*3+(n&255)*.009f,z*3+((n>>8)&255)*.009f);
@@ -585,7 +675,8 @@ namespace ReCivil
                     if(i<1||i>1022||j<1||j>1022)continue;
                     int f=a.Flags[j*1024+i];
                     if((f&145)!=0 || (f&6)==0)continue;
-                    float h=g.H(p);
+                    ref var cell=ref Sample(g,ref source,x-dx0,z-dz0,p,false);
+                    float h=cell.Height;
                     if(h<=0)continue;
                     var point=Batch.P(p,h-.055f);
                     if(nearKsc && site.Excludes(ksc,point,3))continue;
@@ -610,7 +701,7 @@ namespace ReCivil
                     float scale=fade*(.7f+((n>>16)&255)*.0035f);
                     if(id==3){
                         if(!lite)scale=fade*(.97f+((n>>16)&255)*.00112f);
-                        Meadow(g,a.Flags,i,j,p,point,h,n%360,Mathf.Min(1.40f,scale),world,lite);
+                        Meadow(ref cell,g,a.Flags,i,j,p,point,h,n%360,Mathf.Min(1.40f,scale),world,lite);
                         continue;
                     }
                     Grass++;
@@ -634,7 +725,8 @@ namespace ReCivil
                         int f=a.Flags[j*1024+i];
                         if((f&District.Meadow)==0 ||
                            (f&(District.Block|District.Water|District.Verge|District.Forest|District.Urban))!=0)continue;
-                        float h=g.H(p);
+                        ref var cell=ref Sample(g,ref source,x-dx0,z-dz0,p,true);
+                        float h=cell.Height;
                         if(h<=0 || h>1850)continue;
                         var point=Batch.P(p,h-.055f);
                         float d=(cam-point).sqrMagnitude;
@@ -642,7 +734,7 @@ namespace ReCivil
                            !view.Contains(world.MultiplyPoint3x4(point),3))continue;
                         if(a.Burns!=null && a.CharAt(p,now)>.25f)continue;
                         float scale=Mathf.Clamp01((10-Mathf.Sqrt(d))*.4f)*(.96f+((n>>16)&255)*.0007f);
-                        Meadow(g,a.Flags,i,j,p,point,h,n%360,scale,world,true);
+                        Meadow(ref cell,g,a.Flags,i,j,p,point,h,n%360,scale,world,true);
                     }
                 }
             }

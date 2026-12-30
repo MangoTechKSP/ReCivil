@@ -79,6 +79,12 @@ def extract(source):
                     catalog[key] = choices.pop()
                 elif choices:
                     skipped["conflict"] += 1
+    # France LFPG AD 2.14 and ADC 01. Derive the level-deck station
+    # from the lower on-slope boundary, as for VHHH below.
+    for end, side, eye in (("08L","R",66), ("26R","L",66), ("08R","R",63), ("26L","L",63),
+                           ("09L","L",63), ("27R","R",63), ("09R","L",63), ("27L","R",66)):
+        station = (eye*.3048-.72)/math.tan(math.radians(3-1/6))
+        catalog["LFPG",end] = ("4"+side, "3.000", f"{station:.2f}")
     # WSSS AD 2.14 lists distances from the threshold. The Hong Kong
     # chart lists MEHT, so derive a flat-deck station from the lower edge
     # of the on-slope sector and the model's 0.72 m optical centre.

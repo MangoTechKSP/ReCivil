@@ -1,6 +1,6 @@
 # Runway lighting and pavement
 
-Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK or HKG. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
+Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK, HKG, SIN or CDG. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
 
 ## London Heathrow
 
@@ -87,10 +87,35 @@ The [Hong Kong AIP](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/html/
 
 The centre runway's wheel surface now includes the arrow-marked pavement beyond the original endpoints, 266.53 m west and 146.25 m east. No additional terrain is flattened. A coarse elevation check suggests a possible 0.33 m protrusion near 25C. Test the wheels on the installed terrain before relying on a full rollout.
 
+## Singapore Changi
+
+Approach 20R over the arrow-marked pavement. Look for the 740 m displacement, five white crossbars and red edge lights before the threshold. The other five arrays have red inner side rows. Paired striped screens stand near the centre runway's approach paths. The three decks have different wear and overrun markings.
+
+| Approach | PAPI side and station |
+| --- | --- |
+| 02L / 20R | Both 422 m / both 410 m |
+| 02C / 20C | Both 418 m / left 418 m |
+| 02R / 20L | Both 415 m / both 415 m |
+
+The [Singapore AIP, AD 2.12–14](https://aim-sg.caas.gov.sg/aim-content/uploads/aip/24-DEC-2026/AIP-3/2026-12-24-000000/html/eAIP/SG-AD-2-WSSS-en-GB.html), [aerodrome plan](https://aim-sg.caas.gov.sg/aim-content/uploads/aip/24-DEC-2026/AIP-3/2026-12-24-000000/pdf/SG-AD-2-WSSS-ADC-2-to-2.1.pdf) and [Changi Airport photograph](https://www.changiairport.com/content/dam/changiairport/sg/corporate/evergreen/media-hub/changijourney/airport-that-never-sleeps/2024/five-things-you-did-not-know-about-the-runway/changi-airport-runway-facts-1080x270.jpg) informed the scenery. All PAPI installations use the nominal 3° guide. Screen dimensions and wheel tracks are estimates. The simulation retains the permanent installation and all start options during the [temporary 02R/20L closure](https://aim-sg.caas.gov.sg/aim-content/uploads/aip/24-DEC-2026/AIP-3/2026-12-24-000000/html/eSUP/SG-eSUP-AIRAC-2026-171-en-GB.html).
+
+## Paris Charles de Gaulle
+
+The outer arrival strips have sixteen threshold stripes, stronger rubber deposits and illuminated approaches. The longer inner strips have twelve stripes and wider shoulders. In the normal segregated configuration the two inner approach arrays and touchdown lights remain installed but dark. The inner identification flashes are grouped with the approach lights by interpretation. Runway edge, threshold, centreline and end lights and all eight PAPI banks remain active at night. The operating configuration is fixed.
+
+| Approach | PAPI side and station |
+| --- | --- |
+| 08L / 26R | Right 391.92 m / left 391.92 m |
+| 09R / 27L | Left 373.45 m / right 391.92 m |
+| 09L / 27R | Left 373.45 m / right 373.45 m |
+| 08R / 26L | Right 373.45 m / left 373.45 m |
+
+See the [French AIP, AD 2.12–14 and 20.3.2.1.2](https://www.sia.aviation-civile.gouv.fr/media/dvd/eAIP_24_DEC_2026/FRANCE/AIRAC-2026-12-24/html/eAIP/FR-AD-2.LFPG-fr-FR.html), [aerodrome chart](https://www.sia.aviation-civile.gouv.fr/media/dvd/eAIP_24_DEC_2026/FRANCE/AIRAC-2026-12-24/html/eAIP/Cartes/LFPG/AD_2_LFPG_ADC_01.pdf) and [IGN orthophotos](https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetCapabilities). The PAPI positions use published minimum eye heights on a flat deck. Paint positions follow image measurements. At 26R the existing 600.15 m inset includes 74.15 m of pavement outside the depicted runway, leaving a 526 m displacement. Wheel support continues under this overrun. The simulator keeps the existing starts.
+
 ## Viewing distance and limits
 
 The runway mesh carries signed optical directions. A fitting can present different colours in opposite directions without two overlapping luminous surfaces. The shader adjusts visible aperture size and sequencer timing. The lamps share the airport power state and add no individual light objects or per-frame scripts.
 
 The deck uses two scales of the existing filtered grain texture. Grooved asphalt uses a nominal 6.35 mm cut on a 38.1 mm pitch, following [FAA AC 150/5370-10G, item P-621](https://www.faa.gov/documentlibrary/media/advisory_circular/ac-150-5370-10g-updated-201605.pdf#page=446) as a visual reference. These dimensions have not been measured at either airport. The shader integrates each groove across the projected pixel and rolls the contrast off before the repetition becomes too fine to resolve. Concrete slab tint fades with distance.
 
-Vegetation masks protect the shoulders, modelled blast pads and approach corridors. Only Hong Kong's centre strip has extended wheel support. Shoulders, blast pads and approach arrays remain outside that support. At Heathrow, a flat runway triggers a one-time survey per loaded strip. The two arrays together use 177 terrain probes in batches of up to eight. A low row rises as a unit to leave 0.36 m of clearance. Terrain more than 8 m above the deck is ignored. The survey skips map view and high time warp. Narrow ridges between samples and terrain outside Heathrow can still obscure lamps. Check the outer crossbars on the actual terrain. The CPU previews omit terrain and use simplified light sizes. This scenery is for simulation only.
+Vegetation masks protect the shoulders, modelled blast pads and approach corridors. Only Hong Kong's centre strip has extended wheel support. Shoulders, blast pads and approach arrays remain outside that support. At Heathrow, a flat runway triggers a one-time survey per loaded strip. The two arrays together use 177 terrain probes in batches of up to eight. A low row rises as a unit to leave 0.36 m of clearance. Terrain more than 8 m above the deck is ignored. The survey skips map view and high time warp. The survey also covers Changi and Paris Charles de Gaulle. In a coarse terrain replay, all 1,086 sampled Changi and 1,192 sampled Paris apertures cleared the interpolated heights. With sharp height steps, one Changi light remained 0.33 m below its cell. Narrow ridges between samples and unsurveyed fields can still obscure lamps. Check the outer crossbars on the actual terrain. The CPU previews omit terrain and use simplified light sizes. This scenery is for simulation only.
