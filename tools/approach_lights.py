@@ -79,6 +79,19 @@ def extract(source):
                     catalog[key] = choices.pop()
                 elif choices:
                     skipped["conflict"] += 1
+    # LVNL AIRAC 13/2026 EHAM AD 2.14. No PAPI on 18L or 36L.
+    # The bilateral bank at 24 shares one flat-deck MEHT projection.
+    for end, eye in (("04",50), ("22",48), ("06",70), ("24",70), ("09",64),
+                     ("27",67), ("18C",68), ("36C",70), ("36R",70), ("18R",70)):
+        angle = 3.1 if end=="22" else 3.0
+        station = (eye*.3048-.72)/math.tan(math.radians(angle-1/6))
+        catalog["EHAM",end] = ("4B" if end=="24" else "4L", f"{angle:.3f}", f"{station:.2f}")
+    # Korea AIP RKSI AD 2.14, 23 December 2026. Use the lower
+    # on-slope boundary and model lens height on a level runway.
+    for end in ("15L","15R","33L","33R","16L","16R","34L","34R"):
+        eye = 64.64 if end[:2] in ("15","33") else 67.14
+        station = (eye*.3048-.72)/math.tan(math.radians(3-1/6))
+        catalog["RKSI",end] = ("4L", "3.000", f"{station:.2f}")
     # DFS AD 2 EDDF 1-7, 7 Dec 2017, and Hesse DOP20. Convert
     # published MEHT to a nominal flat-deck station. No arrivals on 18/36.
     for end, side, eye in (("07L","L",61), ("25R","R",61), ("07C","L",67),

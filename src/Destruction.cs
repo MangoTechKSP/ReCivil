@@ -46,7 +46,13 @@ namespace ReCivil {
         public float Maximum{get;private set;}
         public string Target{get;private set;}
         readonly List<Animation> moving=new List<Animation>();
-        readonly Dictionary<string,List<Hit>> changed=new Dictionary<string,List<Hit>>();
+        // The usual single strike needs no per-area table. Build an index
+        // only when a second building in that area takes damage.
+        sealed class History {
+            internal Hit First;
+            internal Dictionary<int,Hit> Others;
+        }
+        readonly Dictionary<string,History> changed=new Dictionary<string,History>();
         readonly List<Area> facilities=new List<Area>();
         readonly List<Area> cities;
         internal int AreaRevision{get;private set;}
@@ -140,8 +146,10 @@ namespace ReCivil {
             AreaRevision=unchecked(AreaRevision+1);
             Burns.Attach(a);
             if(!changed.TryGetValue(a.DamageKey,out var hits))return;
-            foreach(var l in a.Housing.All)foreach(var hit in hits){
-                if(l.Stamp!=hit.Stamp)continue;
+            // Preserve housing order even when several lots share a stamp.
+            foreach(var l in a.Housing.All){
+                var hit=hits.First;
+                if(hit.Stamp!=l.Stamp && (hits.Others==null || !hits.Others.TryGetValue(l.Stamp,out hit)))continue;
                 hit.Fit(StructureHealth.Capacity(l));
                 if(hit.Health.Drawn>0 || hit.Needs(hit.Capacity))Generate(a,l,hit,false,hit.Quality==0);
             }
@@ -218,6 +226,20 @@ namespace ReCivil {
                 }
             }
         }
+        Hit Record(Area area,Lot lot){
+            if(!changed.TryGetValue(area.DamageKey,out var hits)){
+                hits=new History{First=new Hit{Stamp=lot.Stamp}};
+                changed.Add(area.DamageKey,hits);Total++;
+                return hits.First;
+            }
+            if(hits.First.Stamp==lot.Stamp)return hits.First;
+            if(hits.Others==null)hits.Others=new Dictionary<int,Hit>();
+            if(!hits.Others.TryGetValue(lot.Stamp,out var hit)){
+                hit=new Hit{Stamp=lot.Stamp};
+                hits.Others.Add(lot.Stamp,hit);Total++;
+            }
+            return hit;
+        }
         public bool Strike(Area area,Lot lot,Vector3 point,Vector3 velocity,float energy,bool lite,bool directDamage=false,Guid craft=default(Guid),bool secondary=false){
             if(!(energy>0 && energy<float.PositiveInfinity) || area.Destroyed.Contains(lot.Stamp))return false;
             var response=default(StructureHealth.Impact);
@@ -226,13 +248,7 @@ namespace ReCivil {
                 if(!response.Valid || !(response.Damage>0))return false;
                 energy=response.Damage;
             }
-            changed.TryGetValue(area.DamageKey,out var list);
-            Hit hit=null;
-            if(list!=null)foreach(var entry in list)if(entry.Stamp==lot.Stamp){hit=entry;break;}
-            if(hit==null){
-                if(list==null)changed[area.DamageKey]=list=new List<Hit>();
-                hit=new Hit{Stamp=lot.Stamp};list.Add(hit);Total++;
-            }
+            var hit=Record(area,lot);
             float hp=StructureHealth.Capacity(lot);
             hit.Fit(hp);
             if(!directDamage){

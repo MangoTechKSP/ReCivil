@@ -10,6 +10,76 @@ static class PapiChecks {
     static void Test(bool ok,string text){
         if(!ok)throw new Exception(text);
     }
+    static void CheckSchiphol(Runway row,ApproachLights book){
+        float length=(float)row.Length;
+        foreach(bool reverse in new[]{false,true})foreach(bool near in new[]{false,true}){
+            string a=reverse?row.High:row.Low,b=reverse?row.Low:row.High;
+            var mesh=new Batch();
+            AirfieldArt.BuildRunway(mesh,length,row.Width,a,b,true,false,near,row.Code,
+                reverse?row.HighOffset:row.LowOffset,reverse?row.LowOffset:row.HighOffset,
+                false,false,book.Find(row.Code,a),book.Find(row.Code,b));
+            int centre=0,back=0,starter=0,green=0;
+            for(int i=0;i+3<mesh.V.Count;i++){
+                if(mesh.Surface(i)!=5)continue;
+                var v=(mesh.V[i]+mesh.V[i+2])*.5f;
+                int mode=(int)((mesh.FacadeUV(i).y+1)*.25f)*(reverse?-1:1);
+                if(mesh.Tint(i)==0x64ff93 && Math.Abs(mode)==1)green++;
+                if(Math.Abs(v.y-.095f)<.001f){
+                    float station=length*.5f+(reverse?-v.z:v.z);
+                    if(row.Low=="18L" && station<row.LowOffset){
+                        Test(Math.Abs(station-390.9f)>=42 && mode==1,"EHAM 18L crossing or reverse light");
+                        starter++;
+                    }
+                    if(Math.Abs(v.x)<.01f){
+                        centre++;
+                        if(mode!=1)back++;
+                    }
+                }
+                i+=3;
+            }
+            Test(green==(row.Width>50?40:30),"EHAM threshold lights "+row.Low);
+            if(row.Low=="04")Test(centre==0,"EHAM Oostbaan centreline");
+            if(row.Low=="09")Test(centre==229 && back==115,"EHAM 09/27 directional spacing");
+            if(row.Low=="18L")Test(starter>0,"EHAM 18L starter absent");
+        }
+    }
+    static void CheckIncheon(Runway row,ApproachLights book){
+        float length=(float)row.Length;
+        foreach(bool reverse in new[]{false,true})foreach(bool near in new[]{false,true}){
+            string a=reverse?row.High:row.Low,b=reverse?row.Low:row.High;
+            var mesh=new Batch();
+            AirfieldArt.BuildRunway(mesh,length,row.Width,a,b,true,false,near,row.Code,
+                                    0,0,false,false,book.Find(row.Code,a),book.Find(row.Code,b));
+            int centre=0,edges=0;
+            var green=new int[2];var stop=new int[2];var flashes=new int[2];var span=new float[2];
+            for(int i=0;i+3<mesh.V.Count;i++){
+                if(mesh.Surface(i)!=5)continue;
+                var v=(mesh.V[i]+mesh.V[i+2])*.5f;
+                int side=v.z>0?1:0,sign=side==0?1:-1;
+                int mode=(int)((mesh.FacadeUV(i).y+1)*.25f)*sign;
+                float d=Math.Abs(v.z)-length*.5f;
+                if(mesh.Tint(i)==0x64ff93 && mode==1)green[side]++;
+                if(d>0 && mode<0){
+                    Test(mode==-1 && d<120.01f && mesh.Tint(i)==0xff3120,"RKSI stopway direction");
+                    stop[side]++;
+                }
+                if(mode>=10)flashes[side]++;
+                if(d>span[side])span[side]=d;
+                if(Math.Abs(v.y-.095f)<.001f){
+                    if(Math.Abs(v.x)<.01f)centre++;else edges++;
+                }
+                i+=3;
+            }
+            Test(centre==(int)(length/15) && edges==2*(int)(length/60),"RKSI light intervals");
+            for(int j=0;j<2;j++)
+                Test(green[j]==30 && stop[j]==12 && flashes[j]==20 && Math.Abs(span[j]-900)<.01,
+                     "RKSI approach geometry "+(j==0?a:b));
+            var dark=new Batch();
+            AirfieldArt.BuildRunway(dark,length,row.Width,a,b,false,false,near,row.Code,
+                                    0,0,false,false,book.Find(row.Code,a),book.Find(row.Code,b));
+            for(int i=0;i<dark.V.Count;i++)Test(dark.Surface(i)!=5 && dark.Surface(i)!=33,"RKSI unlit");
+        }
+    }
     internal static void Run(List<Runway> rows){
         var book=new ApproachLights("GameData/ReCivil/PluginData");
         int sources=0,other=0,faces=0,sides=0;
@@ -28,7 +98,7 @@ static class PapiChecks {
                 var batch=new Batch();
                 var g0=rev?high:low;var g1=rev?low:high;
                 float l0=rev?row.HighOffset:row.LowOffset,l1=rev?row.LowOffset:row.HighOffset;
-                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK" || row.Code=="LFPG" || row.Code=="KSEA" || row.Code=="EDDF");
+                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK" || row.Code=="LFPG" || row.Code=="KSEA" || row.Code=="EDDF" || row.Code=="RKSI" || row.Code=="EHAM");
                 AirfieldArt.BuildRunway(batch,(float)row.Length,row.Width,rev?row.High:row.Low,rev?row.Low:row.High,
                     row.Lit,false,close,row.Code,l0,l1,row.Concrete,true,g0,g1);
                 var lenses=new List<int>();
@@ -62,6 +132,10 @@ static class PapiChecks {
                 int expected=0;
                 for(int s=-1;s<=1;s+=2){
                     var g=s<0?g0:g1;
+                    if(row.Code=="EHAM"){
+                        string end=(s<0)!=rev?row.Low:row.High;
+                        if(end=="18L" || end=="36L")continue;
+                    }
                     if(row.Code=="EDDF" && (row.Low=="18" || row.Low=="36"))continue;
                     if(row.Code=="ZBAD" && ((s<0)!=rev?row.Low:row.High)=="11L")continue;
                     if(row.Code=="RJTT" && ((s<0)!=rev?row.Low:row.High)=="05")continue;
@@ -104,6 +178,54 @@ static class PapiChecks {
                     }
                 }
                 Test(expected==lenses.Count,row.Code+" unexpected directional faces");
+            }
+        }
+        var schiphol=AirfieldArt.Layout.Schiphol;
+        foreach(var row in rows){
+            if(row.Code!="EHAM")continue;
+            CheckSchiphol(row,book);
+            float l=(float)row.Length;
+            Test(AirfieldArt.LayoutFor("EHAM",row.Low,row.High,l,row.Width,row.LowOffset,row.HighOffset,false)==schiphol &&
+                 AirfieldArt.LayoutFor("EHAM",row.High,row.Low,l,row.Width,row.HighOffset,row.LowOffset,false)==schiphol &&
+                 AirfieldArt.LayoutFor("EHAM",row.Low,row.High,l,row.Width,row.LowOffset+1,row.HighOffset,false)!=schiphol,
+                 "Schiphol reciprocal gate "+row.Low);
+            foreach(string end in new[]{row.Low,row.High}){
+                var fallback=AirfieldArt.SiteGuide(schiphol,end,default,true);
+                var g=book.Find("EHAM",end);
+                int span=end=="04" || end=="22"?450:end=="27"?750:
+                         end=="24" || end=="09" || end=="18L" || end=="36L"?0:900;
+                Test(AirfieldArt.ApproachSpan(schiphol,end)==span,"EHAM approach "+end);
+                if(end=="18L" || end=="36L"){
+                    Test(!g.Known && fallback.Known && fallback.Count==0,"EHAM departure "+end);
+                    continue;
+                }
+                int eye=end=="04"?50:end=="22"?48:end=="09"?64:end=="27"?67:end=="18C"?68:70;
+                float angle=end=="22"?3.1f:3;
+                double station=(eye*.3048-.72)/Math.Tan((angle-1.0/6)*Math.PI/180);
+                Test(g.Count==4 && g.Side==(end=="24"?'B':'L') && g.Degrees==angle &&
+                     Math.Abs(g.Station-station)<.01 && fallback.Count==4 && fallback.Degrees==angle &&
+                     fallback.Side==g.Side && fallback.Station==g.Station,"EHAM PAPI "+end);
+            }
+        }
+        var incheon=AirfieldArt.Layout.Incheon;
+        foreach(var row in rows){
+            if(row.Code!="RKSI")continue;
+            CheckIncheon(row,book);
+            float length=(float)row.Length;
+            Test(AirfieldArt.LayoutFor(row.Code,row.Low,row.High,length,row.Width,0,0,false)==incheon &&
+                 AirfieldArt.LayoutFor(row.Code,row.High,row.Low,length,row.Width,0,0,false)==incheon &&
+                 AirfieldArt.LayoutFor(row.Code,row.High,row.Low,length,row.Width,1,0,false)!=incheon &&
+                 AirfieldArt.LayoutFor(row.Code,row.Low,row.High,length,45,0,0,false)!=incheon &&
+                 AirfieldArt.LayoutFor(row.Code,row.Low,row.High,length,row.Width,0,0,true)!=incheon,
+                 "RKSI runway dimensions and reciprocal "+row.Low);
+            foreach(string end in new[]{row.Low,row.High}){
+                var g=book.Find("RKSI",end);
+                var fallback=AirfieldArt.SiteGuide(incheon,end,default,true);
+                double feet=end[1]=='5' || end[1]=='3'?64.64:67.14;
+                double station=(feet*.3048-.72)/Math.Tan((3-1.0/6)*Math.PI/180);
+                Test(g.Count==4 && g.Side=='L' && g.Degrees==3 && Math.Abs(g.Station-station)<.01 &&
+                     fallback.Count==4 && fallback.Side=='L' && fallback.Station==g.Station &&
+                     AirfieldArt.ApproachSpan(incheon,end)==900,"RKSI approach "+end);
             }
         }
         var frankfurt=AirfieldArt.Layout.Frankfurt;
@@ -167,7 +289,7 @@ static class PapiChecks {
             Test(Math.Abs(AirfieldArt.ApproachSpan(kennedy,end)-(approach?731.52f:0))<.002f,
                  "KJFK approach span "+end);
         }
-        Test(sources==1495 && other==161 && book.Count==known.Count,"Approach data coverage");
+        Test(sources==1513 && other==161 && book.Count==known.Count,"Approach data coverage");
         foreach(string end in new[]{"09L","09R","27L","27R"}){
             var g=book.Find("EGLL",end);
             float station=end=="09L"?417:end=="27R"?469:420;

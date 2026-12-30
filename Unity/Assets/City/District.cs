@@ -368,7 +368,7 @@ namespace ReCivil
                 float bottom=Foundation(paths,Mathf.Min(low,baseY));
                 if(f.Min==0 || !Housing.Supported(paths,min,max,floor,baseY))floor=bottom;
             }
-            int key=Housing.Add(paths,min,max,floor,top,high,area,c,roof,style);
+            int key=Housing.Add(paths,min,max,floor,top,high,area,c,roof,style,height,out int stamp);
             Buildings.Seed=Details.Seed=key;
             // Image-only residential proposals can share a short ridgeline.
             // Keep the peak at the estimated height, identical across LODs.
@@ -423,7 +423,7 @@ namespace ReCivil
             var frontAxis=right-left;
             float heading=Mathf.Atan2(frontAxis.y,frontAxis.x);
             bool tank=G.Lat>40.55 && G.Lat<40.91 && G.Lon> -74.06 && G.Lon< -73.73 &&
-                height>=18 && height<=97 && (Housing.All[key-1].Stamp&3)==0;
+                height>=18 && height<=97 && (stamp&3)==0;
             if(area>320 && Fits(r,ctr,3)){
                 bool premium=specialRoofCount<48 && height>=15 && (tank || height>55);
                 if(premium)specialRoofCount++;
@@ -435,7 +435,6 @@ namespace ReCivil
                 f.Sub=="industrial" || f.Sub=="warehouse";
             bool apartments=f.Class=="apartments" || f.Class=="residential" ||
                 f.Sub=="apartments" || f.Sub=="residential";
-            int stamp=Housing.All[key-1].Stamp;
             if(SolarArrays<32 && !f.FromImage &&
                 f.Min==0 && height<48 && area>=420 && (industrial || (stamp&7)==1) &&
                 Fits(r,ctr,8)){
