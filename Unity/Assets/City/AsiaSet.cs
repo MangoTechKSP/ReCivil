@@ -477,6 +477,8 @@ namespace ReCivil {
                 else Skin(sill,stop,0x8faebb,18,104,6,panes);
                 Skin(stop,rim,Pearl,41);
                 RoofPlant(rim);
+                // At each eighth-turn peak the 32 and 128 bay rings coincide.
+                for(int k=0;k<4;k++)m.ObstructionHead(World(rim[(2*k+1)*count/8]+Vector3.up*.16f));
                 if(panes==null)return;
                 for(int i=0;i<count;i++){
                     int j=(i+1)%count;

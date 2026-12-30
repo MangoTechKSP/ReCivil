@@ -388,7 +388,9 @@ namespace ReCivil
         }
         void LateUpdate() {
             if(!material)return;
-            if(MapView.MapIsEnabled){MapFrame();return;}
+            bool map=MapView.MapIsEnabled;
+            SyncPanelLayout(map);
+            if(map){MapFrame();return;}
             bool waking=mapSleeping;
             if(waking){
                 solids.ForgetWindow();
@@ -736,16 +738,31 @@ namespace ReCivil
             }
             g.Heights[n]=(float)(Math.Max(0,h)-(dx*dx+dz*dz)*g.Size*g.Size/(2*earth.Radius));
         }
+        // Unity starts GUILayout before entering OnGUI, even for an empty
+        // callback. Change its mode outside GUI events and only on transitions.
+        bool panelLayout=true,layoutReady;
+        void SyncPanelLayout(bool map){
+            bool next=panel && !hidden && !map;
+            if(next==panelLayout)return;
+            useGUILayout=next;
+            panelLayout=next;
+            layoutReady=false;
+        }
         void OnGUI() {
-            if(hidden || !enabled || !material || MapView.MapIsEnabled || (page>=6 && !Application.isFocused))return;
-            if(panel) {
-                if(Event.current.type==EventType.Layout)ApplyNavigation();
-                rect=GUILayout.Window(GetInstanceID(),rect,Window,"ReCivil   /   Sol Earth   ·   Alt + Y",GUILayout.Width(Mathf.Min(navigation.Width,Screen.width)),GUILayout.Height(Mathf.Min(navigation.Height,Screen.height)));
-                rect.x=Mathf.Clamp(rect.x,0,Mathf.Max(0,Screen.width-rect.width));
-                rect.y=Mathf.Clamp(rect.y,0,Mathf.Max(0,Screen.height-rect.height));
-                if(page>=6 && Event.current.type==EventType.Repaint)
-                    RangeLock(ShowingPosition && Application.isFocused && (deskTyping || placeTyping || rect.Contains(Event.current.mousePosition)));
+            if(!panelLayout)return;
+            if(!panel || hidden || !enabled || !material || MapView.MapIsEnabled || (page>=6 && !Application.isFocused)){
+                layoutReady=false;return;
             }
+            // A toolbar callback or map switch can arrive after LateUpdate.
+            // Never reopen a window in the middle of an old layout pass.
+            if(Event.current.type==EventType.Layout){
+                ApplyNavigation();layoutReady=true;
+            }else if(!layoutReady)return;
+            rect=GUILayout.Window(GetInstanceID(),rect,Window,"ReCivil   /   Sol Earth   ·   Alt + Y",GUILayout.Width(Mathf.Min(navigation.Width,Screen.width)),GUILayout.Height(Mathf.Min(navigation.Height,Screen.height)));
+            rect.x=Mathf.Clamp(rect.x,0,Mathf.Max(0,Screen.width-rect.width));
+            rect.y=Mathf.Clamp(rect.y,0,Mathf.Max(0,Screen.height-rect.height));
+            if(page>=6 && Event.current.type==EventType.Repaint)
+                RangeLock(ShowingPosition && Application.isFocused && (deskTyping || placeTyping || rect.Contains(Event.current.mousePosition)));
         }
     }
 }

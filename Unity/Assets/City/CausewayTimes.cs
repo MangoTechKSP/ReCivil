@@ -175,7 +175,8 @@ namespace ReCivil {
                 Box(6,10,max-.81f,max-.18f,0xae9f91,41,east?72:-34,3);
                 foreach(var edge in new[]{P(east?71:-34,5),P(x,-27)}){
                     Box(.58f,.58f,max-.82f,max-.17f,Frame,41,edge.x,edge.z);
-                    int k=m.V.Count;Box(.31f,.31f,max-.17f,max,0xff3518,5,edge.x,edge.z);Power(k,194);
+                    Box(.31f,.31f,max-.17f,max,0x71221d,0,edge.x,edge.z);
+                    m.ObstructionHead(World(V(edge.x,max-.085f,edge.z)));
                 }
             }
 

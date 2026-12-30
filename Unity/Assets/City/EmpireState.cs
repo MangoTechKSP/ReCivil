@@ -299,7 +299,8 @@ namespace ReCivil {
             }
             Drum(8,2.95f,2.95f,403,403.6f,0xcbe5f2,5);
             Drum(8,1.71f,1.71f,423,423.58f,0xe7dbc5,5);
-            Drum(8,.51f,.31f,442.55f,443.2f,0xff4d38,5);
+            Drum(8,.51f,.31f,442.55f,443.2f,0x71221d,0);
+            m.ObstructionHead(World(V(0,442.875f,0)),2);
         }
     }
 }

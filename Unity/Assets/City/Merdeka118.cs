@@ -265,6 +265,10 @@ namespace ReCivil {
                             var outD=V(d.x,0,d.z-24.9f).normalized*.21f;
                             Beam(a+outA,d+outD,distant?.31f:.28f,0xb7dbff,5,distant?3:4);
                         }
+                        if((i&1)==0 && (k&1)==1 && k<=6){
+                            var lamp=V(a.x,a.y,a.z-24.9f).normalized*.28f+a;
+                            m.ObstructionHead(World(lamp+Vector3.up*.29f));
+                        }
                         if(distant)continue;
                         Beam(a,b,.085f,Silver,41,4);
                         Beam(a,c,.061f,Silver,41,4);
@@ -280,12 +284,13 @@ namespace ReCivil {
                         }
                         if(i%2==0 && k%2==1){
                             var p=V(a.x,a.y,a.z-24.9f).normalized*.28f+a;
-                            Drum(6,.24f,.23f,p.y,p.y+.58f,0xff4338,5,p.x,p.z);
+                            Drum(6,.24f,.23f,p.y,p.y+.58f,0x71221d,0,p.x,p.z);
                         }
                     }
                 }
                 Drum(8,.95f,.69f,677.34f,height-.69f,Silver,41,0,24.9f);
-                Drum(8,.64f,.51f,height-.69f,height,0xff3436,5,0,24.9f);
+                Drum(8,.64f,.51f,height-.69f,height,0x71221d,0,0,24.9f);
+                m.ObstructionHead(World(V(0,height-.345f,24.9f)),2);
             }
 
             // The low pavilion stays inside the original local clearance.

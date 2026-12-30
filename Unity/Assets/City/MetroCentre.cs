@@ -482,7 +482,8 @@ namespace ReCivil {
                         Box(6.96f,2.31f,101.65f,101.78f,Nickel,41,x,17.37f*side);
                     }
                     Drum(detail?12:5,.18f,.064f,99.18f,104.32f,Nickel,41,0,side*14.6f);
-                    Drum(detail?8:4,.124f,.124f,104.32f,104.5f,0xf44e39,5,0,side*14.6f);
+                    Drum(detail?8:4,.124f,.124f,104.32f,104.5f,0x71221d,0,0,side*14.6f);
+                    m.ObstructionHead(World(V(0,104.41f,side*14.6f)));
                     if(detail)for(int j=-1;j<=1;j++){
                         Drum(16,1.18f,1.18f,101.22f,101.53f,Shadow,41,side*6.77f,j*2.62f);
                         Drum(10,.26f,.26f,101.53f,101.62f,Nickel,41,side*6.77f,j*2.62f);

@@ -25,7 +25,8 @@ namespace ReCivil {
             }
             Drum(8,1.66f,.92f,281.9f,292,ChChrome,16);
             Drum(8,.92f,.21f,292,318.65f,ChChrome,16);
-            Drum(8,.24f,.12f,318.65f,319,0xff5144,5);
+            Drum(8,.24f,.12f,318.65f,319,0x71221d,0);
+            m.ObstructionHead(World(V(0,318.825f,0)));
         }
         void ChPanel(float angle,float x,float z,float y,float w,float h,int tint,int style=0){
             var a=Rotate(V(x-.5f*w,y,z),angle);

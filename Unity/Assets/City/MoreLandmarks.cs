@@ -24,7 +24,8 @@ namespace ReCivil {
         }
         void SpireAt(float x,float z,float y,float h,float r){
             Drum(far?5:10,r,.18f,y,h,Steel,0,x,z);
-            Drum(6,.53f,.39f,h-1.2f,h,0xff4f31,5,x,z);
+            Drum(6,.53f,.39f,h-1.2f,h,0x71221d,0,x,z);
+            m.ObstructionHead(World(V(x,h-.6f,z)),2);
         }
         void DubaiFrame(){
             const int bronze=0xc69540,brass=0xe1b666;

@@ -594,6 +594,10 @@ public static class CityBuild
                 "Meadow geometry budget");
             foreach(var point in meadow.V)
                 Require(point.sqrMagnitude<1.84f*1.84f,"Meadow clearance");
+            for(int k=0;k<meadow.V.Count;k+=4){
+                Require(Mathf.Max(meadow.V[k].y,meadow.V[k+1].y)*1.4f<.055f,"Meadow root above terrain");
+                Require(Mathf.Min(meadow.V[k+2].y,meadow.V[k+3].y)>.22f,"Meadow fan collapsed");
+            }
         }
         LeafBaker.Run();MeadowBaker.Run();
         string[] images=Directory.GetFiles("Assets/Materials","*.png").Select(p=>p.Replace('\\','/')).ToArray();

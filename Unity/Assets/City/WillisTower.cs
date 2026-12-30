@@ -268,7 +268,8 @@ namespace ReCivil {
                     DrumAt(496.6f,tip-3.9f,.91f,0xccd8df,5,139);
                     DrumAt(tip-3.9f,tip-.38f,.4f,Shell);
                 }
-                DrumAt(tip-.38f,tip,.33f,0xff4936,5);
+                DrumAt(tip-.38f,tip,.33f,0x71221d,0);
+                m.ObstructionHead(World(V(x,tip-.19f,0)));
                 if(!distant){
                     for(int j=0;j<22;j++){
                         float y=448.1f+j*2.49f;
@@ -292,7 +293,8 @@ namespace ReCivil {
                     var end=V(u,arm,z);
                     Beam(V(x,arm+1.1f,0),end,.21f,Cap,41,4);
                     Beam(V(x,arm-1.4f,0),end,.17f,Cap,41,4);
-                    Drum(6,.25f,.24f,y-.38f,y+.05f,0xff4b3f,5,u,z);
+                    Drum(6,.25f,.24f,y-.38f,y+.05f,0x71221d,0,u,z);
+                    m.ObstructionHead(World(V(u,y-.165f,z)));
                     if(distant)continue;
                     var half=Vector3.Lerp(V(x,arm,0),end,.47f);
                     Drum(10,.82f,.77f,arm+.15f,arm+2.15f,Shell,41,half.x,half.z);

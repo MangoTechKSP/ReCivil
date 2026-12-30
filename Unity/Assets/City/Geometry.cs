@@ -39,9 +39,30 @@ namespace ReCivil
         }
         public int Section(int vertex)=>sections==null?0:(int)sections[vertex].x;
         internal void SyncLamps(Mesh target)=>target.SetColors(colours);
+        internal const int BeaconStyle=58;
+        internal struct BeaconHead {
+            public Vector3 Centre;
+            public int Depth;
+        }
+        internal List<BeaconHead> Heads;
+        // City.shader pulls the aperture towards the eye by .06 + .36 * depth metres.
+        // Leave small fittings at 1. Only broad mast caps need more clearance.
+        internal void ObstructionHead(Vector3 centre,int depth=1){
+            if(Heads==null)Heads=new List<BeaconHead>(4);
+            Heads.Add(new BeaconHead{Centre=centre,Depth=depth});
+        }
+
+        internal void Flash(Vector3 centre,int phase,int depth=0){
+            // Phase is packed into UV0. Preserve the damage key in UV1.y.
+            // The shader reconstructs one camera-facing disk per head.
+            var x=new Vector3(.16f,0,0);var y=new Vector3(0,.16f,0);
+            Face(centre-x-y,centre+x-y,centre+x+y,centre-x+y,0xff2b16,
+                 BeaconStyle,2,2,4*depth-1,4*phase-1);
+        }
+
         public bool Powered(int vertex){
             int kind=Surface(vertex);
-            return (kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || kind==46 || (kind>=47 && kind<=54);
+            return kind==BeaconStyle || (kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || kind==46 || (kind>=47 && kind<=54);
         }
         // Vertical blue-glass panels form the terminal interior. Keep roof
         // glazing, trusses, paving and borrowed materials on their usual pass.

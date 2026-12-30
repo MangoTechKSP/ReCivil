@@ -234,6 +234,7 @@ class Probe {
             var terminals=(IDictionary)fieldType.GetField("terminals",flags).GetValue(fields);
             int reversed=0;
             var apronRows=new List<string>();
+            var blocked=runway.GetProperty("ApronObstructed",flags);
             var eligible=runway.GetMethod("Eligible");
             if((bool)eligible.Invoke(null,new object[]{"apron",false}) ||
                 !(bool)eligible.Invoke(null,new object[]{"apron",true}) ||
@@ -246,7 +247,9 @@ class Probe {
                 var strip=pair.Key;
                 object[] mark={side,0d,0d};
                 double bearing=(double)runway.GetMethod("ApronSpawn").Invoke(strip,mark);
-                apronRows.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+                bool skip=(bool)blocked.GetValue(strip,null);
+                if(skip && side!=1)throw new Exception("Recheck obstructed apron side");
+                if(!skip)apronRows.Add(string.Format(System.Globalization.CultureInfo.InvariantCulture,
                     "{0}\t{1}\t{2:F7}\t{3:F7}\t{4:F4}",runway.GetField("Code").GetValue(strip),side,mark[1],mark[2],bearing));
                 double heading=(double)runway.GetField("Heading").GetValue(strip);
                 double lat=(double)runway.GetField("Lat").GetValue(strip);
@@ -280,12 +283,12 @@ class Probe {
                 }
                 named.Remove((string)runway.GetField("Code").GetValue(pair.Key));
             }
-            if(named.Count!=0 || reversed!=131 || terminals.Count!=2661)throw new Exception("Airport fallback placement");
+            if(named.Count!=0 || reversed!=131 || terminals.Count!=2661 || apronRows.Count!=2655)throw new Exception("Airport fallback placement");
             if(args.Length>3){
                 apronRows.Sort(StringComparer.Ordinal);
                 File.WriteAllText(args[3],string.Join("\n",apronRows)+"\n",System.Text.Encoding.ASCII);
             }
-            Console.WriteLine("Verified "+terminals.Count+" apron positions, "+(4*(terminals.Count-1)+38)+" contact rectangles and opt-out");
+            Console.WriteLine("Verified "+apronRows.Count+" launchable apron layouts, "+(4*(terminals.Count-1)+38)+" contact rectangles and opt-out");
             Console.WriteLine("Terminal clearances passed, "+terminals.Count+" terminals, "+reversed+" on alternate side");
         }
         var tower=plugin.GetType("ReCivil.Starbase",true).GetMethod("Guidance",flags);

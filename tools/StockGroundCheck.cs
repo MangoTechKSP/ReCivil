@@ -20,11 +20,77 @@ static class StockGroundCheck
             }
             return null;
         };
-        try { Verify(); CheckFrontages(); CheckDecks(); CheckApproachGrades(); CheckGrading(); CheckStarbase(); CheckFlightLine(); CheckGardens(); CheckForests(); }
+        try { Verify(); CheckFrontages(); CheckDecks(); CheckApproachGrades(); CheckGrading(); CheckStarbase(); CheckFlightLine(); CheckGardens(); CheckForests(); CheckObstructionLights(); }
         catch(Exception ex){
             Console.Error.WriteLine("Ground clearance failed. "+ex.GetBaseException().ToString());
             Environment.ExitCode=1;
         }
+    }
+    static void CheckObstructionLights(){
+        const BindingFlags hidden=BindingFlags.Static|BindingFlags.NonPublic;
+        var roof=typeof(District).GetMethod("RoofLights",hidden);
+        var tower=typeof(District).GetMethod("TowerLights",hidden);
+        var uv=typeof(Batch).GetMethod("FacadeUV",BindingFlags.NonPublic|BindingFlags.Instance);
+        var seed=typeof(Batch).GetMethod("SurfaceSeed",BindingFlags.NonPublic|BindingFlags.Instance);
+        var surface=typeof(Batch).GetMethod("Surface",BindingFlags.NonPublic|BindingFlags.Instance);
+        Func<Batch,int,int> phase=(model,first)=>{
+            int value=-1;
+            for(int i=first;i<model.V.Count;i++){
+                var args=new object[]{i};
+                var p=(Vector2)uv.Invoke(model,args);
+                int slot=(int)Math.Round(p.x*.25);
+                Require(slot>=0 && slot<64 && (value<0 || slot==value),"independent lamp on one tower");
+                Require(Math.Abs(p.x-slot*4)==1 && Math.Abs(p.y-4*Math.Round(p.y*.25))==1,"aperture");
+                Require((int)surface.Invoke(model,args)==58 && model.Powered(i),"missing beacon style");
+                Require((float)seed.Invoke(model,args)==model.Seed,"beacon overwrote lot key");
+                model.SetLamp(i,0);
+                Require(model.LampGain(i)==0,"disconnected obstruction lamp");
+                value=slot;
+            }
+            return value;
+        };
+        var ring=new List<Vector2>{new Vector2(0,0),new Vector2(42,0),new Vector2(42,37),
+            new Vector2(33,37),new Vector2(33,8),new Vector2(10,8),new Vector2(10,37),new Vector2(0,37)};
+        var city=new Batch{Seed=63107};
+        roof.Invoke(null,new object[]{city,ring,224f});
+        Require(city.V.Count==16 && phase(city,0)>=0,"concave roof lights");
+        for(int i=0;i<16;i+=4){
+            var centre=(city.V[i]+city.V[i+2])*.5f;
+            Require(ring.Contains(new Vector2(centre.x,centre.z)) && centre.y>224.52f,"lamp over open court");
+        }
+        var expected=new Dictionary<string,int>{{"ESB",1},{"ChinaZun",4},{"SHITCA",4},{"SHITCB",4},
+            {"SHGateway1",12},{"SHGateway2",12},{"Shanghai",3},{"Willis",6},{"Chrysler",1}};
+        var phases=new HashSet<int>();
+        foreach(var mark in Landmark.All){
+            int n;
+            if(!expected.TryGetValue(mark.Id,out n))continue;
+            var s=new District.Structure();
+            var at=new Vector3(74,22,-31);
+            new Landmark(s.Near,at,mark,false,s.Glass).Build();
+            new Landmark(s.Far,at,mark,true).Build();
+            int close=s.Near.V.Count,far=s.Far.V.Count,glass=s.Glass.V.Count;
+            tower.Invoke(null,new object[]{s,mark,at.y});
+            Require(s.Near.V.Count-close==n*4 && s.Far.V.Count-far==n*4 && s.Glass.V.Count==glass,mark.Id+" fixture count");
+            int key=phase(s.Near,close);
+            Func<Batch,int,int> depth=(m,i)=>(int)Math.Round(((Vector2)uv.Invoke(m,new object[]{i})).y*.25);
+            for(int i=0;i<n*4;i++){
+                int tag=depth(s.Far,far+i);
+                Require(tag>=1 && tag<=4 && tag==depth(s.Near,close+i),mark.Id+" housing depth");
+                if(mark.Id=="ESB")Require(tag==2,"Empire State cap clearance");
+            }
+            Require(key==phase(s.Far,far),mark.Id+" LOD phase");
+            phases.Add(key);
+            // Packed near geometry does not include the optional hook list.
+            var packed=new District.Structure();
+            packed.Near.Face(Vector3.zero,Vector3.right,Vector3.one,Vector3.up,0);
+            new Landmark(packed.Far,at,mark,true).Build();
+            tower.Invoke(null,new object[]{packed,mark,at.y});
+            Require(packed.Near.V.Count==4+n*4 && phase(packed.Near,4)==key,mark.Id+" packed phase");
+            for(int i=0;i<n*4;i++)Require(depth(packed.Near,4+i)==depth(s.Far,far+i),mark.Id+" packed housing depth");
+            expected.Remove(mark.Id);
+        }
+        Require(expected.Count==0 && phases.Count>=5,"missing models or lockstep skyline");
+        Console.WriteLine("PASS obstruction lights, concave roof, lot key, power and nine near, far and packed landmarks");
     }
     static void CheckFrontages(){
         var clip=typeof(District).GetMethod("ClearFrontages",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -472,10 +538,10 @@ static class StockGroundCheck
         // Exercise the measured branch even on installations without the optional RCT.
         // Both 75% and 90% already saturate the basic cover gate. Extra density
         // must therefore be local to the closed stand, with every old stem retained.
-        Func<byte,byte,bool,District> Stand=(percent,zone,runway)=>{
+        Func<byte,byte,bool,float,District> Stand=(percent,zone,runway,height)=>{
             var g=new Grid(x,y){Climate=zone,Cover=new byte[65536]};
             for(int i=0;i<g.Cover.Length;i++)g.Cover[i]=10;
-            for(int i=0;i<g.Heights.Length;i++)g.Heights[i]=42;
+            for(int i=0;i<g.Heights.Length;i++)g.Heights[i]=height;
             var field=typeof(Grid).GetField("DensityWindow",access);
             object window=field.GetValue(g);
             var codes=new byte[9];
@@ -486,8 +552,8 @@ static class StockGroundCheck
             var d=new District(g);d.Build(new List<Feature>());
             return d;
         };
-        var canopy75=Stand(75,1,true);
-        var canopy90=Stand(90,1,true);
+        var canopy75=Stand(75,1,true,42);
+        var canopy90=Stand(90,1,true,42);
         var stems=new HashSet<Vector3>();
         foreach(var p in canopy75.Plants)stems.Add(p.Position);
         int added=0;
@@ -500,8 +566,8 @@ static class StockGroundCheck
         // The infill gate saturates at 90%. From there on, denser natural
         // cover can change a crown or a species without relocating a tree.
         Action<byte,bool> Compare=(climateCode,runway)=>{
-            var a=Stand(90,climateCode,runway).Plants;
-            var b=Stand(100,climateCode,runway).Plants;
+            var a=Stand(90,climateCode,runway,42).Plants;
+            var b=Stand(100,climateCode,runway,42).Plants;
             Require(a.Count==b.Count,"extra roots in a closed stand");
             int changed=0;
             for(int i=0;i<a.Count;i++){
@@ -509,14 +575,33 @@ static class StockGroundCheck
                 Require(before.Position==after.Position && before.Yaw==after.Yaw && before.Infill==after.Infill,
                     "closed stand moved a root");
                 if(before.Kind==after.Kind && before.Size==after.Size && before.Variety==after.Variety)continue;
-                Require(!runway && (climateCode==1 ? before.Kind==2 && after.Kind==0 :
+                // The runway occupies |x| <= 50 m and |z| <= 1200 m.
+                Require(!runway || Math.Abs(before.Position.x)>82 || Math.Abs(before.Position.z)>1232,
+                    "measured growth crossed a flight reservation");
+                Require((climateCode==1 ? before.Kind==2 && after.Kind==0 :
                     before.Infill && before.Kind==after.Kind && before.Variety==after.Variety &&
                     after.Size>before.Size && after.Size<=before.Size*1.18f),"unexpected tree change in closed forest");
                 changed++;
             }
-            Require(runway?changed==0:changed>0,"closed forest response");
+            Require(changed>0,"a reservation cleared a distant stand");
         };
-        Compare(1,true);Compare(1,false);Compare(26,false);
+        Compare(1,true);Compare(1,false);Compare(26,true);Compare(26,false);
+        // Above 2 km, dense conifer crowns can still grow inside a stand.
+        // A clearance must retain the original dimensions around the strip.
+        var lower=Stand(90,26,true,2200).Plants;
+        var higher=Stand(100,26,true,2200).Plants;
+        Require(lower.Count==higher.Count,"upper stand gained roots");
+        int mature=0,secondary=0;
+        for(int i=0;i<lower.Count;i++){
+            var a=lower[i];var b=higher[i];
+            Require(a.Position==b.Position && a.Kind==b.Kind && a.Variety==b.Variety &&
+                a.Yaw==b.Yaw && a.Infill==b.Infill,"upper stand moved a root");
+            if(a.Size==b.Size)continue;
+            Require(a.Kind==1 && b.Size>a.Size && b.Size<=a.Size*(a.Infill?1.18f:1.12f) &&
+                (Math.Abs(a.Position.x)>82 || Math.Abs(a.Position.z)>1232),"upper conifer crossed its limit");
+            if(a.Infill)secondary++;else mature++;
+        }
+        Require(mature>0 && secondary>0,"upper conifer response");
         // Rotate the grade under the same candidate field. Compare the roots
         // themselves, excluding tile-edge height clamps from the rotation test.
         Func<float,float,byte,HashSet<Vector2>> Incline=(dx,dz,cover)=>{

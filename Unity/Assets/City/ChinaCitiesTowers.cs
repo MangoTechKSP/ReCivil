@@ -45,7 +45,8 @@ namespace ReCivil {
                 float x=s*12;
                 Drum(8,1.69f,1.17f,260,312,Pale,0,x,5);
                 Drum(8,1.17f,.33f,312,333,White,0,x,5);
-                Drum(6,.44f,.32f,332,333,0xff433a,5,x,5);
+                Drum(6,.44f,.32f,332,333,0x71221d,0,x,5);
+                m.ObstructionHead(World(V(x,332.5f,5)),2);
                 Beam(V(s*25,246,18),V(x,306,5),1.51f,White);
                 Beam(V(s*6,249,-22),V(x,306,5),1.51f,White);
                 Beam(V(0,235,20.8f),V(s*28,238,20.8f),.78f,White);

@@ -234,7 +234,8 @@ namespace ReCivil {
             Drum(10,1.95f,1.06f,235,264,post);
             Drum(10,1.06f,.54f,264,295,NySteel);
             Drum(8,.54f,.2f,295,318.45f,ceramic);
-            Drum(6,.41f,.32f,318.45f,318.8f,0xff6957,5);
+            Drum(6,.41f,.32f,318.45f,318.8f,0x71221d,0);
+            m.ObstructionHead(World(V(0,318.625f,0)));
         }
         void WinterAtrium(){
             const int frame=0x42575f,stone=0x886f67;

@@ -385,6 +385,8 @@ namespace ReCivil {
                 Skin(edge,inner,Alu,41);
                 if(near)Skin(inner,At(inner,shoulder),0x4b6a79,16,true);
                 Lip(edge,near?.153f:.164f,Alu);
+                // Each quarter starts at a petal crest, independent of the valley tessellation.
+                for(int k=0;k<4;k++)m.ObstructionHead(World(H(edge[k*n/4],peak+.08f)));
                 // A second rolled edge and its recessed lighting follow each
                 // petal all the way down to the valley between adjacent faces.
                 for(int i=0;i<n;i++){

@@ -72,7 +72,8 @@ namespace ReCivil {
                 Front(p+n*.34f,n,width+.3f,y-.18f,y-.028f,Copper,41);
             }
             void CapLight(Vector3 p,float y){
-                int f=m.V.Count;Block(p.x,p.z,.27f,.27f,y,y+.17f,0xff391b,5);Gain(f,180);
+                Block(p.x,p.z,.27f,.27f,y,y+.17f,0x71221d,0);
+                m.ObstructionHead(World(V(p.x,y+.085f,p.z)));
             }
 
             // The reconstructed concrete rises from a shoulder at 51.8 m. Outer

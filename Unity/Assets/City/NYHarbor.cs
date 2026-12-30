@@ -274,7 +274,8 @@ namespace ReCivil
             Box(21.4f,18.6f,h,265.2f,Steel,17,13);
             for(int i=0;i<8;i+=2){
                 var c=p[i]+V(0,241.8f,0);
-                Drum(6,.27f,.27f,c.y,c.y+.4f,0xff3528,5,c.x,c.z);
+                Drum(6,.27f,.27f,c.y,c.y+.4f,0x71221d,0,c.x,c.z);
+                m.ObstructionHead(World(c+Vector3.up*.2f));
             }
         }
         void DimeTower(){
@@ -513,7 +514,8 @@ namespace ReCivil
             Box(4,4,262,266,0x896e4e);
             Box(4.28f,4.28f,266,267,Gold,5);
             Drum(8,1.05f,.19f,267,282.5f,Steel);
-            Drum(6,.38f,.28f,282.5f,283,0xff473c,5);
+            Drum(6,.38f,.28f,282.5f,283,0x71221d,0);
+            m.ObstructionHead(World(V(0,282.75f,0)));
             if(far)return;
             for(int i=0;i<4;i++){
                 float a=i*Mathf.PI*.5f;

@@ -29,3 +29,9 @@ In this sample the extra pass averaged 15.6 instances and about 124 triangles in
 ## Beta 13 blade edges
 
 The geometry trims two corners of each fan and follows the existing texture coordinates. A narrower root section and varied seed maturity reduce the long straight edges that showed through at walking height. Vertex, triangle and draw counts are unchanged. The same seven camera positions now show 43.63% coverage at maximum detail and 22.14% in the light mesh test. Raw fragments fell 7.46% and 7.12% respectively relative to Beta 12. About 9% more samples survived the alpha cut. These changes can affect GPU time in opposite directions. Some visible clusters and flat roots remain.
+
+## Beta 15 clearings and canopy
+
+A small runway or building reservation used to suppress secondary growth across the whole tile. Growth now respects the local clearance margin. Denser mountain stands gain secondary conifer crowns above 450 m. In 29 terrain cases the same 709,320 roots produced a projected closure of 30.07%, up from 29.27%. The forest worker used about 4.8% more cycles in a separate 17-case comparison. A check across 31 inventory tiles in New York, Paris and Washington preserved all 111,901 registered trees. The inventory colours stay unchanged.
+
+The grass fans now follow the upper blade tips more closely and put less surface below ground. Across seven software views at 1280 × 720, maximum-detail coverage changed from 43.63% to 43.54% and raw fragments fell 9.59%. In light mode coverage changed from 22.14% to 22.02% and raw fragments fell 9.73%. Geometry counts are unchanged. These figures describe samples in a software rasterizer. They do not predict frame rate.

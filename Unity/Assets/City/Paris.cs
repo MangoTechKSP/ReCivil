@@ -261,7 +261,8 @@ namespace ReCivil
             Drum(8,.9f,.54f,315,324,0xa39d92);
             Drum(6,.5f,.36f,324,330,0xebe6d8);
             if(!far)for(int h=301;h<=316;h+=3)Drum(10,1.85f,1.85f,h,h+.53f,EDark);
-            Drum(6,.52f,.41f,329.42f,330,0xff4932,5);
+            Drum(6,.52f,.41f,329.42f,330,0x71221d,0);
+            m.ObstructionHead(World(V(0,329.71f,0)),2);
         }
         void Eiffel() {
             float angle=yaw;

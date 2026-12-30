@@ -80,6 +80,21 @@ def build(source, output):
         if code=="VHHH":
             th={"07L":174,"25R":174,"07C":171,"25C":171,"07R":160,"25L":0}
             offsets=[th[low],th[high]]
+            # CAD VHHH AD 2.12 and 2.13, ADC-1. The two 171 m offsets
+            # start at separate TORA origins. Project both published THRs
+            # onto the existing deck, retaining its ends and launch IDs.
+            if (low,high)==("07C","25C"):
+                def station(centre,opposite,threshold):
+                    scale=math.cos(math.radians((centre[0]+opposite[0])*.5))
+                    x=(opposite[1]-centre[1])*scale
+                    y=opposite[0]-centre[0]
+                    u=(threshold[1]-centre[1])*scale
+                    v=threshold[0]-centre[0]
+                    if abs(u*y-v*x)*measured/(x*x+y*y)>20:
+                        raise ValueError("Check VHHH centreline against the CAD thresholds")
+                    return measured*(u*x+v*y)/(x*x+y*y)
+                offsets=[station(le,he,(22.3112722222,113.8990666667)),
+                         station(he,le,(22.3202361111,113.9268833333))]
         if not (min(offsets) >= 0 and max(offsets) < measured / 2 and measured - sum(offsets) >= 400):
             raise ValueError(f"Check threshold positions at {code} {low}/{high}")
         name = name_ascii(a["name"]) or code

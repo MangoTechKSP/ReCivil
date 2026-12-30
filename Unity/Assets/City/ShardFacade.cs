@@ -199,7 +199,8 @@ namespace ReCivil {
                         if(k<4)Strip((lead+following)*.5f,(second+last)*.5f,.079f,0x5d7b89,5);
                         if(k==n-1 && height>303){
                             var marker=At((d+c)*.5f,hi);
-                            Drum(4,.153f,.08f,hi-.31f,hi,0xff4c2b,5,marker.x,marker.z);
+                            Drum(4,.153f,.08f,hi-.31f,hi,0x71221d,0,marker.x,marker.z);
+                            m.ObstructionHead(World(At(marker,hi-.155f)));
                         }
                         continue;
                     }
@@ -237,7 +238,8 @@ namespace ReCivil {
                         Beam(d-inset,c-inset,.062f,WhiteSteel,41,4);
                         if(height>303){
                             var beacon=(d+c)*.5f-inset;
-                            Drum(6,.122f,.09f,hi-.28f,hi,0xff462b,5,beacon.x,beacon.z);
+                            Drum(6,.122f,.09f,hi-.28f,hi,0x71221d,0,beacon.x,beacon.z);
+                            m.ObstructionHead(World(At(beacon,hi-.14f)));
                         }
                     }
                 }

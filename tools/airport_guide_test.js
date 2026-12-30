@@ -77,6 +77,12 @@ for(const site of data){
     assert(metrics.textContent.includes("Apron") && start.textContent.includes(site[6][1].toFixed(7)));
     aprons++;
 }
-if(data.some(site=>site[6]))assert.equal(aprons,2661);
+if(aprons){
+    const version=html.match(/<title>ReCivil ([^ ]+)/)[1];
+    const old=/^1\.3\./.test(version) || /^1\.4\.0-beta\.([1-9]|1[0-4])$/.test(version);
+    assert.equal(aprons,old?2661:2655);
+    for(const code of ["KHHR","MYCA","PHHN","RJKI","RPUY","VTCH"])
+        assert.equal(Boolean(data.find(row=>row[0]===code)[6]),old,code);
+}
 console.log("Checked",aprons,"apron diagrams");
 console.log("Atlas passed",count,"runway ends,",links.length,"local links, code and city queries and empty results");
