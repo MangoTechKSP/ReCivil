@@ -17,7 +17,7 @@ namespace ReCivil
             BuildRunway(b,length,width,low,high,lighted,primary,detail,ident,lowOffset,highOffset,concrete,false);
         }
 
-        internal enum Layout { Generic, Daxing, Heathrow, Bay, Haneda, LosAngeles, Kennedy, Changi, HongKong, Paris, Seattle, Frankfurt, Incheon, Schiphol }
+        internal enum Layout { Generic, Daxing, Heathrow, Bay, Haneda, LosAngeles, Kennedy, Changi, HongKong, Paris, Seattle, Frankfurt, Incheon, Schiphol, Pudong }
         internal static Layout LayoutFor(string code,string low,string high,float length,float width,
                                          float a,float b,bool concrete){
             if(code=="ZBAD" && concrete && a==0 && b==0 &&
@@ -46,6 +46,8 @@ namespace ReCivil
             if(code=="EHAM" && !concrete &&
                (SchipholPair(low,high,length,width,a,b) || SchipholPair(high,low,length,width,b,a)))
                 return Layout.Schiphol;
+            if(code=="ZSPD" && concrete && a==0 && b==0 && Mathf.Abs(width-60)<.1f &&
+               (PudongPair(low,high,length) || PudongPair(high,low,length)))return Layout.Pudong;
             return Layout.Generic;
         }
 
@@ -54,11 +56,12 @@ namespace ReCivil
         // painted bars but no optical bank.
         internal static PapiGuide SiteGuide(Layout layout,string id,PapiGuide g,bool lit){
             if(layout==Layout.Schiphol && (!lit || id=="18L" || id=="36L"))return new PapiGuide{Side='-'};
-            if(layout==Layout.Incheon && !lit)return new PapiGuide{Side='-'};
+            if((layout==Layout.Pudong || layout==Layout.Incheon) && !lit)return new PapiGuide{Side='-'};
             if(layout==Layout.Frankfurt && (!lit || id=="18" || id=="36"))return new PapiGuide{Side='-'};
             if(layout==Layout.Haneda)return HanedaGuide(id,g,lit);
             if(layout==Layout.Daxing && id=="11L")return new PapiGuide{Side='-'};
             if(layout==Layout.Generic || g.Known || !lit)return g;
+            if(layout==Layout.Pudong)return PudongGuide(id);
             if(layout==Layout.Schiphol)return SchipholGuide(id);
             if(layout==Layout.Incheon)return IncheonGuide(id);
             if(layout==Layout.Frankfurt)return FrankfurtGuide(id);
@@ -77,7 +80,7 @@ namespace ReCivil
         internal static float ApproachSpan(Layout layout,string id){
             if(layout==Layout.Schiphol)return SchipholSpan(id);
             if(layout==Layout.Frankfurt)return id=="18" || id=="36"?0:900;
-            if(layout==Layout.Changi || layout==Layout.Paris || layout==Layout.Incheon)return 900;
+            if(layout==Layout.Changi || layout==Layout.Paris || layout==Layout.Incheon || layout==Layout.Pudong)return 900;
             if(layout==Layout.Kennedy)return KennedyAlsf(id) || id=="31R"?2400*BayFoot:0;
             if(layout==Layout.LosAngeles || layout==Layout.Seattle)return 2400*BayFoot;
             if(layout==Layout.HongKong)return 900;
@@ -121,6 +124,9 @@ namespace ReCivil
             if(layout==Layout.Kennedy){
                 art.KennedyStrip(length,width,low,high,lowOffset,highOffset,lighted);
                 art.Approach(length,width,lowOffset,highOffset,false,from,to,KennedySector(low),KennedySector(high));
+            }else if(layout==Layout.Pudong){
+                art.PudongStrip(length,width,low,high,lighted,from,to);
+                art.Approach(length,width,0,0,false,from,to);
             }else if(layout==Layout.Schiphol){
                 art.SchipholStrip(length,width,low,high,lowOffset,highOffset,lighted,from,to);
                 art.Approach(length,width,lowOffset,highOffset,false,from,to);

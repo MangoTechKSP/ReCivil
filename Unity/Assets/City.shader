@@ -146,7 +146,7 @@ Shader "ReCivil/City"
                 #endif
             }
             UNITY_BRANCH if(style==58){
-                // One shared two-second clock. Phase belongs to the building,
+                // The red circuit has a two-second clock. Phase belongs to the building,
                 // independent of camera, floating origin and model detail.
                 float2 tag=round(v.texcoord.xy*.25);
                 float2 corner=v.texcoord.xy-4*tag;
@@ -154,6 +154,15 @@ Shader "ReCivil/City"
                 float beat=frac(.5*_Time.y+tag.x/64);
                 float flash=smoothstep(0,.028,beat)*(1-smoothstep(.177,.24,beat));
                 float power=flash*smoothstep(.08,.65,_Night)*_Intensity*v.color.a;
+                // Blue distinguishes the daylight-capable white strobe from
+                // red lenses without taking a channel from the damage mask.
+                if(v.color.b>.5){
+                    float cycle=frac(_Time.y/1.5+tag.x/64);
+                    float width=lerp(.05,.12,smoothstep(.65,.9,_Night));
+                    float u=cycle/width;
+                    power=smoothstep(0,.12,u)*(1-smoothstep(.38,1,u))
+                        *lerp(1.5,1,smoothstep(.65,.9,_Night))*_Intensity*v.color.a;
+                }
                 #if defined(UNITY_PASS_SHADOWCASTER)
                     v.vertex.xyz=head;
                 #else
@@ -278,6 +287,7 @@ Shader "ReCivil/City"
                 w=lerp(saturate(1-d),w,smoothstep(.5,.95,radiusPx));
                 half3 spot=half3(6.546,.25238,.06267)*(radiusPx*radiusPx*w.x*w.y);
                 half3 light=lerp(disc,spot,p.y);
+                if(i.tint.b>.5)light=half3(.94,.98,1)*light.r;
                 clip(light.r*lerp(1,max(.4,saturate(i.local.z)),p.y)-.008);
                 o.Albedo=0;
                 o.Emission=i.local.z*light;

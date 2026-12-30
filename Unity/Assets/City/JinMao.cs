@@ -215,6 +215,8 @@ namespace ReCivil {
                 if(!far)for(int b=1;b<=31;b++)JinPearl(Vector3.Lerp(basePoint,top,b/32f),.155f);
             }
             Drum(4,.48f,.14f,419.8f,420.5f,0xf48359,5);
+            // Keep the pulse on the tapered cap. Clear the wider shaft at low views.
+            m.ObstructionHead(World(V(0,420.15f,0)),3);
         }
     }
 }

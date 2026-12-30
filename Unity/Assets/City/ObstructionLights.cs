@@ -13,8 +13,9 @@ namespace ReCivil {
             // still supplies the authored fixtures for the packed near model.
             var authored=far.Heads ?? part.Near.Heads;
             if(authored!=null){
-                if(far.Triangles>0)foreach(var p in far.Heads ?? authored)far.Flash(p.Centre,phase,p.Depth);
-                if(part.Near.Triangles>0)foreach(var p in part.Near.Heads ?? authored)part.Near.Flash(p.Centre,phase,p.Depth);
+                bool white=mark.Id=="WTC" || mark.Id=="Burj";
+                if(far.Triangles>0)foreach(var p in far.Heads ?? authored)far.Flash(p.Centre,phase,p.Depth,white);
+                if(part.Near.Triangles>0)foreach(var p in part.Near.Heads ?? authored)part.Near.Flash(p.Centre,phase,p.Depth,white);
                 return;
             }
             if(mark.Height<100)return;

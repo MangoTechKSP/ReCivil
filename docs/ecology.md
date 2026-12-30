@@ -6,6 +6,12 @@ Each local herd probes parallel, tile-local routes up to 180 m long on mapped te
 
 At high detail the forest grid spacing falls from 12 to 9.5 m. Silver birch, Mediterranean cypress and acacia add regional crowns and simplified distance meshes. Inventoried and hand-placed trees retain their original assignments. Each [regional form](forest-notes.md) has an approximate crown contact volume. Broken trees use the original family meshes.
 
+## Searching for resident groups
+
+A padded test of the district bounds skips the candidate loop outside the supported habitats. Ordinary habitat uses the first 128 candidates. A park overlap or a featured location retains the full 384 attempts. The same terrain, road, building and water checks still apply to every accepted position. Seasonal migration uses a separate path.
+
+The offline comparison covered 106,389 grid and region samples. Across 734 districts before featured overrides, 610 skipped the resident search, 109 used the shorter loop and 15 retained all attempts. These figures describe search work, not population counts or frame times.
+
 ## Resident groups
 
 Elephant families and lion groups use open savanna in selected regions of Africa. Hippos choose dry banks near water. River depth and swimming are outside this release. Sheep use selected pastures. A matching latitude alone cannot place a group. The ground mask and available space still have to fit the animal. The positions are simulated, so a flight over a named reserve may encounter no herd.

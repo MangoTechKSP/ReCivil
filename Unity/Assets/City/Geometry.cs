@@ -52,11 +52,11 @@ namespace ReCivil
             Heads.Add(new BeaconHead{Centre=centre,Depth=depth});
         }
 
-        internal void Flash(Vector3 centre,int phase,int depth=0){
+        internal void Flash(Vector3 centre,int phase,int depth=0,bool white=false){
             // Phase is packed into UV0. Preserve the damage key in UV1.y.
             // The shader reconstructs one camera-facing disk per head.
             var x=new Vector3(.16f,0,0);var y=new Vector3(0,.16f,0);
-            Face(centre-x-y,centre+x-y,centre+x+y,centre-x+y,0xff2b16,
+            Face(centre-x-y,centre+x-y,centre+x+y,centre-x+y,white?0xffffff:0xff2b16,
                  BeaconStyle,2,2,4*depth-1,4*phase-1);
         }
 

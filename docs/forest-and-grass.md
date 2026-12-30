@@ -62,6 +62,10 @@ In measured forest above 450 m with more than 75% cover, larger conifers now ten
 
 At 1,350 m, the 34 mountain samples had 125,005 trees in range, up from 124,722. On the 24 affected tiles the projected crown envelope over forest increased from 13.43% to 14.83%. This estimate ignores cutouts in the foliage. The triangle count grew by 0.20% and the projected screen area estimate rose by 9.8%. At 10 m the projected area changed by 0.12%. The temporary tree record remained 32 bytes. Profile distant fill cost on graphics hardware.
 
+## Keeping cover across a search boundary
+
+The near-grass search can grow from a three-by-three to a five-by-five neighbourhood. The smaller guard could drop part of a meadow as the camera moved. The revised guard keeps the existing placement sequence. A CPU replay checked 392 boundary crossings and matched 1,157,667 previously accepted transforms. The walking sample added about 0.5% more grass. Selected boundary views added about 6.7%. Actual overdraw still needs a graphics test.
+
 ## Grass sampling at tile boundaries
 
 The meadow loop clips the search to the camera radius and the current tile. It accounts for the full range of plant jitter before scanning, then skips ground sampling for points already outside the horizontal radius. The final terrain, masking and slope checks still apply. This reduces prefetching outside the view.

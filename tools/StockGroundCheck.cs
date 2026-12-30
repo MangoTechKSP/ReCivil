@@ -188,7 +188,7 @@ static class StockGroundCheck
             }
         }
         var expected=new Dictionary<string,int>{{"ESB",1},{"ChinaZun",8},{"PingAn",9},{"SHITCA",4},{"SHITCB",4},
-            {"SHGateway1",12},{"SHGateway2",12},{"Shanghai",3},{"Willis",6},{"Chrysler",1}};
+            {"SHGateway1",12},{"SHGateway2",12},{"Shanghai",3},{"Willis",6},{"Chrysler",1},{"Burj",1},{"WTC",1},{"JinMao",1}};
         var phases=new HashSet<int>();
         foreach(var mark in Landmark.All){
             int n;
@@ -204,7 +204,11 @@ static class StockGroundCheck
             Func<Batch,int,int> depth=(m,i)=>(int)Math.Round(((Vector2)uv.Invoke(m,new object[]{i})).y*.25);
             for(int i=0;i<n*4;i++){
                 int tag=depth(s.Far,far+i);
-                bool automaticTip=mark.Id=="PingAn" && i<4;
+                bool automaticTip=(mark.Id=="PingAn" && i<4) || mark.Id=="WTC";
+                if(mark.Id=="Burj")Require(tag==4,"Burj cap clearance");
+                int colour=(mark.Id=="WTC" || mark.Id=="Burj")?0xffffff:0xff2b16;
+                Require(s.Near.Tint(close+i)==colour && s.Far.Tint(far+i)==colour,mark.Id+" beacon spectrum");
+                if(mark.Id=="JinMao")Require(tag==3,"Jin Mao cap clearance");
                 Require((automaticTip?tag==0:tag>=1 && tag<=4) && tag==depth(s.Near,close+i),mark.Id+" housing depth");
                 if(mark.Id=="ESB")Require(tag==2,"Empire State cap clearance");
             }
@@ -229,7 +233,17 @@ static class StockGroundCheck
             tower.Invoke(null,new object[]{packed,mark,at.y});
             Require(packed.Near.V.Count==4+n*4 && phase(packed.Near,4)==key,mark.Id+" packed phase");
             for(int i=0;i<n*4;i++)Require(depth(packed.Near,4+i)==depth(s.Far,far+i),mark.Id+" packed housing depth");
-            if(mark.Id=="ChinaZun" || mark.Id=="PingAn")
+            if(mark.Id=="Burj"){
+                var point=(packed.Near.V[4]+packed.Near.V[6])*.5f-at;
+                Require(Math.Abs(point.y-827.655f)<.001f && packed.Near.Tint(4)==0xffffff,"Burj packed strobe");
+            }
+            if(mark.Id=="WTC" || mark.Id=="JinMao"){
+                var point=(packed.Near.V[4]+packed.Near.V[6])*.5f-at;
+                Require((point-new Vector3(0,mark.Id=="WTC"?541.55f:420.15f,0)).sqrMagnitude<1e-6f,
+                    mark.Id+" beacon axis");
+                Require(packed.Near.Tint(4)==(mark.Id=="WTC"?0xffffff:0xff2b16),mark.Id+" packed spectrum");
+            }
+            if(mark.Id=="ChinaZun" || mark.Id=="PingAn" || mark.Id=="WTC" || mark.Id=="JinMao" || mark.Id=="Burj")
                 for(int i=0;i<n*4;i++)
                     Require((s.Near.V[close+i]-s.Far.V[far+i]).sqrMagnitude<1e-6f &&
                         (packed.Near.V[4+i]-s.Far.V[far+i]).sqrMagnitude<1e-6f,mark.Id+" moved fixture");
@@ -253,7 +267,7 @@ static class StockGroundCheck
                 Require(p.y>at.y+mark.Height && q.y>at.y+mark.Height,id+" lens hidden by roof trim");
             }
         }
-        Console.WriteLine("PASS obstruction lights, concave roof, lot key, power and ten near, far and packed landmarks");
+        Console.WriteLine("PASS obstruction lights, concave roof, lot key, power and thirteen near, far and packed landmarks");
     }
     static void CheckFrontages(){
         var clip=typeof(District).GetMethod("ClearFrontages",BindingFlags.Instance|BindingFlags.NonPublic);

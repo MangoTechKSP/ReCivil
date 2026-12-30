@@ -463,20 +463,36 @@ namespace ReCivil
             }
             return ref cell;
         }
+        static bool GrassRoom(byte[] flags,int i,int j,int span){
+            const int blocked=District.Block|District.Water|District.Verge;
+            for(int y=j-span;y<=j+span;y++){
+                int k=y*1024+i;
+                if(span==1){
+                    if(((flags[k-1]|flags[k]|flags[k+1])&blocked)!=0)return false;
+                }else if(span==2){
+                    if(((flags[k-2]|flags[k-1]|flags[k]|flags[k+1]|flags[k+2])&blocked)!=0)return false;
+                }else{
+                    for(int x=k-span;x<=k+span;x++)if((flags[x]&blocked)!=0)return false;
+                }
+            }
+            return true;
+        }
         // Match the bilinear terrain under wide fans. Restrict extra samples
         // to visible grass. Shearing the base keeps the blades upright.
         void Meadow(ref GrassCell cell,Grid grid,byte[] flags,int i,int j,Vector2 p,Vector3 point,float height,
-                    float yaw,float scale,Matrix4x4 world,bool lite){
+                    float yaw,float scale,Matrix4x4 world,bool lite,bool fit){
             if(scale<=0)return;
             float footprint=1.90f*scale;
             float pixels=footprint*1024/grid.Size;
             int span=Mathf.CeilToInt(pixels);
             // A complete fan must stay inside the tile and off pavement.
             if(i<span || j<span || i+span>=1024 || j+span>=1024)return;
-            const int blocked=District.Block|District.Water|District.Verge;
-            for(int y=j-span;y<=j+span;y++){
-                int end=y*1024+i+span;
-                for(int k=end-2*span;k<=end;k++)if((flags[k]&blocked)!=0)return;
+            if(!GrassRoom(flags,i,j,span)){
+                // A fading tuft already fits here. Stop its growth at one
+                // clear pixel instead of losing the whole fan on approach.
+                if(!fit || span!=2 || !GrassRoom(flags,i,j,1))return;
+                scale=grid.Size*(.9999f/(1024*1.90f));
+                footprint=1.90f*scale;
             }
             // Flags and all camera-dependent decisions are evaluated live.
             // Reuse only an exact scale match, including the distance fade.
@@ -668,6 +684,9 @@ namespace ReCivil
                 int edge=(int)(half/3+.5f);
                 int dx0=u+19>=edge?edge:u-19<=-edge?-edge:0;
                 int dz0=v+19>=edge?edge:v-19<=-edge?-edge:0;
+                // Keep facility clearances unchanged. Only fit where a fully
+                // grown fan never needs a third pixel of clearance.
+                bool fitGrass=!nearKsc && g.Clearances==null && g.Size>=1024*1.90f*1.40f*.5f;
                 // Clip the candidate grid to this tile and the draw radius.
                 // Jitter adds up to 2.295 m, so expand only the lower bounds
                 // by a full offset. Round outwards before the exact tests.
@@ -711,7 +730,7 @@ namespace ReCivil
                     float scale=fade*(.7f+((n>>16)&255)*.0035f);
                     if(id==3){
                         if(!lite)scale=fade*(.97f+((n>>16)&255)*.00112f);
-                        Meadow(ref cell,g,a.Flags,i,j,p,point,h,n%360,Mathf.Min(1.40f,scale),world,lite);
+                        Meadow(ref cell,g,a.Flags,i,j,p,point,h,n%360,Mathf.Min(1.40f,scale),world,lite,fitGrass);
                         continue;
                     }
                     Grass++;
@@ -747,7 +766,7 @@ namespace ReCivil
                            !view.Contains(world.MultiplyPoint3x4(point),3))continue;
                         if(a.Burns!=null && a.CharAt(p,now)>.25f)continue;
                         float scale=Mathf.Clamp01((10-Mathf.Sqrt(d))*.4f)*(.96f+((n>>16)&255)*.0007f);
-                        Meadow(ref cell,g,a.Flags,i,j,p,point,h,n%360,scale,world,true);
+                        Meadow(ref cell,g,a.Flags,i,j,p,point,h,n%360,scale,world,true,fitGrass);
                     }
                 }
             }

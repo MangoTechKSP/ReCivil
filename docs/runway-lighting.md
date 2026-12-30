@@ -91,6 +91,10 @@ The centre runway's wheel surface now includes the arrow-marked pavement beyond 
 
 All four [strips](incheon-runways.md) have 120 m stopways. The red stopway lamps face outbound traffic. Compare concrete depths of 300 m at the eastern thresholds, 700 m at 16L and 34R, and 842 m at 16R and 34L. The game keeps its existing contact deck. The terrain survey takes up to eight samples per step and shares its results between detail levels. The regression raises a synthetic terrain plane 2 m to exercise flush lights, raised rows and unchanged PAPI positions.
 
+## Shanghai Pudong
+
+Compare the [four concrete strips](pudong-runways.md) at 900 m from each threshold. The inner 16R/34L and 17L/35R approaches have red side rows and a crossbar at 150 m. Check the extra touchdown lights from both directions. The outer strips have no touchdown lighting. The individual PAPI stations use the published advance table effective 20 January 2027 at 16:00 UTC.
+
 ## Amsterdam Schiphol
 
 The [six runway pairs](schiphol-runways.md) use different centreline spacing and approach lengths. Compare 04/22's simple 450 m systems, 27's 750 m approach and the displaced thresholds at 06 and 36C. In the 18L starter area the lights skip the crossing with 09/27. Check both light directions at the crossing and compare the deck elevations before taxiing across.

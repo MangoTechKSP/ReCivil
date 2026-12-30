@@ -47,11 +47,12 @@ namespace ReCivil {
         }
         internal string Codes=>Code+(Iata.Length==0?"":" / "+Iata);
         internal bool StartsWithAlias(string key)=>words.IndexOf("\n"+key,StringComparison.Ordinal)>=0;
+        internal bool MatchesCode(string key)=>
+            string.Equals(key,Code,StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(key,Iata,StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(key,Id,StringComparison.OrdinalIgnoreCase);
         internal int Rank(string key,string prefix,string exact,string[] tokens){
-            if(key.Length==0)return 0;
-            if(string.Equals(key,Code,StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(key,Iata,StringComparison.OrdinalIgnoreCase) ||
-               string.Equals(key,Id,StringComparison.OrdinalIgnoreCase))return 0;
+            if(key.Length==0 || MatchesCode(key))return 0;
             if(words.IndexOf(exact,StringComparison.Ordinal)>=0)return 1;
             if(words.IndexOf(prefix,StringComparison.Ordinal)>=0)return 2;
             if(words.IndexOf(key,StringComparison.Ordinal)>=0)return 3;
