@@ -172,6 +172,7 @@ static class Program {
         var strips=Runway.Read("GameData/ReCivil/PluginData/airports.tsv");
         CheckSupport(strips);
         PapiChecks.Run(strips);
+        BayRunwayChecks.Run(strips);
         TerminalChecks.Check(strips);
         CheckPudongPlacement(strips);
         int longEnds=0;

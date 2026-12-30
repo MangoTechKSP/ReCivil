@@ -472,8 +472,8 @@ static class StockGroundCheck
         // Exercise the measured branch even on installations without the optional RCT.
         // Both 75% and 90% already saturate the basic cover gate. Extra density
         // must therefore be local to the closed stand, with every old stem retained.
-        Func<byte,District> stand=percent=>{
-            var g=new Grid(x,y){Climate=1,Cover=new byte[65536]};
+        Func<byte,byte,bool,District> Stand=(percent,zone,runway)=>{
+            var g=new Grid(x,y){Climate=zone,Cover=new byte[65536]};
             for(int i=0;i<g.Cover.Length;i++)g.Cover[i]=10;
             for(int i=0;i<g.Heights.Length;i++)g.Heights[i]=42;
             var field=typeof(Grid).GetField("DensityWindow",access);
@@ -482,12 +482,12 @@ static class StockGroundCheck
             for(int i=0;i<codes.Length;i++)codes[i]=percent;
             field.FieldType.GetField("Codes",access).SetValue(window,codes);
             field.SetValue(g,window);
-            g.Clearances=new List<Grid.Clearance>{new Grid.Clearance(new Vector2(0,-1200),new Vector2(0,1200),100)};
+            if(runway)g.Clearances=new List<Grid.Clearance>{new Grid.Clearance(new Vector2(0,-1200),new Vector2(0,1200),100)};
             var d=new District(g);d.Build(new List<Feature>());
             return d;
         };
-        var canopy75=stand(75);
-        var canopy90=stand(90);
+        var canopy75=Stand(75,1,true);
+        var canopy90=Stand(90,1,true);
         var stems=new HashSet<Vector3>();
         foreach(var p in canopy75.Plants)stems.Add(p.Position);
         int added=0;
@@ -497,6 +497,54 @@ static class StockGroundCheck
             added++;
         }
         Require(stems.Count==0 && added>0 && added<canopy75.Plants.Count/8,"closed stand density and continuity");
+        // The infill gate saturates at 90%. From there on, denser natural
+        // cover can change a crown or a species without relocating a tree.
+        Action<byte,bool> Compare=(climateCode,runway)=>{
+            var a=Stand(90,climateCode,runway).Plants;
+            var b=Stand(100,climateCode,runway).Plants;
+            Require(a.Count==b.Count,"extra roots in a closed stand");
+            int changed=0;
+            for(int i=0;i<a.Count;i++){
+                var before=a[i];var after=b[i];
+                Require(before.Position==after.Position && before.Yaw==after.Yaw && before.Infill==after.Infill,
+                    "closed stand moved a root");
+                if(before.Kind==after.Kind && before.Size==after.Size && before.Variety==after.Variety)continue;
+                Require(!runway && (climateCode==1 ? before.Kind==2 && after.Kind==0 :
+                    before.Infill && before.Kind==after.Kind && before.Variety==after.Variety &&
+                    after.Size>before.Size && after.Size<=before.Size*1.18f),"unexpected tree change in closed forest");
+                changed++;
+            }
+            Require(runway?changed==0:changed>0,"closed forest response");
+        };
+        Compare(1,true);Compare(1,false);Compare(26,false);
+        // Rotate the grade under the same candidate field. Compare the roots
+        // themselves, excluding tile-edge height clamps from the rotation test.
+        Func<float,float,byte,HashSet<Vector2>> Incline=(dx,dz,cover)=>{
+            var g=new Grid(12835,6851){Climate=12,Cover=new byte[65536]};
+            for(int i=0;i<g.Cover.Length;i++)g.Cover[i]=10;
+            var field=typeof(Grid).GetField("DensityWindow",access);
+            object window=field.GetValue(g);
+            var codes=new byte[9];
+            for(int i=0;i<codes.Length;i++)codes[i]=cover;
+            field.FieldType.GetField("Codes",access).SetValue(window,codes);
+            field.SetValue(g,window);
+            for(int i=0;i<g.Heights.Length;i++)
+                g.Heights[i]=1700+g.Size*((i%49/48f-.5f)*dx+(i/49/48f-.5f)*dz);
+            var d=new District(g);
+            for(int i=0;i<d.Mask.Length;i++)d.Mask[i]=District.Forest;
+            Foliage.Scatter(d);
+            var roots=new HashSet<Vector2>();
+            foreach(var tree in d.Plants){
+                var p=tree.Position;
+                if(Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.z))<g.Size*.5f-20)roots.Add(new Vector2(p.x,p.z));
+            }
+            return roots;
+        };
+        var axial=Incline(.57735f,0,100);
+        Require(axial.Count>1000 && axial.SetEquals(Incline(.408248f,.408248f,100)) &&
+            axial.SetEquals(Incline(-.408248f,.408248f,100)),"mountain stand changed with aspect");
+        Require(Incline(.49f,.49f,100).Count==0 && Incline(.408248f,.408248f,50).Count==0,
+            "mountain cliff or sparse override");
         Console.WriteLine("Forest rehearsal passed, mature "+regular+", infill "+interior+", sparse "+thin.Plants.Count+
             ", satellite tile "+actual.Plants.Count+".");
     }

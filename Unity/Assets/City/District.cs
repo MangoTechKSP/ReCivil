@@ -861,7 +861,7 @@ namespace ReCivil
                     if(landmark.Id=="Pentagon")CourtTrees(landmark);
                     else if(landmark.Id=="InnerCourt")ImperialGarden(landmark);
             } else Plants.Clear(); // Placed trees also need to wait for the visible near canopy.
-            Canopy=new Canopy(Plants,G.Size);
+            Canopy=new Canopy(Plants,G.Size,G);
             Flow=new Traffic(G,G.Distant?EmptyRoads:data);
             if(!G.Distant)Walkers=new Walkers(this,data);
             G.Lidar=G.TreePoints=G.Cover=G.Ortho=null;
