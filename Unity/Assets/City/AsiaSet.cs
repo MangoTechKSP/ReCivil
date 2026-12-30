@@ -164,6 +164,12 @@ namespace ReCivil {
                     bottom=top;
                 }
                 Crown(bottom);
+                // Four corner-access units serve L73. Seat the lamps on the
+                // projecting corner ribs, shared by both perimeter samplings.
+                const float service=98.65f+(73-19)*(385-98.65f)/62;
+                float half=HalfWidthAt(service);
+                for(int k=0;k<4;k++)
+                    m.ObstructionHead(World(bays[(2*k+1)*count/8].At(service,half,.44f)));
             }
 
             void Entrance(Vector3[] upper)

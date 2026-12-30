@@ -275,7 +275,8 @@ namespace ReCivil
             for(int i=0;i<8;i+=2){
                 var c=p[i]+V(0,241.8f,0);
                 Drum(6,.27f,.27f,c.y,c.y+.4f,0x71221d,0,c.x,c.z);
-                m.ObstructionHead(World(c+Vector3.up*.2f));
+                // The drums end flush with the roof. Keep the aperture above both slabs.
+                m.ObstructionHead(World(c+Vector3.up*.58f));
             }
         }
         void DimeTower(){

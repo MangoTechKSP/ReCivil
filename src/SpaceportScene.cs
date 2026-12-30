@@ -67,10 +67,11 @@ namespace ReCivil {
             internal float? Rails;
             internal GameObject Root;
             internal PadGrade Grade;
-            internal bool Close,Requested,Checked;
+            internal bool Close,Requested,Checked,MapHidden,MapMasked;
             internal double Ground,Low,Distance;
             internal float Retry;
             internal void Release(){
+                MapHidden=MapMasked=false;
                 ArmContact.Dispose();Contact.Dispose();
                 if(ArmMesh)Object.Destroy(ArmMesh);
                 Arm=null;ArmMesh=null;
@@ -83,7 +84,25 @@ namespace ReCivil {
         readonly RaycastHit[] terrainHits=new RaycastHit[16];
         float refresh;
         double lastLat,lastLon;
-        bool wasLite,airports;
+        bool wasLite,airports,parked,following;
+        internal void Park(CelestialBody body=null){
+            if(parked && !body && !following)return;
+            parked=true;following=body;
+            foreach(var pair in showing){
+                var site=pair.Value;
+                if(!site.Root || !site.Root.activeSelf && !site.MapHidden)continue;
+                // Solid building contacts are children of the site root.
+                // Preserve their frame only while low-speed contacts are enabled.
+                if(body){
+                    Position(body,pair.Key,site);
+                    Area.ShowSurface(site.Root,false,ref site.MapMasked);
+                    if(site.MapHidden){site.MapHidden=false;site.Root.SetActive(true);}
+                }else if(!site.MapHidden){
+                    site.MapHidden=true;
+                    site.Root.SetActive(false);
+                }
+            }
+        }
         VegetationBridge.Site previous;
         internal static void Protect(Grid grid,HashSet<string> launch,bool airVisible){
             var bound=Vector2.one*(grid.Size*.5f+55);
@@ -258,21 +277,29 @@ namespace ReCivil {
         internal void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,
                            VegetationBridge.Site ksc,bool airVisible,float precision=1){
             if(!active || !earth || !material){
-                if(showing.Count!=0)Dispose();
+                if(parked || showing.Count!=0 || pending!=null)Dispose();
                 return;
             }
             float now=Time.realtimeSinceStartup;
-            if(now>=refresh || wasLite!=lite || airports!=airVisible || !previous.Same(ksc) ||
+            if(parked || now>=refresh || wasLite!=lite || airports!=airVisible || !previous.Same(ksc) ||
                Math.Abs(lastLat-lat)>.004 || Math.Abs(lastLon-lon)>.007){
                 lastLat=lat;lastLon=lon;wasLite=lite;refresh=now+.4f;previous=ksc;
                 airports=airVisible;Scan(lat,lon,lite,ksc,precision);
             }
+            // Scan before unpausing. A changed craft or KSC can evict a
+            // hidden plot, and Publish can replace it with a finished mesh.
+            parked=following=false;
             Publish(earth,material,now);
             Plot job=null;Site candidate=null;
             foreach(var pair in showing){
                 var site=pair.Value;
                 if(site.Root){
                     Position(earth,pair.Key,site);
+                    if(site.MapMasked)Area.ShowSurface(site.Root,true,ref site.MapMasked);
+                    if(site.MapHidden){
+                        site.MapHidden=false;
+                        site.Root.SetActive(true);
+                    }
                     if(site.Arm)AnimateArm(pair.Key,site);
                     if(site.Contact.Busy || site.ArmContact.Busy)continue;
                     if(site.Grade.Ready && site.Requested==site.Close && Math.Abs(site.Ground-site.Grade.Level)<.025 &&
@@ -298,7 +325,7 @@ namespace ReCivil {
         }
         public void Dispose(){
             foreach(var site in showing.Values)site.Release();
-            showing.Clear();refresh=0;pending=null;
+            showing.Clear();refresh=0;pending=null;parked=following=false;
         }
     }
 }

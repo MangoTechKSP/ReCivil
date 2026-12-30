@@ -19,8 +19,8 @@ static class ApproachGeometryChecks {
             bool bay=row.Code=="KSFO" && (row.Low=="10L" || row.Low=="10R");
             bool london=row.Code=="EGLL",beijing=row.Code=="ZBAD";
             bool tokyo=row.Code=="RJTT",lax=row.Code=="KLAX",jfk=row.Code=="KJFK";
-            bool sea=row.Code=="KSEA",hk=row.Code=="VHHH",singapore=row.Code=="WSSS",paris=row.Code=="LFPG";
-            if(!bay && !london && !beijing && !tokyo && !lax && !jfk && !hk && !singapore && !paris && !sea)continue;
+            bool fra=row.Code=="EDDF",sea=row.Code=="KSEA",hk=row.Code=="VHHH",singapore=row.Code=="WSSS",paris=row.Code=="LFPG";
+            if(!bay && !london && !beijing && !tokyo && !lax && !jfk && !hk && !singapore && !paris && !sea && !fra)continue;
             lanes++;
             foreach(bool rev in new[]{false,true})foreach(bool near in new[]{false,true}){
                 string low=rev?row.High:row.Low,high=rev?row.Low:row.High;
@@ -41,7 +41,11 @@ static class ApproachGeometryChecks {
                 }
                 bool asphalt=jfk && (low=="04R" || high=="04R");
                 int kind=bay || tokyo || asphalt || hk || singapore?55:beijing || lax || jfk || sea?56:57;
-                if(paris){
+                if(fra){
+                    bool segmented=row.Low=="07L" || row.Low=="18";
+                    Check(Enumerable.Range(0,mesh.V.Count).Count(i=>mesh.Surface(i)==56)==(segmented?4:0),
+                          "Frankfurt slab sections "+low);
+                }else if(paris){
                     int dormant=0;
                     for(int i=0;i<mesh.V.Count;i++)if(mesh.Surface(i)==0 && mesh.FacadeUV(i).x==-82){
                         Check(mesh.Tint(i)==0x41484b,"Unpowered Paris light colour");
@@ -58,7 +62,7 @@ static class ApproachGeometryChecks {
                     if(mesh.Surface(i)!=5 || mesh.FacadeUV(i).x!=-82)continue;
                     int code=(int)Math.Round(mesh.FacadeUV(i).y/4);
                     int dir=Math.Sign(code),mode=Math.Abs(code);
-                    Check(mode>=1 && (mode<=6 || (mode>=10 && mode<=(tokyo || hk || singapore?29:24)) || (mode>=30 && mode<=34)),
+                    Check(mode>=1 && (mode<=6 || (mode>=10 && mode<=(tokyo || hk || singapore || fra?29:24)) || (mode>=30 && mode<=34)),
                         "Unexpected optical mode");
                     var centre=(mesh.V[i]+mesh.V[i+2])*.5f;
                     for(int j=i;j<i+4;j++){
@@ -80,7 +84,7 @@ static class ApproachGeometryChecks {
                     if(mode>=6){flashes++;sequences[side]++;}
                     if((lax || jfk || sea) && mode==1 && d<=-30 && d>=-915 &&
                        Math.Abs(centre.x)>10 && Math.Abs(centre.x)<14.1f)touchdown[side]++;
-                    if((tokyo || hk || singapore || paris) && mode==1 && d<=-29.99f && d>=-900.01f &&
+                    if((tokyo || hk || singapore || paris || fra) && mode==1 && d<=-29.99f && d>=-900.01f &&
                        Math.Abs(centre.x)>7 && Math.Abs(centre.x)<15)touchdown[side]++;
                     if(beijing && mode==1){
                         bool inbound=dir*centre.z<0;
@@ -97,6 +101,14 @@ static class ApproachGeometryChecks {
                     Check(sequences[j]==(alsf?15:malsr?5:0),"JFK sequencer count at "+id);
                     if(alsf || malsr)Check(Math.Abs(extents[j]-(alsf?2402.5f:2400f)*.3048f)<.01f,"JFK approach extent at "+id);
                     Check(touchdown[j]==(alsf || malsr || id=="04L"?180:0),"JFK touchdown lights at "+id);
+                }
+                if(fra)for(int j=0;j<2;j++){
+                    string id=j==0?low:high;
+                    bool takeoff=id=="18" || id=="36";
+                    int flashesExpected=takeoff?0:id=="07C" || id=="07R"?19:22;
+                    Check(sequences[j]==flashesExpected,"Frankfurt sequencer at "+id+" "+sequences[j]);
+                    Check(Math.Abs(extents[j]-(takeoff?0:900))<.01f,"Frankfurt length at "+id);
+                    Check(touchdown[j]==(takeoff?0:near?120:30),"Frankfurt touchdown at "+id);
                 }
                 if(sea)for(int j=0;j<2;j++){
                     string id=j==0?low:high;
@@ -142,7 +154,7 @@ static class ApproachGeometryChecks {
                 fixtures+=count;
             }
         }
-        Check(lanes==33,"Missing studied runway pair");
+        Check(lanes==37,"Missing studied runway pair");
         Console.WriteLine("Checked {0} directional fixtures on {1} lanes in both orientations and LODs.",fixtures,lanes);
     }
 }

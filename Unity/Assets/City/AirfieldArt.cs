@@ -17,7 +17,7 @@ namespace ReCivil
             BuildRunway(b,length,width,low,high,lighted,primary,detail,ident,lowOffset,highOffset,concrete,false);
         }
 
-        internal enum Layout { Generic, Daxing, Heathrow, Bay, Haneda, LosAngeles, Kennedy, Changi, HongKong, Paris, Seattle }
+        internal enum Layout { Generic, Daxing, Heathrow, Bay, Haneda, LosAngeles, Kennedy, Changi, HongKong, Paris, Seattle, Frankfurt }
         internal static Layout LayoutFor(string code,string low,string high,float length,float width,
                                          float a,float b,bool concrete){
             if(code=="ZBAD" && concrete && a==0 && b==0 &&
@@ -38,6 +38,9 @@ namespace ReCivil
                                 ParisPair(high,low,length,width,b,a,concrete)))return Layout.Paris;
             if(code=="KSEA" && !concrete && a==0 && b==0 && Mathf.Abs(width-45.7f)<.1f &&
                (SeattlePair(low,high,length) || SeattlePair(high,low,length)))return Layout.Seattle;
+            if(code=="EDDF" && a==0 && b==0 &&
+               (FrankfurtPair(low,high,length,width,concrete) ||
+                FrankfurtPair(high,low,length,width,concrete)))return Layout.Frankfurt;
             return Layout.Generic;
         }
 
@@ -45,9 +48,11 @@ namespace ReCivil
         // even if the optional catalogue fails to load. Departure-only 11L has
         // painted bars but no optical bank.
         internal static PapiGuide SiteGuide(Layout layout,string id,PapiGuide g,bool lit){
+            if(layout==Layout.Frankfurt && (!lit || id=="18" || id=="36"))return new PapiGuide{Side='-'};
             if(layout==Layout.Haneda)return HanedaGuide(id,g,lit);
             if(layout==Layout.Daxing && id=="11L")return new PapiGuide{Side='-'};
             if(layout==Layout.Generic || g.Known || !lit)return g;
+            if(layout==Layout.Frankfurt)return FrankfurtGuide(id);
             if(layout==Layout.Seattle)return SeattleGuide(id);
             if(layout==Layout.Paris)return ParisGuide(id);
             if(layout==Layout.Changi)return ChangiGuide(id);
@@ -61,6 +66,7 @@ namespace ReCivil
         }
 
         internal static float ApproachSpan(Layout layout,string id){
+            if(layout==Layout.Frankfurt)return id=="18" || id=="36"?0:900;
             if(layout==Layout.Changi || layout==Layout.Paris)return 900;
             if(layout==Layout.Kennedy)return KennedyAlsf(id) || id=="31R"?2400*BayFoot:0;
             if(layout==Layout.LosAngeles || layout==Layout.Seattle)return 2400*BayFoot;
@@ -105,6 +111,9 @@ namespace ReCivil
             if(layout==Layout.Kennedy){
                 art.KennedyStrip(length,width,low,high,lowOffset,highOffset,lighted);
                 art.Approach(length,width,lowOffset,highOffset,false,from,to,KennedySector(low),KennedySector(high));
+            }else if(layout==Layout.Frankfurt){
+                art.FrankfurtStrip(length,width,low,high,lighted,from,to);
+                if(low!="18" && low!="36")art.Approach(length,width,0,0,false,from,to);
             }else if(layout==Layout.Seattle){
                 art.SeattleStrip(length,width,low,high,lighted,from,to);
                 art.Approach(length,width,0,0,false,from,to);

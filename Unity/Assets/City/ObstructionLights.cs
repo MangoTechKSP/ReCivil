@@ -27,17 +27,33 @@ namespace ReCivil {
                 case "Maqam":case "Shwedagon":case "StPatrickNY":case "NotreDameParis":
                 case "SingaporeFlyer":case "MilanDuomo":case "Potala":return;
             }
-            CrownLight(far,ground,phase);
-            CrownLight(part.Near,ground,phase);
+            var crest=CrownLight(far,ground,phase);
+            CrownLight(part.Near,ground,phase,crest);
         }
 
-        static void CrownLight(Batch m,float ground,int phase){
-            // Use an actual vertex on the highest occupied roof. A bounding
-            // box centre may fall in a courtyard or between unrelated towers.
-            if(m.V.Count==0)return;
+        static Vector3? CrownLight(Batch m,float ground,int phase,Vector3? crest=null){
+            if(m.V.Count==0)return null;
             var point=m.V[0];
             for(int i=1;i<m.V.Count;i++)if(m.V[i].y>point.y)point=m.V[i];
-            if(point.y-ground>=95)m.Flash(point+Vector3.up*.25f,phase);
+            if(!(point.y-ground>=95))return null;
+            // Extra trim can move the highest vertex to the opposite end of
+            // a roof. Keep the far seat only where the near mesh supports it.
+            if(crest.HasValue && (point-crest.Value).sqrMagnitude>.25f &&
+                Mathf.Abs(point.y-crest.Value.y)<.25f){
+                float baseY=point.y-.24f,best=.12f*.12f;
+                for(int i=0;i<m.Triangles;i++){
+                    var face=new LandmarkShell.Face{A=m.V[m.Index(3*i)],
+                        B=m.V[m.Index(3*i+1)],C=m.V[m.Index(3*i+2)]};
+                    if(face.High<baseY)continue;
+                    var seat=LandmarkShell.Nearest(crest.Value,face);
+                    float gap=(seat-crest.Value).sqrMagnitude;
+                    if(seat.y<baseY || !(gap<best))continue;
+                    point=seat;best=gap;
+                    if(best<1e-8f)break;
+                }
+            }
+            m.Flash(point+Vector3.up*.25f,phase);
+            return point;
         }
 
         // Only the ordinary roof batches participate. Resolve overlaps after

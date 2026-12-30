@@ -48,6 +48,10 @@ With the ReCam 1.0.14 release installed, check that every original control still
 
 ## Map view
 
+Perform a round trip near a group of pads, then near a Great Wall section. Check for flicker, buried sites and stale positions. Change vessels, KSC and detail while in the map. At the new location, only current sites should appear. Leaving the flight envelope or disabling scenery must release retained roots. Check that a previously hidden or destroyed site stays hidden. Repeat during arm motion and while a model is being prepared.
+
+The offline test `pwsh -File tools/MapTests/SceneParkingChecks.ps1` exercises the real parking, tick and cleanup methods with simulated scene objects. In 600 consecutive parked frames, 24 pad roots and 72 wall pieces each hid once. On a return to the same location each received a new transform before reactivation, with no mesh requests. The check does not time Unity renderer activation. With solid contacts enabled, destruction disabled and time warp at most 4×, active pads instead follow their terrain positions under hidden renderers. Confirm the wheel deck and pad independently. Return with a pending impact to check that ground fire can start after the first rebase.
+
 Load a large city at low altitude in external flight view. Pan the camera with the default range, then repeat with 25 km. Open the map for 30 seconds and return to the same craft. Record the transition frames separately from steady map frame times. Compare against the same save with ReCivil disabled, using matching terrain, weather, time warp and view settings.
 
 - Verify that traffic, buildings, falling debris and smoke stay hidden. Return during a collapse and check that debris resumes without a jump in simulation time.

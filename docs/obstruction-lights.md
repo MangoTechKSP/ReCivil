@@ -12,4 +12,16 @@ Generated towers check nearby buildings once during tile construction. A beacon 
 
 In 20 offline districts at a flat ground datum, 147 of 7,096 ordinary lights moved at each detail level. Near-view roof lots with every light centre hidden from all sampled directions fell from 39 to 27. The distant count fell from 38 to 26. The check used identical positions and phases at both distances. On seven measured districts the placement pass took less than 0.4% of the district worker's CPU cycles. A narrow Bangkok roof remains hidden behind nearby equipment in the close model.
 
+## Intermediate levels
+
+The [CITIC Tower corner-access system](https://www.coxgomyl.com/project/citic-tower/) and [Ping An facade access record](https://www.manntech.com/wp-content/uploads/2017/08/Manntech-Ping-An-Finance-Center-Shenzhen-Case-Study.pdf) document service floors. The following light positions are artistic estimates on the model. They have not been surveyed on either building.
+
+Four lamps sit on the corner ribs of China Zun at 348.05 m. The two Ping An levels sit on steel folds at 285.75 m and 459 m, with four fixtures on each. They share the clock of their own crown. Across near, distant and packed meshes, the three levels were sampled every 5° at elevations of −12°, 0° and +12°. Each of the 1,944 views retained at least two unobstructed lamp centres. The twelve lamps add 24 triangles per detail level in total.
+
+## Roof edges and distance changes
+
+At the International Commerce Centre in Hong Kong, four lenses sit 12 cm above the 484 m metal rim. The New York by Gehry lamps clear the drums at 8 Spruce Street. A CPU check at 85 m used 72 horizontal directions and 25 points per disc. The Hong Kong roof went from zero visible samples to 6,592 of 7,200. All 288 centre rays cleared the roof.
+
+Eleven towers had a shift over half a metre between detail levels. The Shanghai World Financial Center moved its lamp almost 70 m because the highest vertex changed ends. The close model now checks the distant location against real top faces. A gap over 12 cm or insufficient roof height leaves the original seat in place. The eleven revised positions agree within 11 cm. Some edges of the glow are more occluded at 600 m. All sampled centres on those roofs remained visible. There is no per-frame search.
+
 The city shader animates one quad per aperture using Unity time and the existing night and power controls. Changing the view does not restart the cycle. No light objects, timers or physics bodies are created per lamp. Test twilight, damage, close and distant views and pauses on graphics hardware. CPU previews use simulated glow and window lighting.

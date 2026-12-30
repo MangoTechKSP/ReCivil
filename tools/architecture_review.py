@@ -51,7 +51,7 @@ def catalog():
     if models:
         raise ValueError("Orphan model " + next(iter(models)))
     airport_files = files(CITY / "AirfieldArt.cs", CITY / "ApronJet.cs",
-                          CITY / "Heathrow.cs", CITY / "Daxing.cs", CITY / "SfoLights.cs", CITY / "LosAngeles.cs", CITY / "Haneda.cs", CITY / "Kennedy.cs", CITY / "ChangiRunways.cs", CITY / "ParisRunways.cs", CITY / "SeattleRunways.cs",
+                          CITY / "Heathrow.cs", CITY / "Daxing.cs", CITY / "SfoLights.cs", CITY / "LosAngeles.cs", CITY / "Haneda.cs", CITY / "Kennedy.cs", CITY / "ChangiRunways.cs", CITY / "ParisRunways.cs", CITY / "SeattleRunways.cs", CITY / "FrankfurtRunways.cs",
                           CITY / "HongKong.cs", ROOT / "src/ApproachGround.cs",
                           ROOT / "src/Airfields.cs", *sorted(CITY.glob("Terminal*.cs")),
                           *sorted((ROOT / "src").glob("Terminal*.cs")))

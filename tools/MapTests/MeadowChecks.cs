@@ -7,6 +7,7 @@ namespace ReCivil.MapTests {
         static class District { public const int Block=1,Water=16,Verge=128; }
         static class Foliage { public const int LightGrass=50; }
         static class Mathf {
+            public static int FloorToInt(float x)=>(int)Math.Floor(x);
             public static int CeilToInt(float x)=>(int)Math.Ceiling(x);
             public static float Min(float x,float y)=>Math.Min(x,y);
             public static float Max(float x,float y)=>Math.Max(x,y);
@@ -110,7 +111,38 @@ namespace ReCivil.MapTests {
             Compare(a,x:11,fill:true);Compare(a,fill:true);
             Compare(a,scale:0,visible:false);
         }
+        // Check every candidate in the old windows, including the two jitter
+        // extremes and negative coordinates where C# casts truncate to zero.
+        static void CheckWindow(Vector3 cam,float half,float tuft,int reach){
+            int u=(int)(cam.x/3),v=(int)(cam.z/3);
+            /* GRASS_WINDOW */
+            /* INFILL_WINDOW */
+            for(int x=u-reach;x<=u+reach;x++)for(int z=v-reach;z<=v+reach;z++){
+                for(int k=0;k<4;k++){
+                    float a=(k&1)==0?0:255,b=(k&2)==0?0:255;
+                    float px=x*3+a*.009f,pz=z*3+b*.009f;
+                    float dx=cam.x-px,dz=cam.z-pz;
+                    if(px>=-half && pz>=-half && px<=half && pz<=half && dx*dx+dz*dz<=tuft*tuft &&
+                        (x<x0 || x>x1 || z<z0 || z>z1))throw new Exception("Lost grass at tile or range boundary");
+                    if(Math.Abs(x-u)>5 || Math.Abs(z-v)>5)continue;
+                    dx=cam.x-(x*3+2.6475f+(a-127.5f)*.0016f);
+                    dz=cam.z-(z*3+2.6475f+(b-127.5f)*.0016f);
+                    if(dx*dx+dz*dz<100 && (x<west || x>east || z<south || z>north))
+                        throw new Exception("Lost near grass at range boundary");
+                }
+            }
+        }
         public static void Run(){
+            foreach(float half in new[]{133.2f,765.5f,1223f})
+            foreach(float offset in new[]{-56.9f,-10f,-3f,-.001f,0,.001f,2.99f,9.99f,55.01f})
+            foreach(float side in new[]{-1f,0,1f})
+            foreach(float cross in new[]{-1f,0,1f})
+            foreach(float detail in new[]{.25f,.46f,.8f,1f}){
+                var cam=new Vector3{x=side*half+offset,z=cross*half-offset};
+                CheckWindow(cam,half,55*detail,19);
+                CheckWindow(cam,half,32*detail,12);
+            }
+            Console.WriteLine("PASS meadow candidate windows at 1,944 camera and detail combinations");
             new MeadowChecks().Test();
             Console.WriteLine("PASS meadow local reuse, live masks, terrain changes, rebase, tile replacement and slot collisions");
         }

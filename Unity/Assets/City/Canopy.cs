@@ -73,10 +73,11 @@ namespace ReCivil {
                 g.Bounds.Encapsulate(p.Position);
                 // A 2.4x inventory tree may be taller than the normal cell pad.
                 g.Radius=Mathf.Max(g.Radius,16*p.Size);
+                float sample=p.RangeRank==0?p.Yaw:p.RangeRank*(360f/65536f);
                 g.Items.Add(new Tree{
                     Placed=p.Placed, Tone=Temperature(grid,p), Local=Transform(p),
                     Centre=p.Position+Vector3.up*(6*p.Size),Type=p.Kind,Variety=p.Variety,
-                    Range=p.Infill?530f+.73f*p.Yaw:1150f+1.33f*p.Yaw
+                    Range=p.Infill?530f+.73f*sample:1150f+1.33f*sample
                 });
             }
             foreach(var g in Groups){g.Centre=g.Bounds.center;g.Radius=g.Bounds.extents.magnitude+Mathf.Max(21,g.Radius);}
