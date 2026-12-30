@@ -14,6 +14,27 @@ The ReCivil plugin targets KSP 1.12 and .NET Framework 4.7.2. No aircraft plugin
 
 Opening a search returns whether the panel accepted the request. Results load asynchronously. These calls never enable a departure, choose a runway end or move a vessel. Airport IDs are the stable database codes. An apron or taxi hit reports the associated primary strip and sets `taxiway` to true. A false return clears the strings and flag. It can still be a valid stock surface.
 
+## Aprons, gates and ReVehicles
+
+Use `PositionApi.FindAirport("KLAX")` for a known field or `PositionApi.OpenLaunchSites()` for the full selector. Check the Boolean result. Leave selection and confirmation with the player. A successful call only opens the browser. Both runway and apron departures require explicit selection. Cabin ownership can prevent opening the browser.
+
+The [apron list](aprons.tsv) contains one outbound reference pose per eligible airport. Columns are airport ID, side, latitude, longitude and clockwise true heading in degrees. The normal position is 137 m from the runway centreline facing the parallel taxiway. The heading already accounts for a reversed terminal side. KTTS uses a separate pose. Read the generated coordinates directly if displaying a preview. Never use the row index, a mapped bridge way, mesh order or the word `apron` as a gate identifier.
+
+Beta 14 exposes no public gate enumeration, reservation, pushback, boarding bridge motion or aircraft placement method. Bridge paths describe scenery. They have no verified stand ID, docking envelope or live interlock. `TryGetAirfieldSurface` identifies a hit on a streamed contact surface. It cannot certify stand clearance. The departure terrain check covers a 12 m ring. It cannot establish wing or tail clearance for a narrow-body aircraft or a 747-400. Do not advertise a supported maximum span at an ordinary apron.
+
+### Aircraft-side contract for future gate selection
+
+ReVehicles provides the following optional callbacks on `ReVehiclesGateApi`. These are aircraft-side methods. This release does not call them or require ReVehicles.
+
+```csharp
+bool TryGetEnvelope(Vessel vessel, out string variant, out float length, out float span, out float height)
+bool TryGetDoor(Vessel vessel, string doorId, out Vector3 sill, out Vector3 outboard)
+```
+
+Use dimensions in metres. Agree on the reference point, aircraft axes, wheel offsets, sill coordinate frame and door identifiers before enabling docking. Resolve the current vessel again after loading or changing scene. The editor may have no flight vessel. A missing or invalid envelope must leave gate departure unavailable. Falling back to an explicitly selected runway or apron remains possible.
+
+A usable gate record needs an airport-scoped stand ID, a nose-in stopping datum, true heading, surveyed limits, pavement support, boarding side and an unobstructed pushback path. Test each wheel against the active deck and terrain and sweep the aircraft envelope past bridges, buildings, parked traffic and adjacent stands. Validate the aircraft again after a floating-origin change or a different vessel selection. A bridge additionally needs a valid door anchor and permission from the aircraft's parking, engine and door interlocks. Keep the bridge parked on any failed check. Do not infer interlock permission from a successful door query.
+
 ## Raycast landing gear
 
 * ReCivil creates static, non-trigger box colliders on layer 15 only when surface contact is enabled. Taxi and apron contact is a separate option. A taxi rectangle can share a GameObject with the runway. A shuttle taxi segment can be on a child object. Other objects including buildings use this layer too.

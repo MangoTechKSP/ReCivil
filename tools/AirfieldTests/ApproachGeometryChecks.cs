@@ -15,7 +15,8 @@ static class ApproachGeometryChecks {
         foreach(var row in rows){
             bool bay=row.Code=="KSFO" && (row.Low=="10L" || row.Low=="10R");
             bool london=row.Code=="EGLL",beijing=row.Code=="ZBAD";
-            if(!bay && !london && !beijing)continue;
+            bool tokyo=row.Code=="RJTT",lax=row.Code=="KLAX";
+            if(!bay && !london && !beijing && !tokyo && !lax)continue;
             lanes++;
             foreach(bool rev in new[]{false,true})foreach(bool near in new[]{false,true}){
                 string low=rev?row.High:row.Low,high=rev?row.Low:row.High;
@@ -34,16 +35,18 @@ static class ApproachGeometryChecks {
                     Check(mesh.Surface(j)==fallback.Surface(j) && mesh.V[j]==fallback.V[j] &&
                           mesh.SurfaceSeed(j)==fallback.SurfaceSeed(j),"Missing catalogue changed "+row.Code+" PAPI");
                 }
-                int kind=bay?55:beijing?56:57;
+                int kind=bay || tokyo?55:beijing || lax?56:57;
                 Check(Enumerable.Range(0,mesh.V.Count).Count(i=>mesh.Surface(i)==kind)==4,
                       "Invalid single-quad deck at "+row.Code+"/"+low);
                 int count=0,flashes=0;
                 var extents=new float[2];
+                var touchdown=new int[2];
+                var sequences=new int[2];
                 for(int i=0;i<mesh.V.Count;i++){
                     if(mesh.Surface(i)!=5 || mesh.FacadeUV(i).x!=-82)continue;
                     int code=(int)Math.Round(mesh.FacadeUV(i).y/4);
                     int dir=Math.Sign(code),mode=Math.Abs(code);
-                    Check(mode>=1 && (mode<=6 || (mode>=10 && mode<=24) || (mode>=30 && mode<=34)),
+                    Check(mode>=1 && (mode<=6 || (mode>=10 && mode<=(tokyo?29:24)) || (mode>=30 && mode<=34)),
                         "Unexpected optical mode");
                     var centre=(mesh.V[i]+mesh.V[i+2])*.5f;
                     for(int j=i;j<i+4;j++){
@@ -57,7 +60,11 @@ static class ApproachGeometryChecks {
                     int side=dir>0?0:1;
                     float d=-dir*centre.z-length/2+(side==0?a:b);
                     extents[side]=Math.Max(extents[side],d);
-                    if(mode>=6)flashes++;
+                    if(mode>=6){flashes++;sequences[side]++;}
+                    if(lax && mode==1 && d<=-30 && d>=-915 &&
+                       Math.Abs(centre.x)>10 && Math.Abs(centre.x)<14.1f)touchdown[side]++;
+                    if(tokyo && mode==1 && d<=-29.99f && d>=-900.01f &&
+                       Math.Abs(centre.x)>7 && Math.Abs(centre.x)<15)touchdown[side]++;
                     if(beijing && mode==1){
                         bool inbound=dir*centre.z<0;
                         Check(inbound==(mesh.Tint(i)!=0xff3822),"Daxing threshold or end light reversed");
@@ -67,15 +74,28 @@ static class ApproachGeometryChecks {
                 }
                 Check(count>0,"Missing directional lights "+row.Code);
                 if(bay)Check(flashes==(row.Low=="10L"?17:5),"SFO sequencer count");
+                if(lax)for(int j=0;j<2;j++){
+                    string id=j==0?low:high;
+                    bool alsf=id=="24R" || id=="25L";
+                    Check(sequences[j]==(alsf?15:5),"LAX sequencer count at "+id);
+                    Check(Math.Abs(extents[j]-(alsf?2402.5f:2400f)*.3048f)<.01f,"LAX approach extent at "+id);
+                    Check(touchdown[j]==(alsf || id=="6R" || id=="7L"?180:0),"LAX touchdown lights at "+id);
+                }
                 if(london)for(int j=0;j<2;j++){
                     string id=j==0?low:high;
                     int span=id=="09L"?860:id=="09R"?939:id=="27L"?922:905;
                     Check(Math.Abs(extents[j]-span)<.01f,"Calvert approach extent at "+id);
                 }
+                if(tokyo)for(int j=0;j<2;j++){
+                    string id=j==0?low:high;
+                    float span=id=="04" || id=="05"?0:id=="23"?870:900;
+                    Check(Math.Abs(extents[j]-span)<.01f,"Haneda approach extent at "+id);
+                    Check(touchdown[j]==(span==0?0:near?180:60),"Haneda touchdown lights at "+id);
+                }
                 fixtures+=count;
             }
         }
-        Check(lanes==8,"Missing studied runway pair");
+        Check(lanes==16,"Missing studied runway pair");
         Console.WriteLine("Checked {0} directional fixtures on {1} lanes in both orientations and LODs.",fixtures,lanes);
     }
 }

@@ -67,17 +67,25 @@ namespace ReCivil
                 RunwayLamp(0,z,stop?red:White,z>0?1:-1,blank?1:stop?2:3);
             }
 
-            // FAA Order 6850.2C, figs. 2-1 and 2-4. Along is positive into the
-            // bay from the displaced threshold. Bodies on the strip stay flush.
             float end=half-displacement;
+            FaaApproach(east,end,north,700);
+            BayServicePier(east,end,north);
+        }
+
+        // FAA Order 6850.2C, figs. 2-1 and 2-4. Stations increase outwards
+        // from the landing threshold. Use flush fittings on paved surfaces.
+        void FaaApproach(int outward,float end,bool alsf,float elevatedFeet)
+        {
+            const int red=0xff3120;
+            const float ft=BayFoot;
             void Lamp(float x,float along,int colour,int mode=1){
-                float z=east*(end+along*ft);
-                RunwayLamp(x*ft,z,colour,-east,mode,along>=700?.78f:.145f);
+                float z=outward*(end+along*ft);
+                RunwayLamp(x*ft,z,colour,-outward,mode,along>=elevatedFeet?.78f:.145f);
             }
             void WhiteBar(float x,float d,float pitch){
                 for(int j=-2;j<=2;j++)Lamp(x+j*pitch,d,White);
             }
-            if(north){
+            if(alsf){
                 for(int row=1;row<=24;row++){
                     WhiteBar(0,100*row,40.5f/12);
                     if(row>=10)Lamp(0,row*100+2.5f,White,10+24-row);
@@ -99,7 +107,6 @@ namespace ReCivil
                 WhiteBar(-28,1000,2.5f);WhiteBar(28,1000,2.5f);
                 for(int j=0;j<5;j++)Lamp(0,2400-j*200,White,30+j);
             }
-            BayServicePier(east,end,north);
         }
 
         void BayServicePier(int east,float end,bool north)

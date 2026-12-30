@@ -40,6 +40,10 @@ def extract(source):
             ident = code[1:] if code.startswith("K") else row[14]
             for n, m, j in ((6, 9, 16), (9, 6, 17)):
                 records = sensors[ident, row[n]]
+                # KLAX's west ends omit the leading zero in airports.tsv.
+                # Keep the existing station, geography and ambiguity checks.
+                if not records and code=="KLAX" and row[n] in ("6L","6R","7L","7R"):
+                    records = sensors[ident, "0"+row[n]]
                 if not records:
                     continue
                 lat, lon = map(float, row[n+1:n+3])
@@ -95,6 +99,13 @@ def extract(source):
     for end, station in (("01L",452), ("19R",463), ("17L",450), ("35R",449),
                          ("17R",450), ("35L",448), ("29R",455)):
         catalog["ZBAD",end] = ("4L", "3.000", f"{station:.2f}")
+    # AIP Japan RJTT AD 2.14. Use the standard 3 degree bank only.
+    # 16L/16R switch to separate 3.25 degree banks during designated RNP
+    # procedures. 05 has no landing aid. Haneda.cs suppresses its fallback.
+    for end, side, station in (("16L","L",412), ("34R","R",416), ("16R","L",434),
+                               ("34L","L",449), ("04","L",369), ("22","L",438),
+                               ("23","L",452)):
+        catalog["RJTT",end] = ("4"+side, "3.000", f"{station:.2f}")
     print("Retained", Counter(v[0] for v in catalog.values()), "rejected", skipped)
     return "".join("\t".join(k+v)+"\n" for k,v in sorted(catalog.items()))
 
