@@ -6,6 +6,8 @@ namespace ReCivil
     public struct Plant
     {
         public bool Placed,Infill;
+        // Procedural size rank for the distance cut. Zero keeps the original range.
+        internal ushort RangeRank;
         public Vector3 Position;
         public float Size,Yaw;
         public int Kind,Variety;
@@ -100,16 +102,21 @@ namespace ReCivil
                     size+=.17f+.15f*patch+(variety==11?.16f:0);
                 // Mature conifers are the narrowest trees on steep woodland.
                 // Fade growth in above the foothills and out before the alpine
-                // thinning belt. Keep the same root, yaw, family and range.
+                // thinning belt. Preserve root, yaw, family and draw interval.
+                ushort rank=0;
                 if(mapped && kind==1 && species==0 && forest && land==10 &&
                    h>450 && h<mountainTop && Free(reserve,pixel)){
                     int canopy=g.DensityWindow.At(pixel>>8).Percent(pixel&255);
+                    // Keep the taller trees to the far edge of the same draw
+                    // interval. Use the uniform size roll before growth or
+                    // crown clearance, so neither one can bias the tree count.
+                    if(canopy>75 && z==District.Forest)rank=(ushort)(pose&65535);
                     if(canopy>75 && CrownRoom(d,u,v,size*1.12f*6.5f)){
                         float belt=Mathf.Clamp01(Mathf.Min(h-450,mountainTop-h)/400);
                         size*=1+.12f*belt*Mathf.Clamp01((canopy-75)*.05f);
                     }
                 }
-                d.Plants.Add(new Plant{Position=Batch.P(p,h-.45f),Kind=kind,Variety=variety,Size=size,Yaw=High(pose)*360});
+                d.Plants.Add(new Plant{Position=Batch.P(p,h-.45f),Kind=kind,Variety=variety,Size=size,Yaw=High(pose)*360,RangeRank=rank});
                 if(forest && species==0)forestRoots++;
             }
             if(full && forestRoots>=8)FillStand(d,tile,slots,step,lat,occupied,mapped,mountainTop,reserve);
@@ -260,8 +267,10 @@ namespace ReCivil
                 if(kind==0 && h<900 && (g.Climate==1 || g.Climate==2))scale+=.16f;
                 // Grow only sheltered secondary trees in closed stands. A
                 // narrow conifer needs more help filling its share of the grid.
+                ushort rank=0;
                 if(natural && land==10 && canopy>75 && g.Climate>2 &&
                    (h<2000 || kind==1 && h<mountainTop) && Free(reserve,pixel)){
+                    if(kind==1 && h>450 && h<mountainTop)rank=(ushort)(pose&65535);
                     // Reserve the maximum reach before interpolation. A denser
                     // sample must never shrink a tree near the edge of a stand.
                     float extra=kind==1?.18f:.08f;
@@ -273,7 +282,7 @@ namespace ReCivil
                         scale*=1+Mathf.Clamp01((canopy-75)*.05f)*extra;
                 }
                 d.Plants.Add(new Plant{Position=Batch.P(p,h-.39f),Kind=kind,Variety=variety,
-                    Size=scale,Yaw=High(pose)*360,Infill=true});
+                    Size=scale,Yaw=High(pose)*360,Infill=true,RangeRank=rank});
             }
         }
         static uint Mix(uint n){

@@ -587,6 +587,20 @@ namespace ReCivil {
                     m.Tri(World(d),World(c),World(V(0,599.1f,0)),Alloy,41);
                 }
                 Box(1.73f,1.73f,crest-.15f,crest+.13f,Satin,41);
+                // Keep the original automatic seat above the centre of the lantern.
+                m.ObstructionHead(World(V(0,599.1f,0))+Vector3.up*.25f,0);
+            }
+            void ServiceLights() {
+                // Approximate side access at L59 and L97 on the 107-row shaft
+                // below L115. Every 14th row is a 5.25 m plant course.
+                var lower=At(OfficeBase+51*4.5f+3*.75f);
+                var upper=At(OfficeBase+89*4.5f+6*.75f);
+                for(int s=0;s<4;s++){
+                    // The leading fold and its .043 m trim survive both LODs.
+                    var standoff=Side(s,0,0,.15f);
+                    m.ObstructionHead(World(PierPoint(s,lower,1,4)+standoff));
+                    m.ObstructionHead(World(PierPoint(s,upper,1,4)+standoff));
+                }
             }
             public void Build() {
                 Base();
@@ -594,6 +608,7 @@ namespace ReCivil {
                 SkyLobby();
                 Shoulders();
                 Lantern();
+                ServiceLights();
             }
         }
     }

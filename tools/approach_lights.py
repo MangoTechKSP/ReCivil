@@ -79,6 +79,12 @@ def extract(source):
                     catalog[key] = choices.pop()
                 elif choices:
                     skipped["conflict"] += 1
+    # DFS AD 2 EDDF 1-7, 7 Dec 2017, and Hesse DOP20. Convert
+    # published MEHT to a nominal flat-deck station. No arrivals on 18/36.
+    for end, side, eye in (("07L","L",61), ("25R","R",61), ("07C","L",67),
+                           ("25C","L",67), ("07R","L",68), ("25L","L",68)):
+        station = (eye*.3048-.72)/math.tan(math.radians(3-1/6))
+        catalog["EDDF",end] = ("4"+side, "3.000", f"{station:.2f}")
     # France LFPG AD 2.14 and ADC 01. Derive the level-deck station
     # from the lower on-slope boundary, as for VHHH below.
     for end, side, eye in (("08L","R",66), ("26R","L",66), ("08R","R",63), ("26L","L",63),

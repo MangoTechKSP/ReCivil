@@ -54,4 +54,16 @@ An offline replay matched 1,106,609 ordered transforms across 7,030 calls. In a 
 
 A tree's orientation previously controlled both its colour variation and its maximum visible range. The last trees to disappear were also the warmest. Measured natural stands now permute the 16-bit orientation sample for colour only. The map's local palette, species, ground elevation, cover and patch variation still apply. Placed trees, municipal inventories and imagery-derived stands keep their original colours.
 
-In 34 mountain samples with 856,200 trees, the last tenth by display range averaged 35.07 signed tint units warmer than the full population. The difference fell to 0.05 units. A separate comparison across 99 cases retained the positions, models and ranges of 1,925,544 trees. Computing the tint took about 1.4% more worker CPU cycles. The change adds no per-frame tree pass. These measurements compare model output. Actual leaf colour and GPU rendering need a visual check.
+Before the mountain range adjustment below, in 34 mountain samples with 856,200 trees, the last tenth by display range averaged 35.07 signed tint units warmer than the full population. The difference fell to 0.05 units. A separate comparison across 99 cases retained the positions, models and ranges of 1,925,544 trees. Computing the tint took about 1.4% more worker CPU cycles. The change adds no per-frame tree pass. These measurements compare model output. Actual leaf colour and GPU rendering need a visual check.
+
+## Conifer visibility on approach
+
+In measured forest above 450 m with more than 75% cover, larger conifers now tend to remain visible longer. The same size sample that sets their initial scale sets the range within the existing interval, before local growth and clearance rules. The alpine thinning boundary, tree positions, orientations, contact rules and colours stay the same. Inventory trees retain their original ranges.
+
+At 1,350 m, the 34 mountain samples had 125,005 trees in range, up from 124,722. On the 24 affected tiles the projected crown envelope over forest increased from 13.43% to 14.83%. This estimate ignores cutouts in the foliage. The triangle count grew by 0.20% and the projected screen area estimate rose by 9.8%. At 10 m the projected area changed by 0.12%. The temporary tree record remained 32 bytes. Profile distant fill cost on graphics hardware.
+
+## Grass sampling at tile boundaries
+
+The meadow loop clips the search to the camera radius and the current tile. It accounts for the full range of plant jitter before scanning, then skips ground sampling for points already outside the horizontal radius. The final terrain, masking and slope checks still apply. This reduces prefetching outside the view.
+
+Across 9,928 calls, the old and new loops submitted the same 1,203,311 transforms in the same order. Five paired CPU runs across 24 moving views measured median grass-loop cycle reductions of 11.4% at full detail, 26.9% at 80% detail and 17.0% in light mode. A four-tile crossing saved 33.4%. These are CPU loop timings. The number of pixels to shade has not changed. Run `pwsh -File tools/MapTests/MeadowChecks.ps1` to check conservative bounds, cache reuse and terrain changes.

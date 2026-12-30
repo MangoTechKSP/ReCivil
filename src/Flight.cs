@@ -334,9 +334,18 @@ namespace ReCivil
                 fields?.Dispose();airVisible=false;lastError=ex.Message;
                 Debug.LogWarning("[ReCivil] Airfields suspended: "+ex.Message);
             }
-            if(!padFault)try{spaceports.Tick(earth,material,centreLat,centreLon,localScene,lite,bridge.Ksc,airVisible,DetailFraction);}
+            // Suspend only scenery while the local flight remains eligible.
+            // Airfield wheel surfaces and active Starbase support stay independent.
+            bool park=map && active && material;
+            if(!padFault)try{
+                if(park)spaceports.Park(contacts && !solids.Paused && TimeWarp.CurrentRate<=4?earth:null);
+                else spaceports.Tick(earth,material,centreLat,centreLon,localScene,lite,bridge.Ksc,airVisible,DetailFraction);
+            }
             catch(Exception ex){padFault=true;spaceports.Dispose();lastError=ex.Message;Debug.LogWarning("[ReCivil] Launch pads suspended: "+ex.Message);}
-            if(!wallFault)try{wall.Tick(earth,material,centreLat,centreLon,localScene,lite,DetailFraction);}
+            if(!wallFault)try{
+                if(park)wall.Park();
+                else wall.Tick(earth,material,centreLat,centreLon,localScene,lite,DetailFraction);
+            }
             catch(Exception ex){wallFault=true;wall.Dispose();lastError=ex.Message;Debug.LogWarning("[ReCivil] Wall suspended: "+ex.Message);}
             if(!towerFault)try{starbase.Tick(earth,material,centreLat,centreLon,localScene,lite);}
             catch(Exception ex){
@@ -410,6 +419,8 @@ namespace ReCivil
                 cloudMirror.Tick(null,Quaternion.identity,false,light);
                 Reflect(false,light);return;
             }
+            // The first flush after rebase can commit a queued ground ignition.
+            if(waking)destruction.Burns.Enabled=damage;
             if(!FlightDriver.Pause && !transfer.Busy){
                 try{destruction.Flush(lite);}
                 catch(Exception ex){bdaDamage=false;Debug.LogError("[ReCivil] Weapon damage paused: "+ex);}

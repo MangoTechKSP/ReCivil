@@ -384,7 +384,8 @@ namespace ReCivil {
                 }
                 // A small maintenance walk is sheltered behind each panel.
                 Box(42.08f,10.84f,471.56f,473,SteelEdge,41,0,26.48f);
-                m.ObstructionHead(World(V(19.82f,483.725f,30.96f)));
+                // Expose the lens above the 484 m rim that encloses the service walk.
+                m.ObstructionHead(World(V(19.82f,484.12f,30.96f)));
                 if(!near)return;
                 for(int i=-14;i<=14;i++){
                     float f=i*x/14;

@@ -668,9 +668,19 @@ namespace ReCivil
                 int edge=(int)(half/3+.5f);
                 int dx0=u+19>=edge?edge:u-19<=-edge?-edge:0;
                 int dz0=v+19>=edge?edge:v-19<=-edge?-edge:0;
-                for(int x=u-reach;x<=u+reach;x++)for(int z=v-reach;z<=v+reach;z++) {
+                // Clip the candidate grid to this tile and the draw radius.
+                // Jitter adds up to 2.295 m, so expand only the lower bounds
+                // by a full offset. Round outwards before the exact tests.
+                float grassRadius=tuft+.02f;
+                int x0=Math.Max(u-reach,Mathf.CeilToInt((Mathf.Max(-half,cam.x-grassRadius)-2.30f)/3));
+                int x1=Math.Min(u+reach,Mathf.FloorToInt(Mathf.Min(half+.01f,cam.x+grassRadius)/3));
+                int z0=Math.Max(v-reach,Mathf.CeilToInt((Mathf.Max(-half,cam.z-grassRadius)-2.30f)/3));
+                int z1=Math.Min(v+reach,Mathf.FloorToInt(Mathf.Min(half+.01f,cam.z+grassRadius)/3));
+                for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++) {
                     uint n=Mix(unchecked((uint)(x*731523+z*374761393+g.X)));
                     Vector2 p=new Vector2(x*3+(n&255)*.009f,z*3+((n>>8)&255)*.009f);
+                    float dx=cam.x-p.x,dz=cam.z-p.y;
+                    if(dx*dx+dz*dz>tuft*tuft)continue;
                     int i=(int)((p.x/g.Size+.5f)*1024),j=(int)((p.y/g.Size+.5f)*1024);
                     if(i<1||i>1022||j<1||j>1022)continue;
                     int f=a.Flags[j*1024+i];
@@ -714,7 +724,10 @@ namespace ReCivil
                 // Anchor it to the tile grid and fade out over the outer 2.5 metres.
                 if(!lite && precision>=.999f && !Wilderness.Arid(g.Climate) && g.Climate!=29 &&
                     Mathf.Max(Mathf.Abs(cam.x),Mathf.Abs(cam.z))<=half+11){
-                    for(int x=u-5;x<=u+5;x++)for(int z=v-5;z<=v+5;z++){
+                    // Infill offsets are 2.4435 to 2.8515 m with a 10 m radius.
+                    int west=Mathf.CeilToInt((cam.x-12.86f)/3),east=Mathf.FloorToInt((cam.x+7.57f)/3);
+                    int south=Mathf.CeilToInt((cam.z-12.86f)/3),north=Mathf.FloorToInt((cam.z+7.57f)/3);
+                    for(int x=west;x<=east;x++)for(int z=south;z<=north;z++){
                         uint n=Mix(unchecked((uint)(x*731523+z*374761393+g.X)^0x843b9741u));
                         var p=new Vector2(x*3+2.6475f+((n&255)-127.5f)*.0016f,
                                           z*3+2.6475f+(((n>>8)&255)-127.5f)*.0016f);

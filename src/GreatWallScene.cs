@@ -12,7 +12,7 @@ namespace ReCivil {
         sealed class Piece {
             public GameObject Root;
             public Mesh Mesh;
-            public bool Near;
+            public bool Near,MapHidden;
             public void Release(){
                 if(Root)Object.Destroy(Root);
                 if(Mesh)Object.Destroy(Mesh);
@@ -29,7 +29,16 @@ namespace ReCivil {
         List<Section> all;
         float refresh;
         double lastLat,lastLon;
-        bool wasLite;
+        bool wasLite,parked;
+        internal void Park(){
+            if(parked)return;
+            parked=true;
+            foreach(var piece in visible.Values){
+                if(!piece.Root || !piece.Root.activeSelf)continue;
+                piece.MapHidden=true;
+                piece.Root.SetActive(false);
+            }
+        }
         public void Load(string folder){
             Dispose();
             string file=Path.Combine(folder,"great-wall.tsv");
@@ -89,11 +98,12 @@ namespace ReCivil {
         }
         public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,float precision=1){
             if(all==null || !active || !earth || !material || !GreatWall.InRegion(lat,lon)){
-                if(visible.Count!=0 || targets.Count!=0)Clear();
+                if(parked || visible.Count!=0 || targets.Count!=0)Clear();
                 return;
             }
-            if(wasLite!=lite || Time.realtimeSinceStartup>=refresh ||
+            if(parked || wasLite!=lite || Time.realtimeSinceStartup>=refresh ||
               Math.Abs(lastLat-lat)>.006 || Math.Abs(lastLon-lon)>.008)Select(lat,lon,lite);
+            parked=false;
             foreach(var t in targets){
                 var s=t.Section;
                 visible.TryGetValue(s,out Piece old);
@@ -120,11 +130,15 @@ namespace ReCivil {
                 var north=earth.GetSurfaceNVector(s.Lat+.001,s.Lon)-up;
                 pair.Value.Root.transform.SetPositionAndRotation((Vector3)earth.GetWorldSurfacePosition(s.Lat,s.Lon,0),
                     Quaternion.LookRotation((Vector3)north.normalized,(Vector3)up));
+                if(pair.Value.MapHidden){
+                    pair.Value.MapHidden=false;
+                    pair.Value.Root.SetActive(true);
+                }
             }
         }
         void Clear(){
             foreach(var p in visible.Values)p.Release();
-            visible.Clear();targets.Clear();selected.Clear();remove.Clear();refresh=0;
+            visible.Clear();targets.Clear();selected.Clear();remove.Clear();refresh=0;parked=false;
         }
         public void Dispose(){Clear();all=null;}
     }

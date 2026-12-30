@@ -1,6 +1,6 @@
 # Runway lighting and pavement
 
-Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK, HKG, SIN, CDG or SEA. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
+Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK, HKG, SIN, CDG, SEA or FRA. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
 
 ## London Heathrow
 
@@ -86,6 +86,10 @@ All six approaches have a 900 m array with an inward flash sequence from 900 to 
 The [Hong Kong AIP](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/html/eAIP/VH-AD-2-VHHH-en-US.html), [aerodrome plan](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/pdf/VH-AD-2-VHHH-ADC-1.pdf) and [lighting plan](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/pdf/VH-AD-2-VHHH-ADC-3.pdf) distinguish the two takeoff origins on the centre runway. Its published 171 m displacements use different origins. Projecting the published thresholds onto the existing simulation axis moves the two starts inwards by 158.47 and 278.75 m. Residual lateral differences are about 11 and 5 m. PAPI stations are flat-deck estimates based on minimum eye height.
 
 The centre runway's wheel surface now includes the arrow-marked pavement beyond the original endpoints, 266.53 m west and 146.25 m east. No additional terrain is flattened. A coarse elevation check suggests a possible 0.33 m protrusion near 25C. Test the wheels on the installed terrain before relying on a full rollout.
+
+## Frankfurt Main
+
+Compare the [four pavement profiles](frankfurt-runways.md) at FRA. From the east, 25R has its PAPI on the right. On 25C and 25L, yellow chevrons extend beyond the threshold for different distances. Runway 18 has no painted 36 and no approach lights. The 07C and 07R arrays each skip three rows near runway 18 to avoid placing equipment on the other strip. The closest retained support in the two foundation tests cleared the flared edges by 22.09 m and 14.38 m respectively.
 
 ## Seattle–Tacoma
 

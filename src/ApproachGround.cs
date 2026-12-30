@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 namespace ReCivil {
-    // A short-lived survey of the authored EGLL, WSSS, LFPG and KSEA approach arrays. The same
+    // A short-lived survey of the authored EGLL, WSSS, LFPG, KSEA and EDDF approach arrays. The same
     // record is reused by both LODs for the lifetime of a visible strip.
     internal sealed class ApproachGround {
         const double Rad=Math.PI/180;
@@ -30,7 +30,7 @@ namespace ReCivil {
         // Public BuildRunway stays independent of KSP and of the height reader.
         // Recover the same centre as the aperture shader. Never match PAPI,
         // apron or on-deck lights, even on the displaced 09 approaches.
-        readonly bool grouped,innerParis,seattle;
+        readonly bool grouped,innerParis,seattle,frankfurt;
         int Row(Batch b,int i,float half,out float x,out float z){
             x=z=0;
             // Inactive LFPG fittings use plain metal, with the same signed
@@ -50,7 +50,10 @@ namespace ReCivil {
                 if(Math.Abs(c.z)<=half+20 || Math.Abs(c.x)>16 || c.y<.13f)return 0;
                 if(mode>=10 && mode<=24)c.z-=Math.Sign(c.z)*.762f;
             }else if(grouped){
-                if(Math.Abs(c.z)<=half+60 || Math.Abs(c.x)>27 || c.y<.8f)return 0;
+                // Frankfurt's long eastern paved tails can run into rising
+                // terrain. Survey their inset lamps as well as the outer bars.
+                if(Math.Abs(c.z)<=half+(frankfurt?20:60) || Math.Abs(c.x)>27 ||
+                   c.y<(frankfurt?.13f:.8f))return 0;
                 // Match each flash to its steady bar in both levels of detail.
                 if(sequence)c.z+=Math.Sign(c.z)*.8f;
             }else if(Math.Abs(c.z)<=half || Math.Abs(c.x)>24)return 0;
@@ -59,22 +62,24 @@ namespace ReCivil {
         }
 
         internal static ApproachGround Create(Runway r,Runway.Profile alt,bool reversed,Batch art){
-            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA") ||
+            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA" && r.Code!="EDDF") ||
                (alt.Slope!=0 && r.Code!="KSEA"))return null;
             var layout=AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,r.Width,
                                              r.LowOffset,r.HighOffset,r.Concrete);
             if(layout!=AirfieldArt.Layout.Heathrow && layout!=AirfieldArt.Layout.Changi &&
-               layout!=AirfieldArt.Layout.Paris && layout!=AirfieldArt.Layout.Seattle)return null;
+               layout!=AirfieldArt.Layout.Paris && layout!=AirfieldArt.Layout.Seattle &&
+               (layout!=AirfieldArt.Layout.Frankfurt || r.Low=="18" || r.Low=="36"))return null;
             return new ApproachGround(r,alt,reversed,art);
         }
         ApproachGround(Runway r,Runway.Profile alt,bool reversed,Batch art){
+            frankfurt=r.Code=="EDDF";
             seattle=r.Code=="KSEA";
             if(seattle && alt.Slope!=0){
                 double slope=alt.Slope*(reversed?-1:1);
                 pitchCos=1/Math.Sqrt(1+slope*slope);pitchSin=slope*pitchCos;
             }
             innerParis=r.Code=="LFPG" && r.Width<50;
-            grouped=r.Code=="WSSS" || r.Code=="LFPG";
+            grouped=r.Code=="WSSS" || r.Code=="LFPG" || r.Code=="EDDF";
             lat=r.Lat*Rad;lon=r.Lon;heading=r.Bearing(reversed)*Rad;
             datum=alt.Height;half=(float)r.Length*.5f;
             // Both LODs share the longitudinal stations. During a detail
@@ -83,7 +88,7 @@ namespace ReCivil {
                 int key=Row(art,i,half,out float x,out float z);
                 if(key==0)continue;
                 if(!stations.TryGetValue(key,out Station s)){
-                    s=new Station{Z=z,Flush=seattle && art.V[i].y<.2f};
+                    s=new Station{Z=z,Flush=(seattle || frankfurt) && art.V[i].y<.2f};
                     stations.Add(key,s);
                 }
                 s.Edge=Math.Max(s.Edge,Math.Abs(x));
@@ -141,13 +146,14 @@ namespace ReCivil {
         internal void Apply(Batch art){
             if(!Changed)return;
             for(int i=0;i+3<art.V.Count;i++){
-                if(seattle && art.Surface(i)==0){
-                    // The Seattle supports share the bar's lift. Their lower
+                if((seattle || frankfurt) && art.Surface(i)==0){
+                    // The approach supports share the bar's lift. Their lower
                     // ends stay buried. Keep deck markings and PAPI separate.
                     var p=art.V[i];
-                    if(p.y>.50f && p.y<.74f && Math.Abs(p.z)>half+60 &&
+                    if(p.y>.50f && p.y<.74f && Math.Abs(p.z)>half+(frankfurt?20:60) &&
                        (art.Tint(i)==0x95755c || art.Tint(i)==0x736e68)){
-                        double station=half+Math.Round((Math.Abs(p.z)-half)/30.48)*30.48;
+                        double step=frankfurt?30:30.48;
+                        double station=half+Math.Round((Math.Abs(p.z)-half)/step)*step;
                         int rack=(int)Math.Round(Math.Sign(p.z)*station*10);
                         if(stations.TryGetValue(rack,out Station support)){
                             p.y+=support.Lift;art.V[i]=p;

@@ -179,6 +179,10 @@ namespace ReCivil {
                     marginA=AirfieldArt.SeattlePad(r.Low)+5;
                     marginB=AirfieldArt.SeattlePad(r.High)+5;
                 }
+                if(layout==AirfieldArt.Layout.Frankfurt){
+                    marginA=Mathf.Max(45,AirfieldArt.FrankfurtPad(r.Low)+5);
+                    marginB=Mathf.Max(45,AirfieldArt.FrankfurtPad(r.High)+5);
+                }
                 float reserve=layout==AirfieldArt.Layout.Heathrow?96:r.Width+34;
                 Add(g,new Grid.Clearance(a-axis*marginA,b+axis*marginB,reserve),corner);
                 if(terrainStarts!=null)continue;
@@ -210,7 +214,8 @@ namespace ReCivil {
                 if(r.Lit && (layout==AirfieldArt.Layout.Heathrow || layout==AirfieldArt.Layout.Bay ||
                              layout==AirfieldArt.Layout.Haneda || layout==AirfieldArt.Layout.LosAngeles ||
                              layout==AirfieldArt.Layout.Kennedy || layout==AirfieldArt.Layout.Changi ||
-                             layout==AirfieldArt.Layout.Paris || layout==AirfieldArt.Layout.Seattle)){
+                             layout==AirfieldArt.Layout.Paris || layout==AirfieldArt.Layout.Seattle ||
+                             layout==AirfieldArt.Layout.Frankfurt)){
                     for(int s=-1;s<=1;s+=2){
                         string id=s<0?r.Low:r.High;
                         float length=AirfieldArt.ApproachSpan(layout,id);
@@ -376,7 +381,7 @@ namespace ReCivil {
                 r.Lit,terminal,detail,r.Code,
                 item.Reversed?r.HighOffset:r.LowOffset,item.Reversed?r.LowOffset:r.HighOffset,r.Concrete,item.Mapped,
                 from,to,r.ApronAlong);
-            if(r.Code=="EGLL" || r.Code=="WSSS" || r.Code=="LFPG" || r.Code=="KSEA"){
+            if(r.Code=="EGLL" || r.Code=="WSSS" || r.Code=="LFPG" || r.Code=="KSEA" || r.Code=="EDDF"){
                 if(item.Ground==null)item.Ground=ApproachGround.Create(r,item.Alt,item.Reversed,art);
                 item.Ground?.Apply(art);
             }

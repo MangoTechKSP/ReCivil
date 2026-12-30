@@ -242,7 +242,7 @@ namespace ReCivil {
         // 95 m fascia only 34 cm tall, single precision dot products lose
         // enough information to move a contact by several centimetres.
         static double Dot64(Vector3 a,Vector3 b)=>(double)a.x*b.x+(double)a.y*b.y+(double)a.z*b.z;
-        static Vector3 Nearest(Vector3 p,Face face){
+        internal static Vector3 Nearest(Vector3 p,Face face){
             Vector3 a=face.A,b=face.B,c=face.C,ab=b-a,ac=c-a;
             var ap=p-a;
             double d1=Dot64(ab,ap),d2=Dot64(ac,ap);
