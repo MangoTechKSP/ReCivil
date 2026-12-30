@@ -1176,16 +1176,26 @@ namespace ReCivil
                     uv+=(m.FacadeUV(target)-uv)*t;
                     m.SetFacadeUV(i,uv.x,uv.y);
                 }
-                // A spiral separates the roots without adding any triangles.
-                // The outer plants bend inwards and three broader fans lean
-                // into the gaps, keeping foliage visible from above.
+                // Two close crowns and six outlying fans leave room for the
+                // neighbouring tufts. Even indices form the four-fan mesh.
+                Vector3 Root(int index){
+                    switch(index){
+                    case 0: return V(0.356f,-.045f,0.180f);
+                    case 1: return V(-0.251f,-.045f,0.026f);
+                    case 2: return V(0.170f,-.045f,-0.978f);
+                    case 3: return V(0.778f,-.045f,0.593f);
+                    case 4: return V(-1.254f,-.045f,-0.321f);
+                    case 5: return V(1.299f,-.045f,-0.630f);
+                    case 6: return V(-0.694f,-.045f,1.276f);
+                    default: return V(-0.336f,-.045f,-1.370f);
+                    }
+                }
                 for(int j=0;j<8;j+=id==LightGrass?2:1){
                     int cell=(j*3+j/2)%4;
                     float angle=j*2.39996f+.15f*Mathf.Sin(j*3.74f);
-                    float radius=1.38f*Mathf.Sqrt((j+.46f)*.125f)+.046f*Mathf.Cos(j*2.9f);
                     float azimuth=angle+1.5708f+.53f*Mathf.Sin(1.93f*j+.74f);
-                    var p=Polar(radius,-.045f,angle);
-                    var w=Polar(.561f+.057f*Mathf.Cos(j*1.72f),0,azimuth);
+                    var p=Root(j);
+                    var w=Polar(.520f+.057f*Mathf.Cos(j*1.72f),0,azimuth);
                     float lean=j==0 || j==3 || j==6?.575f:.345f+.056f*(j%3);
                     if(j==0 || j==1 || j==3)lean=-lean;
                     var rise=Polar(lean,.565f+.080f*Mathf.Cos(j*1.3f),azimuth+1.5708f);
@@ -1197,7 +1207,7 @@ namespace ReCivil
                     float u=(cell&1)*.5f,v=(cell>>1)*.5f;
                     var mid=p+rise*high;
                     // Twist the upper edge slightly so no entire fan disappears edge-on.
-                    var top=Rotate(w*(1f+.08f*high),-.47f*Mathf.Sin(j*2.13f+.68f));
+                    var top=Rotate(w*(1f+.08f*high),-.493f*Mathf.Sin(j*2.13f+.68f));
                     int first=m.V.Count;
                     m.Face(World(p+w*(2*left-1)),World(p+w*(2*right-1)),
                         World(mid+top*(2*right-1)),World(mid+top*(2*left-1)),
@@ -1211,13 +1221,13 @@ namespace ReCivil
                     float lift=.063f/(rise.y*high);
                     Inset(first+1,first+2,lift);
                     // Retain extra room for the taller seed heads in quadrant two.
-                    Inset(first+3,first,cell==2?.018f:.039f);
+                    Inset(first+3,first,cell==2?.022f:.047f);
                     // Follow each atlas quadrant's tapered crown. Interpolate
                     // position, UV and normal together to retain the blade widths.
                     float cap=cell==0?.032f:cell==1?.060f:cell==2?.072f:.064f;
                     float edge=cell==0?.040f:cell==1?.025f:cell==2?.018f:.020f;
-                    Inset(first+3,first+2,cap*1.42f);
-                    Inset(first+2,first+3,edge);
+                    Inset(first+3,first+2,cap*1.78f);
+                    Inset(first+2,first+3,edge*2.05f);
                     Inset(first,first+3,.032f/(rise.y*high));
                     Inset(first+1,first+2,.012f/(rise.y*high));
                 }

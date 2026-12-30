@@ -156,6 +156,23 @@ namespace ReCivil {
                     marginA=AirfieldArt.KennedyPadLength(r.Low)+5;
                     marginB=AirfieldArt.KennedyPadLength(r.High)+5;
                 }
+                if(layout==AirfieldArt.Layout.Changi){
+                    marginA=r.Low=="20R"?125:65;
+                    marginB=r.High=="20R"?125:65;
+                    // The two visual screens span the centre strip only. Reserve
+                    // this narrow transverse band separately from the approach.
+                    if(r.Low=="02C" || r.High=="02C"){
+                        var wing=new Vector2(axis.y,-axis.x)*170;
+                        for(int endSign=-1;endSign<=1;endSign+=2){
+                            var screen=(endSign<0?a:b)+axis*(579*endSign);
+                            Add(g,new Grid.Clearance(screen-wing,screen+wing,24),corner);
+                        }
+                    }
+                }
+                if(layout==AirfieldArt.Layout.Paris){
+                    marginA=AirfieldArt.ParisPad(r.Low)+5;
+                    marginB=AirfieldArt.ParisPad(r.High)+5;
+                }
                 float reserve=layout==AirfieldArt.Layout.Heathrow?96:r.Width+34;
                 Add(g,new Grid.Clearance(a-axis*marginA,b+axis*marginB,reserve),corner);
                 if(terrainStarts!=null)continue;
@@ -186,14 +203,17 @@ namespace ReCivil {
                 // whole deck width would erase unrelated roads beside the lights.
                 if(r.Lit && (layout==AirfieldArt.Layout.Heathrow || layout==AirfieldArt.Layout.Bay ||
                              layout==AirfieldArt.Layout.Haneda || layout==AirfieldArt.Layout.LosAngeles ||
-                             layout==AirfieldArt.Layout.Kennedy)){
+                             layout==AirfieldArt.Layout.Kennedy || layout==AirfieldArt.Layout.Changi ||
+                             layout==AirfieldArt.Layout.Paris)){
                     for(int s=-1;s<=1;s+=2){
                         string id=s<0?r.Low:r.High;
                         float length=AirfieldArt.ApproachSpan(layout,id);
                         float offset=s<0?r.LowOffset:r.HighOffset;
                         if(length<=offset+45)continue;
                         var tip=s<0?a:b;
-                        Add(g,new Grid.Clearance(tip+axis*(s*40),tip+axis*(s*(length-offset+6)),50),corner);
+                        float span=layout==AirfieldArt.Layout.Paris ||
+                                   (layout==AirfieldArt.Layout.Changi && id=="20R")?58:50;
+                        Add(g,new Grid.Clearance(tip+axis*(s*40),tip+axis*(s*(length-offset+6)),span),corner);
                     }
                 }
                 // Protect the off-pavement lights from procedural scenery.
@@ -316,7 +336,7 @@ namespace ReCivil {
                 item.Reversed?r.HighOffset:r.LowOffset,item.Reversed?r.LowOffset:r.HighOffset,r.Concrete,item.Mapped,
                 lights?.Find(r.Code,item.Reversed?r.High:r.Low)??default,
                 lights?.Find(r.Code,item.Reversed?r.Low:r.High)??default);
-            if(r.Code=="EGLL"){
+            if(r.Code=="EGLL" || r.Code=="WSSS" || r.Code=="LFPG"){
                 if(item.Ground==null)item.Ground=ApproachGround.Create(r,item.Alt,item.Reversed,art);
                 item.Ground?.Apply(art);
             }

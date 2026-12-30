@@ -7,7 +7,10 @@ using ReCivil;
 // can move an aperture to a different optical mode during a shallow approach.
 static class ApproachGeometryChecks {
     static void Check(bool ok,string description){
-        if(!ok)throw new Exception(description);
+        if(!ok){
+            Console.Error.WriteLine("Approach check failed: "+description);
+            throw new Exception(description);
+        }
     }
     internal static void Run(List<Runway> rows){
         var book=new ApproachLights("GameData/ReCivil/PluginData");
@@ -16,8 +19,8 @@ static class ApproachGeometryChecks {
             bool bay=row.Code=="KSFO" && (row.Low=="10L" || row.Low=="10R");
             bool london=row.Code=="EGLL",beijing=row.Code=="ZBAD";
             bool tokyo=row.Code=="RJTT",lax=row.Code=="KLAX",jfk=row.Code=="KJFK";
-            bool hk=row.Code=="VHHH";
-            if(!bay && !london && !beijing && !tokyo && !lax && !jfk && !hk)continue;
+            bool hk=row.Code=="VHHH",singapore=row.Code=="WSSS",paris=row.Code=="LFPG";
+            if(!bay && !london && !beijing && !tokyo && !lax && !jfk && !hk && !singapore && !paris)continue;
             lanes++;
             foreach(bool rev in new[]{false,true})foreach(bool near in new[]{false,true}){
                 string low=rev?row.High:row.Low,high=rev?row.Low:row.High;
@@ -37,8 +40,15 @@ static class ApproachGeometryChecks {
                           mesh.SurfaceSeed(j)==fallback.SurfaceSeed(j),"Missing catalogue changed "+row.Code+" PAPI");
                 }
                 bool asphalt=jfk && (low=="04R" || high=="04R");
-                int kind=bay || tokyo || asphalt || hk?55:beijing || lax || jfk?56:57;
-                Check(Enumerable.Range(0,mesh.V.Count).Count(i=>mesh.Surface(i)==kind)==4,
+                int kind=bay || tokyo || asphalt || hk || singapore?55:beijing || lax || jfk?56:57;
+                if(paris){
+                    int dormant=0;
+                    for(int i=0;i<mesh.V.Count;i++)if(mesh.Surface(i)==0 && mesh.FacadeUV(i).x==-82){
+                        Check(mesh.Tint(i)==0x41484b,"Unpowered Paris light colour");
+                        dormant++;
+                    }
+                    Check(dormant==(row.Width>50?0:near?1488:804),"Paris inner approach power state "+low+" "+dormant);
+                }else Check(Enumerable.Range(0,mesh.V.Count).Count(i=>mesh.Surface(i)==kind)==4,
                       "Invalid single-quad deck at "+row.Code+"/"+low);
                 int count=0,flashes=0;
                 var extents=new float[2];
@@ -48,7 +58,7 @@ static class ApproachGeometryChecks {
                     if(mesh.Surface(i)!=5 || mesh.FacadeUV(i).x!=-82)continue;
                     int code=(int)Math.Round(mesh.FacadeUV(i).y/4);
                     int dir=Math.Sign(code),mode=Math.Abs(code);
-                    Check(mode>=1 && (mode<=6 || (mode>=10 && mode<=(tokyo || hk?29:24)) || (mode>=30 && mode<=34)),
+                    Check(mode>=1 && (mode<=6 || (mode>=10 && mode<=(tokyo || hk || singapore?29:24)) || (mode>=30 && mode<=34)),
                         "Unexpected optical mode");
                     var centre=(mesh.V[i]+mesh.V[i+2])*.5f;
                     for(int j=i;j<i+4;j++){
@@ -61,11 +71,16 @@ static class ApproachGeometryChecks {
                     }
                     int side=dir>0?0:1;
                     float d=-dir*centre.z-length/2+(side==0?a:b);
-                    extents[side]=Math.Max(extents[side],d);
+                    // At 26R and 27L the powered red runway edges precede
+                    // the displaced threshold even with the approach switched off.
+                    if(paris && row.Width<50 && d>0){
+                        Check(mode==4 && Math.Abs(Math.Abs(centre.x)-row.Width*.5f-1.1f)<.01f &&
+                              mesh.Tint(i)==0xff3120 && d<=(side==0?a:b),"Inner edge at "+low+"/"+high);
+                    }else extents[side]=Math.Max(extents[side],d);
                     if(mode>=6){flashes++;sequences[side]++;}
                     if((lax || jfk) && mode==1 && d<=-30 && d>=-915 &&
                        Math.Abs(centre.x)>10 && Math.Abs(centre.x)<14.1f)touchdown[side]++;
-                    if((tokyo || hk) && mode==1 && d<=-29.99f && d>=-900.01f &&
+                    if((tokyo || hk || singapore || paris) && mode==1 && d<=-29.99f && d>=-900.01f &&
                        Math.Abs(centre.x)>7 && Math.Abs(centre.x)<15)touchdown[side]++;
                     if(beijing && mode==1){
                         bool inbound=dir*centre.z<0;
@@ -108,10 +123,19 @@ static class ApproachGeometryChecks {
                         Check(touchdown[j]==(near?180:60),"VHHH touchdown lights");
                     }
                 }
+                if(singapore || paris)for(int j=0;j<2;j++){
+                    string id=j==0?low:high;
+                    bool inner=paris && row.Width<50;
+                    int flashing=inner?0:singapore && id!="20R"?22:2;
+                    Check(sequences[j]==flashing,"Approach and identification flashes at "+row.Code+" "+id+" "+sequences[j]);
+                    if(!inner)Check(Math.Abs(extents[j]-900)<.01f,"Approach reach at "+row.Code+" "+id+" "+extents[j]);
+                    else Check(extents[j]<.01f,"Active inner approach at "+id);
+                    Check(touchdown[j]==(inner || id=="20R"?0:near?120:30),"Touchdown lighting at "+row.Code+" "+id+" "+touchdown[j]);
+                }
                 fixtures+=count;
             }
         }
-        Check(lanes==23,"Missing studied runway pair");
+        Check(lanes==30,"Missing studied runway pair");
         Console.WriteLine("Checked {0} directional fixtures on {1} lanes in both orientations and LODs.",fixtures,lanes);
     }
 }

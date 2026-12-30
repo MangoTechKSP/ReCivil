@@ -110,13 +110,13 @@ namespace ReCivil
             }
         }
 
-        // Keep one powered face per light. UVs encode the aperture corners, the
+        // Keep one face per installed light. UVs encode the aperture corners, the
         // optical direction and whether the reciprocal view is dark, white or equal.
-        void RunwayLamp(float x,float z,int ink,int dir,int mode,float y=.095f)
+        void RunwayLamp(float x,float z,int ink,int dir,int mode,float y=.095f,bool active=true)
         {
             const float r=.24f;
             m.Face(V(x-r,y,z-r),V(x-r,y,z+r),V(x+r,y,z+r),V(x+r,y,z-r),
-                   ink,5,2,2,dir*mode*4-1,-82);
+                   active?ink:0x41484b,active?5:0,2,2,dir*mode*4-1,-82);
         }
 
         void LondonAxis(float half,int east)

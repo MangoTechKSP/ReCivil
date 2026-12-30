@@ -20,7 +20,13 @@ Use `PositionApi.FindAirport("KLAX")` for a known field or `PositionApi.OpenLaun
 
 The [apron list](aprons.tsv) contains one outbound reference pose per eligible airport. Columns are airport ID, side, latitude, longitude and clockwise true heading in degrees. The normal position is 137 m from the runway centreline facing the parallel taxiway. The heading already accounts for a reversed terminal side. KTTS uses a separate pose. Read the generated coordinates directly if displaying a preview. Never use the row index, a mapped bridge way, mesh order or the word `apron` as a gate identifier.
 
-Beta 14 exposes no public gate enumeration, reservation, pushback, boarding bridge motion or aircraft placement method. Bridge paths describe scenery. They have no verified stand ID, docking envelope or live interlock. `TryGetAirfieldSurface` identifies a hit on a streamed contact surface. It cannot certify stand clearance. The departure terrain check covers a 12 m ring. It cannot establish wing or tail clearance for a narrow-body aircraft or a 747-400. Do not advertise a supported maximum span at an ordinary apron.
+Beta 16 exposes no public gate enumeration, reservation, pushback, boarding bridge motion or aircraft placement method. Bridge paths describe scenery. They have no verified stand ID, docking envelope or live interlock. `TryGetAirfieldSurface` identifies a hit on a streamed contact surface. It cannot certify stand clearance. The departure terrain check covers a 12 m ring. It cannot establish wing or tail clearance for a narrow-body aircraft or a 747-400. Do not advertise a supported maximum span at an ordinary apron.
+
+### Pudong geometry check
+
+The painted lead-ins at Pudong do not imply wheel support. At 84 inspected Terminal 1 stop marks, the nearest test wheel was at least 384 m outside the available ReCivil wheel surfaces. No inspected passenger bridge qualifies for a start.
+
+The internal study point `ZSPD/17L-35R/REMOTE-157` is a simulated remote stop on the reversed runway frame. It is not a real gate number or a selectable start. At unit scale the MAX 9 reference origin is (140.03, 3.20, 0) metres in that frame with local forward along +X. An offline reverse turn and taxi study checked 4,202 poses and 12,606 wheel positions. The smallest measured support margin was 13.64 m before a 0.056 m interpolation allowance. Live scenery, occupancy, wheel rays and the aircraft reference transform still need validation. Never transfer a craft using the uncorrected latitude and longitude of a simulated stop.
 
 ### Aircraft-side contract for future gate selection
 

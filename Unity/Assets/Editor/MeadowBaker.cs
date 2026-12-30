@@ -41,17 +41,38 @@ static class MeadowBaker {
         var samples=new Color32[N*N];
         for(int cell=0;cell<4;cell++){
             Array.Clear(samples,0,samples.Length);
+            // Establish the shorter outward leaves first, behind the flowering stems.
+            var under=new System.Random(14391+cell*367);
+            for(int group=0;group<8;group++){
+                float baseX=.15f+group*.10f+Random(under,-.036f,.036f);
+                float bend=Random(under,-.046f,.046f);
+                for(int k=0;k<5;k++){
+                    float fan=Random(under,-1,1);
+                    float h=Random(under,.34f,.535f)*(1-.32f*Math.Abs(baseX-.5f));
+                    Blade(samples,baseX+Random(under,-.047f,.047f),Random(under,.058f,.105f),
+                          h,Random(under,.004f,.008f),.078f*fan+bend,.094f*fan,
+                          Random(under,.81f,1.16f),Random(under,.47f,.93f),0);
+                }
+            }
             var rng=new System.Random(71071+cell*997);
             for(int tuft=0;tuft<9;tuft++){
                 float root=.12f+tuft*.095f+Random(rng,-.03f,.03f);
-                float height=Random(rng,.57f,.86f)*(1-.8f*Math.Abs(root-.5f));
+                // Widen the green crown without moving a seed head or
+                // consuming a different random sample for the next tuft.
+                float height=Random(rng,.57f,.86f);
+                float shoulder=Math.Abs(root-.5f);
+                float leaves=height*(1-.54f*shoulder);
+                height*=1-.8f*shoulder;
                 float fresh=Random(rng,.52f,1);
                 float wind=Random(rng,-.045f,.045f);
                 for(int k=0;k<12;k++){
                     float fan=Random(rng,-1,1);
-                    float h=height*Random(rng,.62f,1.05f)*(1-.33f*Math.Abs(fan));
+                    float h=leaves*Random(rng,.69f,1.03f)*(1-.245f*Math.Abs(fan));
                     float start=Random(rng,.026f,.126f);
-                    float lean=.055f*fan+wind;
+                    // Retain a broken silhouette inside each trimmed atlas crown.
+                    float limit=cell==0?.782f:cell==1?.700f:.882f;
+                    h=Math.Min(h,limit-start-.18f*shoulder-.055f*Math.Abs(fan));
+                    float lean=.065f*fan+wind;
                     float bend=.099f*fan+(.5f-root)*.072f;
                     float light=Random(rng,.77f,1.33f);
                     Blade(samples,root+Random(rng,-.048f,.048f),start,h,Random(rng,.004f,.010f),

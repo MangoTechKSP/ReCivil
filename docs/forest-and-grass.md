@@ -35,3 +35,17 @@ The geometry trims two corners of each fan and follows the existing texture coor
 A small runway or building reservation used to suppress secondary growth across the whole tile. Growth now respects the local clearance margin. Denser mountain stands gain secondary conifer crowns above 450 m. In 29 terrain cases the same 709,320 roots produced a projected closure of 30.07%, up from 29.27%. The forest worker used about 4.8% more cycles in a separate 17-case comparison. A check across 31 inventory tiles in New York, Paris and Washington preserved all 111,901 registered trees. The inventory colours stay unchanged.
 
 The grass fans now follow the upper blade tips more closely and put less surface below ground. Across seven software views at 1280 × 720, maximum-detail coverage changed from 43.63% to 43.54% and raw fragments fell 9.59%. In light mode coverage changed from 22.14% to 22.02% and raw fragments fell 9.73%. Geometry counts are unchanged. These figures describe samples in a software rasterizer. They do not predict frame rate.
+
+## Beta 16 ground contact
+
+Two central fans and six irregular outer fans distribute the blade roots across a wider area. The four-fan option uses alternate fans from the same pattern. Within one terrain cell, the blades follow the local slope from its four corners. At a crest they follow the chord across the base, with a downward adjustment to keep the roots in the soil.
+
+Across 192 paired software views on six sampled landscapes, both versions used 23,885 placements and 348,496 triangles. The share of covered pixels rose in 187 views. The walking average increased from 42.37% to 47.42%. At 13 m the average increased from 13.51% to 15.38%. In the terrain contact test, 31 of 306,208 lower corners appeared above the soil, down from 370. The largest residual gap was about 3 cm.
+
+Raw fragments fell 9.25% in aggregate. Six views had more raw fragments and 17.43% more samples survived the alpha test across the set. Dense, overlapping blades can cost more to shade. The software comparison does not establish a GPU speedup.
+
+### Reusing grass placement
+
+The renderer keeps local blade transforms and four terrain snapshots, about 179 KiB in total per grove renderer. It compares the current heights before reusing a tile. Each placement also has to match its source, point and scale. Grass still follows the current view, terrain exclusions, pavement masks, burns and floating origin. A cache collision causes a fresh calculation.
+
+An offline replay matched 1,106,609 ordered transforms across 7,030 calls. In a separate 24-view comparison the local placement work used about 39% fewer CPU cycles at maximum detail. Moving the camera to a distant, uncached area every frame instead cost about 6–8% more CPU cycles. These figures measure one part of the grass renderer. For a quick check of mask changes, rebasing, terrain edits and cache collisions, run `pwsh -File tools/MapTests/MeadowChecks.ps1` in the source tree.
