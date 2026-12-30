@@ -373,7 +373,7 @@ namespace ReCivil
     internal sealed class Grove:IDisposable
     {
         readonly Material mat;
-        const int ModelCount=Foliage.Sapling+1;
+        const int ModelCount=Foliage.LightGrass+1;
         readonly Mesh[] models=new Mesh[ModelCount];
         readonly Matrix4x4[][] draws=new Matrix4x4[ModelCount][];
         readonly int[] counts=new int[ModelCount];
@@ -381,6 +381,10 @@ namespace ReCivil
         const int CloseLimit=3;
         readonly Matrix4x4[] crowns=new Matrix4x4[CloseLimit];
         readonly int[] types=new int[CloseLimit];
+        readonly sbyte[] specimenTones=new sbyte[CloseLimit];
+        readonly List<float>[] tones=new List<float>[ModelCount];
+        readonly MaterialPropertyBlock leaves=new MaterialPropertyBlock();
+        static readonly int LeafTone=Shader.PropertyToID("_LeafTone");
         readonly float[] distances=new float[CloseLimit];
         readonly Matrix4x4[][] shade={new Matrix4x4[60],new Matrix4x4[60],new Matrix4x4[60]};
         readonly int[] shaded=new int[3];
@@ -402,7 +406,13 @@ namespace ReCivil
         void Flush(int i) {
             if(counts[i]==0)return;
             DrawCalls++;Faces+=counts[i]*triangles[i];
-            Graphics.DrawMeshInstanced(models[i],0,mat,draws[i],counts[i],null,
+            var batch=tones[i];
+            if(batch!=null){
+                leaves.Clear();
+                leaves.SetFloatArray(LeafTone,batch);
+                batch.Clear();
+            }
+            Graphics.DrawMeshInstanced(models[i],0,mat,draws[i],counts[i],batch==null?null:leaves,
                 (i<3 || i>=8 && i<14 || i>=15 && i<18 ||
                  Foliage.NearRegional(i))?ShadowCastingMode.On:ShadowCastingMode.Off,true,15,null,LightProbeUsage.Off,null);
             counts[i]=0;
@@ -411,19 +421,50 @@ namespace ReCivil
             draws[i][counts[i]++]=world*Matrix4x4.TRS(p,Quaternion.AngleAxis(yaw,Vector3.up),Vector3.one*scale);
             if(counts[i]==Limit)Flush(i);
         }
+        // Match the bilinear terrain under wide fans. Restrict extra samples
+        // to visible grass. Shearing the base keeps the blades upright.
+        void Meadow(Grid grid,byte[] flags,int i,int j,Vector2 p,Vector3 point,float height,
+                    float yaw,float scale,Matrix4x4 world,bool lite){
+            if(scale<=0)return;
+            float footprint=1.90f*scale;
+            float pixels=footprint*1024/grid.Size;
+            int span=Mathf.CeilToInt(pixels);
+            // A complete fan must stay inside the tile and off pavement.
+            if(i<span || j<span || i+span>=1024 || j+span>=1024)return;
+            const int blocked=District.Block|District.Water|District.Verge;
+            for(int y=j-span;y<=j+span;y++){
+                int end=y*1024+i+span;
+                for(int k=end-2*span;k<=end;k++)if((flags[k]&blocked)!=0)return;
+            }
+            float east=grid.H(p+Vector2.right)-height,north=grid.H(p+Vector2.up)-height;
+            if(east*east+north*north>.86f)return;
+            var local=Matrix4x4.TRS(point,Quaternion.AngleAxis(yaw,Vector3.up),Vector3.one*scale);
+            local.m10=local.m00*east+local.m20*north;
+            local.m12=local.m02*east+local.m22*north;
+            Queue(lite?Foliage.LightGrass:3,world*local);
+            Grass++;
+        }
         static uint Mix(uint x) { unchecked {x=(x^(x>>16))*0x7feb352du;x=(x^(x>>15))*0x846ca68bu;return x^(x>>16);} }
         void Queue(int id,Matrix4x4 model){
             draws[id][counts[id]++]=model;
             if(counts[id]==Limit)Flush(id);
         }
-        void Nearest(int id,Matrix4x4 model,float d,int max){
+        // Tree models have dedicated IDs. Submit the same tone for the
+        // specimen, near and far meshes, in the exact order of the matrices.
+        void Tree(int id,Matrix4x4 model,sbyte tone){
+            var batch=tones[id]??(tones[id]=new List<float>(Limit));
+            batch.Add(tone*(1f/127));
+            Queue(id,model);
+        }
+        void Nearest(int id,Matrix4x4 model,float d,int max,sbyte tone){
             if(selected<max){
-                types[selected]=id;crowns[selected]=model;distances[selected++]=d;return;
+                types[selected]=id;specimenTones[selected]=tone;crowns[selected]=model;distances[selected++]=d;return;
             }
             int worst=0;
             for(int i=1;i<max;i++)if(distances[i]>distances[worst])worst=i;
-            if(d>=distances[worst]){Queue(id,model);return;}
-            Queue(types[worst],crowns[worst]);types[worst]=id;crowns[worst]=model;distances[worst]=d;
+            if(d>=distances[worst]){Tree(id,model,tone);return;}
+            Tree(types[worst],crowns[worst],specimenTones[worst]);
+            specimenTones[worst]=tone;types[worst]=id;crowns[worst]=model;distances[worst]=d;
         }
         int insectsDrawn;
         void Visit(int id,Vector3 point,uint seed,float scale,Matrix4x4 world){
@@ -489,7 +530,7 @@ namespace ReCivil
                             Vector3 pos=world.MultiplyPoint3x4(tree.Centre);
                             if((view.Origin-pos).sqrMagnitude<=radius*radius && view.Contains(pos,18*tree.Local.m11)){
                                 Queue(13,world*tree.Local);
-                                Queue(10+tree.Type,world*snap.Pose(tree.Local,Time.time));
+                                Tree(10+tree.Type,world*snap.Pose(tree.Local,Time.time),tree.Tone);
                                 Trees++;Near++;
                             }
                             continue;
@@ -509,12 +550,12 @@ namespace ReCivil
                         if(id<3)Near++;
                         Trees++;
                         var model=world*tree.Local;
-                        if(tree.Variety>0){Queue(Foliage.TreeModel(tree.Variety,id<3),model);continue;}
+                        if(tree.Variety>0){Tree(Foliage.TreeModel(tree.Variety,id<3),model,tree.Tone);continue;}
                         if(id<2 && (tree.Centre-cam).sqrMagnitude<55*55){
                             float d=(world.MultiplyPoint3x4(tree.Centre)-view.Origin).sqrMagnitude;
-                            if(d<specimen*specimen){Nearest(id,model,d,lite?1:CloseLimit);continue;}
+                            if(d<specimen*specimen){Nearest(id,model,d,lite?1:CloseLimit,tree.Tone);continue;}
                         }
-                        Queue(id,model);
+                        Tree(id,model,tree.Tone);
                     }
                 }
                 if(!placedOnly && a.Understory!=null){
@@ -548,7 +589,7 @@ namespace ReCivil
                     if(h<=0)continue;
                     var point=Batch.P(p,h-.055f);
                     if(nearKsc && site.Excludes(ksc,point,3))continue;
-                    float d=(cam-point).sqrMagnitude;if(d>tuft*tuft || exclusions.Hides(point) || !view.Contains(world.MultiplyPoint3x4(point),2))continue;
+                    float d=(cam-point).sqrMagnitude;if(d>tuft*tuft || exclusions.Hides(point) || !view.Contains(world.MultiplyPoint3x4(point),3))continue;
                     float fade=Mathf.Clamp01((tuft-Mathf.Sqrt(d))/14);
                     int id=n%41==0?4:3;
                     if(Wilderness.Arid(g.Climate)){
@@ -566,15 +607,46 @@ namespace ReCivil
                         float burn=a.CharAt(p,now);
                         if(burn>.25f+.26f*((n>>16)&255)/255f)id=14;
                     }
-                    Grass++;
                     float scale=fade*(.7f+((n>>16)&255)*.0035f);
+                    if(id==3){
+                        if(!lite)scale=fade*(.97f+((n>>16)&255)*.00112f);
+                        Meadow(g,a.Flags,i,j,p,point,h,n%360,Mathf.Min(1.40f,scale),world,lite);
+                        continue;
+                    }
+                    Grass++;
                     Put(id,point,n%360,scale,world);
                     if(insects && edgeLight && !lite && d<225*precision*precision && insectsDrawn<10 &&
                         scale>.6f && (id==Pollinators.Bloom || id==22 || id==23))
                         Visit(id,point,n,scale,world);
                 }
+                // Add the four-fan mesh only between nearby meadow samples at maximum detail.
+                // Anchor it to the tile grid and fade out over the outer 2.5 metres.
+                if(!lite && precision>=.999f && !Wilderness.Arid(g.Climate) && g.Climate!=29 &&
+                    Mathf.Max(Mathf.Abs(cam.x),Mathf.Abs(cam.z))<=half+11){
+                    for(int x=u-5;x<=u+5;x++)for(int z=v-5;z<=v+5;z++){
+                        uint n=Mix(unchecked((uint)(x*731523+z*374761393+g.X)^0x843b9741u));
+                        var p=new Vector2(x*3+2.6475f+((n&255)-127.5f)*.0016f,
+                                          z*3+2.6475f+(((n>>8)&255)-127.5f)*.0016f);
+                        float dx=cam.x-p.x,dz=cam.z-p.y;
+                        if(dx*dx+dz*dz>=100)continue;
+                        int i=(int)((p.x/g.Size+.5f)*1024),j=(int)((p.y/g.Size+.5f)*1024);
+                        if(i<1 || i>1022 || j<1 || j>1022)continue;
+                        int f=a.Flags[j*1024+i];
+                        if((f&District.Meadow)==0 ||
+                           (f&(District.Block|District.Water|District.Verge|District.Forest|District.Urban))!=0)continue;
+                        float h=g.H(p);
+                        if(h<=0 || h>1850)continue;
+                        var point=Batch.P(p,h-.055f);
+                        float d=(cam-point).sqrMagnitude;
+                        if(d>=100 || nearKsc && site.Excludes(ksc,point,3) || exclusions.Hides(point) ||
+                           !view.Contains(world.MultiplyPoint3x4(point),3))continue;
+                        if(a.Burns!=null && a.CharAt(p,now)>.25f)continue;
+                        float scale=Mathf.Clamp01((10-Mathf.Sqrt(d))*.4f)*(.96f+((n>>16)&255)*.0007f);
+                        Meadow(g,a.Flags,i,j,p,point,h,n%360,scale,world,true);
+                    }
+                }
             }
-            for(int i=0;i<selected;i++)Queue(types[i]+8,crowns[i]);
+            for(int i=0;i<selected;i++)Tree(types[i]+8,crowns[i],specimenTones[i]);
             for(int i=0;i<3;i++)if(shaded[i]>0){
                 DrawCalls++;Faces+=shaded[i]*triangles[i];
                 Graphics.DrawMeshInstanced(models[i],0,mat,shade[i],shaded[i],null,ShadowCastingMode.ShadowsOnly,false,15,null,LightProbeUsage.Off,null);

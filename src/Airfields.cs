@@ -123,7 +123,21 @@ namespace ReCivil {
                 if(terrainStarts!=null && !terrainStarts.Contains(r.Code))continue;
                 var a=g.Local(r.A,r.B);var b=g.Local(r.C,r.D);
                 var axis=(b-a).normalized;
-                Add(g,new Grid.Clearance(a-axis*45,b+axis*45,r.Width+34),corner);
+                // Protect the painted blast pads without extending the physical
+                // runway, or clearing a visual overrun when scenery is hidden.
+                float marginA=45,marginB=45;
+                if(terrainStarts==null && r.Code=="KSFO" && !r.Concrete && r.Width>=60 && r.Width<=62 &&
+                   r.Length-r.LowOffset-r.HighOffset>=3200){
+                    float Overrun(string west,string east,float start,float stop){
+                        if(start!=0 || Mathf.Abs(stop-91.44f)>=.1f)return 45;
+                        return west=="10L" && east=="28R"?270:west=="10R" && east=="28L"?235:45;
+                    }
+                    marginA=Overrun(r.Low,r.High,r.LowOffset,r.HighOffset);
+                    marginB=Overrun(r.High,r.Low,r.HighOffset,r.LowOffset);
+                    if(marginA>45)marginB=105;
+                    else if(marginB>45)marginA=105;
+                }
+                Add(g,new Grid.Clearance(a-axis*marginA,b+axis*marginB,r.Width+34),corner);
                 if(terrainStarts!=null)continue;
                 // Protect the off-pavement lights from procedural scenery.
                 // Coordinates here are always in the canonical runway frame,

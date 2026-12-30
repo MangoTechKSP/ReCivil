@@ -6,6 +6,7 @@ namespace ReCivil {
     public sealed class Canopy {
         public struct Tree {
             public bool Placed;
+            public sbyte Tone;
             public Matrix4x4 Local;
             public Vector3 Centre;
             public int Type,Variety;
@@ -32,7 +33,25 @@ namespace ReCivil {
                 m20=-s,m22=c,m23=p.Position.z,m33=1
             };
         }
-        public Canopy(List<Plant> plants,float size) {
+        // Signed colour temperature stored next to the placement bit. Stand
+        // coordinates agree across tile boundaries. No world or camera rotation
+        // participates in the colour, even when a tree changes mesh.
+        internal static sbyte Temperature(Grid g,Plant p){
+            if(g==null)return 0;
+            float u=p.Position.x/g.Size+.5f,v=p.Position.z/g.Size+.5f;
+            float patch=Foliage.Stand(g,u,v,16,0xa83fc4b1u)-.5f;
+            float bias=p.Kind==1?-.19f:p.Kind==2?.12f:.065f;
+            float altitude=Mathf.Clamp01((p.Position.y-550f)/1700f);
+            bias-=altitude*.19f;
+            if(g.DensityWindow.Codes!=null){
+                var row=g.DensityWindow.At(Mathf.Clamp((int)(v*256),0,255));
+                int cover=row.Percent(Mathf.Clamp((int)(u*256),0,255));
+                if(cover>=0)bias+=(50-cover)*.0012f;
+            }
+            float variance=(p.Yaw/360f-.5f)*.62f;
+            return (sbyte)(127*Mathf.Clamp(bias+1.07f*patch+variance,-1,1));
+        }
+        public Canopy(List<Plant> plants,float size,Grid grid=null) {
             Count=plants.Count;
             var groups=new Dictionary<int,Group>();
             foreach(var p in plants){
@@ -46,7 +65,7 @@ namespace ReCivil {
                 // A 2.4x inventory tree may be taller than the normal cell pad.
                 g.Radius=Mathf.Max(g.Radius,16*p.Size);
                 g.Items.Add(new Tree{
-                    Placed=p.Placed, Local=Transform(p),
+                    Placed=p.Placed, Tone=Temperature(grid,p), Local=Transform(p),
                     Centre=p.Position+Vector3.up*(6*p.Size),Type=p.Kind,Variety=p.Variety,
                     Range=p.Infill?530f+.73f*p.Yaw:1150f+1.33f*p.Yaw
                 });

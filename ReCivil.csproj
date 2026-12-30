@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
-    <Version>1.4.0-beta.11</Version>
-    <InformationalVersion>1.4.0-beta.11</InformationalVersion>
+    <Version>1.4.0-beta.12</Version>
+    <InformationalVersion>1.4.0-beta.12</InformationalVersion>
     <LangVersion>7.3</LangVersion>
     <!-- Sources and manifest resources below are explicit. Ignore the Unity
          import cache and generated release workspaces during SDK discovery. -->

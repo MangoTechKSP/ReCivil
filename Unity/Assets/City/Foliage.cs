@@ -40,6 +40,9 @@ namespace ReCivil
             // Keep open grazing areas and named tree inventories independent
             // of the secondary layer inside mature stands.
             bool full=g.Complexity==2 && !g.SparseHabitat;
+            bool mapped=full && g.DensityWindow.Codes!=null && points==null && g.Ortho==null;
+            bool measured=mapped && (g.Clearances==null || g.Clearances.Count==0);
+            float mountainTop=mapped?Wilderness.Treeline(g)-220:0;
             int forestRoots=0;
             float spacing=g.Complexity==2?9.5f:12;
             if(g.Climate!=0){
@@ -65,8 +68,8 @@ namespace ReCivil
                     int ortho=g.Ortho==null?0:g.Ortho[(int)(u*1024)+(int)(v*1024)*1024];
                     if(ortho!=0?ortho!=1:g.Cover!=null && land!=10 && land!=95)continue;
                 }
-                float h=g.H(p),slope=Mathf.Abs(g.H(p+Vector2.up*6)-h)+Mathf.Abs(g.H(p+Vector2.right*6)-h);
-                if(h<-.4f || slope>4 || h>3600)continue;
+                float h=g.H(p);
+                if(h<-.4f || h>3600 || !Grade(d,p,u,v,h,land,mountainTop))continue;
                 bool forest=(z&District.Forest)!=0;
                 // Separate density, species and growth fields so a clearing need not
                 // coincide with a change of species. One root per candidate at most.
@@ -82,6 +85,8 @@ namespace ReCivil
                     float mix=Mathf.Clamp01(.5f+(stand-.5f)*1.52f);
                     uint form=Mix(seed^0x2a523771u);
                     kind=Family(g,lat,h,forest,mix,High(pick));
+                    if(kind==2 && measured && forest && land==10 &&
+                       Hardwood(d,u,v,g.DensityWindow.At(pixel>>8).Percent(pixel&255),mix,High(pick)))kind=0;
                     // Class 95 is explicit mangrove cover. A random palm or conifer
                     // must not replace a mapped stand in its coastal elevation band.
                     if(land==95 && lat<30 && h<20){kind=0;variety=8;}
@@ -96,7 +101,31 @@ namespace ReCivil
                 d.Plants.Add(new Plant{Position=Batch.P(p,h-.45f),Kind=kind,Variety=variety,Size=size,Yaw=High(pose)*360});
                 if(forest && species==0)forestRoots++;
             }
-            if(full && forestRoots>=8)FillStand(d,tile,slots,step,lat,occupied);
+            if(full && forestRoots>=8)FillStand(d,tile,slots,step,lat,occupied,measured,mountainTop);
+        }
+        // The old slope cut accepts a 4 m rise in 6 m along an axis, but
+        // rejects the same hillside after rotating it. Recover only the
+        // missing diagonals inside measured mountain forest. The existing
+        // alpine thinning belt and all unmapped land keep the original cut.
+        static bool Grade(District d,Vector2 p,float u,float v,float h,int land,float mountainTop){
+            var g=d.G;
+            float x=g.H(p+Vector2.right*6)-h,y=g.H(p+Vector2.up*6)-h;
+            if(Mathf.Abs(x)+Mathf.Abs(y)<=4)return true;
+            if(h<450 || h>=mountainTop || land!=10 || x*x+y*y>16)return false;
+            int percent=g.DensityWindow.At((int)(v*256)).Percent((int)(u*256));
+            if(percent<65)return false;
+            // Also sample downhill. Reject cliffs, abrupt ridges and gullies
+            // even if the forward samples see a smooth face.
+            float west=h-g.H(p-Vector2.right*6),south=h-g.H(p-Vector2.up*6);
+            // A height probe beyond the tile is clamped. In that direction
+            // only the opposite six-metre sample has a full baseline.
+            float inside=g.Size*.5f-6;
+            if(Mathf.Abs(p.x)<=inside && Mathf.Abs(x-west)>1 ||
+               Mathf.Abs(p.y)<=inside && Mathf.Abs(y-south)>1)return false;
+            if(Mathf.Max(x*x,west*west)+Mathf.Max(y*y,south*south)>16)return false;
+            float radius=g.Climate<=2?19:14;
+            if(g.Clearances!=null)foreach(var site in g.Clearances)if(site.Contains(p,radius))return false;
+            return CrownRoom(d,u,v,radius,true);
         }
         // A second lattice fills large canopy gaps. Its centres sit between
         // the first lattice's cells. Reconstruct the four neighbouring root
@@ -109,7 +138,43 @@ namespace ReCivil
             }
             return true;
         }
-        static void FillStand(District d,uint tile,int slots,float step,float lat,bool[] occupied){
+        // A larger crown belongs inside a natural stand. Test its entire
+        // footprint against the existing mask, including narrow roads, water,
+        // typed plantings and tile boundaries. No second mask.
+        static bool CrownRoom(District d,float u,float v,float radius,bool seam=false){
+            const int n=District.Pixels;
+            float r=radius*n/d.G.Size;
+            float x=u*n,y=v*n;
+            int left=(int)(x-r),right=(int)(x+r),bottom=(int)(y-r),top=(int)(y+r);
+            if(x<r || y<r || right>=n || top>=n){
+                // Keep trunks inside. At mountain seams the neighbouring
+                // tile is unavailable, but flight exclusions already include
+                // adjacent facilities. Check every local cell of the crown.
+                if(!seam)return false;
+                float trunk=2*n/d.G.Size;
+                if(x<trunk || y<trunk || x+trunk>=n || y+trunk>=n)return false;
+                left=Math.Max(0,left);right=Math.Min(n-1,right);
+                bottom=Math.Max(0,bottom);top=Math.Min(n-1,top);
+            }
+            var mask=d.Mask;
+            for(int j=bottom;j<=top;j++){
+                int stop=j*n+right;
+                for(int k=j*n+left;k<=stop;k++)if(mask[k]!=District.Forest)return false;
+            }
+            return true;
+        }
+        // A wet climate alone overstates palms in closed forest. Keep palm
+        // groves more frequent in the Neotropics, with within-stand variation
+        // from the same field and roll as Family (Muscarella et al., 2020).
+        static bool Hardwood(District d,float u,float v,int canopy,float mix,float roll){
+            if(canopy<=70)return false;
+            double lon=d.G.Lon;
+            float chance=.05f+.38f*mix;
+            float target=lon>=-118 && lon<=-34?.014f+.21f*mix*mix:.002f+.031f*mix*mix;
+            chance+=Mathf.Clamp01((canopy-70)*.04f)*(target-chance);
+            return roll>=chance && CrownRoom(d,u,v,19);
+        }
+        static void FillStand(District d,uint tile,int slots,float step,float lat,bool[] occupied,bool natural,float mountainTop){
             var g=d.G;
             var samples=g.DensityWindow;
             bool measured=samples.Codes!=null;
@@ -147,15 +212,25 @@ namespace ReCivil
                 }
                 if(Low(pick)>=chance)continue;
                 float h=g.H(p);
-                if(h<-.4f || h>3600 || Mathf.Abs(g.H(p+Vector2.up*6)-h)+Mathf.Abs(g.H(p+Vector2.right*6)-h)>4)continue;
+                if(h<-.4f || h>3600 || !Grade(d,p,u,v,h,land,mountainTop))continue;
                 float mix=Mathf.Clamp01(.5f+(Stand(g,u,v,32,0x4c6ba1a5u)-.5f)*1.52f);
                 int kind=Family(g,lat,h,true,mix,High(pick)),variety=0;
                 uint form=Mix(seed^0x2a523771u);
+                if(kind==2 && natural && land==10 && Hardwood(d,u,v,canopy,mix,High(pick)))kind=0;
                 if(land==95 && lat<30 && h<20){kind=0;variety=8;}
                 else if(kind!=2)variety=RegionalForm(d,p,District.Forest,h,kind,mix,Low(form),High(form));
                 uint pose=Mix(seed^0xf9510dfbu);
                 float scale=.55f+.34f*Low(pose)+.17f*density;
                 if(kind==0 && h<900 && (g.Climate==1 || g.Climate==2))scale+=.16f;
+                // Grow only sheltered secondary trees in closed stands. A
+                // narrow conifer needs more help filling its share of the grid.
+                if(natural && land==10 && canopy>75 && g.Climate>2 && h<2000){
+                    // Reserve the maximum reach before interpolation. A denser
+                    // sample must never shrink a tree near the edge of a stand.
+                    float extra=kind==1?.18f:.08f;
+                    if(CrownRoom(d,u,v,scale*(1+extra)*(kind==1?6:10)))
+                        scale*=1+Mathf.Clamp01((canopy-75)*.05f)*extra;
+                }
                 d.Plants.Add(new Plant{Position=Batch.P(p,h-.39f),Kind=kind,Variety=variety,
                     Size=scale,Yaw=High(pose)*360,Infill=true});
             }
@@ -201,7 +276,7 @@ namespace ReCivil
         // batches. Keep them stable by appending the new near and distant pairs.
         const int FirstCount=5,AddedCount=3,AddedFirst=Pollinators.ButterflyWing+1;
         public const int RegionalFirst=25,RegionalCount=FirstCount+AddedCount;
-        public const int Sapling=AddedFirst+2*AddedCount;
+        public const int Sapling=AddedFirst+2*AddedCount,LightGrass=Sapling+1;
         public static bool NearRegional(int id)=>
             id>=RegionalFirst && id<RegionalFirst+FirstCount || id>=AddedFirst && id<AddedFirst+AddedCount;
         public static int TreeModel(int variety,bool near){
@@ -1050,17 +1125,48 @@ namespace ReCivil
                         Card(mid-w,mid+w,end+w,end-w,col,21,.5f,.5f);
                     }
                 }
-            }else if(id==3 || id==14) {
-                // Plant four small tussocks instead of isolated triangular spikes.
-                // Charred stubble shares the same roots and 16-triangle budget.
+            }else if(id==3 || id==LightGrass){
+                // A spiral separates the roots without adding any triangles.
+                // The outer plants bend inwards and three broader fans lean
+                // into the gaps, keeping foliage visible from above.
+                for(int j=0;j<8;j+=id==LightGrass?2:1){
+                    int cell=(j*3+j/2)%4;
+                    float angle=j*2.39996f+.15f*Mathf.Sin(j*3.74f);
+                    float radius=1.38f*Mathf.Sqrt((j+.46f)*.125f)+.046f*Mathf.Cos(j*2.9f);
+                    float azimuth=angle+1.5708f+.53f*Mathf.Sin(1.93f*j+.74f);
+                    var p=Polar(radius,-.045f,angle);
+                    var w=Polar(.561f+.057f*Mathf.Cos(j*1.72f),0,azimuth);
+                    float lean=j==0 || j==3 || j==6?.575f:.345f+.056f*(j%3);
+                    if(j==0 || j==1 || j==3)lean=-lean;
+                    var rise=Polar(lean,.565f+.080f*Mathf.Cos(j*1.3f),azimuth+1.5708f);
+                    int tint=j%3==0?0x82974d:j%3==1?0x81904b:0x6f873f;
+                    // Match the padded silhouettes in MeadowBaker, clipping
+                    // empty top and sides before rasterization.
+                    float high=cell==0?.824f:cell==1?.744f:.932f;
+                    float left=.012f,right=cell==1?.988f:cell==3?.965f:.976f;
+                    float u=(cell&1)*.5f,v=(cell>>1)*.5f;
+                    var mid=p+rise*high;
+                    // Twist the upper edge slightly so no entire fan disappears edge-on.
+                    var top=Rotate(w*(1f+.08f*high),-.47f*Mathf.Sin(j*2.13f+.68f));
+                    int first=m.V.Count;
+                    m.Face(World(p+w*(2*left-1)),World(p+w*(2*right-1)),
+                        World(mid+top*(2*right-1)),World(mid+top*(2*left-1)),
+                        tint,32,(right-left)*.5f,high*.493f,v+.0035f,u+.5f*left);
+                    for(int a=0;a<4;a++){
+                        var normal=Polar(.22f,a<2?.72f:.94f,azimuth+(a==1 || a==2?0:3.14159f));
+                        m.Normals[first+a]=Rotate(normal.normalized,yaw);
+                    }
+                }
+            }else if(id==14){
+                // Burned ground retains the short, separated black stems.
                 for(int j=0;j<16;j++) {
                     int clump=j/4;
                     float a=clump*2.39996f+(j%4)*1.5708f;
                     var p=Polar(.19f+clump*.277f,0,clump*2.39996f)+Polar(.043f,0,a);
                     var w=Polar(.034f,0,a+1.57f);
                     var q=p+Polar(.11f+.053f*(j%3),.29f+.185f*Mathf.Cos(a*4.17f)+.046f*(j%4),a);
-                    if(id==14)q.y*=j%3==0?.44f:.28f;
-                    int color=id==14?(j%3==0?0x372c22:0x191818):(j%3==0?0x929348:0x74833b);
+                    q.y*=j%3==0?.44f:.28f;
+                    int color=j%3==0?0x372c22:0x191818;
                     m.Tri(World(p-w),World(p+w),World(q),color,12);
                 }
             }else{

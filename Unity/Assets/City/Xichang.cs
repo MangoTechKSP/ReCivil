@@ -57,8 +57,22 @@ namespace ReCivil {
                 if(!far)for(int j=0;j<35;j++)
                     Box(1.68f,.18f,.14f,.19f,IntDark,41,track,-63.5f+j*2.18f);
             }
-            // Keep the two terrain survey rectangles contiguous.
-            Box(25.4f,28.5f,-3.2f,0,Concrete,43,0,XiPark);
+            // Align all three outside edges with the surveyed tail and carry
+            // the track drainage over the apron joint. No cut into terrain.
+            Box(26,28.5f,-3.6f,0,Concrete,43,0,XiPark);
+            for(int s=-1;s<=1;s+=2){
+                float gutter=12.59f*s;
+                Box(.36f,32.4f,-.08f,.032f,IntDark,41,gutter,-49.1f);
+                if(far)continue;
+                for(int k=-1;k<=1;k+=2)
+                    Box(.066f,32.46f,-.07f,.077f,XiSilver,41,gutter+.195f*k,-49.1f);
+                for(int j=0;j<33;j++)
+                    Box(.33f,.082f,.028f,.066f,Steel,41,gutter,-65.1f+j);
+                // Inboard access walk, stopping short of the launch table.
+                Box(.095f,43.8f,-.05f,.028f,0xe9d28c,42,s*9.95f,-42.9f);
+            }
+            if(!far)for(int j=1;j<5;j++)
+                Box(19.45f,.062f,-.033f,.016f,0x878681,0,0,-37.5f-j*5.7f);
         }
         void XiMobile(){
             var old=origin;origin+=V(0,0,XiPark);
@@ -75,6 +89,10 @@ namespace ReCivil {
                         float axle=z+j*1.21f;
                         for(int side=-1;side<=1;side+=2){
                             float p=x+side*.46f;
+                            XiWheelFace(p-.19f,axle,-1,.51f,0x485358);
+                            XiWheelFace(p+.19f,axle,1,.51f,0x485358);
+                            XiWheelFace(x+side*.92f,axle,side,.21f,Steel);
+                            XiWheelFace(x+side*.925f,axle,side,.102f,IntDark);
                             Beam(V(p-.19f,.83f,axle),V(p+.19f,.83f,axle),.51f,IntDark,41,12);
                         }
                         Beam(V(x-.92f,.83f,axle),V(x+.92f,.83f,axle),.21f,Steel,41,7);
@@ -150,7 +168,21 @@ namespace ReCivil {
                         Box(.46f,.32f,y,y+.4f,0xdfb674,5,s*4.89f,k*9.91f);
                     }
                 }
+                if(!far){
+                    // Folded silver equipment skirt, with panel joints and
+                    // short end braces to the red travelling frame.
+                    for(int j=-8;j<=8;j++){
+                        float z=j*1.27f;
+                        Box(.073f,.075f,5.56f,10.82f,0xaab8be,42,12.856f*s,z);
+                    }
+                    Box(.11f,22.48f,5.53f,5.69f,Steel,41,12.847f*s);
+                    for(int k=-1;k<=1;k+=2){
+                        Beam(V(11.4f*s,3.28f,k*10.91f),V(11.4f*s,5.55f,k*9.19f),.169f,XiRed,42,4);
+                        Beam(V(11.4f*s,3.28f,k*4.18f),V(11.4f*s,5.55f,k*6.04f),.169f,XiRed,42,4);
+                    }
+                }
                 XiInsignia(s);
+                XiSkin(s);
             }
             Box(20.02f,19.38f,82.13f,96.61f,XiPale,42);
             XiUnder(20.02f,19.38f,82.13f,0,0,IntGray);
@@ -184,10 +216,63 @@ namespace ReCivil {
             origin=old;
         }
 
+        // The broad silver sides have folded cladding, while the ends
+        // expose the dark access galleries behind the retracted door leaves.
+        void XiSkin(int side){
+            if(!far){
+                void Folds(float a,float b,int count){
+                    float pitch=(b-a)/count;
+                    Vector3 P(float z,float y,float depth)=>V(side*(11.45f+depth),y,z);
+                    for(int j=0;j<count;j++){
+                        float z=a+j*pitch;
+                        var lo=P(z,11.08f,0);
+                        var rib=P(z+pitch*.28f,11.08f,.042f);
+                        var hi=P(z+pitch*.55f,11.08f,0);
+                        var up=V(0,85.42f,0);
+                        Facet(lo,rib,rib+up,lo+up,Vector3.right*side,0xacbbc5,42);
+                        Facet(rib,hi,hi+up,rib+up,Vector3.right*side,0xd9e0e1,42);
+                    }
+                }
+                Folds(-9.19f,-6.69f,6);
+                Folds(-.98f,9.13f,26);
+            }
+            for(int k=-1;k<=1;k+=2){
+                // Stowed lower leaves step out from the front jamb. The
+                // upper bank has a different pitch from the blue lift bays.
+                Box(2.91f,.24f,24.06f,81.44f,0xe2dfc5,42,side*6.74f,k*9.94f);
+                Box(3.2f,.57f,11.11f,23.94f,XiSilver,42,side*7.98f,k*10.04f);
+                Box(3.57f,1.12f,23.95f,24.22f,Steel,41,side*7.98f,k*10.23f);
+                XiUnder(3.57f,1.12f,23.95f,side*7.98f,k*10.23f,IntGray);
+                if(far)continue;
+                for(int j=0;j<9;j++){
+                    float y=24.28f+j*6.32f;
+                    Box(2.89f,.092f,y,y+.056f,0x8e938e,41,side*6.74f,k*10.08f);
+                    // Hinges, roller tracks and adjacent service conduits.
+                    Box(.18f,.29f,y+.18f,y+1.01f,0x7d3224,41,side*5.28f,k*10.11f);
+                    Box(.45f,.31f,y+.55f,y+.75f,XiRed,42,side*5.12f,k*10.16f);
+                }
+                Box(.12f,.15f,11.04f,81.7f,IntDark,41,side*8.44f,k*9.82f);
+                for(int j=0;j<7;j++)
+                    Box(.12f,.19f,11.2f,23.87f,XiPale,42,side*(6.68f+j*.43f),k*10.31f);
+                for(int j=1;j<=2;j++){
+                    float y=7.27f+5.81f*j;
+                    float x=side*10.45f,z=k*10.58f;
+                    Box(2.26f,1.42f,y-.21f,y,Steel,41,x,z);
+                    XiUnder(2.26f,1.42f,y-.21f,x,z,IntGray);
+                    GuardEdge(V(x-1.07f,y,z+k*.64f),V(x+1.07f,y,z+k*.64f),XiPale);
+                    for(int t=-1;t<=1;t+=2)
+                        Beam(V(x+t*.94f,y-1.47f,k*9.68f),V(x+t*.94f,y-.19f,k*11.16f),.081f,Steel,41,4);
+                }
+            }
+        }
+
         void XiFixed(){
             const float front=16.65f,back=27.85f;
             const int frame=0x97a3aa,blue=0x385e7d;
             Box(15.36f,13.9f,-2.91f,.62f,Concrete,43,0,22.25f);
+            XiHead();
+            XiGallery();
+            if(!far)XiEntry();
             for(int side=-1;side<=1;side+=2){
                 float x=6.26f*side;
                 foreach(float z in new[]{front,back}){
@@ -206,9 +291,17 @@ namespace ReCivil {
                 for(int j=0;j<9;j++){
                     float y=11.1f+j*6.64f,z=(j&1)==0?front:back;
                     float end=(j&1)==0?back:front;
-                    Beam(V(x,y,z),V(x,y+6.64f,end),.23f,frame,41,4);
+                    if(side<0)Beam(V(x,y,z),V(x,y+6.64f,end),.23f,frame,41,4);
+                    else{
+                        // A chevron at transfer floors leaves the lift approach
+                        // open between the paired service balconies.
+                        float middle=(j==0 || j==4 || j==7)?y+6.64f:y;
+                        float edge=2*y+6.64f-middle;
+                        Beam(V(x,edge,front),V(x,middle,22.25f),.265f,0xabb1b1,41,4);
+                        Beam(V(x,edge,back),V(x,middle,22.25f),.265f,0xabb1b1,41,4);
+                    }
                     if(!far){
-                        Beam(V(x,y,end),V(x,y+6.64f,z),.135f,frame,41,4);
+                        if(side<0)Beam(V(x,y,end),V(x,y+6.64f,z),.135f,frame,41,4);
                         // A folded stair on the open side, paired with the lift.
                         if(side<0){
                             var p=V(x-1.1f,y,z);var q=V(x-1.1f,y+6.64f,end);
@@ -226,7 +319,7 @@ namespace ReCivil {
                         XiSlew(side,y+.15f,7.7f,false);
                 }
             }
-            Box(3.7f,4.58f,.62f,72.34f,0xb9c5cb,42,3.59f,24.28f);
+            Box(3.02f,4.58f,.62f,72.34f,0x88939b,42,3.26f,24.28f);
             for(int j=0;j<=9;j++){
                 float y=11.1f+j*6.64f;
                 Box(13.8f,12.14f,y-.51f,y,frame,41,0,22.25f);
@@ -260,6 +353,171 @@ namespace ReCivil {
                 Box(.79f,.79f,72.8f,73.6f,frame,41,6.26f*s,back);
                 Drum(6,.17f,.17f,74,74.46f,0xff4134,5,6.26f*s,back);
             }
+        }
+        // The cylindrical rail rims are open beams. Close both wheel faces
+        // and the outboard end of the axle without moving the tread.
+        void XiWheelFace(float x,float z,int side,float radius,int tint){
+            var centre=V(x,.83f,z);
+            var p=centre+V(0,radius,0);
+            for(int j=1;j<=12;j++){
+                float angle=side*j*Mathf.PI/6;
+                var q=centre+V(0,radius*Mathf.Cos(angle),radius*Mathf.Sin(angle));
+                m.Tri(World(centre),World(p),World(q),tint,41);
+                p=q;
+            }
+        }
+
+        // The outer cage is broken into paired decks, with clear gaps
+        // between the groups. Keep the front risers behind the swung arms.
+        void XiGallery(){
+            const int pale=0xd9dcd7,blue=0x2d5475,amber=0xd49a32;
+            const float inside=6.86f;
+            for(int i=0;i<(far?1:3);i++){
+                float x=7.16f+.155f*i,z=17.38f+.31f*i;
+                Drum(far?5:8,.122f,.122f,.62f,70.83f,i==0?amber:i==1?blue:Steel,41,x,z);
+                if(!far)Beam(V(x,70.82f,z),V(6.36f,70.82f,z),.122f,Steel,41,7);
+            }
+            for(int j=0;j<10;j++){
+                float y=11.1f+6.64f*j;
+                Box(1.13f,1.03f,y-.39f,y-.1f,blue,42,7.18f,17.69f);
+                if(far)continue;
+                if(j%3==0)GuardEdge(V(6.77f,y,18.31f),V(6.77f,y,27.29f),pale);
+                if(j==9)break;
+                // A break in the outer working bays exposes the lift doors.
+                Box(.17f,2.19f,y+.02f,y+2.48f,0x344a57,41,4.8f,24.28f);
+                Box(.19f,.075f,y+.03f,y+2.48f,Steel,41,4.83f,24.28f);
+                Box(.49f,2.61f,y+2.48f,y+2.64f,XiSilver,41,4.99f,24.28f);
+                if(j%3==0)Box(.13f,1.15f,y+2.65f,y+2.83f,0xf4d59b,5,4.89f,24.28f);
+            }
+            for(int group=0;group<3;group++){
+                float floor=17.74f+19.92f*group;
+                float start=group==0?19.58f:18.57f,end=group==2?27.28f:26.73f;
+                float edge=group==0?9.42f:9.81f;
+                float mid=(start+end)*.5f,span=end-start;
+                Box(.29f,11.27f,floor-3.15f,floor-2.87f,blue,42,6.31f,22.25f);
+                for(int side=-1;side<=1;side+=2){
+                    float z=side<0?start:end;
+                    Beam(V(6.29f,floor-3.01f,z),V(edge,floor-.28f,z),.16f,blue,42,4);
+                    Beam(V(edge,floor-.26f,z),V(edge,floor+6.85f,z),.119f,pale,41,4);
+                    Beam(V(inside,floor,z),V(edge,floor+3.32f,z),.08f,pale,41,4);
+                    Beam(V(edge,floor+3.32f,z),V(inside,floor+6.64f,z),.08f,pale,41,4);
+                    if(far)continue;
+                    for(int tier=0;tier<2;tier++){
+                        float y=floor+3.32f*tier;
+                        Beam(V(inside,y+1.01f,z),V(edge,y+1.01f,z),.052f,pale,41,4);
+                        Box(.079f,.084f,y,y+1.07f,pale,41,inside,z);
+                    }
+                }
+                for(int tier=0;tier<=2;tier++){
+                    float y=floor+tier*3.32f;
+                    bool transfer=tier!=1;
+                    float inner=transfer?inside:7.95f;
+                    float width=edge-inner,centre=(inner+edge)*.5f;
+                    Box(width,span+.21f,y-.29f,y-.017f,transfer?XiSilver:Steel,41,centre,mid);
+                    XiUnder(width,span+.21f,y-.29f,centre,mid,IntGray);
+                    Box(.149f,span+.26f,y-.37f,y+.035f,transfer?pale:blue,42,edge,mid);
+                    if(!far)GuardEdge(V(edge-.13f,y,start+.16f),V(edge-.13f,y,end-.16f),pale);
+                }
+                int cells=far?2:3;
+                for(int i=0;i<cells;i++){
+                    float a=start+span*i/cells,b=start+span*(i+1)/cells;
+                    if(i>0)Box(.149f,.144f,floor,floor+6.81f,pale,41,edge,a);
+                    for(int tier=0;tier<=1;tier++){
+                        float y=floor+tier*3.32f;
+                        bool ascending=((i+tier)&1)==0;
+                        Beam(V(edge,y,ascending?a:b),V(edge,y+3.32f,ascending?b:a),.083f,pale,41,4);
+                        if(!far && (group==2 || i==1))
+                            Beam(V(edge-.08f,y,ascending?b:a),V(edge-.08f,y+3.32f,ascending?a:b),.056f,XiSilver,41,4);
+                    }
+                }
+                if(far)continue;
+                float cabinet=group==1?start+1.5f:end-1.51f;
+                Box(1.14f,2.07f,floor-.01f,floor+2.49f,0x78929e,42,7.65f,cabinet);
+                Box(1.29f,2.23f,floor+2.49f,floor+2.61f,XiPale,42,7.65f,cabinet);
+                for(int l=0;l<5;l++)
+                    Box(.086f,1.63f,floor+1.24f+.19f*l,floor+1.32f+.19f*l,IntDark,41,8.22f,cabinet);
+            }
+        }
+
+        // Two projecting levels tie the rear frame to the roof.
+        void XiHead(){
+            const float inner=28.22f,outer=34.88f,half=5.62f;
+            const int blue=0x285681;
+            for(int j=0;j<3;j++){
+                float y=57.58f+6.64f*j;
+                Box(11.59f,6.59f,y-.39f,y-.02f,XiSilver,41,0,31.615f);
+                XiUnder(11.59f,6.59f,y-.39f,0,31.615f,IntGray);
+                Box(11.67f,.23f,y-.52f,y+.08f,blue,42,0,outer);
+                if(!far)GuardEdge(V(-half,y,outer-.18f),V(half,y,outer-.18f),XiPale);
+                for(int s=-1;s<=1;s+=2){
+                    float x=half*s;
+                    if(!far)GuardEdge(V(x,y,inner+.18f),V(x,y,outer-.25f),XiPale);
+                    if(j==2)continue;
+                    Beam(V(x,y,inner),V(x,y+6.64f,outer),.158f,XiPale,41,4);
+                    Beam(V(0,y,outer),V(x,y+6.64f,outer),.142f,XiPale,41,4);
+                    if(!far){
+                        Beam(V(x,y,outer),V(x,y+6.64f,inner),.106f,XiSilver,41,4);
+                        Beam(V(x,y,outer),V(0,y+6.64f,outer),.106f,XiSilver,41,4);
+                        Box(.18f,6.7f,y+3.09f,y+3.29f,XiPale,41,x,31.55f);
+                    }
+                }
+            }
+            for(int s=-1;s<=1;s+=2){
+                float x=half*s;
+                Box(.39f,.39f,57.08f,71.03f,XiPale,41,x,outer);
+                Beam(V(s*6.26f,50.94f,27.85f),V(x,57.32f,outer),.31f,blue,42,4);
+                // Blue risers follow the spine. The outriggers stand free of
+                // the lines that enter the back of the building at grade.
+                if(!far){
+                    Box(.29f,.29f,.62f,57.33f,blue,42,s*6.83f,28.02f);
+                    for(int j=0;j<8;j++){
+                        float y=10.31f+6.64f*j;
+                        Box(.85f,.65f,y,y+.29f,XiSilver,41,s*6.68f,27.98f);
+                    }
+                    Box(.55f,.53f,70.98f,71.26f,0xed5a33,5,x,outer);
+                }
+            }
+            Box(.23f,.23f,57.52f,70.79f,XiPale,41,0,outer);
+            // Recessed lift head room and an open maintenance walkway.
+            Box(4.74f,3.78f,70.84f,73.07f,XiSilver,42,2.06f,30.49f);
+            Box(4.09f,.12f,71.56f,72.67f,XiInk,41,2.06f,32.39f);
+            Box(5.13f,4.18f,73.07f,73.29f,Steel,41,2.06f,30.49f);
+            if(!far)for(int j=0;j<4;j++)
+                Box(.085f,.13f,71.54f,72.72f,XiPale,42,.84f+.81f*j,32.48f);
+        }
+        // Complete the switchback between the concrete apron and the
+        // existing upper stair stringers. Keep the swing-arm pivots clear.
+        void XiEntry(){
+            const float x=-7.47f,a=18.43f,b=26.64f;
+            Box(.8f,2.32f,-.18f,.62f,Concrete,43,-8.08f,17.45f);
+            Box(1.87f,1.62f,5.54f,5.86f,Steel,41,x,27.43f);
+            XiUnder(1.87f,1.62f,5.54f,x,27.43f,IntGray);
+            for(int j=0;j<2;j++){
+                float floor=.62f+j*5.24f;
+                var from=V(x,floor,j==0?a:b);var to=V(x,floor+5.24f,j==0?b:a);
+                for(int s=-1;s<=1;s+=2){
+                    var off=V(.61f*s,-.09f,0);
+                    Beam(from+off,to+off,.118f,Steel,41,4);
+                    var rail=V(.68f*s,1,0);
+                    Beam(from+rail,to+rail,.056f,XiPale,41,4);
+                    // Both flights share the two posts at the middle landing.
+                    for(int k=j;k<=4;k++){
+                        var p=Vector3.Lerp(from,to,k*.25f);
+                        Beam(p+off,p+rail,.045f,XiPale,41,4);
+                    }
+                }
+                for(int i=1;i<=28;i++){
+                    var t=Vector3.Lerp(from,to,i/29f);
+                    Box(1.41f,.29f,t.y-.086f,t.y,XiSilver,41,x,t.z);
+                    XiUnder(1.41f,.29f,t.y-.086f,x,t.z,IntGray);
+                }
+            }
+            for(int j=0;j<2;j++){
+                float p=x+(j*2-1)*.7f;
+                Box(.22f,.22f,-.3f,5.54f,Steel,41,p,27.43f);
+                Beam(V(p,3.8f,27.43f),V(-6.26f,5.56f,27.85f),.13f,Steel,41,4);
+            }
+            GuardEdge(V(x-.86f,5.86f,28.08f),V(x+.86f,5.86f,28.08f),XiPale);
         }
         void XiSlew(int side,float y,float length,bool large){
             // Pivot and diagonal ties remain attached with each arm swung

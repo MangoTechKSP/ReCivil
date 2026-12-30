@@ -90,11 +90,13 @@ namespace ReCivil {
             0.32801f,0.32056f,0.31250f,0.30376f,0.29413f,0.28325f,0.27076f,0.25573f,0.23632f,0.20739f,
             -0.00010f,
         };
+        internal static float Treeline(Grid g)=>
+            Mathf.Clamp(3800-53*Mathf.Max(0,Mathf.Abs((float)g.Lat)-18),460,3450);
         public static void Cover(Grid g){
             if(g.Distant || g.Climate==0 || g.Cover!=null)return;
             var data=new byte[65536];
             float line=ForestLine(g.Climate);
-            float limit=Mathf.Clamp(3800-53*Mathf.Max(0,Mathf.Abs((float)g.Lat)-18),460,3450);
+            float limit=Treeline(g);
             int x0=g.X<<8,y0=(g.Y+1)<<8;
             float step=g.Size/256;
             // Preserve the existing no-forest desert and polar climate exclusions.

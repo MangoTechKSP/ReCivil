@@ -4,6 +4,8 @@ Shader "ReCivil/Foliage"
         [HideInInspector] _RCWeather ("Snow sources",Vector)=(0,0,0,0)
         [HideInInspector] _RCChart ("Local weather",2D)="black"{}
         [HideInInspector] _RCSheet ("Global snow",2D)="black"{}
+        [HideInInspector] _LeafTone ("Leaf warmth",Float)=0
+        _Meadow ("Meadow blades",2D)="white"{}
         _Twigs ("Shoot coverage",2D)="white"{}
         _Tree ("Canopy",2D)="white"{}
         _Night ("Night",Range(0,1))=0
@@ -19,7 +21,10 @@ Shader "ReCivil/Foliage"
         #pragma instancing_options assumeuniformscaling
         #include "UnityCG.cginc"
         #include "Snow.cginc"
-        sampler2D _Tree, _Twigs;
+        sampler2D _Tree, _Twigs, _Meadow;
+        UNITY_INSTANCING_BUFFER_START(Stand)
+            UNITY_DEFINE_INSTANCED_PROP(float, _LeafTone)
+        UNITY_INSTANCING_BUFFER_END(Stand)
         half _Night;
         struct Input {
             float4 plant;
@@ -34,6 +39,10 @@ Shader "ReCivil/Foliage"
             float seed=v.texcoord1.y;
             o.plant=float4(v.texcoord.xy,id,seed);
             o.tint=v.color.rgb;
+            if(id==14 || id==20 || id==21 || id==25 || id==26 || id==29 || id==30 || id==31){
+                half warmth=UNITY_ACCESS_INSTANCED_PROP(Stand,_LeafTone);
+                o.tint*=1+warmth*half3(.174,.077,-.069);
+            }
             #ifndef UNITY_COLORSPACE_GAMMA
                 o.tint=GammaToLinearSpace(o.tint);
             #endif
@@ -76,9 +85,12 @@ Shader "ReCivil/Foliage"
                 // Different branch bearings break up repeating circular outlines.
                 float2 u=normalize(q+float2(.036,.053));
                 o.plant.xy=float2(dot(corner,u),dot(corner,float2(-u.y,u.x)));
-                #ifdef UNITY_INSTANCING_ENABLED
-                    o.tint*=.97+.095*unity_ObjectToWorld._m02;
-                #endif
+            }else if(id==32){
+                // UVs occupy one quadrant. Keep roots still as the crown bends.
+                float tip=saturate(frac(2*v.texcoord.y)*1.02-.01);
+                float wave=sin(1.87*_Time.y+1.92*v.vertex.z+2.41*v.vertex.x);
+                v.vertex.xz+=float2(.057,.018)*wave*tip;
+                crown=.28+.72*tip;
             }else if(id==29 || id==30){
                 float t=sin(seed*2.21+_Time.y*1.36);
                 v.vertex.x+=.039*t*(.66+.34*v.texcoord.x);
@@ -95,7 +107,7 @@ Shader "ReCivil/Foliage"
                 float wave=sin(v.vertex.z*.21+_Time.y*1.82);
                 v.vertex.x+=wave*min(.094,max(0,v.vertex.y)*(id==12?.18:.007));
             }
-            if(id==10 || id==14 || id==20 || id==21 || id==25 || id==26 || id==29 || id==30 || id==31){
+            if(id==32 || id==10 || id==14 || id==20 || id==21 || id==25 || id==26 || id==29 || id==30 || id==31){
                 half2 weather=surfaceWeather(v.vertex.xyz);
                 o.powder=half2(weather.x,saturate(v.normal.y)*crown);
                 // Preserve the species palette. Cloud-filtered daylight loses
@@ -197,6 +209,18 @@ Shader "ReCivil/Foliage"
                 c=lerp(c,dot(c,half3(.28,.60,.12)).xxx,.15);
                 float3 sun=normalize(_WorldSpaceLightPos0.xyz+float3(0,.0001,0));
                 o.Emission=c*(1-_Night)*(.065+.22*pow(saturate(dot(-normalize(i.viewDir),sun)),4))*half3(1.1,1,.54);
+            }else if(id==32){
+                // Let minified tips converge toward a continuous tuft rather
+                // than sharpening individual stems into high-frequency stripes.
+                half4 fan=tex2D(_Meadow,p);
+                half distanceFade=smoothstep(.004,.042,max(fwidth(p.x),fwidth(p.y)));
+                clip(fan.a-lerp(.42,.29,distanceFade));
+                c*=lerp(half3(1.29,1.01,.80),half3(.87,1,.91),fan.g);
+                c*=.45+.84*fan.r;
+                c=lerp(c,half3(.74,.62,.33),.67*fan.b);
+                // Shade the lower stems so fans meet the ground more softly.
+                c*=.70+.30*smoothstep(.125,.49,frac(2*p.y));
+                o.Emission=c*(1-_Night)*(.04+.065*fan.r);
             }else if(id==28){
                 float x=abs(p.x*2-1),t=p.y;
                 float edge=pow(saturate(4*t*(1-t)),.76)*(.84+.096*sin(t*37)+.035*sin(t*103));

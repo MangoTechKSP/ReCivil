@@ -379,12 +379,13 @@ public static class CityBuild
         sky=new Material(Shader.Find("ReCivil/PreviewSky")){hideFlags=HideFlags.HideAndDontSave};
         foreach(var tex in ab.LoadAllAssets<Texture2D>()){
             if(mat.HasProperty("_"+tex.name))mat.SetTexture("_"+tex.name,tex);
-            if(tex.name=="Twigs")leaf.SetTexture("_Twigs",tex);
-            if(tex.name=="Tree")leaf.SetTexture("_Tree",tex);
+            if(leaf.HasProperty("_"+tex.name))leaf.SetTexture("_"+tex.name,tex);
             if(tex.name=="Skyline"){glass.SetTexture("_Skyline",tex);sky.SetTexture("_Skyline",tex);fleet.SetTexture("_Skyline",tex);}
         }
         Require(mat.GetTexture("_Tree") && mat.GetTexture("_Curtain") && mat.GetTexture("_Skyline"),"Missing materials");
-        Require(leaf.GetTag("ReCivilShader",false)=="Canopy","Missing canopy");
+        Require(leaf.GetTag("ReCivilShader",false)=="Canopy" && leaf.HasProperty("_LeafTone"),"Missing canopy");
+        var meadow=leaf.GetTexture("_Meadow");
+        Require(meadow && meadow.name=="Meadow" && meadow.width==512 && meadow.height==512,"Missing meadow atlas");
         return mat;
     }
     static void BeijingChecks() {
@@ -586,11 +587,20 @@ public static class CityBuild
         if(checksOnly)VehicleImpactCheck.Render();
         StructureCheck.Run();
         LightFootprintCheck.Run();
-        LeafBaker.Run();
+        foreach(int id in new[]{3,Foliage.LightGrass}){
+            var meadow=new Batch();
+            new Foliage(meadow).Model(id);
+            Require(meadow.Triangles==(id==3?16:8) && meadow.V.Count==2*meadow.Triangles,
+                "Meadow geometry budget");
+            foreach(var point in meadow.V)
+                Require(point.sqrMagnitude<1.84f*1.84f,"Meadow clearance");
+        }
+        LeafBaker.Run();MeadowBaker.Run();
         string[] images=Directory.GetFiles("Assets/Materials","*.png").Select(p=>p.Replace('\\','/')).ToArray();
         foreach(var p in images){
             var imp=(TextureImporter)AssetImporter.GetAtPath(p);
-            if(p.Contains("Twigs")){imp.sRGBTexture=false;imp.textureCompression=TextureImporterCompression.CompressedHQ;}
+            if(p.Contains("Meadow"))imp.filterMode=FilterMode.Trilinear;
+            if(p.Contains("Twigs") || p.Contains("Meadow")){imp.sRGBTexture=false;imp.textureCompression=TextureImporterCompression.CompressedHQ;}
             if(new[]{"Curtain","Classic","Apartment","Roof"}.Contains(Path.GetFileNameWithoutExtension(p))){
                 imp.filterMode=FilterMode.Trilinear;imp.mipMapBias=.35f;
             }
@@ -599,7 +609,7 @@ public static class CityBuild
             // Only longitude wraps. A broad reflection near either pole
             // must never pick up the opposite edge of the sky map.
             if(p.Contains("Skyline"))imp.wrapModeV=TextureWrapMode.Clamp;
-            imp.alphaIsTransparency=p.Contains("Tree") || p.Contains("Twigs");imp.SaveAndReimport();
+            imp.alphaIsTransparency=p.Contains("Tree") || p.Contains("Twigs") || p.Contains("Meadow");imp.SaveAndReimport();
         }
         var config=new AssetBundleBuild{assetBundleName="recivil.bundle",assetNames=new[]{"Assets/City.shader","Assets/Probe.shader","Assets/SkyHistory.shader","Assets/Glass.shader","Assets/Foliage.shader","Assets/Transport.shader","Assets/Filter.compute","Assets/Dust.shader","Assets/Cascade.shader","Assets/Geology.shader"}.Concat(images).ToArray()};
         foreach(string p in config.assetNames.Where(s=>s.EndsWith(".shader"))){

@@ -32,7 +32,7 @@ namespace ReCivil
                 ShuttleLanding.Build(b,length,width,detail,low=="33");
                 return;
             }
-            art.Strip(length,width,low,high,lighted,lowOffset,highOffset,concrete);
+            art.Strip(length,width,low,high,lighted,lowOffset,highOffset,concrete,ident);
             art.Approach(length,width,lowOffset,highOffset,lighted,from,to);
             if(primary)art.Concourse(length,width,ident,low,survey);
         }
@@ -71,12 +71,14 @@ namespace ReCivil
         }
 
         void Strip(float length,float width,string low,string high,bool lighted,
-                   float lowOffset,float highOffset,bool concrete)
+                   float lowOffset,float highOffset,bool concrete,string ident)
         {
             float limit=length/2,edge=width/2,usable=length-lowOffset-highOffset;
             float aim=Aim(usable);
+            bool bay=ident=="KSFO" && !concrete && width>=60 && width<=62 && usable>=3200 &&
+                (BayPair(low,high,lowOffset,highOffset) || BayPair(high,low,highOffset,lowOffset));
             Box(width+7,length,-2,-.045f,0x696864);
-            Patch(0,0,width,length,concrete?0x878681:Asphalt,0);
+            Patch(0,0,width,length,concrete?0x878681:bay?0x83868a:Asphalt,0);
             if(near && concrete){
                 // Saw-cut panel joints remain in the shared runway batch.
                 for(float x=0;x<edge-1;x+=7.5f){
@@ -88,10 +90,11 @@ namespace ReCivil
             }
             for(int s=-1;s<=1;s+=2){
                 float offset=s<0?lowOffset:highOffset,end=limit-offset;
-                Arrows(s,limit,offset,width);
+                if(bay)BayEnd(s<0?low:high,-s,end,width,offset);
+                else Arrows(s,limit,offset,width);
                 Patch(s*(edge-.55f),0,.85f,length,White);
                 if(near){
-                    for(int j=0;j<4;j++)
+                    if(!bay)for(int j=0;j<4;j++)
                         for(int t=-1;t<=1;t+=2)
                             Patch(t*(width*.105f+j*.42f),s*(end-aim-usable*.075f+j*6),.38f,
                                 usable*(.22f-.0175f*j),j==1?0x2c2e30:0x37393b,.014f);
@@ -103,7 +106,7 @@ namespace ReCivil
                 }
                 int count=width>=55?8:width>=40?6:width>=28?4:3;
                 float pitch=(edge-1.5f)/(count+.5f);
-                for(int t=-1;t<=1;t+=2){
+                if(!bay)for(int t=-1;t<=1;t+=2){
                     if(near)for(int i=0;i<count;i++)
                         Patch(t*pitch*(i+1),s*(end-21),pitch*.58f,29,White);
                     Patch(t*width*.23f,s*(end-aim),Mathf.Min(6,width*.13f),43,White);
@@ -115,16 +118,150 @@ namespace ReCivil
                     }
                 }
                 if(near){
-                    Designator(s<0?low:high,-s,end,width);
+                    if(!bay)Designator(s<0?low:high,-s,end,width);
                     if(lighted)for(int j=-5;j<=5;j++){
                         Patch(j*width*.085f,s*(end-2),.85f,.9f,0x65ff96,.13f,5);
                         Patch(j*width*.085f,s*(limit-.4f),.85f,.9f,0xff3822,.13f,5);
                     }
-                }else Patch(0,s*(end-18),width*.83f,23,0xc0bfba);
+                }else if(!bay)Patch(0,s*(end-18),width*.83f,23,0xc0bfba);
             }
-            for(float z=-limit+lowOffset+115;z<limit-highOffset-100;z+=60)
+            if(bay)BayCentreline(-limit+lowOffset,limit-highOffset,low,high);
+            else for(float z=-limit+lowOffset+115;z<limit-highOffset-100;z+=60)
                 Patch(0,z,.92f,30,White);
         }
+
+        // KSFO only. AC 150/5340-1M figures A-1, A-6 and A-7 use feet.
+        // The runway ends, including the displaced portions, remain the deck limits.
+        const float BayFoot=.3048f;
+        static bool BayPair(string west,string east,float start,float stop)=>
+            start==0 && Mathf.Abs(stop-300*BayFoot)<.1f &&
+            ((west=="10L" && east=="28R") || (west=="10R" && east=="28L"));
+
+        void BayEnd(string id,int dir,float end,float width,float offset)
+        {
+            bool east=offset>0;
+            float ft=BayFoot;
+            // Local stations increase into the runway from the landing threshold.
+            Vector3 Point(float x,float z)=>V(dir*ft*x,.036f,dir*(ft*z-end));
+            void Rect(float x,float z,float w,float d)=>
+                Patch(dir*ft*(x+w/2),dir*(ft*(z+d/2)-end),ft*w,ft*d,White);
+            void Band(float x,float z,float w,float h,float dx)=>
+                m.Face(Point(x,z),Point(x+dx,z+h),Point(x+dx+w,z+h),Point(x+w,z),White);
+            void Arrow(float x,float tip){
+                // Both arms meet along the inside of the point, without doubled faces.
+                Vector3 point=Point(x,tip),v=Point(x,tip-18);
+                m.Face(Point(x-9,tip-45),point,v,Point(x-6,tip-45),White);
+                m.Face(Point(x+6,tip-45),v,point,Point(x+9,tip-45),White);
+            }
+
+            BayOverrun(id,dir,end+offset,width);
+            Patch(0,dir*(5*ft-end),width-2,10*ft,White);
+            if(east){
+                for(int i=-3;i<=3;i+=2)Arrow(i*width/(8*ft),-5);
+                Arrow(0,-100);
+                Rect(-.75f,-220,1.5f,80);
+            }
+            for(int t=-1;t<=1;t+=2){
+                for(int i=0;i<8;i++)Rect(t*(8.625f+i*11.5f)-2.875f,20,5.75f,150);
+                Rect(t*51-15,1020,30,150);
+                // The 2022 and 2024 NAIP frames show aiming blocks only on 10R.
+                if(near && id!="10R")for(int k=1;k<=6;k++){
+                    if(k==2)continue;
+                    for(int j=0;j<3-(k-1)/2;j++)Rect(t*(39+j*11)-3,500*k+20,6,75);
+                }
+            }
+
+            // Stacked suffix and number. The 7 ft '1' shifts the zero across centre.
+            Rect(-10,210,5,60);
+            if(id[2]=='L')Rect(-5,210,15,10);
+            else{
+                Rect(-5,260,15,10); Rect(-5,235,15,10); Rect(5,245,5,15);
+                Band(5,210,5,25,-5);
+            }
+            if(east){
+                Rect(-27.5f,290,20,10); Rect(-27.5f,300,5,7);
+                Band(-27.5f,307,5,23,15);
+                Rect(-12.5f,330,5,10); Rect(-27.5f,340,20,10); Rect(-27.5f,334,5,6);
+                Rect(7.5f,290,20,10); Rect(7.5f,340,20,10);
+                for(int i=0;i<2;i++){
+                    float x=7.5f+i*15;
+                    Rect(x,300,5,18); Rect(x,328,5,12);
+                }
+                m.Face(Point(7.5f,318),Point(12.5f,323),Point(22.5f,323),Point(27.5f,318),White);
+                m.Face(Point(12.5f,323),Point(7.5f,328),Point(27.5f,328),Point(22.5f,323),White);
+            }else{
+                Rect(-19,290,5,60); Rect(-21,340,2,8);
+                m.Tri(Point(-21,348),Point(-19,350),Point(-19,348),White);
+                Rect(1,290,20,10); Rect(1,340,20,10);
+                Rect(1,300,5,40); Rect(16,300,5,40);
+            }
+            if(near)BayRubber(id,dir,end);
+        }
+
+        void BayCentreline(float start,float finish,string low,string high)
+        {
+            // Hold 120 ft strokes and 80 ft gaps from both designators. Take up
+            // the length difference gradually in the six central repetitions.
+            float a=start+390*BayFoot,b=finish-390*BayFoot;
+            float step=200*BayFoot,dash=120*BayFoot;
+            int n=Mathf.CeilToInt((b-a+80*BayFoot)/step);
+            float delta=(n*step-80*BayFoot-(b-a))/6;
+            for(int i=0;i<n;i++){
+                float correction=i>=(n-6)/2 && i<(n-6)/2+6?delta:0;
+                float d=dash-correction*.6f;
+                float z=a+d/2;
+                float station=high=="28R"?finish-z:low=="28R"?z-start:-1;
+                int ink=near && station>190 && station<920?0xa8a9a6:White;
+                Patch(0,z,3*BayFoot,d,ink);
+                a+=step-correction;
+            }
+        }
+
+        void BayOverrun(string id,int dir,float limit,float width)
+        {
+            // Visual pavement beyond the end, with no extension of the usable strip.
+            // Approximate extents and repeat counts from SFO NAIP, May 2022/2024.
+            int n=id=="10L"?8:id=="10R"?7:3;
+            float pitch=100*BayFoot,depth=n==3?100:n==8?265:230;
+            Patch(0,-dir*(limit+depth/2),width,depth,id=="10R"?0x7c7976:0x595c60,0);
+            Vector3 Line(float x,float z)=>V(dir*x,.036f,-dir*(limit+z));
+            for(int i=0;i<n;i++){
+                float z=(i+.5f)*pitch+(n==3?4:0);
+                float w=Mathf.Min(width*.5f-1.8f,depth-z-1.4f);
+                m.Face(Line(0,z),Line(w,z+w),Line(w,z+w+1.25f),Line(0,z+1.25f),Yellow);
+                m.Face(Line(-w,z+w),Line(0,z),Line(0,z+1.25f),Line(-w,z+w+1.25f),Yellow);
+            }
+        }
+
+        void BayRubber(string id,int dir,float end)
+        {
+            // NAIP shows a broad, heavily used 28R, a lighter 28L and faint
+            // reciprocal tracks. Nested tapered bands keep paint on top.
+            bool east=id[0]=='2',heavy=id=="28R";
+            float extent=heavy?1220:east?965:820;
+            float first=heavy?100:east?118:78;
+            void Streak(float x,float z,float width,float length,float shift,float y,int color){
+                Vector3 P(float u,float v)=>V(dir*u,y,dir*(z+v-end));
+                float mid=length*.17f,tail=length*.68f;
+                Vector3 a=P(x-.018f*width,0),b=P(x+.018f*width,0);
+                Vector3 c=P(x-.5f*width,mid),d=P(x+.5f*width,mid);
+                Vector3 e=P(x+shift-.47f*width,tail),f=P(x+shift+.47f*width,tail);
+                Vector3 g=P(x+shift-.08f*width,length),h=P(x+shift+.08f*width,length);
+                m.Face(a,c,d,b,color); m.Face(c,e,f,d,color); m.Face(e,g,h,f,color);
+            }
+            Streak(0,first,23,extent,.24f,.006f,heavy?0x6c7076:east?0x787b7e:0x808286);
+            if(!east)return;
+            Streak(.1f,first+24,18,extent-84,-.19f,.011f,heavy?0x56595f:0x696c70);
+            for(int side=-1;side<=1;side+=2){
+                Streak(side*4.5f,first+47+side*11,7.3f,extent-138,side*.43f,.016f,heavy?0x464a50:0x5b5f64);
+                for(int j=0;j<6;j++){
+                    float start=first+32+(j*137+side*33)%111;
+                    Streak(side*(1.8f+j*1.39f),start,.49f+j%3*.17f,extent*.45f+j*23,
+                        -.23f*side,.020f,j%2==0?(heavy?0x373b42:0x50545a):(heavy?0x474b52:0x606469));
+                }
+            }
+        }
+
 
         // Seven strokes numbered clockwise from the top with a central crossbar.
         static readonly int[] Digits={63,6,91,79,102,109,125,7,127,111};

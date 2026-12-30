@@ -607,7 +607,9 @@ namespace ReCivil
             bool live=online && source.Online;var data=source;
             g.SparseHabitat=lite;
             bool corridor=wilderness && !g.Distant && mode>0 && MigrationRoute.Covers(g.Lat,g.Lon,g.Size);
-            bool fill=wilderness && !g.Distant && (replace==null || corridor) && mode>0;
+            bool promote=replace!=null && replace.G.Distant && !g.Distant;
+            bool siteOnly=promote && replace.Buildings==0 && (replace.G.Sites!=null || replace.Landmarks>0);
+            bool fill=wilderness && !g.Distant && (replace==null || corridor || promote) && mode>0;
             if(!fill){
                 jobs.Add(new Job{G=g,Replace=replace,Input=Task.Run(()=>data.Read(g,live))});
                 return;
@@ -618,7 +620,16 @@ namespace ReCivil
                 try{map=data.Read(g,live);}
                 catch(System.Net.WebException ex) when(ex.Status!=System.Net.WebExceptionStatus.RequestCanceled){map=null;}
                 catch(System.IO.IOException){map=null;}
-                if(map!=null && map.Count>0 && (!corridor || !CorridorBackground(g,map)))return map;
+                // Source can also return an empty local-site fallback on a failed read.
+                // A missing replacement must leave the existing distant area in place.
+                if(promote && !corridor && (map==null || map.Count==0))return siteOnly?map:null;
+                if(map!=null && map.Count>0){
+                    if(!corridor){
+                        if(RuralForest.Background(g,map))await RuralForest.TryFill(g,lookup).ConfigureAwait(false);
+                        return map;
+                    }
+                    if(!CorridorBackground(g,map))return map;
+                }
                 var code=lookup.Value?.Zone(g.X,g.Y)??0;
                 if(code==0 || code==30)return map;
                 // Reserve the centers of known towns even outside the offline map coverage.
