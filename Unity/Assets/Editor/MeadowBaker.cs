@@ -16,13 +16,22 @@ static class MeadowBaker {
         for(int y=bottom;y<top;y++){
             float v=((y+.5f)/N-start)/height;
             float center=N*(root+v*(lean+v*bend));
-            float radius=Math.Max(seed==.08f?2f:.48f,width*N*(1-v*v)*(.78f+.49f*v));
+            float body=width*N*(1-v*v)*(.78f+.49f*v);
+            if(seed==0){
+                // Separate the roots where the cards intersect the terrain.
+                // Broader leaves above the narrow stems keep the canopy connected.
+                float k=Math.Max(0,Math.Min(1,((y+.5f)/N-.115f-start*.38f)/.155f));
+                float throat=root<.20f || root>.80f?1f:.18f+.45f*(light-.77f);
+                body*=throat+(1.34f-throat)*k*k*(3-2*k);
+            }
+            float radius=Math.Max(seed==.08f?2f:.48f,body);
             int left=Math.Max(8,(int)(center-radius)),right=Math.Min(N-9,(int)(center+radius));
             for(int x=left;x<=right;x++){
                 float across=(x+.5f-center)/radius;
                 if(Math.Abs(across)>1)continue;
                 float side=across>0?.88f:1.05f;
                 float ray=light*side*(.48f+.47f*v+(Math.Abs(across)<.14f?.15f:0));
+                if(seed==0)ray*=1+.14f*Math.Max(0,1-3*v);
                 samples[y*N+x]=new Color32((byte)Math.Min(255,ray*225),(byte)(fresh*255),(byte)(seed*255),255);
             }
         }
@@ -51,10 +60,15 @@ static class MeadowBaker {
                 if(cell!=1 && rng.Next(4)==0){
                     float h=height+.08f;
                     Blade(samples,root,.042f,h,.0026f,wind,.028f,1.16f,.47f,.08f);
+                    // Maturity varies independently of the placement random sequence.
+                    int type=(cell*3+tuft*7)%5;
+                    float ripe=type==0?.13f:type==1?.22f:type==2?.46f:type==3?.79f:.9f;
+                    float growth=.20f+.82f*(1-ripe);
                     for(int k=0;k<10;k++){
                         float v=.84f+.014f*k;
                         float x=root+v*(wind+v*.028f);
-                        Blade(samples,x,.042f+v*h,.048f,.004f,k%2==0?.014f:-.014f,-.003f,1.18f,.23f,.84f);
+                        Blade(samples,x,.042f+v*h,.048f,.004f,k%2==0?.014f:-.014f,-.003f,
+                            .78f+.45f*ripe,growth,ripe);
                     }
                 }
             }

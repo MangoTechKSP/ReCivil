@@ -12,7 +12,7 @@ Dense tropical stands use a regional palm mixture. [Muscarella et al. (2020)](ht
 
 A synthetic 30-degree hillside produced trees at all 24 tested orientations, up from four. Interior probes on 34, 36, 39 and 43 degree test slopes stayed clear. Across 29 selected mountain tiles the stem count rose from 565,713 to 709,320. The mean projected canopy fraction increased from 23.36% to 29.27%. Generating ten timed high-detail examples took about 22% more worker CPU cycles than the preceding forest revision. Additional storage averaged about 678 KiB per sampled mountain tile. These samples emphasise mountains and do not represent a global average.
 
-## Grass density and cost
+## Beta 12 grass density and cost
 
 A 512 by 512 texture holds four procedurally drawn fans of curved blades. Each full patch uses 32 vertices and 16 triangles. Ground slope tilts the patch. Root shading, varying green tones, seed heads and a slight twist break up the silhouette. Maximum detail adds four-fan patches within 10 m, fading over the outer 2.5 m. The extra pass checks meadow masks, terrain height, water, obstacles, fire and protected sites.
 
@@ -25,3 +25,7 @@ Seven matched 1280 by 720 CPU projections used a level meadow, 1.43 m eye height
 | Raw grass fragments per screen pixel | 0.061 | 1.276 | 1.537 |
 
 In this sample the extra pass averaged 15.6 instances and about 124 triangles in one extra instanced draw. At 13 m overhead the extra pass contributed nothing. Raw fragment counts include transparent pixels before alpha and depth rejection. The maximum setting increases the grass raster count about 25 times over the former sparse blades. Actual GPU time, frame pacing, fine mip detail and shimmer need testing on graphics hardware.
+
+## Beta 13 blade edges
+
+The geometry trims two corners of each fan and follows the existing texture coordinates. A narrower root section and varied seed maturity reduce the long straight edges that showed through at walking height. Vertex, triangle and draw counts are unchanged. The same seven camera positions now show 43.63% coverage at maximum detail and 22.14% in the light mesh test. Raw fragments fell 7.46% and 7.12% respectively relative to Beta 12. About 9% more samples survived the alpha cut. These changes can affect GPU time in opposite directions. Some visible clusters and flat roots remain.

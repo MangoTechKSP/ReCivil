@@ -1126,6 +1126,15 @@ namespace ReCivil
                     }
                 }
             }else if(id==3 || id==LightGrass){
+                // Trim within the mesh's existing UVs and keep the same two triangles.
+                // The projected wind and normals still follow each surviving corner.
+                void Inset(int i,int target,float t){
+                    m.V[i]+=(m.V[target]-m.V[i])*t;
+                    m.Normals[i]+=(m.Normals[target]-m.Normals[i])*t;
+                    var uv=m.FacadeUV(i);
+                    uv+=(m.FacadeUV(target)-uv)*t;
+                    m.SetFacadeUV(i,uv.x,uv.y);
+                }
                 // A spiral separates the roots without adding any triangles.
                 // The outer plants bend inwards and three broader fans lean
                 // into the gaps, keeping foliage visible from above.
@@ -1156,6 +1165,12 @@ namespace ReCivil
                         var normal=Polar(.22f,a<2?.72f:.94f,azimuth+(a==1 || a==2?0:3.14159f));
                         m.Normals[first+a]=Rotate(normal.normalized,yaw);
                     }
+                    // Grove sinks the model by 55 mm. Even at 1.4x scale the
+                    // upper end of the trimmed base stays 29 mm below its tangent.
+                    float lift=.063f/(rise.y*high);
+                    Inset(first+1,first+2,lift);
+                    // Retain extra room for the taller seed heads in quadrant two.
+                    Inset(first+3,first,cell==2?.018f:.039f);
                 }
             }else if(id==14){
                 // Burned ground retains the short, separated black stems.

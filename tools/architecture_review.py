@@ -51,6 +51,7 @@ def catalog():
     if models:
         raise ValueError("Orphan model " + next(iter(models)))
     airport_files = files(CITY / "AirfieldArt.cs", CITY / "ApronJet.cs",
+                          CITY / "Heathrow.cs", CITY / "Daxing.cs", CITY / "SfoLights.cs",
                           ROOT / "src/Airfields.cs", *sorted(CITY.glob("Terminal*.cs")),
                           *sorted((ROOT / "src").glob("Terminal*.cs")))
     areas = defaultdict(list)

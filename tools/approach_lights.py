@@ -86,6 +86,15 @@ def extract(source):
                                   ("07R","B",3,71.2), ("25L","B",3,77.4)):
         station = (eye*.3048-.72)/math.tan(math.radians(angle-1/6))
         catalog["VHHH",end] = ("4"+side, f"{angle:.3f}", f"{station:.2f}")
+    # NATS UK AIP, AIRAC 13/2026, EGLL AD 2.14, threshold-relative metres.
+    # Heathrow Aerodrome Manual 6.3.4 specifies a single four-unit bank on the left.
+    for end, station in (("09L",417), ("27R",469), ("09R",420), ("27L",420)):
+        catalog["EGLL",end] = ("4L", "3.000", f"{station:.2f}")
+    # AIP China ZBAD AD 2.14, effective 25 December 2025, metres from threshold.
+    # 11L is departure-only with no PAPI. Daxing.cs suppresses the generic fallback.
+    for end, station in (("01L",452), ("19R",463), ("17L",450), ("35R",449),
+                         ("17R",450), ("35L",448), ("29R",455)):
+        catalog["ZBAD",end] = ("4L", "3.000", f"{station:.2f}")
     print("Retained", Counter(v[0] for v in catalog.values()), "rejected", skipped)
     return "".join("\t".join(k+v)+"\n" for k,v in sorted(catalog.items()))
 

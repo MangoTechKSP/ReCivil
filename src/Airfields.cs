@@ -125,6 +125,8 @@ namespace ReCivil {
                 var axis=(b-a).normalized;
                 // Protect the painted blast pads without extending the physical
                 // runway, or clearing a visual overrun when scenery is hidden.
+                var layout=terrainStarts==null?AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,
+                    r.Width,r.LowOffset,r.HighOffset,r.Concrete):AirfieldArt.Layout.Generic;
                 float marginA=45,marginB=45;
                 if(terrainStarts==null && r.Code=="KSFO" && !r.Concrete && r.Width>=60 && r.Width<=62 &&
                    r.Length-r.LowOffset-r.HighOffset>=3200){
@@ -137,14 +139,33 @@ namespace ReCivil {
                     if(marginA>45)marginB=105;
                     else if(marginB>45)marginA=105;
                 }
-                Add(g,new Grid.Clearance(a-axis*marginA,b+axis*marginB,r.Width+34),corner);
+                if(layout==AirfieldArt.Layout.Daxing){
+                    if(r.Low!="29R")marginA=125;
+                    if(r.High!="29R")marginB=125;
+                }
+                float reserve=layout==AirfieldArt.Layout.Heathrow?96:r.Width+34;
+                Add(g,new Grid.Clearance(a-axis*marginA,b+axis*marginB,reserve),corner);
                 if(terrainStarts!=null)continue;
+                // Reserve the narrow approach arrays separately. Extending the
+                // whole deck width would erase unrelated roads beside the lights.
+                if(r.Lit && (layout==AirfieldArt.Layout.Heathrow || layout==AirfieldArt.Layout.Bay)){
+                    for(int s=-1;s<=1;s+=2){
+                        string id=s<0?r.Low:r.High;
+                        float length=AirfieldArt.ApproachSpan(layout,id);
+                        float offset=s<0?r.LowOffset:r.HighOffset;
+                        if(length<=offset+45)continue;
+                        var tip=s<0?a:b;
+                        Add(g,new Grid.Clearance(tip+axis*(s*40),tip+axis*(s*(length-offset+6)),50),corner);
+                    }
+                }
                 // Protect the off-pavement lights from procedural scenery.
                 // Coordinates here are always in the canonical runway frame,
                 // independent of the side selected for taxi access.
                 for(int s=-1;s<=1;s+=2){
-                    var raw=lights?.Find(r.Code,s<0?r.Low:r.High)??default;
-                    var guide=raw.Resolve(r.Lit,(float)r.Length-r.LowOffset-r.HighOffset);
+                    string id=s<0?r.Low:r.High;
+                    var raw=lights?.Find(r.Code,id)??default;
+                    var guide=AirfieldArt.SiteGuide(layout,id,raw,r.Lit)
+                        .Resolve(r.Lit,(float)r.Length-r.LowOffset-r.HighOffset);
                     if(guide.Count==0)continue;
                     var origin=(s<0?a:b)-axis*s*((s<0?r.LowOffset:r.HighOffset)+guide.Station);
                     var transverse=new Vector2(axis.y,-axis.x);

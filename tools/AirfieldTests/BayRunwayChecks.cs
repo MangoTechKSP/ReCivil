@@ -22,7 +22,7 @@ static class BayRunwayChecks {
                     float extension=east?100:id=="10L"?265:230;
                     int Corners(float feet)=>b.V.Count(p=>Math.Abs(p.y-.036f)<.0001f &&
                         Math.Abs(threshold-side*p.z-feet*.3048f)<.003f && Math.Abs(p.x)<30);
-                    if(Math.Abs(b.V.Max(p=>p.z*side)-edge-extension)>.01f ||
+                    if(Math.Abs(b.V.Where(p=>p.y==0).Max(p=>p.z*side)-edge-extension)>.01f ||
                         Corners(20)!=32 || Corners(170)!=32 || Corners(1020)!=4 ||
                         Corners(520)!=(near && id!="10R"?12:0))
                         throw new Exception("Threshold stripes, touchdown or overrun mismatch at KSFO "+id);

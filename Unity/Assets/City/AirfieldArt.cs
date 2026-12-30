@@ -17,6 +17,35 @@ namespace ReCivil
             BuildRunway(b,length,width,low,high,lighted,primary,detail,ident,lowOffset,highOffset,concrete,false);
         }
 
+        internal enum Layout { Generic, Daxing, Heathrow, Bay }
+        internal static Layout LayoutFor(string code,string low,string high,float length,float width,
+                                         float a,float b,bool concrete){
+            if(code=="ZBAD" && concrete && a==0 && b==0 &&
+               (DaxingPair(low,high,length,width) || DaxingPair(high,low,length,width)))return Layout.Daxing;
+            if(code=="EGLL" && !concrete && Mathf.Abs(width-50)<=.2f &&
+               (LondonPair(low,high,length,a,b) || LondonPair(high,low,length,b,a)))return Layout.Heathrow;
+            if(code=="KSFO" && !concrete && BaySystems(length,width,low,high,a,b))return Layout.Bay;
+            return Layout.Generic;
+        }
+
+        // Keep the light mesh and the vegetation clearance at the same station
+        // even if the optional catalogue fails to load. Departure-only 11L has
+        // painted bars but no optical bank.
+        internal static PapiGuide SiteGuide(Layout layout,string id,PapiGuide g,bool lit){
+            if(layout==Layout.Daxing && id=="11L")return new PapiGuide{Side='-'};
+            if(layout==Layout.Generic || g.Known || !lit)return g;
+            float station=layout==Layout.Daxing?DaxingStation(id):
+                layout==Layout.Heathrow?(id=="09L"?417:id=="27R"?469:420):
+                id=="10L"?474.10f:id=="10R"?396.24f:id=="28R"?416.81f:416.97f;
+            return new PapiGuide{Count=4,Side='L',Degrees=layout==Layout.Bay && id=="28L"?2.85f:3,Station=station};
+        }
+
+        internal static float ApproachSpan(Layout layout,string id){
+            if(layout==Layout.Heathrow)return id=="09L"?860:id=="27R"?905:id=="09R"?939:922;
+            if(layout==Layout.Bay && (id=="28L" || id=="28R"))return 2400*BayFoot;
+            return 0;
+        }
+
         public static void BuildRunway(Batch b,float length,float width,string low,string high,
                                  bool lighted,bool primary,bool detail,string ident,
                                  float lowOffset,float highOffset,bool concrete,bool survey,
@@ -25,6 +54,14 @@ namespace ReCivil
             var art=new AirfieldArt(b,detail);
             if(!(lowOffset>=0 && highOffset>=0 && length-lowOffset-highOffset>=400))
                 throw new System.ArgumentException("Invalid runway thresholds");
+            var layout=LayoutFor(ident,low,high,length,width,lowOffset,highOffset,concrete);
+            from=SiteGuide(layout,low,from,lighted);
+            to=SiteGuide(layout,high,to,lighted);
+            if(layout==Layout.Daxing){
+                art.DaxingStrip(length,width,low,high,lighted,from,to);
+                if(primary)art.Concourse(length,width,ident,low,survey);
+                return;
+            }
             if(ident=="KTTS"){
                 float usable=length-lowOffset-highOffset;
                 art.Approach(length,width,lowOffset,highOffset,false,
@@ -32,8 +69,24 @@ namespace ReCivil
                 ShuttleLanding.Build(b,length,width,detail,low=="33");
                 return;
             }
-            art.Strip(length,width,low,high,lighted,lowOffset,highOffset,concrete,ident);
-            art.Approach(length,width,lowOffset,highOffset,lighted,from,to);
+            if(layout==Layout.Heathrow){
+                art.HeathrowStrip(length,width,low,high,lighted,lowOffset,highOffset,from,to);
+                // The site-specific threshold already includes the two green wing bars.
+                float usable=length-lowOffset-highOffset;
+                art.Approach(length,width,lowOffset,highOffset,false,
+                             from.Resolve(lighted,usable),to.Resolve(lighted,usable));
+            }else if(layout==Layout.Bay && lighted){
+                // Keep all existing bay paint. Replace only the generic light rows.
+                art.Strip(length,width,low,high,false,lowOffset,highOffset,concrete,ident);
+                bool west=lowOffset==0;
+                art.BayLighting(length,width,west?1:-1,(west?low:high)=="10L",west?highOffset:lowOffset);
+                float usable=length-lowOffset-highOffset;
+                art.Approach(length,width,lowOffset,highOffset,false,
+                             from.Resolve(true,usable),to.Resolve(true,usable));
+            }else{
+                art.Strip(length,width,low,high,lighted,lowOffset,highOffset,concrete,ident);
+                art.Approach(length,width,lowOffset,highOffset,lighted,from,to);
+            }
             if(primary)art.Concourse(length,width,ident,low,survey);
         }
 
@@ -78,7 +131,7 @@ namespace ReCivil
             bool bay=ident=="KSFO" && !concrete && width>=60 && width<=62 && usable>=3200 &&
                 (BayPair(low,high,lowOffset,highOffset) || BayPair(high,low,highOffset,lowOffset));
             Box(width+7,length,-2,-.045f,0x696864);
-            Patch(0,0,width,length,concrete?0x878681:bay?0x83868a:Asphalt,0);
+            Patch(0,0,width,length,concrete?0x878681:bay?0x83868a:Asphalt,0,bay?55:0);
             if(near && concrete){
                 // Saw-cut panel joints remain in the shared runway batch.
                 for(float x=0;x<edge-1;x+=7.5f){
