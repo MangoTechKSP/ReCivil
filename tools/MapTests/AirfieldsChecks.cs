@@ -74,7 +74,10 @@ namespace ReCivil.MapTests {
             public void Dispose(){Disposals++;}
             public bool Mapped(string code)=>false;
         }
+        sealed class ApproachGround { public bool Ready=>true; }
+        bool FitApproach(Strip item,CelestialBody body)=>throw new InvalidOperationException("Unexpected terrain read");
         sealed class Strip {
+            public ApproachGround Ground=>null;
             public Runway Row;
             public GameObject Root;
             public BoxCollider Deck;

@@ -28,7 +28,7 @@ static class PapiChecks {
                 var batch=new Batch();
                 var g0=rev?high:low;var g1=rev?low:high;
                 float l0=rev?row.HighOffset:row.LowOffset,l1=rev?row.LowOffset:row.HighOffset;
-                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD");
+                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX");
                 AirfieldArt.BuildRunway(batch,(float)row.Length,row.Width,rev?row.High:row.Low,rev?row.Low:row.High,
                     row.Lit,false,close,row.Code,l0,l1,row.Concrete,true,g0,g1);
                 var lenses=new List<int>();
@@ -47,10 +47,23 @@ static class PapiChecks {
                     }
                     Test(threshold==44 && wings==40,"29R green threshold or wing count");
                 }
+                if(row.Code=="RJTT" && (row.Low=="05" || row.High=="05")){
+                    int sign=(rev?row.High:row.Low)=="05"?-1:1;
+                    bool found=false;
+                    for(int j=0;j<batch.V.Count;j++){
+                        if(batch.Surface(j)!=5 || batch.V[j].z*sign<=0)continue;
+                        Test(batch.V[j].z*sign<row.Length*.5+65,"05 has no approach system");
+                        if(batch.Tint(j)!=0x64ff93)continue;
+                        Test(Math.Abs(batch.V[j].x)<31,"05 has no green wing bars");
+                        found=true;
+                    }
+                    Test(found,"05 must retain its green threshold");
+                }
                 int expected=0;
                 for(int s=-1;s<=1;s+=2){
                     var g=s<0?g0:g1;
                     if(row.Code=="ZBAD" && ((s<0)!=rev?row.Low:row.High)=="11L")continue;
+                    if(row.Code=="RJTT" && ((s<0)!=rev?row.Low:row.High)=="05")continue;
                     if(!g.Known && row.Lit)g=new PapiGuide{Count=4,Side='L',Degrees=3,
                         Station=Mathf.Min(((float)row.Length-l0-l1)*.21f,328)};
                     if(g.Count==0)continue;
@@ -85,11 +98,32 @@ static class PapiChecks {
                 Test(expected==lenses.Count,row.Code+" unexpected directional faces");
             }
         }
-        Test(sources==1471 && other==161 && book.Count==known.Count,"Approach data coverage");
+        Test(sources==1481 && other==161 && book.Count==known.Count,"Approach data coverage");
         foreach(string end in new[]{"09L","09R","27L","27R"}){
             var g=book.Find("EGLL",end);
             float station=end=="09L"?417:end=="27R"?469:420;
             Test(g.Count==4 && g.Side=='L' && g.Degrees==3 && g.Station==station,"EGLL optical bank "+end);
+        }
+        Test(!book.Find("RJTT","05").Known,"05 has no PAPI");
+        var tokyo=AirfieldArt.Layout.Haneda;
+        Test(AirfieldArt.SiteGuide(tokyo,"05",default,true).Resolve(true,2500).Count==0,
+            "05 must suppress the generic bank");
+        Test(AirfieldArt.ApproachSpan(tokyo,"05")==0 && AirfieldArt.ApproachSpan(tokyo,"04")==0 &&
+             AirfieldArt.ApproachSpan(tokyo,"23")==870 && AirfieldArt.ApproachSpan(tokyo,"34R")==900,
+             "RJTT approach clearances");
+        foreach(var pair in new Dictionary<string,int>{{"16L",412},{"34R",416},{"16R",434},
+            {"34L",449},{"04",369},{"22",438},{"23",452}}){
+            var g=book.Find("RJTT",pair.Key);
+            Test(g.Count==4 && g.Side==(pair.Key=="34R"?'R':'L') && g.Degrees==3 && g.Station==pair.Value,
+                "RJTT optical bank "+pair.Key);
+            var fallback=AirfieldArt.SiteGuide(tokyo,pair.Key,default,true);
+            Test(fallback.Count==g.Count && fallback.Side==g.Side && fallback.Degrees==g.Degrees &&
+                fallback.Station==g.Station,"RJTT fallback "+pair.Key);
+        }
+        foreach(var pair in new Dictionary<string,float>{{"6R",390.45f},{"7L",447.75f},{"7R",447.75f}}){
+            var g=book.Find("KLAX",pair.Key);
+            Test(g.Count==4 && g.Side=='L' && g.Degrees==3 && g.Station==pair.Value,
+                 "KLAX west optical bank "+pair.Key);
         }
         Test(!book.Find("ZBAD","11L").Known,"11L has no PAPI");
         foreach(var pair in new Dictionary<string,int>{{"01L",452},{"19R",463},

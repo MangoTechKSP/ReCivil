@@ -10,6 +10,7 @@ namespace ReCivil {
             internal readonly FacilitySurface Contact=new FacilitySurface();
             internal Runway Row;
             internal Runway.Profile Alt;
+            internal ApproachGround Ground;
             internal GameObject Root;
             internal Mesh Mesh;
             internal bool Detail,Reversed,Mapped,MapHidden;
@@ -143,12 +144,21 @@ namespace ReCivil {
                     if(r.Low!="29R")marginA=125;
                     if(r.High!="29R")marginB=125;
                 }
+                if(layout==AirfieldArt.Layout.Haneda){
+                    marginA=r.Low=="34L"?100:65;
+                    marginB=r.High=="34L"?100:65;
+                }
+                if(layout==AirfieldArt.Layout.LosAngeles){
+                    marginA=Mathf.Max(45,AirfieldArt.LosAngelesOverrun(r.Low)+5);
+                    marginB=Mathf.Max(45,AirfieldArt.LosAngelesOverrun(r.High)+5);
+                }
                 float reserve=layout==AirfieldArt.Layout.Heathrow?96:r.Width+34;
                 Add(g,new Grid.Clearance(a-axis*marginA,b+axis*marginB,reserve),corner);
                 if(terrainStarts!=null)continue;
                 // Reserve the narrow approach arrays separately. Extending the
                 // whole deck width would erase unrelated roads beside the lights.
-                if(r.Lit && (layout==AirfieldArt.Layout.Heathrow || layout==AirfieldArt.Layout.Bay)){
+                if(r.Lit && (layout==AirfieldArt.Layout.Heathrow || layout==AirfieldArt.Layout.Bay ||
+                             layout==AirfieldArt.Layout.Haneda || layout==AirfieldArt.Layout.LosAngeles)){
                     for(int s=-1;s<=1;s+=2){
                         string id=s<0?r.Low:r.High;
                         float length=AirfieldArt.ApproachSpan(layout,id);
@@ -259,6 +269,13 @@ namespace ReCivil {
             }
             return r.Fit(body.Radius,samples);
         }
+        float nextSurvey;
+        bool FitApproach(Strip item,CelestialBody body){
+            if(Time.unscaledTime<nextSurvey ||
+               (TimeWarp.CurrentRate>1f && TimeWarp.WarpMode==TimeWarp.Modes.HIGH))return false;
+            nextSurvey=Time.unscaledTime+.08f;
+            return item.Ground.Advance(body.Radius,body,(b,lat,lon)=>b.TerrainAltitude(lat,lon,true));
+        }
         void Model(Strip item,Material material,bool detail){
             var r=item.Row;
             var art=new Batch();
@@ -271,6 +288,10 @@ namespace ReCivil {
                 item.Reversed?r.HighOffset:r.LowOffset,item.Reversed?r.LowOffset:r.HighOffset,r.Concrete,item.Mapped,
                 lights?.Find(r.Code,item.Reversed?r.High:r.Low)??default,
                 lights?.Find(r.Code,item.Reversed?r.Low:r.High)??default);
+            if(r.Code=="EGLL"){
+                if(item.Ground==null)item.Ground=ApproachGround.Create(r,item.Alt,item.Reversed,art);
+                item.Ground?.Apply(art);
+            }
             string key="apron/"+r.Code+"/"+r.Low;
             var sections=art.BuildingStart<0?null:new FacilitySections(art,key,88,art.BuildingStart);
             Mesh next=art.Upload("ReCivil "+r.Code+" "+r.Low);
@@ -356,7 +377,10 @@ namespace ReCivil {
                     bool detail=d<cutoff*cutoff;
                     if(!detail && r.Code=="ZSPD" && terminals.ContainsKey(r))
                         detail=PudongRange2(r,lat,lon)<cutoff*cutoff;
-                    if(!item.Mesh || item.Detail!=detail || item.Mapped && !surveyed.Mapped(r.Code)){
+                    // The first model is immediate. Only replace it once on
+                    // completion, and only if a buried station needs lifting.
+                    bool fit=item.Ground!=null && !item.Ground.Ready && FitApproach(item,earth);
+                    if(fit || !item.Mesh || item.Detail!=detail || item.Mapped && !surveyed.Mapped(r.Code)){
                         Model(item,material,detail);built=true;
                     }
                 }

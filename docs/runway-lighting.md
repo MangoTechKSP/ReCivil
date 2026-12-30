@@ -1,6 +1,6 @@
 # Runway lighting and pavement
 
-Use **Destinations → Airports** and search for LHR, PKX or SFO. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
+Use **Destinations → Airports** and search for LHR, PKX, SFO, HND or LAX. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
 
 ## London Heathrow
 
@@ -34,10 +34,36 @@ The [10/28 paint and displaced thresholds](san-francisco-runways.md) now have in
 
 The [FAA Chart Supplement Southwest, 24 December 2026, page 275](https://aeronav.faa.gov/afd/24dec2026/sw_275_24DEC2026.pdf) identifies the systems. [FAA Order 6850.2C](https://www.faa.gov/documentLibrary/media/Order/FAA_Order_6850.2C.pdf#page=15) informed the bar arrangements. The supports follow the outlines in [USDA NAIP imagery](https://planetarycomputer.microsoft.com/dataset/naip) from May 2022 and May 2024. Individual support dimensions and the exact flash model are estimates.
 
+## Tokyo Haneda
+
+Use the intersection of 04/22 and the displaced approach to 16R to check the breaks in the shoulder paint. From the bay, compare the trestles and sequenced lights with the bare approaches to 04 and 05. Runway 05 retains green threshold lights without a PAPI or green wing bars. The pale bed beyond a 16R rollout depicts the arrestor installation. It does not slow the aircraft.
+
+| Arrival | PAPI side and distance | Approach lights |
+| --- | --- | ---: |
+| 16L / 34R | Left 412 m / right 416 m | 900 / 900 m |
+| 16R / 34L | Left 434 m / left 449 m | 900 / 900 m |
+| 04 / 22 | Left 369 m / left 438 m | None / 900 m |
+| 05 / 23 | None / left 452 m | None / 870 m |
+
+The [Japan AIP, RJTT AD 2.12–14](https://nagodede.github.io/aip/japan/documents/RJTT_full.pdf#page=21), [MLIT marking diagrams](https://www.mlit.go.jp/koku/content/001736131.pdf#page=64) and [arrestor installation record](https://runwaysafe.com/references/hnd-haneda-tokyo-international-airport-japan/) informed the model. The existing deck is 61 m wide compared with the published 60 m. The PAPI shows the standard 3° setting. It omits the [alternate 3.25° banks](https://alpajapan.org/cms_202306/wp-content/uploads/ALPAJAPANTI45T03.pdf#page=2) for designated procedures and the range restriction on 04. Published landing restrictions do not disable simulator starts.
+
+## Los Angeles
+
+The arrival lanes have heavier rubber deposits. Compare the short strip of pavement beyond 6L with the closely spaced yellow chevrons at 25R. The 6R/24L and 7L/25R pairs have displaced thresholds at both ends. Numerals follow the US convention without a leading zero. The 24R and 25L arrivals have ALSF-2 lights. The other six have MALSR. Only 24R, 6R, 7L and 25L have touchdown-zone lights.
+
+| Arrival | PAPI side and distance |
+| --- | --- |
+| 6L / 24R | Left 328 m (estimate) / left 404.16 m |
+| 6R / 24L | Left 390.45 m / right 409.65 m |
+| 7L / 25R | Left 447.75 m / left 408.43 m |
+| 7R / 25L | Left 447.75 m / right 396.54 m |
+
+See the [FAA Chart Supplement Southwest, page 198](https://aeronav.faa.gov/afd/24dec2026/sw_198_24DEC2026.pdf), [airport diagram](https://aeronav.faa.gov/d-tpp/2613/00237AD.PDF) and [FAA marking guidance](https://www.faa.gov/documentLibrary/media/Advisory_Circular/150-5340-1M-Chg-1-Airport-Markings.pdf#page=124). Colour, wear, shoulders and blast pad depths are estimates based on [May 2024 NAIP imagery](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3311805_ne_11_060_20240506). The FAA catalogue matched seven 3° banks after resolving the zero-padded identifiers. The 6L station remains estimated.
+
 ## Viewing distance and limits
 
 The runway mesh carries signed optical directions. A fitting can present different colours in opposite directions without two overlapping luminous surfaces. The shader adjusts visible aperture size and sequencer timing. The lamps share the airport power state and add no individual light objects or per-frame scripts.
 
 The deck uses two scales of the existing filtered grain texture. Grooved asphalt uses a nominal 6.35 mm cut on a 38.1 mm pitch, following [FAA AC 150/5370-10G, item P-621](https://www.faa.gov/documentlibrary/media/advisory_circular/ac-150-5370-10g-updated-201605.pdf#page=446) as a visual reference. These dimensions have not been measured at either airport. The shader integrates each groove across the projected pixel and rolls the contrast off before the repetition becomes too fine to resolve. Concrete slab tint fades with distance.
 
-Vegetation masks protect the shoulders, modelled blast pads and approach corridors. No new terrain flattening or collision deck extends past the runway. A rise beyond the deck can hide part of a light array. Check the outer crossbars on the actual terrain. The CPU previews omit terrain and use simplified light sizes. This scenery is for simulation only.
+Vegetation masks protect the shoulders, modelled blast pads and approach corridors. No new terrain flattening or collision deck extends past the runway. At Heathrow, a flat runway triggers a one-time survey per loaded strip. The two arrays together use 177 terrain probes in batches of up to eight. A low row rises as a unit to leave 0.36 m of clearance. Terrain more than 8 m above the deck is ignored. The survey skips map view and high time warp. Narrow ridges between samples and terrain outside Heathrow can still obscure lamps. Check the outer crossbars on the actual terrain. The CPU previews omit terrain and use simplified light sizes. This scenery is for simulation only.

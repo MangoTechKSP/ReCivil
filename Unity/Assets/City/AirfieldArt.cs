@@ -17,7 +17,7 @@ namespace ReCivil
             BuildRunway(b,length,width,low,high,lighted,primary,detail,ident,lowOffset,highOffset,concrete,false);
         }
 
-        internal enum Layout { Generic, Daxing, Heathrow, Bay }
+        internal enum Layout { Generic, Daxing, Heathrow, Bay, Haneda, LosAngeles }
         internal static Layout LayoutFor(string code,string low,string high,float length,float width,
                                          float a,float b,bool concrete){
             if(code=="ZBAD" && concrete && a==0 && b==0 &&
@@ -25,6 +25,9 @@ namespace ReCivil
             if(code=="EGLL" && !concrete && Mathf.Abs(width-50)<=.2f &&
                (LondonPair(low,high,length,a,b) || LondonPair(high,low,length,b,a)))return Layout.Heathrow;
             if(code=="KSFO" && !concrete && BaySystems(length,width,low,high,a,b))return Layout.Bay;
+            if(code=="KLAX" && concrete && LosAngelesPair(low,high,length,width,a,b))return Layout.LosAngeles;
+            if(code=="RJTT" && !concrete && Mathf.Abs(width-61)<=.2f &&
+               (HanedaPair(low,high,length,a,b) || HanedaPair(high,low,length,b,a)))return Layout.Haneda;
             return Layout.Generic;
         }
 
@@ -32,8 +35,10 @@ namespace ReCivil
         // even if the optional catalogue fails to load. Departure-only 11L has
         // painted bars but no optical bank.
         internal static PapiGuide SiteGuide(Layout layout,string id,PapiGuide g,bool lit){
+            if(layout==Layout.Haneda)return HanedaGuide(id,g,lit);
             if(layout==Layout.Daxing && id=="11L")return new PapiGuide{Side='-'};
             if(layout==Layout.Generic || g.Known || !lit)return g;
+            if(layout==Layout.LosAngeles)return LosAngelesGuide(id);
             float station=layout==Layout.Daxing?DaxingStation(id):
                 layout==Layout.Heathrow?(id=="09L"?417:id=="27R"?469:420):
                 id=="10L"?474.10f:id=="10R"?396.24f:id=="28R"?416.81f:416.97f;
@@ -41,6 +46,8 @@ namespace ReCivil
         }
 
         internal static float ApproachSpan(Layout layout,string id){
+            if(layout==Layout.LosAngeles)return 2400*BayFoot;
+            if(layout==Layout.Haneda)return id=="04" || id=="05"?0:id=="23"?870:900;
             if(layout==Layout.Heathrow)return id=="09L"?860:id=="27R"?905:id=="09R"?939:922;
             if(layout==Layout.Bay && (id=="28L" || id=="28R"))return 2400*BayFoot;
             return 0;
@@ -69,7 +76,15 @@ namespace ReCivil
                 ShuttleLanding.Build(b,length,width,detail,low=="33");
                 return;
             }
-            if(layout==Layout.Heathrow){
+            if(layout==Layout.Haneda){
+                art.HanedaStrip(length,width,low,high,lighted,lowOffset,highOffset);
+                art.Approach(length,width,lowOffset,highOffset,false,from,to);
+            }else if(layout==Layout.LosAngeles){
+                art.LosAngelesStrip(length,width,low,high,lowOffset,highOffset,lighted);
+                float usable=length-lowOffset-highOffset;
+                art.Approach(length,width,lowOffset,highOffset,false,
+                             from.Resolve(lighted,usable),to.Resolve(lighted,usable));
+            }else if(layout==Layout.Heathrow){
                 art.HeathrowStrip(length,width,low,high,lighted,lowOffset,highOffset,from,to);
                 // The site-specific threshold already includes the two green wing bars.
                 float usable=length-lowOffset-highOffset;
