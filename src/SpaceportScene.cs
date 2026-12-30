@@ -252,6 +252,9 @@ namespace ReCivil {
             renderer.shadowCastingMode=shadows?ShadowCastingMode.On:ShadowCastingMode.Off;
             return model;
         }
+        bool AdvanceGrade(CelestialBody earth,Plot job,Site site,ref int budget){
+            return site.Grade.Advance(ref budget,p=>Sample(earth,job,p,site.Checked));
+        }
         internal void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,
                            VegetationBridge.Site ksc,bool airVisible,float precision=1){
             if(!active || !earth || !material){
@@ -283,7 +286,7 @@ namespace ReCivil {
             try{
                 var site=candidate;
                 int budget=lite?4:7;
-                if(!site.Grade.Advance(ref budget,p=>Sample(earth,job,p,site.Checked))){
+                if(!AdvanceGrade(earth,job,site,ref budget)){
                     if(budget>0)site.Retry=now+2;
                     return;
                 }

@@ -129,6 +129,32 @@ Shader "ReCivil/City"
                 o.Metallic*=1-mask;
             }
         }
+        // Apertures measured on the two 1254-square source atlases, top down.
+        // They have unequal storeys and a few double bays. Fitting a regular
+        // window grid here also lights the stone piers and lintels at night.
+        float4 rcMasonryBay(float2 t,bool apartment){
+            if(apartment){
+                float col=floor(t.x*(8./1254.));
+                float x=83+156.25*col;
+                float2 bounds=t.y<232?float2(43,193):
+                              t.y<467?float2(274,424):
+                              t.y<698?float2(506,657):
+                              t.y<935?float2(739,889):
+                              t.y<1094?float2(971,1072):float2(1114,1242);
+                // The four wide glazed balconies span two regular bays each.
+                float pair=bounds.x==43?3:bounds.x==739?4:
+                           (bounds.x==506 || bounds.x==1114)?2:-4;
+                bool wide=col==pair || col==pair+1;
+                if(wide)x=83+156.25*(pair+.5);
+                return float4(x,(bounds.x+bounds.y)*.5,wide?138:60,(bounds.y-bounds.x)*.5);
+            }
+            float x=t.x<220?118:t.x<430?331:t.x<637?537:t.x<840?738:t.x<1040?936:1145;
+            float2 bounds=t.y<300?float2(57,244):
+                          t.y<580?float2(365,525):
+                          t.y<830?float2(629,777):
+                          t.y<1060?float2(885,1029):float2(1108,1239);
+            return float4(x,(bounds.x+bounds.y)*.5,53,(bounds.y-bounds.x)*.5);
+        }
         void surf(Input i,inout SurfaceOutputStandard o) {
             float2 p=i.coords.xy;
             float kind=round(i.coords.z),seed=i.coords.w;
@@ -528,6 +554,8 @@ Shader "ReCivil/City"
                 float2 period=glass?float2(14,5.22):(kind==1?float2(8,5.44):float2(6,4.77));
                 float2 spread=(1+1.2*smoothstep(.16,.53,fw))/period;
                 dx*=spread;dy*=spread;
+                float2 roomCentre=cell;
+                float masonryFade=0;
                 if(glass) {
                     float2 facade=(cell+float2(fmod(abs(seed),14),0))/period;
                     float3 sheet=RC_WALL(_Curtain,facade,dx,dy).rgb;
@@ -538,9 +566,49 @@ Shader "ReCivil/City"
                     float3 wall;
                     float2 facade=(cell+float2(fmod(seed,period.x),0))/period;
                     facade.y+=kind==1?.075:.146;
+                    // The original far material, texture gradients and lot key remain
+                    // unchanged. Only spend the extra arithmetic on resolved masonry.
+                    float footprint=max(fw.x,fw.y);
+                    float occluded=0;
+                    float3 reveal=0;
+                    UNITY_BRANCH if(footprint<.046){
+                        float fade=1-smoothstep(.012,.046,footprint);
+                        float2 scale=float2(1254,-1254)/period;
+                        float2 texel=frac(facade)*float2(1254,-1254)+float2(0,1254);
+                        float4 bay=rcMasonryBay(texel,kind==1);
+                        float2 at=texel-bay.xy;
+                        float2 pixel=max(.55,fw*abs(scale)*1.1);
+                        float2 open=saturate(.5+(bay.zw-abs(at))/pixel);
+                        float aperture=open.x*open.y;
+                        // Batch.Face has +U tangent along the wall and +V up.
+                        // Move the atlas behind the opening and keep the masonry fixed.
+                        float3 look=mul((float3x3)unity_WorldToObject,V);
+                        float3 axis=mul((float3x3)unity_WorldToObject,N);
+                        float2 ray=-float2(look.x*axis.z-look.z*axis.x,look.y)/max(.09,abs(dot(N,V)));
+                        float2 back=at+ray*(kind==1?.14:.195)*scale/float2(kind==1?2.9:2.55,3.25);
+                        float2 margin=bay.zw-abs(back);
+                        float2 visible=saturate(.5+margin/pixel);
+                        float2 inset=saturate(.5+(margin-float2(5,6))/pixel);
+                        facade+=(clamp(back,-bay.zw,bay.zw)-at)*float2(1,-1)*(aperture*fade/1254);
+                        float sill=step(0,back.y)*(1-visible.y)*visible.x;
+                        float soffit=step(back.y,0)*(1-visible.y);
+                        reveal=base*(.55+.46*sill-.22*soffit);
+                        occluded=fade*aperture*(1-visible.x*visible.y);
+                        // Protect the sash from both room light and sky reflection.
+                        float post=kind==1?abs(back.x):abs(abs(back.x)-16);
+                        if(bay.z>100)post=min(post,abs(abs(back.x)-65));
+                        float rail=kind==1?abs(back.y+bay.w-34):min(abs(back.y),abs(abs(back.y)-bay.w*.5));
+                        float bar=saturate(.5+(post-(kind==1?3:1.6))/pixel.x)*
+                                  saturate(.5+(rail-(kind==1?3:1.8))/pixel.y);
+                        float glassMask=aperture*inset.x*inset.y*bar;
+                        pane=lerp(pane,glassMask,fade);
+                        roomCentre=cell-at/scale;
+                        masonryFade=fade;
+                    }
                     if(kind==1)wall=RC_WALL(_Apartment,facade,dx,dy).rgb;
                     else wall=RC_WALL(_Classic,facade,dx,dy).rgb;
                     o.Albedo=wall*lerp(1,base*1.48,.81);
+                    o.Albedo=lerp(o.Albedo,reveal,occluded);
                     o.Emission=reflection*pane*(.16+.26*edgeF);
                 }
                 o.Metallic=pane*.34;
@@ -611,6 +679,21 @@ Shader "ReCivil/City"
                     detailLight=lerp(detailLight,distant*(occupied/.415),boundary);
                     float modulation=glass?(occupied-.415)*1.91:(occupied-.5)*.94;
                     distant*=1+modulation*groupWeight;
+                }
+                // Resolve the original occupancy test once per photographed bay.
+                // Atlas seams can lie inside a regular three-metre grid cell.
+                UNITY_BRANCH if(masonryFade>0 && night>.001){
+                    float2 home=floor(roomCentre);
+                    float key=noise21(home+seed);
+                    float floorLight=noise21(float2(seed,home.y));
+                    float rooms=noise21(floor(home/float2(4,1))+seed);
+                    float on=step(.68,key*.45+rooms*.55+floorLight*.12)*step(.12,floorLight);
+                    float3 light=lerp(float3(1,.59,.285),float3(1,.84,.63),
+                                      .7*frac(.47*floorLight+.53*rooms+seed*.075));
+                    // Keep the blinds, curtains and shadows in the existing wall sample.
+                    float veil=.53+.72*saturate(o.Albedo.g);
+                    float gain=veil*(.75+.44*key)*(.46+.59*floorLight);
+                    detailLight=lerp(detailLight,grade*light*on*gain,masonryFade);
                 }
                 o.Emission+=night*pane*lerp(detailLight,distant,farBlend);
                 o.Occlusion=lerp(.54,1,smoothstep(-.4,6,p.y));

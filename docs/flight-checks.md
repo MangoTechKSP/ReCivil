@@ -40,12 +40,19 @@ Use the same save, camera, field of view and time of day. Record frame time, mai
 
 Orbit Taipei 101, Marina Bay Sands and the Seattle Space Needle. Revisit from a distant tile and confirm that railings and facade details disappear cleanly. Inspect the base of a mangrove and a willow crown from ground level. Compare the foliage shader with the solid cards on the CPU review sheet. For a repeatable impact on an ordinary building, compare late panel contacts at maximum damage detail and medium detail. Check that the rubble stays fixed during a floating-origin shift.
 
+## Destination controls
+
+Open Destinations in the editor and enter a name with no matches. Open Launch sites, inspect both lists, then go back. Check that the original query and category remain intact. Repeat after selecting an airport by ICAO and a rocket pad by name. Verify each opt-in independently. On a small flight window use the launch tab.
+
+With the ReCam 1.0.14 release installed, check that every original control still works. Drag away from the new shortcut before releasing, then repeat while opening the map. Neither case should leave the mouse captured. Resize until the shortcut no longer fits and open the same window from the sidebar.
+
 ## Map view
 
 Load a large city at low altitude in external flight view. Pan the camera with the default range, then repeat with 25 km. Open the map for 30 seconds and return to the same craft. Record the transition frames separately from steady map frame times. Compare against the same save with ReCivil disabled, using matching terrain, weather, time warp and view settings.
 
 - Verify that traffic, buildings, falling debris and smoke stay hidden. Return during a collapse and check that debris resumes without a jump in simulation time.
 - Repeat with an occupied user platform, a runway deck and a taxi apron. Test low-speed building contacts with destruction off. Check the Starbase support procedure independently.
+- Switch off destruction and enable solid buildings. Stay near a wall in map view, move to a second district and return during a collision. Confirm that only the new location takes contact and that returning to the flight camera leaves no misplaced burn marks.
 - Change vessels, go on rails and leave the low-flight region. Check that the old airport and coverage mask never appear at the new location.
 - With Mirage coverage installed, verify that the map shows the original global night lighting. Return to a stationary city, then repeat after damaging a building or moving away.
 

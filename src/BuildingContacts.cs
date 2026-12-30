@@ -5,7 +5,7 @@ using Object=UnityEngine.Object;
 
 namespace ReCivil {
     // Native KSP collisions are opt-in. Never build a physics scene for a remote camera.
-    internal sealed class BuildingContacts {
+    internal sealed partial class BuildingContacts {
         const float Range=145,Refresh=65;
         // The outer band allows a partial surface to remain active as the
         // vessel moves. Coordinates are tile-local across floating-origin shifts.
@@ -25,6 +25,7 @@ namespace ReCivil {
         public int Count=>live.Count;
         public bool Paused{get;private set;}
         public void Clear(){
+            ForgetWindow();
             foreach(var face in live.Values)if(face)face.Release();
             live.Clear();candidates.Clear();nearby.Clear();wanted.Clear();next=0;
             vertices.Clear();indices.Clear();
@@ -39,11 +40,12 @@ namespace ReCivil {
             remove.Clear();
         }
         public void Detach(Area area){
+            ForgetWindow();
             foreach(var pair in live)if(!pair.Value || pair.Value.Owner==area)remove.Add(pair.Key);
             Prune();
             candidates.Clear();nearby.Clear();wanted.Clear();next=0;
         }
-        public void Tick(Destruction areas,Vessel v,bool ordinary,bool lite){
+        public void Tick(Destruction areas,Vessel v,bool ordinary,bool lite,CelestialBody hidden){
             Paused=!v || !v.loaded || v.packed || v.srfSpeed>50 || v.heightFromTerrain>1500;
             if(Paused){if(live.Count>0 || candidates.Count>0)Clear();return;}
             foreach(var pair in live){
@@ -54,13 +56,22 @@ namespace ReCivil {
             Prune();
             if(Time.fixedTime<next)return;
             next=Time.fixedTime+.10f;
-            var centre=(Vector3)v.CoM;
+            var com=v.CoM;
+            var centre=(Vector3)com;
+            bool sleeping=hidden!=null;
+            var window=sleeping?new Window(hidden.GetLatitude(com),hidden.GetLongitude(com)):default;
             candidates.Clear();
-            for(int i=0;i<areas.AreaCount;i++){
-                var a=areas.At(i);
-                if(!a.Solid || !a.Root || !a.Root.activeInHierarchy)continue;
-                var p=a.Root.transform.InverseTransformPoint(centre);
+            var subset=sleeping?NearbyAreas(areas,window):null;
+            int total=sleeping?subset.Count:areas.AreaCount;
+            for(int i=0;i<total;i++){
+                var a=sleeping?subset[i]:areas.At(i);
+                if(!a.Solid || a.Housing.All.Count==0)continue;
                 float reach=a.Housing.Reach+Range;
+                bool wake=sleeping && !a.IsFacility;
+                if(wake && !window.MayReach(a.G,reach))continue;
+                if(!a.Root || !a.Root.activeInHierarchy)continue;
+                if(wake)a.Rebase(hidden);
+                var p=a.Root.transform.InverseTransformPoint(centre);
                 if(Mathf.Abs(p.x)>reach || Mathf.Abs(p.z)>reach)continue;
                 nearby.Clear();
                 a.Housing.Nearby(p,Range,ordinary,nearby);

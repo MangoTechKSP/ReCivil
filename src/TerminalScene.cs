@@ -200,6 +200,11 @@ namespace ReCivil {
                 if(task.IsFaulted)task.Exception.Handle(ex=>true);
             }else task.ContinueWith(t=>t.Exception.Handle(ex=>true),TaskContinuationOptions.OnlyOnFaulted);
         }
+        // Create the terrain and reader callbacks only when their jobs are due.
+        static bool AdvanceGrade(TerminalGrade levels,CelestialBody body){
+            return levels.Advance(3,body.Radius,(lat,lon)=>body.TerrainAltitude(lat,lon,true));
+        }
+        Task<TerminalGrade> ReadGrade(Entry field)=>Task.Run(()=>new TerminalGrade(atlas.Read(field)));
         // Decode on a worker. On the main thread spend at most three height
         // queries per frame and never upload alongside a runway. Then build
         // on a worker again. Do not retain a stale root during fast travel.
@@ -216,7 +221,7 @@ namespace ReCivil {
                     }
                     if(job.Work==null && item.Levels!=null){
                         var levels=item.Levels;
-                        if(levels.Advance(3,body.Radius,(lat,lon)=>body.TerrainAltitude(lat,lon,true))){
+                        if(AdvanceGrade(levels,body)){
                             // Give a cold arrival a complete distant mesh first.
                             // Keep it visible until the final close-up page is ready.
                             job.Preview=item.Meshes==null && item.Requested && TerminalMesh.Plot(item.Field.Code)!=null;
@@ -250,9 +255,8 @@ namespace ReCivil {
                 Area.ShowSurface(item.Root,render,ref item.MapHidden);
                 item.Rebase(body);
                 if(!render || pending!=null || warp || item.Contact.Busy || item.Meshes!=null && item.Detail==item.Requested)continue;
-                var e=item.Field;
                 pending=new Job{Owner=item};
-                if(item.Levels==null)pending.Read=Task.Run(()=>new TerminalGrade(atlas.Read(e)));
+                if(item.Levels==null)pending.Read=ReadGrade(item.Field);
             }
         }
         public void Dispose(){

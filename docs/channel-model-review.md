@@ -1,6 +1,6 @@
 # London and Paris survey models
 
-The [survey table](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.10/Checks/buildings.csv) contains 24 London and 24 Paris entries. Eleven buildings now use eight purpose-built forms in [ChannelReview.cs](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.10/Unity/Assets/City/ChannelReview.cs). The other 37 continue to use the survey builder. The review prioritised skyline shape, load-bearing elements and distinctive cladding visible from an aircraft.
+The [survey table](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.11/Checks/buildings.csv) contains 24 London and 24 Paris entries. Eleven buildings now use eight purpose-built forms in [ChannelReview.cs](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.11/Unity/Assets/City/ChannelReview.cs). The other 37 continue to use the survey builder. The review prioritised skyline shape, load-bearing elements and distinctive cladding visible from an aircraft.
 
 The source coordinates, ground rings, placement tests, height fields and OSM attribution are unchanged. The ground surfaces use the existing triangulation, including concave returns. Architectural descriptions inform the upper volumes. Wing orientation, setbacks, colours and individual window positions are modelling estimates. These models do not establish new survey measurements.
 

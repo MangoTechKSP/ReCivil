@@ -16,7 +16,9 @@ namespace ReCivil
         const string Owner="ReCivil.KscDeckGuard";
         static volatile Snapshot current;
         static int revision;
-        int seen=-1,tries;
+        int seen=-1,tries,missingChecks;
+        PQS surveyedSphere;
+        float nextLookup;
         float next,nextPartial;
         Harmony hooks;
         CelestialBody earth;
@@ -114,7 +116,7 @@ namespace ReCivil
         void Update(){
             if(Time.unscaledTime<next && seen==revision)return;
             next=Time.unscaledTime+.55f;
-            if(seen!=revision){seen=revision;tries=0;}
+            if(seen!=revision){seen=revision;tries=missingChecks=0;nextLookup=0;}
             var scene=HighLogic.LoadedScene;
             if(scene!=GameScenes.SPACECENTER && scene!=GameScenes.FLIGHT && scene!=GameScenes.TRACKSTATION)return;
             try{
@@ -128,12 +130,21 @@ namespace ReCivil
                 if(!supported || !earth.pqsController || PSystemSetup.Instance==null)return;
                 if(hooks==null)Install();
                 if(!city || city.sphere!=earth.pqsController){
+                    if(surveyedSphere!=earth.pqsController){
+                        surveyedSphere=earth.pqsController;missingChecks=0;nextLookup=0;
+                    }
+                    if(Time.unscaledTime<nextLookup)return;
                     var root=earth.pqsController.transform.Find("KSC");
                     city=root?root.GetComponent<PQSCity>():null;
                     if(!city)city=earth.pqsController.GetComponentsInChildren<PQSCity>(true)
                         .FirstOrDefault(c=>c.name=="KSC");
                 }
-                if(!city || city.sphere!=earth.pqsController){current=null;return;}
+                if(!city || city.sphere!=earth.pqsController){
+                    current=null;
+                    if(++missingChecks>=5)nextLookup=Time.unscaledTime+12;
+                    return;
+                }
+                missingChecks=0;nextLookup=0;
                 var old=current;
                 if(old!=null){
                     if(!old.Matches(earth,city)){ResetSurvey();return;}

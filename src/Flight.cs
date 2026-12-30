@@ -271,13 +271,14 @@ namespace ReCivil
             if(damage || !solidBuildings){
                 if(solids.Count>0)solids.Clear();
             }else{
-                try{solids.Tick(destruction,FlightGlobals.ActiveVessel,blocks,lite);}
+                try{solids.Tick(destruction,FlightGlobals.ActiveVessel,blocks,lite,mapSleeping || MapView.MapIsEnabled?earth:null);}
                 catch(Exception ex){
                     solids.Clear();solidBuildings=false;lastError=ex.Message;
                     Debug.LogError("[ReCivil] Building contacts disabled: "+ex);
                 }
             }
-            if(MapView.MapIsEnabled)return;
+            // On return the first LateUpdate must restore district frames before any sweep.
+            if(mapSleeping || MapView.MapIsEnabled)return;
             if(mode>0 || savedSites.Count>0 || previewSite!=null)treeContacts.Sweep(areas,earth,bridge.Ksc,lite,mode==0,geology);
             if(animals)wildlife.Sweep(areas,earth);
             if(roads && traffic && !transfer.Busy)roadContacts.Sweep(areas,earth,walk,lite);
@@ -314,7 +315,7 @@ namespace ReCivil
             if((!map || contacts || airDeck) && bridge.Tick(earth,show && FlightGlobals.ready))Reload();
             if(!map && mapSleeping)refresh=0;
             bool focused=flight && lens.Aiming && direct && !MapView.MapIsEnabled;
-            destruction.Burns.Enabled=flight && damage && !MapView.MapIsEnabled;
+            destruction.Burns.Enabled=flight && damage && !map && !mapSleeping;
             if(focused!=aimed){refresh=0;aimed=focused;}
             active=flight && (focused || (Math.Abs(v.latitude)<84.9 && v.altitude<24000 && v.heightFromTerrain<14000));
             bool localScene=active && !MapView.MapIsEnabled;
@@ -388,6 +389,11 @@ namespace ReCivil
         void LateUpdate() {
             if(!material)return;
             if(MapView.MapIsEnabled){MapFrame();return;}
+            bool waking=mapSleeping;
+            if(waking){
+                solids.ForgetWindow();
+                foreach(var area in areas)area.Rebase(earth);
+            }
             mapSleeping=false;
             bool render=FlightCamera.fetch!=null;
             var v=FlightGlobals.ActiveVessel;
@@ -410,7 +416,7 @@ namespace ReCivil
             bool moving=render && roads && traffic && SystemInfo.supportsInstancing && TimeWarp.CurrentRate<=4 && view.Near(view.Focus,1450);
             cars.Clear();pedestrians.Clear();
             foreach(var a in areas){
-                a.Rebase(earth);
+                if(!waking)a.Rebase(earth);
                 a.Visible(render,roads,blocks,view,lite,DetailFraction);
                 a.TrafficActive=a.WalkingActive=false;
                 if(!moving || a.G.Distant)continue;

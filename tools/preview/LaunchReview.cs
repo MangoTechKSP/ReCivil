@@ -143,9 +143,24 @@ namespace ReCivil {
             desk.Pads.Enabled.Remove(blocked);desk.Issue=null;
             Frame("compact",DestinationCategory.All,zh?"上海":"London",548);
             Frame("editor",DestinationCategory.All,zh?"北京大兴":"Heathrow",842,false);
+            Frame("empty",DestinationCategory.Airports,"ZZ999",842,false);
+            Frame("editor-small",DestinationCategory.Airports,"SFO",510,false);
         }
 
-        static void Main(){
+        static void Main(string[] args){
+            if(args.Length==2){
+                AppDomain.CurrentDomain.AssemblyResolve+=(sender,eventArgs)=>{
+                    string name=new System.Reflection.AssemblyName(eventArgs.Name).Name;
+                    string path=name=="0Harmony"?args[1]:Path.Combine(args[0],name+".dll");
+                    return File.Exists(path)?System.Reflection.Assembly.LoadFrom(path):null;
+                };
+                Console.WriteLine("Using production destination data.");
+            }else Console.WriteLine("Using the launch test fixtures. Landmark counts are approximate.");
+            Run();
+        }
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+        static void Run(){
             Directory.CreateDirectory(".work/review");
             string root="GameData/ReCivil/PluginData";
             var air=new LaunchDirectory(Runway.Read(Path.Combine(root,"airports.tsv")),Path.Combine(root,"airport-names.tsv"));

@@ -31,12 +31,12 @@ namespace ReCivil {
             GameEvents.onPartWillDie.Add(Death);
         }
         void Explosion(GameEvents.ExplosionReaction e){
-            if(!Enabled)return;
+            if(!Enabled || MapView.MapIsEnabled)return;
             eventFrame=Time.frameCount;magnitude=e.magnitude;distance=e.distance;
         }
         void Death(Part part){
             int frame=eventFrame;eventFrame=-1;
-            if(!Enabled || frame!=Time.frameCount || !part || !part.transform ||
+            if(!Enabled || frame!=Time.frameCount || MapView.MapIsEnabled || !part || !part.transform ||
                 !part.vessel || part.vessel.mainBody!=earth || part.vessel.packed ||
                 part.explosionPotential!=magnitude || !FlightGlobals.ready)return;
             var active=FlightGlobals.ActiveVessel;
