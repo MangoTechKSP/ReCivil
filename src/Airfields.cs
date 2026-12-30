@@ -277,8 +277,9 @@ namespace ReCivil {
                 int limit=lite?5:12;
                 double radius=lite?6500:12500;
                 index.Query(lat,lon,radius,nearby);
-                if(ksc.Measured)nearby.RemoveAll(r=>Conflicts(ksc,r));
-                nearby.Sort((a,b)=>a.Range2(lat,lon).CompareTo(b.Range2(lat,lon)));
+                // Use the stored scan origin so sleeping frames need no captured arguments.
+                if(stock.Measured)nearby.RemoveAll(r=>Conflicts(stock,r));
+                nearby.Sort((a,b)=>a.Range2(lastLat,lastLon).CompareTo(b.Range2(lastLat,lastLon)));
                 if(nearby.Count>limit)nearby.RemoveRange(limit,nearby.Count-limit);
                 for(int i=live.Count-1;i>=0;i--)if(!nearby.Contains(live[i].Row)){
                     live[i].Release();live.RemoveAt(i);

@@ -82,6 +82,7 @@ namespace ReCivil
         readonly Material mat;
         static readonly Grid Apron=new Grid(8192,8192);
         readonly string facilityKey;
+        internal bool IsFacility=>facilityKey!=null;
         readonly MeshRenderer[] facilityParts;
         readonly MeshFilter[] facilityFilters;
         readonly Bounds facilityEnvelope;

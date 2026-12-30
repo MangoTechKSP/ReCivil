@@ -256,7 +256,7 @@ air.apron	从停机坪出发	Depart from apron	從停機坪出發	駐機場か�
 air.apronShort	停机坪	Apron	停機坪	駐機場	Перрон	Plataforma	Parking	Vorfeld	Piazzale	Pátio
 air.apronOff	停机坪起点不可用。请开启机场和两项碰撞选项，或改选跑道。	Apron unavailable. Enable airports and both collision options or choose a runway.	停機坪起點不可用。請開啟機場和兩項碰撞選項，或改選跑道。	駐機場は利用できません。空港と両方の衝突判定を有効にするか、滑走路を選んでください。	Перрон недоступен. Включите аэропорты и обе опции столкновений или выберите ВПП.	Plataforma no disponible. Activa los aeropuertos y ambas opciones de colisión o elige una pista.	Parking indisponible. Activez les aéroports et les deux options de collision ou choisissez une piste.	Vorfeld nicht verfügbar. Flughäfen und beide Kollisionsoptionen aktivieren oder eine Startbahn wählen.	Piazzale non disponibile. Attiva gli aeroporti e le due opzioni di collisione o scegli una pista.	Pátio indisponível. Ative os aeroportos e as duas opções de colisão ou escolha uma pista.
 launch.imagery	卫星影像	Imagery	衛星影像	衛星画像	Снимки	Imágenes	Imagerie	Bilddaten	Immagini	Imagens
-launch.title	发射场	Launch sites	發射場	発射場	Площадки	Bases	Bases	Startplätze	Basi	Bases
+launch.title	机场/发射场	Launch sites	機場/發射場	空港/発射場	Площадки	Bases	Bases	Startplätze	Basi	Bases
 launch.airports	机场 · SPH	Airports · SPH	機場 · SPH	空港 · SPH	Аэропорты · SPH	Aeropuertos · SPH	Aéroports · SPH	Flughäfen · SPH	Aeroporti · SPH	Aeroportos · SPH
 launch.pads	火箭发射场 · VAB	Rocket pads · VAB	火箭發射場 · VAB	ロケット発射台 · VAB	Космодромы · VAB	Plataformas · VAB	Pas de tir · VAB	Rampen · VAB	Rampe · VAB	Plataformas · VAB
 launch.all	全部	All	全部	すべて	Все	Todos	Tous	Alle	Tutti	Todos

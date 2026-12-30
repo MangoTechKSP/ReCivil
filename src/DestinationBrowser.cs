@@ -27,7 +27,7 @@ namespace ReCivil {
         internal int Page=>Current.First/PageSize;
         internal Place Selection=>Current.Selection;
         internal Place PositionRequest,LaunchRequest;
-        internal bool CoordinatesRequest;
+        internal bool CoordinatesRequest,DirectoryRequest;
         DestinationIndex index;
         string language;
         internal bool Failed {get;set;}
@@ -88,7 +88,7 @@ namespace ReCivil {
             Current.First=i/PageSize*PageSize;Pick(i);
         }
         internal void Cancel(){
-            PositionRequest=LaunchRequest=null;CoordinatesRequest=false;
+            PositionRequest=LaunchRequest=null;CoordinatesRequest=DirectoryRequest=false;
         }
         LaunchEntry Site(LaunchDesk desk,Place p){
             if(cachedDesk==desk && cachedPoint==p)return site;
@@ -129,9 +129,13 @@ namespace ReCivil {
             c.Fill(0,0,w,compact?616:Height,Background);
             c.Fill(0,0,w,57,Panel);
             c.Label(15,11,left-11,34,T("browse.title"),Ink,16,true);
-            int extra=flight?144:0;
+            // The compact flight window already has a dedicated departures tab.
+            // Keep the editor and tracking station one click away even on an empty result.
+            bool lists=!flight || !compact;
+            int extra=(flight?144:0)+(lists?128:0);
             string query=c.Input(listX,12,w-listX-60-extra,Field,v.Query,T("browse.hint"));
             if(c.Button(w-49-extra,12,36,32,"×",Control,Ink))query="";
+            if(lists && c.Button(w-5-extra,12,120,32,T("launch.title"),Control,Mint))DirectoryRequest=true;
             if(flight && c.Button(w-149,12,136,32,T("browse.manual"),Control,Ink))CoordinatesRequest=true;
             c.Fill(8,68,left-6,390,Panel);
             for(int i=0;i<Keys.Length;i++){
@@ -194,7 +198,10 @@ namespace ReCivil {
             string group=T(Keys[(int)p.Category]);
             if(p.DestinationId=="OldNorth" || p.DestinationId=="OldSouth")group+="   ·   1973–2001";
             c.Label(x+16,y+9,text,22,group+(string.IsNullOrEmpty(code)?"":"   ·   "+code),accent,12,true);
-            c.Label(x+16,y+31,text,compact?56:issue==null?70:52,primary,Ink,compact?15:18,true);
+            int title=compact?15:18;
+            if(!compact && (language=="zh-cn" || language=="zh-tw" || language=="ja") &&
+               primary.Length>12 && primary.Length<=15)title=Math.Max(14,text/primary.Length);
+            c.Label(x+16,y+31,text,compact?56:issue==null?70:52,primary,Ink,title,true);
             if(issue!=null){
                 if(compact)c.Label(x+16,y+108,text,24,T(issue+".short"),Amber,12,true);
                 else c.Label(x+16,y+84,text,80,T(issue),Amber,12);

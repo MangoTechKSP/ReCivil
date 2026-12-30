@@ -6,7 +6,7 @@ namespace ReCivil {
         ArmoryBridge armory;
         readonly List<Lot> blastLots=new List<Lot>(32);
         bool ArmoryActive()=>this && isActiveAndEnabled && active && damage && bdaDamage && destruction!=null && destruction.AreaCount!=0 &&
-            !transfer.Busy && !FlightDriver.Pause && !MapView.MapIsEnabled && TimeWarp.CurrentRate<=4;
+            !transfer.Busy && !FlightDriver.Pause && !mapSleeping && !MapView.MapIsEnabled && TimeWarp.CurrentRate<=4;
 
         // Compare the fractions across *all* districts before spending the
         // shot. Tiles stream in arbitrary order and landmarks span tile edges.

@@ -76,6 +76,23 @@ namespace ReCivil {
             Check(browser.CoordinatesRequest && browser.PositionRequest==null,"coordinate draft");
             browser.Cancel();Frame(input:"imaginary airport that never existed");
             Check(browser.Selection==null && browser.Results.Count==0,"stale selection");
+            foreach(int w in new[]{510,774,775,842}){
+                Frame(w-90,21,w,false);
+                Check(browser.DirectoryRequest && browser.PositionRequest==null && !browser.CoordinatesRequest,
+                    "editor shortcut without results");
+                browser.Cancel();
+                if(w>=775){
+                    Frame(w-206,21,w,true);
+                    Check(browser.DirectoryRequest && !browser.CoordinatesRequest,"flight shortcut");
+                    browser.Cancel();
+                }
+            }
+            desk.Select(false,"SFO");desk.Select(true,"KSC39A");
+            desk.Airports.OnlyStars=true;desk.Pads.OnlyEnabled=true;
+            desk.ShowAll();
+            Check(desk.Airports.Matches.Count==air.Count && desk.Pads.Matches.Count==pads.Count &&
+                desk.Detail==null && saves==2 && !browser.DirectoryRequest && browser.Selection==null,
+                "unfiltered launch columns without changing permissions or destination search");
             Frame(190,166);Frame(input:"KSFO");
             Check(browser.Results.Count==1 && browser.Selection.LaunchCode=="KSFO","ICAO precision");
             Frame(input:"Los");

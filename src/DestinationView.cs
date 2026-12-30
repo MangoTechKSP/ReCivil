@@ -79,7 +79,8 @@ namespace ReCivil {
             if(Event.current.type==EventType.Repaint)
                 placeTyping=GUI.GetNameOfFocusedControl()==DestinationBrowser.Field;
             var browser=destinations.Browser;
-            if(browser.LaunchRequest!=null){
+            if(browser.DirectoryRequest)ShowLaunchSites();
+            else if(browser.LaunchRequest!=null){
                 var p=browser.LaunchRequest;
                 ShowLaunchSites(p.LaunchCode,p.Rocket);
             }else if(browser.PositionRequest!=null || browser.CoordinatesRequest){

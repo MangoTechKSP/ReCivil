@@ -43,6 +43,10 @@ Approach on EVA. A startled animal warns calm companions from its own group with
 
 Zebra stripes now share the barrel and neck surfaces. A raised crest, tapered tail brush, dark muzzle, ears and nostrils move with the existing rig. Gemsbok flank markings are part of the coat mesh, with ridged horns and visible eyes. Bison have curved horn tips and ears. Moose have nostrils and brow highlights. Impala rump markings now appear on both sides. Duplicate caribou shoulder geometry was removed. The animation and instancing APIs are unchanged.
 
+## Returning to a herd
+
+A fallen resident keeps its identity when a tile reloads. The renderer samples the current terrain at the resting place and checks the same surface restrictions used by living animals. A new runway clearance, a flooded bank or an unsafe slope can hide the body. Once the spot is safe again, the resident returns at the corrected elevation and stays dead. Other members retain their individual routes.
+
 ## Group travel and disturbance
 
 Members of a migratory group now use the shortest of their parallel, previously validated corridors. They share the same turning points along the migration axis and the same feeding cycle. An animal without a safe 28 m corridor stays in its original clearing. Different turning speeds and escape responses can still separate companions temporarily.

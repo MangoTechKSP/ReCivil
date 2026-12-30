@@ -49,6 +49,7 @@ namespace ReCivil {
         readonly Dictionary<string,List<Hit>> changed=new Dictionary<string,List<Hit>>();
         readonly List<Area> facilities=new List<Area>();
         readonly List<Area> cities;
+        internal int AreaRevision{get;private set;}
         internal int AreaCount=>cities.Count+facilities.Count;
         internal Area At(int index)=>index<cities.Count?cities[index]:facilities[index-cities.Count];
         internal int GatherFacilities(List<StreetProbe.FacilityPage> pages,Matrix4x4 frame,Vector3 eye){
@@ -136,6 +137,7 @@ namespace ReCivil {
             moving.Add(anim);
         }
         public void Attach(Area a){
+            AreaRevision=unchecked(AreaRevision+1);
             Burns.Attach(a);
             if(!changed.TryGetValue(a.DamageKey,out var hits))return;
             foreach(var l in a.Housing.All)foreach(var hit in hits){
@@ -145,6 +147,7 @@ namespace ReCivil {
             }
         }
         public void Detach(Area a){
+            AreaRevision=unchecked(AreaRevision+1);
             DropFalls(a);Burns.Detach(a);
             for(int i=pending.Count-1;i>=0;i--)if(pending[i].Pending==a)Dequeue(i);
             for(int i=moving.Count-1;i>=0;i--)if(moving[i].Area==a){

@@ -138,21 +138,22 @@ namespace ReCivil
                 lat=y;lon=x;return true;
             }catch(Exception){return false;}
         }
-        void RefreshSite(CelestialBody body,bool enabled){
-            if(enabled && Time.unscaledTime<nextSite)return;
-            if(!enabled && !Ksc.Enabled){nextSite=0;return;}
+        bool RefreshSite(CelestialBody body,bool enabled){
+            if(enabled && Time.unscaledTime<nextSite)return false;
+            if(!enabled && !Ksc.Enabled){nextSite=0;return false;}
             var next=enabled?CurrentSite(body):default;
             nextSite=enabled?Time.unscaledTime+.5f:0;
             var old=Ksc;
-            if(next.Same(old))return;
+            if(next.Same(old))return false;
             Ksc=next;
             if(next.Enabled)Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
                 "[ReCivil] KSC {0:F6}, {1:F6}. {2}, extent {3:F0} m",next.Latitude,next.Longitude,
                 next.Measured?"Measured flight surfaces":"Fallback clearance",next.Radius));
+            return true;
         }
         public bool Tick(CelestialBody body,bool enabled){
             var before=Ksc;
-            try{RefreshSite(body,enabled);}
+            try{return RefreshSite(body,enabled);}
             catch(Exception ex){
                 nextSite=Time.unscaledTime+30;
                 Debug.LogWarning("[ReCivil] Unable to update space center clearance: "+ex.Message);

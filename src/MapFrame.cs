@@ -27,10 +27,8 @@ namespace ReCivil {
                 mapSleeping=true;
             }
             if(!active)return;
-            // A slow vessel can acquire a new contact even if none is live yet.
-            // All other geometry stays stationary until the flight view returns.
-            foreach(var area in solidBuildings && !damage ? areas : platforms)
-                area.Rebase(earth);
+            foreach(var area in platforms)area.Rebase(earth);
+            if(solidBuildings && !damage)solids.Follow(earth);
         }
     }
 }

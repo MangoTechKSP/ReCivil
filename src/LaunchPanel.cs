@@ -53,7 +53,10 @@ namespace ReCivil {
                 return;
             }
             if(pendingSite!=null && Event.current.type==EventType.Layout){
-                GUI.FocusControl(null);departureDesk.Select(pendingPad,pendingSite);pendingSite=null;
+                GUI.FocusControl(null);
+                if(pendingSite.Length==0)departureDesk.ShowAll();
+                else departureDesk.Select(pendingPad,pendingSite);
+                pendingSite=null;
             }
             if(deskGui==null)deskGui=new DeskGui();
             deskGui.Paint(departureDesk);

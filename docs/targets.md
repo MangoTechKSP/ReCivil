@@ -4,11 +4,11 @@ The visual ambition is to exceed the reference flight simulator in comparable lo
 
 ## Current development sequence
 
-1. Check [map frame times and transitions](flight-checks.md#map-view) on a graphics-capable installation. Offline tests cover hidden districts, colliders and Mirage mask reuse. Compare low flight, orbit, a vessel switch and a long-range city view.
+1. Check [map frame times and transitions](flight-checks.md#map-view) on a graphics-capable installation. Offline tests cover hidden districts, contact selection at high latitudes and across the date line, live collider owners and Mirage mask reuse. Compare low flight, orbit, a vessel switch and a long-range city view.
 2. Check the new [resident animals](ecology.md) against live terrain. Verify bank elevations, herd spacing, culling, the three [seasonal routes](migration.md) and impact response.
 3. Review destination browsing in ten languages. Confirm editor shortcuts, positioning and keyboard focus in the game. Test each supported ReCam version without displacing existing buttons.
-4. Improve automatically generated buildings, including their behaviour at distance, at night and after an impact. Compare identical map tiles before and after the change.
-5. Continue the launch and airfield reviews below. Keep airport activation independent of rocket pads. Inspect the six flagship cities, historic architecture, the [tallest-building inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.10/Checks/tallest.tsv), bridge connections, traffic, vegetation and terrain in subsequent batches.
+4. Improve automatically generated buildings, including their behaviour at distance, at night and after an impact. Compare [window reveals and light spill](window-reveals.md) on identical map tiles. Measure the cost of the close view on a graphics-capable machine.
+5. Continue the launch and airfield reviews below. Keep airport activation independent of rocket pads. Inspect the six flagship cities, historic architecture, the [tallest-building inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.11/Checks/tallest.tsv), bridge connections, traffic, vegetation and terrain in subsequent batches.
 
 Each batch needs a tested single archive and a numbered prerelease. Keep items open until there is evidence for both their model and their behaviour. A release date does not count as acceptance.
 

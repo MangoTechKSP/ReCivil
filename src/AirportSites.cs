@@ -49,6 +49,7 @@ namespace ReCivil {
         IEnumerator Start(){
             if(!Supported)yield break;
             if(!HighLogic.LoadedSceneIsFlight)InstallDesk();
+            else useGUILayout=false;
             int seen=-1;
             while(Supported){
                 if(seen!=LaunchSettings.Revision && PSystemSetup.Instance!=null && FlightGlobals.Bodies!=null){

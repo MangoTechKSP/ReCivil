@@ -59,7 +59,7 @@ namespace ReCivil {
             if(RiverCountry(g.Lat,g.Lon)){
                 var random=new System.Random(tile^0x6e2c4b1);
                 if(random.Next(3)!=0 && FindBank(area,random,out var p,out var axis,out float length))
-                    Resident(herd,g,baseId+20,Hippo,520,p,axis*length,1.22f,1,.5f,random);
+                    Resident(herd,area,baseId+20,Hippo,520,p,axis*length,1.22f,1,.5f,random);
             }
         }
 
@@ -100,25 +100,37 @@ namespace ReCivil {
                 for(int j=0;j<count;j++){
                     int type=kind==Lion && (!male || j>0)?Lioness:kind;
                     var origin=p+side*(spacing*(j-(count-1)*.5f));
-                    Resident(herd,area.G,first+j,type,500+kind,origin,axis*length,wander,sense,cycle,random);
+                    Resident(herd,area,first+j,type,500+kind,origin,axis*length,wander,sense,cycle,random);
                 }
                 return;
             }
         }
 
-        void Resident(List<Animal> herd,Grid grid,long key,int kind,int group,Vector2 p,
+        void Resident(List<Animal> herd,Area area,long key,int kind,int group,Vector2 p,
                       Vector2 route,float wander,int sense,float cycle,System.Random random){
+            // Consume the same samples for a lost member so the rest of the
+            // group keeps its size, position and gait across tile reloads.
             float sample=(float)random.NextDouble();
+            float phase=(float)random.NextDouble()*6.28f;
+            float progress=route.magnitude*(.33f+.34f*(float)random.NextDouble());
+            if(fallen.TryGetValue(key,out var previous)){
+                // A rebuilt district can move the safe route. Check the actual
+                // resting place and keep its ID reserved even when hidden.
+                var at=new Vector2(previous.Feet.x,previous.Feet.z);
+                // Open adds at least 1.6 m for the mask and tree checks.
+                if(!Open(area,at,previous.Kind==Elephant?2.4f:.4f,false))return;
+                previous.Feet=Batch.P(at,area.G.H(at));
+                herd.Add(previous);
+                return;
+            }
             var a=new Animal{
                 Key=key,Kind=kind,Group=group,Excluded=true,Centre=p,Route=route,
                 Size=kind==Elephant?.79f+.21f*sample:.94f+.10f*sample,
                 Speed=(kind==Elephant?1.12f:kind==Hippo?.81f:kind==Sheep?.61f:.99f)*(.92f+.16f*sample),
-                Radius=wander,Phase=(float)random.NextDouble()*6.28f,Offset=cycle,Escape=sense,
-                Progress=route.magnitude*(.33f+.34f*(float)random.NextDouble()),Rest=1
+                Radius=wander,Phase=phase,Offset=cycle,Escape=sense,
+                Progress=progress,Rest=1
             };
-            // Consume the same random samples for a lost member on every reload.
-            if(fallen.TryGetValue(key,out var previous))a=previous;
-            else a.Step(grid,0,0);
+            a.Step(area.G,0,0);
             herd.Add(a);
         }
 

@@ -5,8 +5,8 @@ using UnityEngine;
 
 namespace ReCivil
 {
-    // Only the public 1.0.5 Windows build lacks the native position shortcut.
-    // Its original hit testing, item visibility, animation and click deferral stay intact.
+    // The old slot substitution is specific to the public 1.0.5 Windows build.
+    // 1.0.14 uses a separate control and leaves every native slot untouched.
     internal static class LegacyReCam
     {
         const string Owner="mangotech.recivil.recam105.position";
@@ -23,12 +23,13 @@ namespace ReCivil
 
         internal static void Install()
         {
-            if(patches!=null)return;
+            if(patches!=null || CurrentReCam.Installed)return;
             foreach(var asm in AppDomain.CurrentDomain.GetAssemblies()){
                 if(asm.IsDynamic || asm.GetName().Name!="ReCam")continue;
                 var api=asm.GetType("ReCam.CameraApi");
-                if(api==null || api.GetMethod("PositionBusy",Members)!=null ||
-                   asm.GetName().Version!=new Version(1,0,5,0) || asm.ManifestModule.ModuleVersionId!=Module)return;
+                if(api==null || api.GetMethod("PositionBusy",Members)!=null)return;
+                if(CurrentReCam.Matches(asm)){CurrentReCam.Install(asm);return;}
+                if(asm.GetName().Version!=new Version(1,0,5,0) || asm.ManifestModule.ModuleVersionId!=Module)return;
                 try{
                     var scene=asm.GetType("ReCam.ReCamScene",true);
                     cameraOwner=api.GetField("owner",Members);
@@ -66,7 +67,7 @@ namespace ReCivil
 
         internal static bool Busy()
         {
-            if(patches==null)return false;
+            if(patches==null)return CurrentReCam.Busy();
             var scene=cameraOwner.GetValue(null);
             if(FlightDriver.Pause || ((Func<bool>)pause.GetValue(null))?.Invoke()==true)return true;
             if(scene==null)return false;
@@ -141,7 +142,7 @@ namespace ReCivil
             if(__state!=null)___Tabs[Pin]=__state;
         }
 
-        static Texture2D MakePin()
+        internal static Texture2D MakePin()
         {
             // Analytic outline on ReCam's 32-unit canvas, white transparent texels
             // for clean tinted mipmaps. Constructed lazily once per flight scene.
@@ -180,6 +181,7 @@ namespace ReCivil
 
         internal static void Uninstall()
         {
+            CurrentReCam.Uninstall();
             var h=patches;
             patches=null;
             covered=failed=false;

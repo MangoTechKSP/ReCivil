@@ -66,6 +66,9 @@ namespace ReCivil {
             if(!string.IsNullOrWhiteSpace(side.Query) && side.First<side.Matches.Count)
                 Detail=side.Matches[side.First];
         }
+        internal void ShowAll(){
+            Select(false,"");Select(true,"");
+        }
         internal void Select(bool pad,string lookup){
             var col=pad?Pads:Airports;
             col.OnlyStars=col.OnlyEnabled=false;
