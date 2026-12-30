@@ -160,6 +160,33 @@ static class StockGroundCheck
             if(distant)Require((seat-nearSeat).sqrMagnitude<.0001f,"lower lamp shifted at distance");
             else nearSeat=seat;
         }
+        // One tall roof crosses a vertical or horizontal district boundary.
+        // Each side has a separate damage key and terrain, but shares a clock.
+        for(int axis=0;axis<2;axis++){
+            int clock=-1;
+            foreach(bool distant in new[]{false,true})for(int side=0;side<2;side++){
+                var g=new Grid(8192+(axis==0?side:0),6000+(axis==1?side:0)){Distant=distant};
+                for(int j=0;j<g.Heights.Length;j++)g.Heights[j]=23.2f+side*.3f;
+                float x=(axis==0?.5f-side:.0374f)*g.Size,z=(axis==1?side-.5f:-.0261f)*g.Size;
+                float a=.026f*g.Size,b=.021f*g.Size;
+                var high=new Feature{Layer="building",H=147};
+                high.Paths.Add(new List<Vector2>{new Vector2(x-a,z-b),new Vector2(x-a,z+b),
+                    new Vector2(x+a,z+b),new Vector2(x+a,z-b)});
+                var d=new District(g);
+                d.Build(new List<Feature>{high});
+                int count=0,edge=0;
+                for(int j=0;j<d.Buildings.V.Count;j++){
+                    if((int)surface.Invoke(d.Buildings,new object[]{j})!=58)continue;
+                    var p=(d.Buildings.V[j]+d.Buildings.V[j+2])*.5f;
+                    if(Math.Abs(Math.Abs(axis==0?p.x:p.z)-g.Size*.5f)<.01f)edge++;
+                    var v=(Vector2)uv.Invoke(d.Buildings,new object[]{j});
+                    int value=(int)Math.Round(v.x*.25);
+                    Require(clock<0 || clock==value,"split roof flashed twice at district boundary");
+                    clock=value;count++;j+=3;
+                }
+                Require(count==4 && edge==2,"clipped roof lost its corner lights");
+            }
+        }
         var expected=new Dictionary<string,int>{{"ESB",1},{"ChinaZun",8},{"PingAn",9},{"SHITCA",4},{"SHITCB",4},
             {"SHGateway1",12},{"SHGateway2",12},{"Shanghai",3},{"Willis",6},{"Chrysler",1}};
         var phases=new HashSet<int>();
@@ -704,6 +731,18 @@ static class StockGroundCheck
         }
         Require(edgeCount==256 && highTone-lowTone>60 && Math.Abs(edgeTone*8-totalTone)<2*2048,
             "measured forest loses cool tones at its display limit");
+        // An explicit atlas grid bypasses the wilderness density window.
+        var atlasGrid=new Grid(13721,6694){Cover=new byte[65536]};
+        atlasGrid.Cover[128+128*256]=10;
+        var atlasColours=new Canopy(palette,atlasGrid.Size,atlasGrid);
+        int atlasTotal=0,atlasEdge=0,atlasCount=0;
+        foreach(var group in atlasColours.Groups)foreach(var tree in group.Items){
+            atlasTotal+=tree.Tone;
+            if(tree.Range<1150+1.33f*314.9f)continue;
+            atlasEdge+=tree.Tone;atlasCount++;
+        }
+        Require(atlasCount==256 && Math.Abs(atlasEdge*8-atlasTotal)<2*2048,
+            "atlas forest loses cool tones at its display limit");
         var stems=new HashSet<Vector3>();
         foreach(var p in canopy75.Plants)stems.Add(p.Position);
         int added=0;

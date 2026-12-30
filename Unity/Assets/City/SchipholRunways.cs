@@ -10,16 +10,21 @@ namespace ReCivil {
                                               Mathf.Abs(start-270.05f)<.1f && stop==0;
             if(Mathf.Abs(width-45.1f)>=.1f)return false;
             if(a=="18C" && b=="36C")return Mathf.Abs(length-3296.09f)<1 && start==0 && Mathf.Abs(stop-449.88f)<.1f;
+            if(a=="06" && b=="24")return Mathf.Abs(length-3492.79f)<1 &&
+                Mathf.Abs(start-255.83f)<.1f && Mathf.Abs(stop-49.16f)<.1f;
             if(stop!=0)return false;
-            return (a=="06" && b=="24" && Mathf.Abs(length-3492.79f)<1 && Mathf.Abs(start-249.94f)<.1f) ||
-                   (a=="09" && b=="27" && Mathf.Abs(length-3441.13f)<1 && Mathf.Abs(start-89.61f)<.1f) ||
+            return (a=="09" && b=="27" && Mathf.Abs(length-3441.13f)<1 && Mathf.Abs(start-89.61f)<.1f) ||
                    (a=="18L" && b=="36R" && Mathf.Abs(length-3396.35f)<1 && Mathf.Abs(start-575.16f)<.1f) ||
                    (a=="04" && b=="22" && Mathf.Abs(length-2012.84f)<1 && start==0);
         }
 
         static float SchipholSpan(string id)=>id=="04" || id=="22"?450:id=="27"?750:
             id=="18L" || id=="36L" || id=="09" || id=="24"?0:900;
-        static float SchipholPad(string id)=>id=="36C" || id=="09" || id=="27"?40:
+        // The existing wheel deck extends beyond both AIP runway ends.
+        // The 06 displacement starts at the published south-west end.
+        // At 24 the threshold and runway end coincide.
+        static float SchipholBacking(string id)=>id=="06"?11.63f:id=="24"?49.16f:0;
+        static float SchipholPad(string id)=>id=="24"?49.16f:id=="36C" || id=="09" || id=="27"?40:
             id=="18L" || id=="36L" || id=="36R"?32:id=="06"?24:id=="04" || id=="22"?9:0;
         static PapiGuide SchipholGuide(string id)=>new PapiGuide{
             Count=4,Side=id=="24"?'B':'L',Degrees=id=="22"?3.1f:3,
@@ -35,11 +40,13 @@ namespace ReCivil {
             int tone=east?0x525560:baan?0x434955:kaag?0x3e4250:cross?0x555963:west?0x575961:0x505461;
             float outer=edge+(east || west?7.5f:15);
             Box(width+7,length,-2,-.045f,0x696864);
-            Patch(0,0,width,length,tone,cross?-.007f:0);
+            float fromPad=SchipholBacking(low),toPad=SchipholBacking(high);
+            float origin=(fromPad-toPad)*.5f,active=length-fromPad-toPad;
+            Patch(0,origin,width,active,tone,cross?-.007f:0);
             // At the 09/27 crossing the continuous east-west pavement takes
             // priority. Only the displaced starter of 18L passes through it.
             int dir=low=="18L"?1:-1;
-            float z0=-half-SchipholPad(low),z1=half+SchipholPad(high);
+            float z0=-half+fromPad-SchipholPad(low),z1=half-toPad+SchipholPad(high);
             for(int t=-1;t<=1;t+=2){
                 float x=t*(edge-.45f);
                 void Border(float start,float stop){
@@ -50,7 +57,7 @@ namespace ReCivil {
                 if(cross){
                     float hit=390.9f+.11085f*dir*x;
                     Border(0,hit-23.2f);Border(hit+23.2f,length);
-                }else Border(0,length);
+                }else if(dir>0)Border(fromPad,length-toPad);else Border(toPad,length-fromPad);
                 // Keep both skirts out of the 09/27 and 18L/36R intersection.
                 void Side(float start,float stop){
                     float p=t>0?stop:start,q=t>0?start:stop;
@@ -68,9 +75,9 @@ namespace ReCivil {
             float first=a+(low.Length==2?101:131),last=length-b-(high.Length==2?101:131);
             int count=Mathf.RoundToInt((last-first)/60);
             for(int j=0;j<=count;j++)Patch(0,first+j*(last-first)/count-half,.9f,30,White);
-            SchipholEnd(low,1,half,width,a,outer,tone,lit,from);
-            SchipholEnd(high,-1,half,width,b,outer,tone,lit,to);
-            if(lit)SchipholAxis(length,width,low,high,a,b,east,baan,kaag || west);
+            SchipholEnd(low,1,half-fromPad,width,a-fromPad,outer,tone,lit,from);
+            SchipholEnd(high,-1,half-toPad,width,b-toPad,outer,tone,lit,to);
+            if(lit)SchipholAxis(active,width,low,high,a-fromPad,b-toPad,east,baan,kaag || west,origin);
         }
 
         void SchipholEnd(string id,int dir,float half,float width,float shift,float outer,int tone,bool lit,PapiGuide guide){
@@ -179,7 +186,7 @@ namespace ReCivil {
             }
         }
 
-        void SchipholAxis(float length,float width,string low,string high,float a,float b,bool east,bool baan,bool wideSpacing){
+        void SchipholAxis(float length,float width,string low,string high,float a,float b,bool east,bool baan,bool wideSpacing,float origin){
             float half=length*.5f;
             bool cross=low=="18L" || high=="18L";
             int forward=low=="18L" || low=="09"?1:-1;
@@ -203,7 +210,7 @@ namespace ReCivil {
                     if(cross && dir!=forward)index=Mathf.FloorToInt(remaining/15);
                     if(baan && dir!=forward)index/=2;
                     bool stop=remaining<300 || (remaining<900 && (index&1)==0);
-                    RunwayLamp(0,z,stop?red:White,dir,extra || starter?1:stop?2:3);
+                    RunwayLamp(0,z+origin,stop?red:White,dir,extra || starter?1:stop?2:3);
                 }
             }
             float step=east?50:wideSpacing?60:30;
@@ -216,7 +223,7 @@ namespace ReCivil {
                 int dir=starter?(dl<a?1:-1):(dl-(low=="18L"?a:0)<dh-(high=="18L"?b:0)?-1:1);
                 bool caution=(dir>0?dh-(high=="18L"?b:0):dl-(low=="18L"?a:0))<600;
                 for(int t=-1;t<=1;t+=2)
-                    RunwayLamp(t*(width*.5f+1.1f),z,starter?red:caution?amber:White,dir,
+                    RunwayLamp(t*(width*.5f+1.1f),z+origin,starter?red:caution?amber:White,dir,
                                starter?(cross?1:4):caution?2:3);
             }
         }

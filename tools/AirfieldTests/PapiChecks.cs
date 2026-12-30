@@ -38,6 +38,8 @@ static class PapiChecks {
                 i+=3;
             }
             Test(green==(row.Width>50?40:30),"EHAM threshold lights "+row.Low);
+            if(row.Low=="06")Test(centre==228 && Math.Abs(row.LowOffset-255.83f)<.01f &&
+                Math.Abs(row.HighOffset-49.16f)<.01f,"EHAM Kaagbaan painted length and thresholds");
             if(row.Low=="04")Test(centre==0,"EHAM Oostbaan centreline");
             if(row.Low=="09")Test(centre==229 && back==115,"EHAM 09/27 directional spacing");
             if(row.Low=="18L")Test(starter>0,"EHAM 18L starter absent");

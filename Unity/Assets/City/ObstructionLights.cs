@@ -123,7 +123,34 @@ namespace ReCivil {
             }
         }
 
+        // Matched halves of a clipped high-rise need one clock. The source
+        // tile buffers can differ, but both share the cut through the roof.
+        // Leave interior roofs, tile corners and point contacts unchanged.
+        static int BorderPhase(List<Vector2> ring,Vector2 min,Vector2 max,float size,float height){
+            float edge=size*.5f-.01f;
+            int sides=(min.x<=-edge?1:0)+(max.x>=edge?1:0)+(min.y<=-edge?1:0)+(max.y>=edge?1:0);
+            if(sides!=1)return -1;
+            bool vertical=min.x<=-edge || max.x>=edge;
+            float low=float.MaxValue,high=float.MinValue;
+            foreach(var p in ring){
+                if(Mathf.Abs(vertical?p.x:p.y)<edge)continue;
+                float t=vertical?p.y:p.x;
+                low=Mathf.Min(low,t);high=Mathf.Max(high,t);
+            }
+            if(!(high>low+.01f))return -1;
+            // Adjacent rows have different widths in metres. Snap both
+            // endpoints first so opposite sides agree at half-cell ties.
+            int a=Mathf.RoundToInt(low*32768/size),b=Mathf.RoundToInt(high*32768/size);
+            // Use 32 bands along the edge so a multipart cut or a slightly
+            // different vector simplification need not change the clock.
+            int station=(a+b)>>11;
+            return (station*13 ^ Mathf.RoundToInt(height*2)*7 ^ (vertical?0:21))&63;
+        }
+
         internal static void RoofLights(Batch m,List<Vector2> ring,float top){
+            EmitRoofLights(m,ring,top,-1);
+        }
+        static void EmitRoofLights(Batch m,List<Vector2> ring,float top,int phase){
             // The exterior vertices sit on the real wall, including concave
             // footprints. Keep the phase independent of load order and LOD.
             var a=ring[0];var b=a;var c=a;var d=a;
@@ -133,7 +160,7 @@ namespace ReCivil {
                 if(p.x-p.y<c.x-c.y)c=p;
                 if(p.x-p.y>d.x-d.y)d=p;
             }
-            int phase=(Mathf.RoundToInt(a.x*7)^Mathf.RoundToInt(a.y*13))&63;
+            if(phase<0)phase=(Mathf.RoundToInt(a.x*7)^Mathf.RoundToInt(a.y*13))&63;
             const float gap=16*16;
             float y=top+.68f;
             m.Flash(Batch.P(a,y),phase);

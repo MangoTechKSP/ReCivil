@@ -75,6 +75,13 @@ def build(source, output):
         if r["lighted"] not in ("0", "1"):
             continue
         offsets = [float(r[end + "_displaced_threshold_ft"] or 0) * .3048 for end in ("le", "he")]
+        # LVNL EHAM AD 2.12, AIRAC 13/2026. Project the two thresholds
+        # onto the retained deck in the runtime tangent frame. At 24 the
+        # last 49.16 m are backing pavement, not a displaced threshold.
+        if code == "EHAM" and (low, high) == ("06", "24"):
+            if distance(le, (52.2878990, 4.7340202)) > .1 or distance(he, (52.3045998, 4.7775202)) > .1:
+                raise ValueError("Recheck EHAM 06/24 threshold projections for the new deck")
+            offsets = [255.83, 49.16]
         # Hong Kong eAIP AD 2.13. Use published displacements instead
         # of the absent or rounded figures in the base runway snapshot.
         if code=="VHHH":

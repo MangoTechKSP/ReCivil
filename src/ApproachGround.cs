@@ -22,6 +22,7 @@ namespace ReCivil {
         readonly double lat,lon,heading,datum,pitchCos=1,pitchSin;
         readonly float half;
         readonly float lowInset,highInset;
+        readonly float metricMargin=20;
         int cursor;
         bool changed;
         internal int Count=>probes.Count;
@@ -53,7 +54,7 @@ namespace ReCivil {
             }else if(grouped){
                 // Paved tails can run into rising
                 // terrain. Survey their inset lamps as well as the outer bars.
-                if(Math.Abs(c.z)<=half+(metricRacks?20:60) || Math.Abs(c.x)>(metricRacks?32:27) ||
+                if(Math.Abs(c.z)<=half+(metricRacks?metricMargin:60) || Math.Abs(c.x)>(metricRacks?32:27) ||
                    c.y<(metricRacks?.13f:.8f))return 0;
                 // Match each flash to its steady bar in both levels of detail.
                 if(sequence)c.z+=Math.Sign(c.z)*.8f;
@@ -76,6 +77,8 @@ namespace ReCivil {
         ApproachGround(Runway r,Runway.Profile alt,bool reversed,Batch art){
             metricRacks=r.Code=="EDDF" || r.Code=="RKSI" || r.Code=="EHAM";
             if(r.Code=="EHAM"){
+                // The first off-deck 06 bar is 14.17 m beyond the wheel deck.
+                if(r.Low=="06" || r.High=="06")metricMargin=12;
                 lowInset=reversed?r.HighOffset:r.LowOffset;
                 highInset=reversed?r.LowOffset:r.HighOffset;
             }
@@ -163,7 +166,7 @@ namespace ReCivil {
                     // The approach supports share the bar's lift. Their lower
                     // ends stay buried. Keep deck markings and PAPI separate.
                     var p=art.V[i];
-                    if(p.y>.50f && p.y<.74f && Math.Abs(p.z)>half+(metricRacks?20:60) &&
+                    if(p.y>.50f && p.y<.74f && Math.Abs(p.z)>half+(metricRacks?metricMargin:60) &&
                        (art.Tint(i)==0x95755c || art.Tint(i)==0x736e68)){
                         double step=metricRacks?30:30.48;
                         // Schiphol measures the 30 m stations from each

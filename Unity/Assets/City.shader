@@ -161,12 +161,19 @@ Shader "ReCivil/City"
                     else{
                         float3 eye=mul(unity_WorldToObject,float4(_WorldSpaceCameraPos,1)).xyz-head;
                         float range=max(.1,length(eye));
-                        float pixel=2*range/max(1,_ScreenParams.y*abs(UNITY_MATRIX_P._m11));
+                        float pull=min(range*.12,lerp(.06,.42,tag.y));
+                        float3 lens=head+eye*(pull/range);
+                        float depth=max(.01,abs(UnityObjectToViewPos(lens).z));
+                        float pixel=2*depth/max(1,_ScreenParams.y*abs(UNITY_MATRIX_P._m11));
                         float size=clamp(1.6*pixel,.18,5);
+                        // Reuse the decoded tags for the radius in pixels. The
+                        // support can span three samples, the power cannot grow.
+                        float radiusPx=min(1.5,size/pixel);
+                        v.texcoord.xy=float2(radiusPx,1-smoothstep(1,1.5,radiusPx));
+                        size=max(size,1.5*pixel);
                         float3 right=normalize(mul((float3x3)unity_WorldToObject,UNITY_MATRIX_V[0].xyz));
                         float3 up=normalize(mul((float3x3)unity_WorldToObject,UNITY_MATRIX_V[1].xyz));
-                        float pull=min(range*.12,lerp(.06,.42,tag.y));
-                        v.vertex.xyz=head+(right*corner.x+up*corner.y)*size+eye*(pull/range);
+                        v.vertex.xyz=lens+(right*corner.x+up*corner.y)*size;
                     }
                 #endif
                 o.local=float3(corner,power);
@@ -252,11 +259,28 @@ Shader "ReCivil/City"
                 night*=i.tint.a;
             UNITY_BRANCH if(kind==58){
                 float r2=dot(i.local.xy,i.local.xy);
-                clip(.98-r2);
+                float radiusPx=p.x;
+                float scale=1.5/max(1,radiusPx);
+                r2*=scale*scale;
                 half rim=1-smoothstep(.12,1,r2);
                 half core=1-smoothstep(.015,.33,r2);
+                half3 disc=half3(2.9,.022,.006)*(.08+.92*rim)+half3(2.1,.39,.095)*core;
+                disc*=step(r2,.98);
+                // Separable quadratic B-spline. The weights over adjacent
+                // pixels sum to one at any subpixel position. Coefficients
+                // integrate the rim and hot core over the original unit disc.
+                float2 d=abs(i.local.xy)*1.5;
+                float2 a=max(0,1.5-d),b=max(0,.5-d);
+                float2 w=.5*a*a-1.5*b*b;
+                // Use a narrower tent for the smallest lights so a thin
+                // occluder can still mask the aperture. Keep the dim fringe
+                // out of the opaque depth buffer as the pulse fades.
+                w=lerp(saturate(1-d),w,smoothstep(.5,.95,radiusPx));
+                half3 spot=half3(6.546,.25238,.06267)*(radiusPx*radiusPx*w.x*w.y);
+                half3 light=lerp(disc,spot,p.y);
+                clip(light.r*lerp(1,max(.4,saturate(i.local.z)),p.y)-.008);
                 o.Albedo=0;
-                o.Emission=i.local.z*(half3(2.9,.022,.006)*(.08+.92*rim)+half3(2.1,.39,.095)*core);
+                o.Emission=i.local.z*light;
                 return;
             }
             float3 V=normalize(_WorldSpaceCameraPos-i.worldPos);

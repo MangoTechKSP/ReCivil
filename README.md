@@ -1,12 +1,16 @@
-# ReCivil 1.4.0-beta.19
+# ReCivil 1.4.0-beta.20
 
 **Beta for Kerbal Space Program 1.12.5 and full-scale Sol Earth**
 
-[Download the beta](https://github.com/MangoTechKSP/ReCivil/releases/tag/v1.4.0-beta.19) · [Landmark inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.19/Checks/landmarks.csv) · [Architecture review](docs/architecture.md) · [Model review](docs/model-review.md) · [Development targets](docs/targets.md) · [Report an issue](https://github.com/MangoTechKSP/ReCivil/issues)
+[Download the beta](https://github.com/MangoTechKSP/ReCivil/releases/tag/v1.4.0-beta.20) · [Landmark inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.20/Checks/landmarks.csv) · [Architecture review](docs/architecture.md) · [Model review](docs/model-review.md) · [Development targets](docs/targets.md) · [Report an issue](https://github.com/MangoTechKSP/ReCivil/issues)
 
 Explore real city streets and skylines, select an airport or rocket launch site and fly over terrain fitted to the local landscape. One archive contains the plugin, platform-specific asset bundles, all 734 offline vector tiles and their matching satellite-derived land-cover maps.
 
-## New in Beta 19
+## New in Beta 20
+
+Pan across a skyline at dusk to check the [distant tower lights](docs/obstruction-lights.md#distant-lights). At [Schiphol](docs/schiphol-runways.md#kaagbaan), the 06 and 24 starts now align with the new threshold positions. Compare the [tree colours](docs/forest-density.md#colour-at-the-draw-limit) at the edge of the visible forest near Shanghai and Cape Canaveral.
+
+## Beta 19 scenery
 
 Compare the four [Incheon runways](docs/incheon-runways.md) and six [Schiphol runways](docs/schiphol-runways.md) at dusk. Try 16R at ICN for the concrete transitions and 04 at AMS for the short approach array. Revisit a damaged tower after switching detail levels to check that the [roof lights stay out](docs/obstruction-lights.md#damage-and-distance).
 
@@ -34,7 +38,7 @@ Compare the four [San Francisco runway ends](docs/san-francisco-runways.md), ins
 
 1. Install [Sol Real](https://github.com/RSS-Reborn/Sol-Configs/wiki), its dependencies including Kopernicus and ModuleManager, Harmony 2 and [ReAtmo](https://github.com/MangoTechKSP/ReAtmo/releases). ReAtmo conflicts with the Scatterer and Environmental Visual Enhancements runtimes. Stock Kerbin, plain RSS and rescaled worlds are unsupported.
 2. Close KSP. Back up custom placements and remove the previous ReCivil installation. Avoid duplicate scenery and road providers.
-3. Download **ReCivil-Sol-1.4.0-beta.19.zip** from the beta release. Extract it into the game root and merge GameData. The plugin should be at `GameData/ReCivil/Plugins/ReCivil.dll`. GitHub source archives omit compiled files.
+3. Download **ReCivil-Sol-1.4.0-beta.20.zip** from the beta release. Extract it into the game root and merge GameData. The plugin should be at `GameData/ReCivil/Plugins/ReCivil.dll`. GitHub source archives omit compiled files.
 4. Open the skyline icon in flight or press **Alt+Y**. English is the initial language. Choose automatic language selection or one of ten interface languages including English. ReCam and BDArmory integrations are optional.
 
 Windows, Linux and macOS use separate Unity bundles. Online imagery downloads and the native file picker require Windows. On Linux and macOS, type or paste a model path in the site editor. This beta has no in-game graphics or performance validation. Check the availability of the rest of your Sol installation on your platform and use a disposable save for experimental departures.
@@ -84,7 +88,7 @@ dotnet run --project tools/PlaceTests -c Release
 ./tools/distant-check.ps1
 ./tools/unity.ps1 -Headless -Editor 'E:\unity\editor\2019.4.18f1\Editor\Unity.exe'
 ./tools/build.ps1 -Headless -UseCheckedBundle -KspRoot 'E:\SteamLibrary\steamapps\common\Kerbal Space Program'
-python tools/verify_release.py 1.4.0-beta.19
+python tools/verify_release.py 1.4.0-beta.20
 ```
 
 Headless checks cover geometry, local physics, data and bundle construction. The graphical path omits the Headless switch and needs a D3D11 GPU. Flight placement, SPH registration, runway contacts, GPU effects and frame rates require in-game validation. See the [flight checklist](docs/flight-checks.md).
@@ -95,7 +99,7 @@ Copyright © MangoTechKSP. Original code and shaders are licensed under [GNU AGP
 
 ## Data and credits
 
-- The [survey inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.19/Checks/buildings.csv) links each named outline to its OpenStreetMap way and records the source of the height and floor count. The extracted database, including the outline coordinates in [SurveyData.cs](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.19/Unity/Assets/City/SurveyData.cs), is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors. The [independent landmarks](docs/world-sanctuaries.md), [Neuschwanstein](docs/neuschwanstein.md) and [Kennedy VAB](docs/kennedy-vab.md) and [launch site](docs/launch-architecture.md) guides separate measured features from estimates. The [Everest](docs/everest.md), [geology](docs/geology.md) and [Great Wall](docs/great-wall.md) notes describe the elevation sources, measurements and approximations.
+- The [survey inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.20/Checks/buildings.csv) links each named outline to its OpenStreetMap way and records the source of the height and floor count. The extracted database, including the outline coordinates in [SurveyData.cs](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.20/Unity/Assets/City/SurveyData.cs), is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors. The [independent landmarks](docs/world-sanctuaries.md), [Neuschwanstein](docs/neuschwanstein.md) and [Kennedy VAB](docs/kennedy-vab.md) and [launch site](docs/launch-architecture.md) guides separate measured features from estimates. The [Everest](docs/everest.md), [geology](docs/geology.md) and [Great Wall](docs/great-wall.md) notes describe the elevation sources, measurements and approximations.
 
 - Global fallback canopy percentages are averaged and quantized from [GSI Global Map PTC v1](https://www.gsi.go.jp/kankyochiri/gm_global_e.html). © Geospatial Information Authority of Japan, Chiba University and collaborating organizations. [Source and modifications](docs/Canopy-sources.txt).
 - Climate classes use Beck et al. (2023), [High-resolution Köppen-Geiger maps](https://doi.org/10.1038/s41597-023-02549-6), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [wilderness notes](docs/wilderness.md) describe the projected source, conversion and limitations.
@@ -115,7 +119,7 @@ Copyright © MangoTechKSP. Original code and shaders are licensed under [GNU AGP
 After verification, run the following commands to stage a local release with the English release notes from the Distribution folder. The last check uses Node.js. The guide reads the packaged runway data and opens offline without KSP. Its diagrams are for simulation only.
 
 ```powershell
-python tools/stage_release.py 1.4.0-beta.19
-python tools/airport_guide.py 1.4.0-beta.19
+python tools/stage_release.py 1.4.0-beta.20
+python tools/airport_guide.py 1.4.0-beta.20
 node tools/airport_guide_test.js Releases/Beta-12/Start-here.html
 ```

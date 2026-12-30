@@ -184,7 +184,9 @@ namespace ReCivil {
                     var c0=Pt(11.35f,0,11.35f);
                     Drum(8,.23f,.17f,205.9f,209.63f,SteelBlue,41,c0.x,c0.z);
                     Drum(8,.18f,.15f,209.61f,210,0x71221d,0,c0.x,c0.z);
-                    m.ObstructionHead(World(V(c0.x,209.805f,c0.z)));
+                    // Keep the aperture above the encircling rib tips. The
+                    // minimum 18 cm disc still overlaps the 210 m red cap.
+                    m.ObstructionHead(World(V(c0.x,210.08f,c0.z)));
                     if(!close)continue;
                     for(int j=0;j<3;j++){
                         var p=Pt((j-1)*5.24f,0,9.24f);
