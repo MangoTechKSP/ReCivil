@@ -154,6 +154,8 @@ namespace ReCivil {
             }
             Loft(Plan(roof-1.4f,31.89f),Plan(roof,31.89f),alloy,0,false);
             Box(59,59,roof-.05f,roof+.05f,0x464951,6);
+            for(int side=0;side<4;side++)
+                m.ObstructionHead(World(Rotate(V(29,roof+.21f,29),side*Mathf.PI*.5f)));
             if(!far){
                 for(int side=0;side<4;side++){
                     float a=side*Mathf.PI*.5f;
@@ -175,7 +177,7 @@ namespace ReCivil {
                         Beam(corner,corner+Vector3.up*(roof-1),.34f,rim,0,4);
                     }
                     var lamp=Rotate(V(29,roof,29),a);
-                    Beam(lamp,lamp+Vector3.up*.42f,.35f,0xff6043,5,4);
+                    Beam(lamp,lamp+Vector3.up*.42f,.35f,0x71221d,0,4);
                 }
                 for(int sign=-1;sign<=1;sign+=2)for(int i=-2;i<=2;i++){
                     Box(5.2f,3.5f,roof,roof+1.37f,0x999795,26,i*7f,25*sign);
@@ -205,7 +207,8 @@ namespace ReCivil {
                     }
                     for(int i=0;i<7;i++)Drum(8,1.6f,1.4f,475+i*7,475.56f+i*7,0xff5534,5);
                 }
-                Drum(8,.45f,.42f,526.25f,526.7f,0xff3522,5);
+                Drum(8,.45f,.42f,526.25f,526.7f,0x71221d,0);
+                m.ObstructionHead(World(V(0,526.475f,0)));
             }else{
                 Box(42,42,roof,roof+2.34f,Steel,26);
                 Box(42.3f,42.3f,roof+2.34f,roof+2.54f,0xbeb7a6,15);

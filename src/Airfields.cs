@@ -152,13 +152,41 @@ namespace ReCivil {
                     marginA=Mathf.Max(45,AirfieldArt.LosAngelesOverrun(r.Low)+5);
                     marginB=Mathf.Max(45,AirfieldArt.LosAngelesOverrun(r.High)+5);
                 }
+                if(layout==AirfieldArt.Layout.Kennedy){
+                    marginA=AirfieldArt.KennedyPadLength(r.Low)+5;
+                    marginB=AirfieldArt.KennedyPadLength(r.High)+5;
+                }
                 float reserve=layout==AirfieldArt.Layout.Heathrow?96:r.Width+34;
                 Add(g,new Grid.Clearance(a-axis*marginA,b+axis*marginB,reserve),corner);
                 if(terrainStarts!=null)continue;
+                if(layout==AirfieldArt.Layout.HongKong){
+                    for(int s=-1;s<=1;s+=2){
+                        string id=s<0?r.Low:r.High;
+                        float shift=s<0?r.LowOffset:r.HighOffset;
+                        float pad=AirfieldArt.HongKongPad(id,shift);
+                        var tip=s<0?a:b;
+                        Add(g,new Grid.Clearance(tip-axis*(s*2),tip+axis*(s*(pad+5)),id[2]=='C'?70:154),corner);
+                        if(!r.Lit)continue;
+                        float reach=AirfieldArt.ApproachSpan(layout,id)-shift+6;
+                        var stop=tip+axis*(s*reach);
+                        var corridor=new Grid.Clearance(tip+axis*(s*pad),stop,16);
+                        if(id!="25L")Add(g,corridor,corner);
+                        else{
+                            // The inland 25L array crosses operating roads.
+                            // Protect fixtures but keep routes until the sea pier.
+                            if(corridor.Overlaps(-corner,corner)){
+                                if(g.Clearances==null)g.Clearances=new List<Grid.Clearance>();
+                                g.Clearances.Add(corridor);
+                            }
+                            Add(g,new Grid.Clearance(tip+axis*(s*774),stop,16),corner);
+                        }
+                    }
+                }
                 // Reserve the narrow approach arrays separately. Extending the
                 // whole deck width would erase unrelated roads beside the lights.
                 if(r.Lit && (layout==AirfieldArt.Layout.Heathrow || layout==AirfieldArt.Layout.Bay ||
-                             layout==AirfieldArt.Layout.Haneda || layout==AirfieldArt.Layout.LosAngeles)){
+                             layout==AirfieldArt.Layout.Haneda || layout==AirfieldArt.Layout.LosAngeles ||
+                             layout==AirfieldArt.Layout.Kennedy)){
                     for(int s=-1;s<=1;s+=2){
                         string id=s<0?r.Low:r.High;
                         float length=AirfieldArt.ApproachSpan(layout,id);
@@ -368,8 +396,18 @@ namespace ReCivil {
                     if(!render)built=true;
                     item.Root.layer=15;
                     item.Deck=item.Root.AddComponent<BoxCollider>();
-                    item.Deck.size=new Vector3(r.Width,.45f,(float)r.Length);
-                    item.Deck.center=new Vector3(0,-.225f,0);
+                    float span=(float)r.Length,centre=0;
+                    // Only 07C/25C has rollout pavement beyond both survey ends.
+                    // Match the painted edges in the model frame, even before the first mesh.
+                    if(r.Code=="VHHH" && (r.Low=="07C" || r.Low=="25C") && r.Width==60 &&
+                       AirfieldArt.LayoutFor(r.Code,r.Low,r.High,span,r.Width,r.LowOffset,r.HighOffset,r.Concrete)==AirfieldArt.Layout.HongKong){
+                        float a=AirfieldArt.HongKongPad(r.Low,r.LowOffset);
+                        float b=AirfieldArt.HongKongPad(r.High,r.HighOffset);
+                        span+=a+b;
+                        centre=(b-a)*(item.Reversed?-.5f:.5f);
+                    }
+                    item.Deck.size=new Vector3(r.Width,.45f,span);
+                    item.Deck.center=new Vector3(0,-.225f,centre);
                 }
                 if(render && !built && !item.Contact.Busy){
                     double d=r.Range2(lat,lon);

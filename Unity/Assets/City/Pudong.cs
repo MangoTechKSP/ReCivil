@@ -195,7 +195,9 @@ namespace ReCivil
             foreach(int k in new[]{n,2*n,count}){
                 var head=Vector3.Lerp(top[k],lip[k],.5f);
                 Drum(8,.215f,.215f,head.y-.12f,head.y+.18f,0x4a585e,41,head.x,head.z);
-                Drum(8,.17f,.17f,head.y+.18f,Mathf.Min(632,head.y+.48f),0xff342c,5,head.x,head.z);
+                float cap=Mathf.Min(632,head.y+.48f);
+                Drum(8,.17f,.17f,head.y+.18f,cap,0x71221d,0,head.x,head.z);
+                m.ObstructionHead(World(StY(head,(head.y+.18f+cap)*.5f)));
             }
             // Close the rise with flat returns rather than a single diagonal spike.
             Quad(top[count],top[0],lip[0],lip[count],PdSilver);

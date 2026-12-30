@@ -41,7 +41,7 @@ namespace ReCivil
             // of the secondary layer inside mature stands.
             bool full=g.Complexity==2 && !g.SparseHabitat;
             bool mapped=full && g.DensityWindow.Codes!=null && points==null && g.Ortho==null;
-            bool measured=mapped && (g.Clearances==null || g.Clearances.Count==0);
+            var reserve=mapped?GrowthReserve(g):null;
             float mountainTop=mapped?Wilderness.Treeline(g)-220:0;
             int forestRoots=0;
             float spacing=g.Complexity==2?9.5f:12;
@@ -85,7 +85,7 @@ namespace ReCivil
                     float mix=Mathf.Clamp01(.5f+(stand-.5f)*1.52f);
                     uint form=Mix(seed^0x2a523771u);
                     kind=Family(g,lat,h,forest,mix,High(pick));
-                    if(kind==2 && measured && forest && land==10 &&
+                    if(kind==2 && mapped && forest && land==10 && Free(reserve,pixel) &&
                        Hardwood(d,u,v,g.DensityWindow.At(pixel>>8).Percent(pixel&255),mix,High(pick)))kind=0;
                     // Class 95 is explicit mangrove cover. A random palm or conifer
                     // must not replace a mapped stand in its coastal elevation band.
@@ -98,11 +98,47 @@ namespace ReCivil
                 // Preserve the counts, typed masks and coastal mangrove scale.
                 if(species==0 && kind==0 && land==10 && forest && h<900 && (g.Climate==1 || g.Climate==2))
                     size+=.17f+.15f*patch+(variety==11?.16f:0);
+                // Mature conifers are the narrowest trees on steep woodland.
+                // Fade growth in above the foothills and out before the alpine
+                // thinning belt. Keep the same root, yaw, family and range.
+                if(mapped && kind==1 && species==0 && forest && land==10 &&
+                   h>450 && h<mountainTop && Free(reserve,pixel)){
+                    int canopy=g.DensityWindow.At(pixel>>8).Percent(pixel&255);
+                    if(canopy>75 && CrownRoom(d,u,v,size*1.12f*6.5f)){
+                        float belt=Mathf.Clamp01(Mathf.Min(h-450,mountainTop-h)/400);
+                        size*=1+.12f*belt*Mathf.Clamp01((canopy-75)*.05f);
+                    }
+                }
                 d.Plants.Add(new Plant{Position=Batch.P(p,h-.45f),Kind=kind,Variety=variety,Size=size,Yaw=High(pose)*360});
                 if(forest && species==0)forestRoots++;
             }
-            if(full && forestRoots>=8)FillStand(d,tile,slots,step,lat,occupied,measured,mountainTop);
+            if(full && forestRoots>=8)FillStand(d,tile,slots,step,lat,occupied,mapped,mountainTop,reserve);
         }
+        // A small reservation should not change a distant stand on the same
+        // tile. Keep the old scale and species in every 8 x 8 cover cell block
+        // within 32 m of a facility. The half diagonal covers rotated sites.
+        static bool[] GrowthReserve(Grid g){
+            if(g.Clearances==null || g.Clearances.Count==0)return null;
+            var reserved=new bool[32*32];
+            float step=g.Size/32,margin=32+.708f*step;
+            foreach(var site in g.Clearances){
+                // Limit short reservations to their local block range.
+                float r=site.HalfLength+site.HalfWidth+1.415f*margin;
+                int west=Math.Max(0,(int)(16+(site.Centre.x-r)/step));
+                int east=Math.Min(31,(int)(16+(site.Centre.x+r)/step));
+                int south=Math.Max(0,(int)(16+(site.Centre.y-r)/step));
+                int north=Math.Min(31,(int)(16+(site.Centre.y+r)/step));
+                for(int y=south;y<=north;y++)for(int x=west;x<=east;x++){
+                    int cell=x+y*32;
+                    if(!reserved[cell] && site.Contains(new Vector2((x-15.5f)*step,(y-15.5f)*step),margin))
+                        reserved[cell]=true;
+                }
+            }
+            return reserved;
+        }
+        static bool Free(bool[] reserve,int pixel)=>
+            reserve==null || !reserve[((pixel&255)>>3)+(pixel>>11)*32];
+
         // The old slope cut accepts a 4 m rise in 6 m along an axis, but
         // rejects the same hillside after rotating it. Recover only the
         // missing diagonals inside measured mountain forest. The existing
@@ -174,7 +210,7 @@ namespace ReCivil
             chance+=Mathf.Clamp01((canopy-70)*.04f)*(target-chance);
             return roll>=chance && CrownRoom(d,u,v,19);
         }
-        static void FillStand(District d,uint tile,int slots,float step,float lat,bool[] occupied,bool natural,float mountainTop){
+        static void FillStand(District d,uint tile,int slots,float step,float lat,bool[] occupied,bool natural,float mountainTop,bool[] reserve){
             var g=d.G;
             var samples=g.DensityWindow;
             bool measured=samples.Codes!=null;
@@ -216,7 +252,7 @@ namespace ReCivil
                 float mix=Mathf.Clamp01(.5f+(Stand(g,u,v,32,0x4c6ba1a5u)-.5f)*1.52f);
                 int kind=Family(g,lat,h,true,mix,High(pick)),variety=0;
                 uint form=Mix(seed^0x2a523771u);
-                if(kind==2 && natural && land==10 && Hardwood(d,u,v,canopy,mix,High(pick)))kind=0;
+                if(kind==2 && natural && land==10 && Free(reserve,pixel) && Hardwood(d,u,v,canopy,mix,High(pick)))kind=0;
                 if(land==95 && lat<30 && h<20){kind=0;variety=8;}
                 else if(kind!=2)variety=RegionalForm(d,p,District.Forest,h,kind,mix,Low(form),High(form));
                 uint pose=Mix(seed^0xf9510dfbu);
@@ -224,11 +260,16 @@ namespace ReCivil
                 if(kind==0 && h<900 && (g.Climate==1 || g.Climate==2))scale+=.16f;
                 // Grow only sheltered secondary trees in closed stands. A
                 // narrow conifer needs more help filling its share of the grid.
-                if(natural && land==10 && canopy>75 && g.Climate>2 && h<2000){
+                if(natural && land==10 && canopy>75 && g.Climate>2 &&
+                   (h<2000 || kind==1 && h<mountainTop) && Free(reserve,pixel)){
                     // Reserve the maximum reach before interpolation. A denser
                     // sample must never shrink a tree near the edge of a stand.
                     float extra=kind==1?.18f:.08f;
-                    if(CrownRoom(d,u,v,scale*(1+extra)*(kind==1?6:10)))
+                    // Fade the old 2 km cutoff into the local mountain belt.
+                    if(h>=2000)extra*=Mathf.Clamp01((mountainTop-h)/Mathf.Min(400,mountainTop-2000));
+                    // Include the whole projected conifer card for new growth.
+                    float reach=kind!=1?10:reserve!=null || h>=2000?6.5f:6;
+                    if(CrownRoom(d,u,v,scale*(1+extra)*reach))
                         scale*=1+Mathf.Clamp01((canopy-75)*.05f)*extra;
                 }
                 d.Plants.Add(new Plant{Position=Batch.P(p,h-.39f),Kind=kind,Variety=variety,
@@ -1166,11 +1207,19 @@ namespace ReCivil
                         m.Normals[first+a]=Rotate(normal.normalized,yaw);
                     }
                     // Grove sinks the model by 55 mm. Even at 1.4x scale the
-                    // upper end of the trimmed base stays 29 mm below its tangent.
+                    // raised edge stays below its local ground plane.
                     float lift=.063f/(rise.y*high);
                     Inset(first+1,first+2,lift);
                     // Retain extra room for the taller seed heads in quadrant two.
                     Inset(first+3,first,cell==2?.018f:.039f);
+                    // Follow each atlas quadrant's tapered crown. Interpolate
+                    // position, UV and normal together to retain the blade widths.
+                    float cap=cell==0?.032f:cell==1?.060f:cell==2?.072f:.064f;
+                    float edge=cell==0?.040f:cell==1?.025f:cell==2?.018f:.020f;
+                    Inset(first+3,first+2,cap*1.42f);
+                    Inset(first+2,first+3,edge);
+                    Inset(first,first+3,.032f/(rise.y*high));
+                    Inset(first+1,first+2,.012f/(rise.y*high));
                 }
             }else if(id==14){
                 // Burned ground retains the short, separated black stems.

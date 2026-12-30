@@ -25,7 +25,7 @@ namespace ReCivil {
                     result.Add(site);
                 }
                 Add(false,false);Add(true,false);
-                if(allowApron && strip.Primary && aprons.Contains(strip.Code))Add(false,true);
+                if(allowApron && strip.Primary && aprons.Contains(strip.Code) && !strip.ApronObstructed)Add(false,true);
             }
             return result;
         }

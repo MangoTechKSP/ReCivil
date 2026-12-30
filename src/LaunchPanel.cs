@@ -86,8 +86,8 @@ namespace ReCivil {
             Runway primary=item.Strips[0];
             var local=fields?.Rows.Find(r=>r.Primary && r.Code==item.Id);
             int side=0;
-            bool apron=local!=null && fields.Terminal(local,out side) && airVisible && show && airDeck && taxiDeck;
-            bool ramp=departureDesk.Aprons.Contains(item.Id);
+            bool apron=!primary.ApronObstructed && local!=null && fields.Terminal(local,out side) && airVisible && show && airDeck && taxiDeck;
+            bool ramp=!primary.ApronObstructed && departureDesk.Aprons.Contains(item.Id);
             if((ramp || apron && deskGui.LayoutEnabled) &&
                GUILayout.Toggle(ramp,Texts.T("launch.addApron"))!=ramp){
                 if(ramp)departureDesk.Aprons.Remove(item.Id);else departureDesk.Aprons.Add(item.Id);

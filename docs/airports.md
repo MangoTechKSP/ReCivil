@@ -21,7 +21,7 @@ See [aircraft integration](aircraft-integration.md) for the optional cabin camer
 
 ## Apron departures
 
-The apron placement check accepts 2,661 airfields, including 131 that use the opposite side of the primary runway. The other 105 airports retain their runway choices. The simulated layout does not indicate real taxiways, assigned stands or a traffic clearance.
+The apron placement check accepts 2,655 airfields, including 131 that use the opposite side of the primary runway. The other 111 airports retain their runway choices. At KHHR, MYCA, PHHN, RJKI, RPUY and VTCH the simulated start falls inside a mapped terminal footprint or within 12 m of a ground-level wall. This check does not guarantee clearance for a specific aircraft or its taxi path. The simulated layout does not indicate real taxiways, assigned stands or a traffic clearance.
 
 The apron collision surface uses the same side as the departure position from the moment it is created. Previously, first loading an airfield in map view could put the collider opposite the aircraft until the visible model was built. With airport scenery hidden, selecting an airport still reserves the runway corridors against ordinary buildings and routes. Disabling that airport releases those reservations. The ground check can still reject an individual departure. Selections are shared across saves.
 
@@ -120,7 +120,7 @@ ReCivil uses an optical centre 0.72 m above its simulated flat deck. It places t
 - [Hong Kong AIP, VHHH AD 2.13–2.14](https://www.ais.gov.hk/eaip_20261126/2026-11-26-000000/html/eAIP/VH-AD-2-VHHH-en-US.html) gives displaced thresholds, angles, sides and minimum eye heights over the threshold. The model derives the six stations from those heights and the lower on-slope boundary. The 25R slope is 3.1°. Only 07C uses a single left bank.
 - Other lighted ends get an illustrative left-hand four-box array at 3°, set back by 21% of usable pavement up to 328 m. Unlighted ends receive no default array. A known installation can be independent of the runway edge lighting flag.
 
-The [import script](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.14/tools/approach_lights.py) pins the FAA input hash. The runtime file is offline. Lateral station spacing, mounting height, beam width, angular blending, eye position and ground profiles are approximations. This is game scenery. It is unsuitable for real navigation or validating obstacle clearance.
+The [import script](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.15/tools/approach_lights.py) pins the FAA input hash. The runtime file is offline. Lateral station spacing, mounting height, beam width, angular blending, eye position and ground profiles are approximations. This is game scenery. It is unsuitable for real navigation or validating obstacle clearance.
 
 ## Shanghai and Hong Kong Terminal 1
 

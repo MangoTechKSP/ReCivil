@@ -151,7 +151,8 @@ namespace ReCivil {
                 }
                 for(int i=-1;i<=1;i+=2){
                     Box(.62f,.61f,cap+.27f,178.29f,DarkMetal,41,i*13.52f,3.79f);
-                    Drum(9,.084f,.061f,178.29f,178.54f,0xff6654,5,i*13.52f,3.79f);
+                    Drum(9,.084f,.061f,178.29f,178.54f,0x71221d,0,i*13.52f,3.79f);
+                    m.ObstructionHead(World(V(i*13.52f,178.415f,3.79f)));
                     if(!close)continue;
                     Box(3.57f,2.64f,cap+.26f,178.29f,0xc5c7c4,42,i*5.59f,-.44f);
                     for(int j=-1;j<=1;j+=2){

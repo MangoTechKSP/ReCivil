@@ -152,6 +152,7 @@ namespace ReCivil {
             var axis=(plan[(best+1)%plan.Length]-plan[best]).normalized;
             float rotation=Mathf.Atan2(axis.y,axis.x);
             Box(size,size*.58f,roof-.1f,h,0x909698,0,core.x,core.y,rotation);
+            if(h>=100)m.ObstructionHead(origin+Batch.P(core,h+.23f));
             if(far)return;
             Box(size+.31f,size*.58f+.32f,h-.2f,h,0xb5b7af,0,core.x,core.y,rotation);
             var across=new Vector2(-axis.y,axis.x);

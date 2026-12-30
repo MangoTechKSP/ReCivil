@@ -17,7 +17,7 @@ namespace ReCivil
             BuildRunway(b,length,width,low,high,lighted,primary,detail,ident,lowOffset,highOffset,concrete,false);
         }
 
-        internal enum Layout { Generic, Daxing, Heathrow, Bay, Haneda, LosAngeles }
+        internal enum Layout { Generic, Daxing, Heathrow, Bay, Haneda, LosAngeles, Kennedy, HongKong }
         internal static Layout LayoutFor(string code,string low,string high,float length,float width,
                                          float a,float b,bool concrete){
             if(code=="ZBAD" && concrete && a==0 && b==0 &&
@@ -28,6 +28,10 @@ namespace ReCivil
             if(code=="KLAX" && concrete && LosAngelesPair(low,high,length,width,a,b))return Layout.LosAngeles;
             if(code=="RJTT" && !concrete && Mathf.Abs(width-61)<=.2f &&
                (HanedaPair(low,high,length,a,b) || HanedaPair(high,low,length,b,a)))return Layout.Haneda;
+            if(code=="KJFK" && !concrete && Mathf.Abs(width-61)<.2f &&
+               (KennedyPair(low,high,length,a,b) || KennedyPair(high,low,length,b,a)))return Layout.Kennedy;
+            if(code=="VHHH" && !concrete && Mathf.Abs(width-60)<=.2f &&
+               (HongKongPair(low,high,length,a,b) || HongKongPair(high,low,length,b,a)))return Layout.HongKong;
             return Layout.Generic;
         }
 
@@ -38,7 +42,9 @@ namespace ReCivil
             if(layout==Layout.Haneda)return HanedaGuide(id,g,lit);
             if(layout==Layout.Daxing && id=="11L")return new PapiGuide{Side='-'};
             if(layout==Layout.Generic || g.Known || !lit)return g;
+            if(layout==Layout.Kennedy)return KennedyGuide(id);
             if(layout==Layout.LosAngeles)return LosAngelesGuide(id);
+            if(layout==Layout.HongKong)return HongKongGuide(id);
             float station=layout==Layout.Daxing?DaxingStation(id):
                 layout==Layout.Heathrow?(id=="09L"?417:id=="27R"?469:420):
                 id=="10L"?474.10f:id=="10R"?396.24f:id=="28R"?416.81f:416.97f;
@@ -46,7 +52,9 @@ namespace ReCivil
         }
 
         internal static float ApproachSpan(Layout layout,string id){
+            if(layout==Layout.Kennedy)return KennedyAlsf(id) || id=="31R"?2400*BayFoot:0;
             if(layout==Layout.LosAngeles)return 2400*BayFoot;
+            if(layout==Layout.HongKong)return 900;
             if(layout==Layout.Haneda)return id=="04" || id=="05"?0:id=="23"?870:900;
             if(layout==Layout.Heathrow)return id=="09L"?860:id=="27R"?905:id=="09R"?939:922;
             if(layout==Layout.Bay && (id=="28L" || id=="28R"))return 2400*BayFoot;
@@ -76,8 +84,14 @@ namespace ReCivil
                 ShuttleLanding.Build(b,length,width,detail,low=="33");
                 return;
             }
-            if(layout==Layout.Haneda){
+            if(layout==Layout.Kennedy){
+                art.KennedyStrip(length,width,low,high,lowOffset,highOffset,lighted);
+                art.Approach(length,width,lowOffset,highOffset,false,from,to,KennedySector(low),KennedySector(high));
+            }else if(layout==Layout.Haneda){
                 art.HanedaStrip(length,width,low,high,lighted,lowOffset,highOffset);
+                art.Approach(length,width,lowOffset,highOffset,false,from,to);
+            }else if(layout==Layout.HongKong){
+                art.HongKongStrip(length,width,low,high,lowOffset,highOffset,lighted);
                 art.Approach(length,width,lowOffset,highOffset,false,from,to);
             }else if(layout==Layout.LosAngeles){
                 art.LosAngelesStrip(length,width,low,high,lowOffset,highOffset,lighted);

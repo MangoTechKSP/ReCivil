@@ -71,7 +71,8 @@ namespace ReCivil {
         }
         internal Runway Resolve(string choice,out bool reverse){
             reverse=false;
-            if(choice=="" || choice==Runway.ApronChoice)return Strips[0];
+            if(choice=="")return Strips[0];
+            if(choice==Runway.ApronChoice)return Strips[0].ApronObstructed?null:Strips[0];
             foreach(var r in Strips)if(r.IsChoice(choice,out reverse))return r;
             return null;
         }

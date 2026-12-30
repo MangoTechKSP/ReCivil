@@ -67,7 +67,8 @@ namespace ReCivil {
                 }
             }
             Drum(8,.8f,.21f,501.4f,507.58f,Alloy101,41);
-            Drum(8,.22f,.16f,507.58f,508,0xff5839,5);
+            Drum(8,.22f,.16f,507.58f,508,0x71221d,0);
+            m.ObstructionHead(World(V(0,507.79f,0)));
             if(far)return;
             for(int side=0;side<4;side++){
                 yaw=save+side*Mathf.PI*.5f;

@@ -75,12 +75,31 @@ Shader "ReCivil/City"
             // separate light source, texture, particle or draw call.
             UNITY_BRANCH if(style==33){
                 float2 corner=v.texcoord.xy;
+                float sector=round(corner.y*.25);
+                corner.y-=4*sector;
                 float3 centre=v.vertex.xyz-float3(corner.x*.72*v.normal.z,corner.y*.145,0);
                 float3 eye=mul(unity_WorldToObject,float4(_WorldSpaceCameraPos,1)).xyz-centre;
                 float axial=eye.z*v.normal.z;
                 float inv=rcp(max(axial,.1));
                 float slope=eye.y*inv;
-                float visibility=smoothstep(0,3,axial)*(1-smoothstep(.176327,.267949,abs(eye.x)*inv));
+                float side=abs(eye.x)*inv,allowed=1;
+                // Positive right is the pilot's right on final. Tilt the
+                // horizontal beam without changing the vertical glide angle.
+                UNITY_BRANCH if(sector>0){
+                    float right=-eye.x*v.normal.z;
+                    float track=-(eye.x+centre.x)*v.normal.z;
+                    if(sector==1){
+                        side=abs(right-axial*.176327)/max(.1,axial+right*.176327);
+                        allowed=smoothstep(-.25,0,track);
+                    }else if(sector==2){
+                        side=abs(right+axial*.069927)/max(.1,axial-right*.069927);
+                    }else{
+                        // 22R is unusable beyond 8 degrees right of centreline.
+                        float distanceToThreshold=max(.1,axial-449.96);
+                        allowed=1-smoothstep(.131652,.140541,track/distanceToThreshold);
+                    }
+                }
+                float visibility=allowed*smoothstep(0,3,axial)*(1-smoothstep(.176327,.267949,side));
                 visibility*=1-smoothstep(.20,.28,slope);
                 float white=smoothstep(v.texcoord1.y-.00042,v.texcoord1.y+.00042,slope);
                 float pixel=2*max(0,axial)/max(1,_ScreenParams.y*abs(UNITY_MATRIX_P._m11));
@@ -125,6 +144,32 @@ Shader "ReCivil/City"
                 #if defined(UNITY_PASS_SHADOWCASTER)
                     v.vertex.xyz=centre;
                 #endif
+            }
+            UNITY_BRANCH if(style==58){
+                // One shared two-second clock. Phase belongs to the building,
+                // independent of camera, floating origin and model detail.
+                float2 tag=round(v.texcoord.xy*.25);
+                float2 corner=v.texcoord.xy-4*tag;
+                float3 head=v.vertex.xyz-float3(corner*.16,0);
+                float beat=frac(.5*_Time.y+tag.x/64);
+                float flash=smoothstep(0,.028,beat)*(1-smoothstep(.177,.24,beat));
+                float power=flash*smoothstep(.08,.65,_Night)*_Intensity*v.color.a;
+                #if defined(UNITY_PASS_SHADOWCASTER)
+                    v.vertex.xyz=head;
+                #else
+                    if(power<.003)v.vertex.xyz=head;
+                    else{
+                        float3 eye=mul(unity_WorldToObject,float4(_WorldSpaceCameraPos,1)).xyz-head;
+                        float range=max(.1,length(eye));
+                        float pixel=2*range/max(1,_ScreenParams.y*abs(UNITY_MATRIX_P._m11));
+                        float size=clamp(1.6*pixel,.18,5);
+                        float3 right=normalize(mul((float3x3)unity_WorldToObject,UNITY_MATRIX_V[0].xyz));
+                        float3 up=normalize(mul((float3x3)unity_WorldToObject,UNITY_MATRIX_V[1].xyz));
+                        float pull=min(range*.12,lerp(.06,.42,tag.y));
+                        v.vertex.xyz=head+(right*corner.x+up*corner.y)*size+eye*(pull/range);
+                    }
+                #endif
+                o.local=float3(corner,power);
             }
             // Loft caps use style zero. Exclude glazing, lights, roads, pools
             // and vertical surfaces before reading the local weather chart.
@@ -205,6 +250,15 @@ Shader "ReCivil/City"
             float night=_Night*_Intensity;
             if((kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || (kind>=47 && kind<=54))
                 night*=i.tint.a;
+            UNITY_BRANCH if(kind==58){
+                float r2=dot(i.local.xy,i.local.xy);
+                clip(.98-r2);
+                half rim=1-smoothstep(.12,1,r2);
+                half core=1-smoothstep(.015,.33,r2);
+                o.Albedo=0;
+                o.Emission=i.local.z*(half3(2.9,.022,.006)*(.08+.92*rim)+half3(2.1,.39,.095)*core);
+                return;
+            }
             float3 V=normalize(_WorldSpaceCameraPos-i.worldPos);
             float3 N=normalize(i.worldNormal);
             float edgeF=pow(1-saturate(abs(dot(N,V))),4);

@@ -18,7 +18,18 @@ namespace ReCivil.MapTests {
         public sealed class Material {}
         sealed class MeshRenderer {}
         sealed class MeshFilter {}
-        struct Vector3 { public Vector3(float x,float y,float z){} }
+        struct Vector3 {
+            public readonly float z;
+            public Vector3(float x,float y,float z){this.z=z;}
+        }
+        // AirfieldTests covers layout selection. Feed the measured extensions
+        // here to isolate the contact box in a frame with no rendered mesh.
+        static class AirfieldArt {
+            public enum Layout { Generic, HongKong }
+            public static Layout LayoutFor(string code,string low,string high,float length,float width,float a,float b,bool concrete)
+                =>code=="VHHH" && low=="07C" && high=="25C" && !concrete?Layout.HongKong:Layout.Generic;
+            public static float HongKongPad(string id,float shift)=>596-shift;
+        }
         static class Time { public static float unscaledTime; }
         static class TimeWarp {
             public enum Modes { HIGH }
@@ -46,10 +57,12 @@ namespace ReCivil.MapTests {
             }
         }
         sealed class Runway {
-            public string Code,Low="09";
+            public string Code,Low="09",High="27";
+            public float LowOffset=0,HighOffset=0;
+            public bool Concrete=false;
             public bool Primary=>true;
-            public float Width=>45;
-            public double Length=>3000;
+            public float Width=45;
+            public double Length=3000;
             public double Lat;
             public static double Delta(double d)=>d;
             public double Range2(double lat,double lon)=>Math.Pow((lat-Lat)*111195,2)+Math.Pow((lon-12)*109000,2);
@@ -126,6 +139,7 @@ namespace ReCivil.MapTests {
             }
             Frame(true,true);
             var a=Current(index.A,false,true);
+            Require(a.Deck.size.z==3000 && a.Deck.center.z==0,"generic deck extension");
             Require(a.Mesh && surveyed.Visible && surveyed.Scans==1,"initial flight");
             Frame(false,false);
             Current(index.A,true,false);
@@ -160,8 +174,12 @@ namespace ReCivil.MapTests {
             Frame(false,true);
             Require(b.Released && live.Count==0 && datums==reads,"warp created a permanent deck datum");
             TimeWarp.CurrentRate=1;
+            index.A.Code="VHHH";index.A.Width=60;index.A.Length=3809.28;
+            index.A.Low="07C";index.A.High="25C";index.A.LowOffset=329.47f;index.A.HighOffset=449.75f;
             Frame(false,true);
             var fresh=Current(index.A,true,true);
+            Require(Math.Abs(fresh.Deck.size.z-4222.06)<.001 &&
+                Math.Abs(fresh.Deck.center.z-(fresh.Reversed?60.14:-60.14))<.001,"centre runway wheel support");
             Require(!fresh.Mesh && models==builds && datums==reads+1,"map should create only the new deck");
             Frame(true,true);
             Require(Current(index.A,false,true)==fresh && fresh.Mesh && models==builds+1 &&

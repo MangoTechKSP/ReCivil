@@ -185,7 +185,11 @@ namespace ReCivil
             else glass.Face(World(a),World(b),World(c),World(d),col);
         }
         void Spire(float a,float b,float width) {
-            Drum(12,width,.3f,a,b,Steel);Drum(8,.58f,.33f,b-1.5f,b,0xff4036,5);
+            Drum(12,width,.3f,a,b,Steel);
+            // The Taj Mahal uses the same helper for its decorative finial.
+            bool beacon=l.Id!="Taj";
+            Drum(8,.58f,.33f,b-1.5f,b,beacon?0x71221d:0xff4036,beacon?0:5);
+            if(beacon)m.ObstructionHead(World(V(0,b-.75f,0)),3);
         }
         public void Build() {
             if(l is SurveyMark survey){SurveyBuilding(survey);return;}

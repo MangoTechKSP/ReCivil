@@ -97,7 +97,8 @@ namespace ReCivil {
                 var outward=p.normalized;
                 var stem=p+outward*.21f;
                 Beam(Y(p*.996f,y),Y(stem,y),.085f,Frame,41,4);
-                Drum(8,.175f,.175f,y-.15f,y+.23f,0xff301e,5,stem.x,stem.z);
+                Drum(8,.175f,.175f,y-.15f,y+.23f,0x71221d,0,stem.x,stem.z);
+                m.ObstructionHead(World(Y(stem,y+.04f)));
             }
             public void Tower(){
                 var rim=Plan();

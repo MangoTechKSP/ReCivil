@@ -58,6 +58,10 @@ namespace ReCivil {
         // selected side. These rectangles stay in the mesh's local frame.
         public const string ApronChoice="apron";
         public static bool Eligible(string choice,bool taxi)=>choice!=ApronChoice || taxi;
+        // ApronChecks verifies these primary origins against the retained
+        // terminal walls offline. Keep the terminal, taxi deck and runway ends.
+        internal bool ApronObstructed=>Code=="KHHR" || Code=="MYCA" || Code=="PHHN" ||
+            Code=="RJKI" || Code=="RPUY" || Code=="VTCH";
         public const double ApronOffset=137;
         public double ApronSpawn(int side,out double lat,out double lon){
             if(!Primary || (side!=1 && side!=-1))throw new ArgumentException("No terminal on this side");

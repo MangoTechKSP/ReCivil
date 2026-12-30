@@ -171,6 +171,7 @@ static class Program {
         string nearest="",farthest="";
         var strips=Runway.Read("GameData/ReCivil/PluginData/airports.tsv");
         CheckSupport(strips);
+        ApronChecks.Run(strips);
         PapiChecks.Run(strips);
         BayRunwayChecks.Run(strips);
         ApproachGeometryChecks.Run(strips);

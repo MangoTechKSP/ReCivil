@@ -28,7 +28,7 @@ static class PapiChecks {
                 var batch=new Batch();
                 var g0=rev?high:low;var g1=rev?low:high;
                 float l0=rev?row.HighOffset:row.LowOffset,l1=rev?row.LowOffset:row.HighOffset;
-                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX");
+                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK");
                 AirfieldArt.BuildRunway(batch,(float)row.Length,row.Width,rev?row.High:row.Low,rev?row.Low:row.High,
                     row.Lit,false,close,row.Code,l0,l1,row.Concrete,true,g0,g1);
                 var lenses=new List<int>();
@@ -76,6 +76,13 @@ static class PapiChecks {
                         float previous=1;
                         for(int i=0;i<index.Length;i++){
                             int j=index[i];faces++;
+                            string runwayEnd=(s<0)!=rev?row.Low:row.High;
+                            int sector=row.Code!="KJFK"?0:runwayEnd=="13L"?1:runwayEnd=="22L"?2:runwayEnd=="22R"?3:0;
+                            for(int corner=0;corner<4;corner++){
+                                var uv=batch.FacadeUV(j+corner);
+                                Test(uv.y==sector*4+(corner<2?-1:1) && Math.Abs(uv.x)==1,
+                                     row.Code+" PAPI sector or aperture corner");
+                            }
                             var p=(batch.V[j]+batch.V[j+2])*.5f;
                             float station=(float)row.Length*.5f-(s<0?l0:l1)-s*p.z+.53f;
                             Test(Math.Abs(station-g.Station)<.001f && Math.Abs(p.y-.72f)<.0001f,row.Code+" displaced station");
@@ -97,6 +104,16 @@ static class PapiChecks {
                 }
                 Test(expected==lenses.Count,row.Code+" unexpected directional faces");
             }
+        }
+        var kennedy=AirfieldArt.Layout.Kennedy;
+        foreach(string end in new[]{"04L","04R","13L","13R","22L","22R","31L","31R"}){
+            var published=book.Find("KJFK",end);
+            var fallback=AirfieldArt.SiteGuide(kennedy,end,default,true);
+            Test(published.Count==4 && published.Count==fallback.Count && published.Side==fallback.Side &&
+                 published.Degrees==fallback.Degrees && published.Station==fallback.Station,"KJFK guide "+end);
+            bool approach=end=="04R" || end=="22L" || end=="13L" || end=="31R";
+            Test(Math.Abs(AirfieldArt.ApproachSpan(kennedy,end)-(approach?731.52f:0))<.002f,
+                 "KJFK approach span "+end);
         }
         Test(sources==1481 && other==161 && book.Count==known.Count,"Approach data coverage");
         foreach(string end in new[]{"09L","09R","27L","27R"}){
@@ -133,6 +150,21 @@ static class PapiChecks {
                 "ZBAD optical bank "+pair.Key);
         }
         Test(book.Find("KSFO","28L").Degrees==2.85f && book.Find("KSFO","19R").Degrees==3.15f,"SFO slope");
+        foreach(var r in rows.Where(row=>row.Code=="VHHH")){
+            if(r.Low=="07C")Test(Math.Abs(r.LowOffset-329.47f)<.01f && Math.Abs(r.HighOffset-449.75f)<.01f,
+                "VHHH centre thresholds use the projected CAD positions");
+            foreach(bool rev in new[]{false,true}){
+                r.Spawn(rev,out double lat,out double lon);
+                double along=(lat-r.A)/(r.C-r.A)*r.Length;
+                double after=rev?r.Length-along-r.HighOffset:along-r.LowOffset;
+                Test(Math.Abs(after-105)<.001 && along>r.LowOffset && along<r.Length-r.HighOffset,
+                     "VHHH start outside the usable deck");
+                string end=rev?r.High:r.Low;
+                var bank=book.Find(r.Code,end);
+                Test(bank.Count==4 && bank.Side==(end=="07C"?'L':'B') && bank.Degrees==(end=="25R"?3.1f:3),
+                     "VHHH PAPI angle or side at "+end);
+            }
+        }
         Test(book.Find("KDEN","16R").Side=='R' && book.Find("VHHH","25R").Degrees==3.1f &&
              book.Find("WSSS","20C").Side=='L' && book.Find("WSSS","02C").Side=='B',"Bank selection");
         Console.WriteLine("PAPI checks passed for "+rows.Count+" runway pairs in both orientations, "+

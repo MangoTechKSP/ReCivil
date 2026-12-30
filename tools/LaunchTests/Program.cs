@@ -32,7 +32,9 @@ namespace ReCivil {
                 foreach(var r in h.Strips)foreach(var reverse in new[]{true,false})
                     Check(h.Resolve(r.Choice(reverse),out bool hit)==r && hit==reverse,"End: "+h.Id);
                 Check(h.Resolve("invalid",out _)==null,"Unsafe fallback: "+h.Id);
-                Check(h.Resolve(Runway.ApronChoice,out _)==h.Strips[0],"Apron: "+h.Id);
+                var apron=h.Strips[0].ApronObstructed?null:h.Strips[0];
+                Check(h.Resolve(Runway.ApronChoice,out _)==apron,"Apron: "+h.Id);
+                Check(h.Resolve("",out _)==h.Strips[0],"Default runway: "+h.Id);
                 Check(catalog.TryGetValue(h.Id,out var labels) && labels.Length>=13,"Label row "+h.Id);
                 for(int i=0;i<Texts.Codes.Length;i++){
                     string expected=labels[3+i];
@@ -81,6 +83,12 @@ namespace ReCivil {
             var allStarts=DepartureStart.Selected(strips,allCodes,empty,false);
             Check(allStarts.Count==7564 && allStarts.Select(s=>s.Key).Distinct().Count()==7564,"Unique ends");
             Check(DepartureStart.Selected(strips,empty,empty,true).Count==0,"Default disabled");
+            var saved=new HashSet<string>(new[]{"KHHR","MYCA","PHHN","RJKI","RPUY","VTCH","KTTS","EGLL"});
+            var requested=DepartureStart.Selected(strips,allCodes,saved,true);
+            Check(requested.Where(s=>!s.Apron).Select(s=>s.Key).SequenceEqual(allStarts.Select(s=>s.Key)),
+                  "A blocked apron changed runway registration");
+            Check(requested.Where(s=>s.Apron).Select(s=>s.Strip.Code).OrderBy(x=>x).SequenceEqual(new[]{"EGLL","KTTS"})
+                  && saved.Count==8,"Persisted apron selections or control sites");
             var rawPads=new LaunchDirectory(RocketPad.All);
             rawPads.Find("KSC39A",null,hits);
             Check(hits[0].Label("ja")=="Kennedy LC-39A","Pad fallback without localization");

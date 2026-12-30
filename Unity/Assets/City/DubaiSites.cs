@@ -364,7 +364,8 @@ namespace ReCivil {
                 float[] y0={756.95f,767.4f,778.23f,789.34f,799.62f,827.31f,828};
                 float[] rr={1.3f,1.02f,.94f,.83f,.686f,.58f,.36f};
                 for(int i=0;i<6;i++)
-                    Drum(sides,rr[i],rr[i+1],y0[i],y0[i+1],i==5?0xff6f41:Chrome,i==5?5:41,-.46f,.024f);
+                    Drum(sides,rr[i],rr[i+1],y0[i],y0[i+1],i==5?0x71221d:Chrome,i==5?0:41,-.46f,.024f);
+                m.ObstructionHead(World(V(-.46f,(y0[5]+y0[6])*.5f,.024f)),2);
                 if(!near)return;
                 for(int j=0;j<13;j++) {
                     float h=759.21f+j*4.95f,d=1.29f-.053f*j;
@@ -633,7 +634,8 @@ namespace ReCivil {
                 GulfRestaurant();LandingPad();
                 Drum(near?12:6,2.52f,1.84f,201.96f,266.61f,Shell,41,-51.33f);
                 Drum(near?12:6,1.87f,1.09f,266.61f,319.32f,Chrome,41,-51.33f);
-                Drum(near?10:6,1.09f,.59f,319.32f,321,0xff5442,5,-51.33f);
+                Drum(near?10:6,1.09f,.59f,319.32f,321,0x71221d,0,-51.33f);
+                m.ObstructionHead(World(V(-51.33f,320.16f,0)),4);
                 if(near)for(int j=0;j<8;j++) {
                     float y=269.21f+j*6.24f;
                     Rod(V(-51.41f,y,-1.27f),V(-51.41f,y,-2.12f),.11f,Alloy);
@@ -796,7 +798,8 @@ namespace ReCivil {
                 var at=apex-apex.normalized*.62f;
                 Drum(near?10:6,1.2f,.95f,peak-12.48f,peak+9.1f,Chrome,41,at.x,at.z);
                 Drum(near?9:5,.87f,.42f,peak+9.1f,top-.43f,Alloy,41,at.x,at.z);
-                Drum(7,.5f,.28f,top-.43f,top,0xff4429,5,at.x,at.z);
+                Drum(7,.5f,.28f,top-.43f,top,0x71221d,0,at.x,at.z);
+                m.ObstructionHead(World(V(at.x,top-.215f,at.z)),2);
                 if(near)for(int i=0;i<7;i++){
                     var v=H(at,top-2.2f-i*2.45f);
                     Rod(v,v+outward*1.29f,.072f,Chrome,4);
@@ -854,12 +857,11 @@ namespace ReCivil {
                         }
                         if(near)PanelGrid(e,cut,n,lip,crown,3.84f,3.45f,0xa4afb0,.031f);
                     }
-                    if(near) {
-                        Rod(H(u,-.19f),H(u,lip),.16f,Chrome);
-                        for(int j=0;j<5;j++) {
-                            float h=heel+j*(lip-heel)/5;
-                            Drum(6,.239f,.206f,h,h+.38f,0xff552a,5,u.x,u.z);
-                        }
+                    if(near)Rod(H(u,-.19f),H(u,lip),.16f,Chrome);
+                    for(int j=0;j<5;j++){
+                        float h=heel+j*(lip-heel)/5;
+                        if(near)Drum(6,.239f,.206f,h,h+.38f,0x71221d,0,u.x,u.z);
+                        m.ObstructionHead(World(H(u,h+.19f)));
                     }
                 }
                 TowerDrum(apex*.636f,5.77f,lip-.06f,crown+.26f,0x956d56,10,true);

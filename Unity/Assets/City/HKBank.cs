@@ -170,7 +170,8 @@ namespace ReCivil {
                     var mast=V(x,0,-8.13f);
                     Drum(close?18:7,.46f,.323f,305.67f,355.45f,Nickel,41,x,mast.z);
                     Drum(close?14:6,.323f,.196f,355.45f,366.96f,Alu,41,x,mast.z);
-                    Drum(8,.213f,.17f,366.95f,367.4f,0xff5944,5,x,mast.z);
+                    Drum(8,.213f,.17f,366.95f,367.4f,0x71221d,0,x,mast.z);
+                    m.ObstructionHead(World(V(x,367.175f,mast.z)));
                     Beam(At(mast,322.43f),link,.397f,Alu,41,8);
                     Beam(At(mast,307.41f),link,.45f,Alu,41,8);
                     if(!close)continue;

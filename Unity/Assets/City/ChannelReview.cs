@@ -107,7 +107,8 @@ namespace ReCivil {
             }
             Drum(8,1.19f,.51f,roof-.2f,b.Height-6,ChMetal,0,mastX,mastZ);
             Drum(6,.54f,.21f,b.Height-6,b.Height,Steel,0,mastX,mastZ);
-            Drum(6,.3f,.25f,b.Height-.64f,b.Height,0xe55045,5,mastX,mastZ);
+            Drum(6,.3f,.25f,b.Height-.64f,b.Height,0x71221d,0,mastX,mastZ);
+            m.ObstructionHead(World(V(mastX,b.Height-.32f,mastZ)));
             yaw=save;
         }
 

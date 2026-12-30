@@ -32,7 +32,12 @@ def publish(version):
         if len(groups[code]) != 6 or side not in ("1", "-1"):
             raise ValueError("Invalid apron at " + code)
         groups[code].append([int(side), float(lat), float(lon), float(heading)])
-    if parking and sum(len(site) == 7 for site in groups.values()) != 2661:
+    # Older archives still contain the original six apron positions.
+    base, _, beta = version.partition("-beta.")
+    current = tuple(map(int, base.split("."))) >= (1, 4, 0) and not (
+        base == "1.4.0" and beta and int(beta) < 15)
+    expected = 2655 if current else 2661
+    if parking and sum(len(site) == 7 for site in groups.values()) != expected:
         raise ValueError("Apron catalog incomplete")
     links = []
     for name, sha in sorted(manifest.items()):

@@ -258,7 +258,8 @@ namespace ReCivil {
                 }
                 Loft(Triangle(325.61f,3.59f),Triangle(325.88f,3.59f),Brass,41);
                 Drum(close?14:7,.84f,.29f,325.58f,373.62f,Stainless,41);
-                Drum(9,.29f,.214f,373.62f,374,0xff4b39,5);
+                Drum(9,.29f,.214f,373.62f,374,0x71221d,0);
+                m.ObstructionHead(World(V(0,373.81f,0)));
                 if(close)for(int i=0;i<8;i++){
                     float h=330.1f+i*5.93f;
                     Drum(10,.91f-i*.071f,.87f-i*.071f,h,h+.194f,Steel,41);

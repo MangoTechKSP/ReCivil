@@ -384,6 +384,7 @@ namespace ReCivil {
                 }
                 // A small maintenance walk is sheltered behind each panel.
                 Box(42.08f,10.84f,471.56f,473,SteelEdge,41,0,26.48f);
+                m.ObstructionHead(World(V(19.82f,483.725f,30.96f)));
                 if(!near)return;
                 for(int i=-14;i<=14;i++){
                     float f=i*x/14;
@@ -414,7 +415,7 @@ namespace ReCivil {
                              hub+Polar(1.94f,.07f,t+.49f),hub+Polar(.34f,.07f,t+.51f),SteelEdge,41);
                     }
                 }
-                Drum(8,.16f,.12f,483.51f,483.94f,0xe45631,5,19.82f,30.96f);
+                Drum(8,.16f,.12f,483.51f,483.94f,0x71221d,0,19.82f,30.96f);
             }
             public void Build(){
                 Box(42.16f,42.16f,-4.2f,474.21f,0x374854,41);

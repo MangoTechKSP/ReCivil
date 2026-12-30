@@ -1,6 +1,6 @@
 # Runway lighting and pavement
 
-Use **Destinations → Airports** and search for LHR, PKX, SFO, HND or LAX. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
+Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK or HKG. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
 
 ## London Heathrow
 
@@ -60,10 +60,37 @@ The arrival lanes have heavier rubber deposits. Compare the short strip of pavem
 
 See the [FAA Chart Supplement Southwest, page 198](https://aeronav.faa.gov/afd/24dec2026/sw_198_24DEC2026.pdf), [airport diagram](https://aeronav.faa.gov/d-tpp/2613/00237AD.PDF) and [FAA marking guidance](https://www.faa.gov/documentLibrary/media/Advisory_Circular/150-5340-1M-Chg-1-Airport-Markings.pdf#page=124). Colour, wear, shoulders and blast pad depths are estimates based on [May 2024 NAIP imagery](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ca_m_3311805_ne_11_060_20240506). The FAA catalogue matched seven 3° banks after resolving the zero-padded identifiers. The 6L station remains estimated.
 
+## New York John F. Kennedy
+
+On 13L, look for the PAPI offset 10° to the right and the cut-off to the left of centre. On 22L the optical axis points 4° left. On 22R the indication cuts off beyond 8° right. These restrictions follow the aircraft's approach direction. All eight ends use the standard 3° vertical profile in the model.
+
+| Approach | Array | PAPI side and distance | Touchdown zone lights |
+| --- | --- | --- | --- |
+| 04L / 22R | None / none | Left 438 m / left 450.49 m | Yes / no |
+| 04R / 22L | ALSF-2 / ALSF-2 | Left 397.76 m / left 384.66 m | Yes / yes |
+| 13L / 31R | ALSF-2 / MALSR | Left 424.89 m / right 313.64 m | Yes / yes |
+| 13R / 31L | None / none | Left 455.07 m / left 427.94 m | No / no |
+
+Compare the 31R inset lights at the crossing with the 04R and 22L arrestor beds. The beds are visual only. The [FAA airport diagram](https://aeronav.faa.gov/d-tpp/2613/00610AD.PDF), [Northeast Chart Supplement](https://aeronav.faa.gov/afd/24dec2026/ne_225_24DEC2026.pdf), [visual aid catalogue](https://aeronav.faa.gov/Upload_313-d/VGSI/vgsi_20261126.csv) and [July 2024 aerial imagery](https://planetarycomputer.microsoft.com/api/stac/v1/collections/naip/items/ny_m_4007318_se_18_060_20240702) informed the design. The 22L pattern uses nominal spacing. The curved lead-in lights and a second 13R bank are omitted.
+
+## Hong Kong
+
+All six approaches have a 900 m array with an inward flash sequence from 900 to 300 m. Look for 18 rapid-exit indicators and compare the closer centreline spacing on the north and centre strips with the south strip. The 25R guide is 3.1°. The other five are 3°. The 07C guide is on the left. The other five have banks on both sides.
+
+| Approach | PAPI station from threshold | Threshold inset on the game deck |
+| --- | --- | --- |
+| 07L / 25R | 387.61 / 374.38 m | 174 / 174 m |
+| 07C / 25C | 430.72 / 430.72 m | 329.47 / 449.75 m |
+| 07R / 25L | 423.95 / 462.13 m | 160 / 0 m |
+
+The [Hong Kong AIP](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/html/eAIP/VH-AD-2-VHHH-en-US.html), [aerodrome plan](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/pdf/VH-AD-2-VHHH-ADC-1.pdf) and [lighting plan](https://www.ais.gov.hk/eaip_20261126/2026-12-24-000000/pdf/VH-AD-2-VHHH-ADC-3.pdf) distinguish the two takeoff origins on the centre runway. Its published 171 m displacements use different origins. Projecting the published thresholds onto the existing simulation axis moves the two starts inwards by 158.47 and 278.75 m. Residual lateral differences are about 11 and 5 m. PAPI stations are flat-deck estimates based on minimum eye height.
+
+The centre runway's wheel surface now includes the arrow-marked pavement beyond the original endpoints, 266.53 m west and 146.25 m east. No additional terrain is flattened. A coarse elevation check suggests a possible 0.33 m protrusion near 25C. Test the wheels on the installed terrain before relying on a full rollout.
+
 ## Viewing distance and limits
 
 The runway mesh carries signed optical directions. A fitting can present different colours in opposite directions without two overlapping luminous surfaces. The shader adjusts visible aperture size and sequencer timing. The lamps share the airport power state and add no individual light objects or per-frame scripts.
 
 The deck uses two scales of the existing filtered grain texture. Grooved asphalt uses a nominal 6.35 mm cut on a 38.1 mm pitch, following [FAA AC 150/5370-10G, item P-621](https://www.faa.gov/documentlibrary/media/advisory_circular/ac-150-5370-10g-updated-201605.pdf#page=446) as a visual reference. These dimensions have not been measured at either airport. The shader integrates each groove across the projected pixel and rolls the contrast off before the repetition becomes too fine to resolve. Concrete slab tint fades with distance.
 
-Vegetation masks protect the shoulders, modelled blast pads and approach corridors. No new terrain flattening or collision deck extends past the runway. At Heathrow, a flat runway triggers a one-time survey per loaded strip. The two arrays together use 177 terrain probes in batches of up to eight. A low row rises as a unit to leave 0.36 m of clearance. Terrain more than 8 m above the deck is ignored. The survey skips map view and high time warp. Narrow ridges between samples and terrain outside Heathrow can still obscure lamps. Check the outer crossbars on the actual terrain. The CPU previews omit terrain and use simplified light sizes. This scenery is for simulation only.
+Vegetation masks protect the shoulders, modelled blast pads and approach corridors. Only Hong Kong's centre strip has extended wheel support. Shoulders, blast pads and approach arrays remain outside that support. At Heathrow, a flat runway triggers a one-time survey per loaded strip. The two arrays together use 177 terrain probes in batches of up to eight. A low row rises as a unit to leave 0.36 m of clearance. Terrain more than 8 m above the deck is ignored. The survey skips map view and high time warp. Narrow ridges between samples and terrain outside Heathrow can still obscure lamps. Check the outer crossbars on the actual terrain. The CPU previews omit terrain and use simplified light sizes. This scenery is for simulation only.

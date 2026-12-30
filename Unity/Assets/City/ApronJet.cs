@@ -22,7 +22,8 @@ namespace ReCivil {
 
     public sealed partial class AirfieldArt {
         public static float Cutoff(int lamp)=>new PapiGuide{Count=4,Degrees=3}.Boundary(lamp);
-        void Approach(float length,float width,float lowOffset,float highOffset,bool lighted,PapiGuide low,PapiGuide high){
+        void Approach(float length,float width,float lowOffset,float highOffset,bool lighted,PapiGuide low,PapiGuide high,
+                      int lowSector=0,int highSector=0){
             float saved=m.Seed;
             float usable=length-lowOffset-highOffset;
             for(int s=-1;s<=1;s+=2){
@@ -48,7 +49,7 @@ namespace ReCivil {
                             // for the entire aperture, independent of its pixel footprint.
                             m.Seed=guide.Boundary(i);
                             float a=x-.72f*s,b=x+.72f*s,z=station+.53f*s;
-                            m.Face(V(a,.575f,z),V(b,.575f,z),V(b,.865f,z),V(a,.865f,z),White,33,2,2,-1,-1);
+                            m.Face(V(a,.575f,z),V(b,.575f,z),V(b,.865f,z),V(a,.865f,z),White,33,2,2,4*(s<0?lowSector:highSector)-1,-1);
                             m.Seed=saved;
                         }
                     }

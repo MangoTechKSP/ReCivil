@@ -304,7 +304,8 @@ namespace ReCivil {
                     Box(4.16f,2.1f,552.7f,553.12f,Slate,41,7.72f*side,3.15f*e);
                     var p=Wing(crest,e>0?.155f:.845f,side);
                     Beam(p,p+Up*1.36f,.064f,Alloy,41,6);
-                    Drum(8,.14f,.13f,554.69f,555,0xff4931,5,p.x,p.z);
+                    Drum(8,.14f,.13f,554.69f,555,0x71221d,0,p.x,p.z);
+                    m.ObstructionHead(World(V(p.x,554.845f,p.z)));
                 }
             }
             void Bridge(){
