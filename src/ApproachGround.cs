@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 namespace ReCivil {
-    // A short-lived survey of the authored EGLL, WSSS and LFPG approach arrays. The same
+    // A short-lived survey of the authored EGLL, WSSS, LFPG and KSEA approach arrays. The same
     // record is reused by both LODs for the lifetime of a visible strip.
     internal sealed class ApproachGround {
         const double Rad=Math.PI/180;
@@ -10,6 +10,7 @@ namespace ReCivil {
         internal const int Budget=8;
         sealed class Station {
             internal float Z,Edge,Lift;
+            internal bool Flush;
         }
         struct Probe {
             internal readonly Station Row;
@@ -18,7 +19,7 @@ namespace ReCivil {
         }
         readonly Dictionary<int,Station> stations=new Dictionary<int,Station>();
         readonly List<Probe> probes=new List<Probe>(96);
-        readonly double lat,lon,heading,datum;
+        readonly double lat,lon,heading,datum,pitchCos=1,pitchSin;
         readonly float half;
         int cursor;
         bool changed;
@@ -29,7 +30,7 @@ namespace ReCivil {
         // Public BuildRunway stays independent of KSP and of the height reader.
         // Recover the same centre as the aperture shader. Never match PAPI,
         // apron or on-deck lights, even on the displaced 09 approaches.
-        readonly bool grouped,innerParis;
+        readonly bool grouped,innerParis,seattle;
         int Row(Batch b,int i,float half,out float x,out float z){
             x=z=0;
             // Inactive LFPG fittings use plain metal, with the same signed
@@ -39,10 +40,16 @@ namespace ReCivil {
                b.FacadeUV(i+2).y!=b.FacadeUV(i).y+2)return 0;
             float mode=Math.Abs(b.FacadeUV(i).y+1)*.25f;
             bool sequence=grouped && mode>=10 && mode<=29;
-            if(mode!=1 && !sequence)return 0;
+            if(mode!=1 && !sequence && !(seattle && mode>=10 && mode<=34))return 0;
             var c=(b.V[i]+b.V[i+2])*.5f;
             if(Math.Abs(c.z)>half+950)return 0;
-            if(grouped){
+            if(seattle){
+                // The FAA flash is 2.5 ft farther out than its steady bar.
+                // MALSR flashers occupy their own stations. A coarse heightfield
+                // can rise through the flush inset fittings outside the threshold.
+                if(Math.Abs(c.z)<=half+20 || Math.Abs(c.x)>16 || c.y<.13f)return 0;
+                if(mode>=10 && mode<=24)c.z-=Math.Sign(c.z)*.762f;
+            }else if(grouped){
                 if(Math.Abs(c.z)<=half+60 || Math.Abs(c.x)>27 || c.y<.8f)return 0;
                 // Match each flash to its steady bar in both levels of detail.
                 if(sequence)c.z+=Math.Sign(c.z)*.8f;
@@ -52,14 +59,20 @@ namespace ReCivil {
         }
 
         internal static ApproachGround Create(Runway r,Runway.Profile alt,bool reversed,Batch art){
-            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG") || alt.Slope!=0)return null;
+            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA") ||
+               (alt.Slope!=0 && r.Code!="KSEA"))return null;
             var layout=AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,r.Width,
                                              r.LowOffset,r.HighOffset,r.Concrete);
             if(layout!=AirfieldArt.Layout.Heathrow && layout!=AirfieldArt.Layout.Changi &&
-               layout!=AirfieldArt.Layout.Paris)return null;
+               layout!=AirfieldArt.Layout.Paris && layout!=AirfieldArt.Layout.Seattle)return null;
             return new ApproachGround(r,alt,reversed,art);
         }
         ApproachGround(Runway r,Runway.Profile alt,bool reversed,Batch art){
+            seattle=r.Code=="KSEA";
+            if(seattle && alt.Slope!=0){
+                double slope=alt.Slope*(reversed?-1:1);
+                pitchCos=1/Math.Sqrt(1+slope*slope);pitchSin=slope*pitchCos;
+            }
             innerParis=r.Code=="LFPG" && r.Width<50;
             grouped=r.Code=="WSSS" || r.Code=="LFPG";
             lat=r.Lat*Rad;lon=r.Lon;heading=r.Bearing(reversed)*Rad;
@@ -70,7 +83,7 @@ namespace ReCivil {
                 int key=Row(art,i,half,out float x,out float z);
                 if(key==0)continue;
                 if(!stations.TryGetValue(key,out Station s)){
-                    s=new Station{Z=z};
+                    s=new Station{Z=z,Flush=seattle && art.V[i].y<.2f};
                     stations.Add(key,s);
                 }
                 s.Edge=Math.Max(s.Edge,Math.Abs(x));
@@ -80,7 +93,7 @@ namespace ReCivil {
             // for the lateral red rows and broader Calvert crossbars.
             foreach(var s in stations.Values){
                 // Preserve the same probe locations at both detail levels.
-                if(s.Edge>=10 && s.Edge<=13)s.Edge=grouped?13:11.5f;
+                if(!seattle && s.Edge>=10 && s.Edge<=13)s.Edge=grouped?13:11.5f;
                 probes.Add(new Probe(s,0));
                 if(s.Edge>3){
                     probes.Add(new Probe(s,-s.Edge));
@@ -103,14 +116,17 @@ namespace ReCivil {
                     double x=probe.X;
                     // Invert the same spherical tangent frame as Strip.Rebase.
                     // Convert back to local Y with the radial curvature term.
-                    double e=s.Z*sh+x*ch,n=s.Z*ch-x*sh,r=radius+datum;
+                    double z=s.Z*pitchCos,centre=radius+datum,r=centre+s.Z*pitchSin;
+                    double e=z*sh+x*ch,n=z*ch-x*sh;
                     double a=r*cs-n*sn,b=r*sn+n*cs;
                     double h=ground(context,Math.Atan2(b,Math.Sqrt(a*a+e*e))/Rad,Runway.Delta(lon+Math.Atan2(e,a)/Rad));
                     if(!(h>=-12000 && h<=20000))continue;
-                    double y=Math.Sqrt((radius+h)*(radius+h)-x*x-(double)s.Z*s.Z)-r;
-                    // Retain the original aperture at 0.82 m unless clearance
-                    // drops below 0.36 m. Reject spikes high above the strip.
-                    const double limit=.82-.36;
+                    // Intersect the tilted local vertical with the sample sphere.
+                    double along=s.Z+centre*pitchSin;
+                    double y=Math.Sqrt((radius+h)*(radius+h)-x*x-along*along)-centre*pitchCos;
+                    // Maintain 0.12 m for flush fittings. Elevated light clearance
+                    // is at least 0.36 m. Reject spikes high above the strip.
+                    double limit=s.Flush?.145-.12:(seattle?.78:.82)-.36;
                     if(!(y>limit && y<=8))continue;
                     s.Lift=Math.Max(s.Lift,(float)(y-limit));
                     changed=true;
@@ -125,6 +141,20 @@ namespace ReCivil {
         internal void Apply(Batch art){
             if(!Changed)return;
             for(int i=0;i+3<art.V.Count;i++){
+                if(seattle && art.Surface(i)==0){
+                    // The Seattle supports share the bar's lift. Their lower
+                    // ends stay buried. Keep deck markings and PAPI separate.
+                    var p=art.V[i];
+                    if(p.y>.50f && p.y<.74f && Math.Abs(p.z)>half+60 &&
+                       (art.Tint(i)==0x95755c || art.Tint(i)==0x736e68)){
+                        double station=half+Math.Round((Math.Abs(p.z)-half)/30.48)*30.48;
+                        int rack=(int)Math.Round(Math.Sign(p.z)*station*10);
+                        if(stations.TryGetValue(rack,out Station support)){
+                            p.y+=support.Lift;art.V[i]=p;
+                        }
+                    }
+                    continue;
+                }
                 int key=Row(art,i,half,out _,out _);
                 if(key==0 || !stations.TryGetValue(key,out Station s) || s.Lift<=0)continue;
                 for(int j=i;j<i+4;j++){

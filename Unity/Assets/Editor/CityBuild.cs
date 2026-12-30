@@ -39,6 +39,20 @@ public static class CityBuild
         }
         src.Dispose();dst.Dispose();count.Dispose();Object.DestroyImmediate(mask);
     }
+    // Reuse identical payloads so an inspection reading a packed model can
+    // coexist with validation. Retry a transient file lock for changed models.
+    static void WriteModel(string path,byte[] payload) {
+        for(int attempt=0;;attempt++){
+            try {
+                if(!File.Exists(path)||!File.ReadAllBytes(path).SequenceEqual(payload))
+                    File.WriteAllBytes(path,payload);
+                return;
+            } catch(IOException) {
+                if(attempt>=5)throw;
+                System.Threading.Thread.Sleep(50<<attempt);
+            }
+        }
+    }
     static void ValidateLandmarks() {
         var folder=Path.Combine(data,"Models");
         Directory.CreateDirectory(folder);
@@ -57,7 +71,7 @@ public static class CityBuild
             new Landmark(b,Vector3.zero,l,false,pane).Build();
             new Landmark(far,Vector3.zero,l,true).Build();
             var payload=Batch.EncodeModel(l,b,pane);
-            File.WriteAllBytes(Path.Combine(folder,Batch.ModelName(l)),payload);
+            WriteModel(Path.Combine(folder,Batch.ModelName(l)),payload);
             var part=new District.Structure();
             Require(Batch.LoadModel(folder,l,Vector3.zero,part),"Model load "+l.Id);
             Require(Batch.EncodeModel(l,part.Near,part.Glass).SequenceEqual(payload),"Model round trip "+l.Id);

@@ -58,6 +58,33 @@ static class StockGroundCheck
             var centre=(city.V[i]+city.V[i+2])*.5f;
             Require(ring.Contains(new Vector2(centre.x,centre.z)) && centre.y>224.52f,"lamp over open court");
         }
+        // A later upper parcel encloses the lower roof's only lamp at the origin.
+        // Exercise both the registration point and the completed parcel pass.
+        var nearSeat=Vector3.zero;
+        foreach(bool distant in new[]{false,true}){
+            var lower=new Feature{Layer="building",H=120};
+            lower.Paths.Add(new List<Vector2>{Vector2.zero,new Vector2(0,10),new Vector2(10,10),new Vector2(10,0)});
+            var upper=new Feature{Layer="building",Min=120,H=155};
+            upper.Paths.Add(new List<Vector2>{new Vector2(-3,-3),new Vector2(-3,3),new Vector2(3,3),new Vector2(3,-3)});
+            var grid=new Grid(8192,8192){Distant=distant,Complexity=2};
+            var district=new District(grid);
+            district.Build(new List<Feature>{upper,lower});
+            var model=district.Buildings;
+            var heads=new List<Vector3>();
+            for(int i=0;i<model.V.Count;i++){
+                if((int)surface.Invoke(model,new object[]{i})!=58)continue;
+                Require((float)seed.Invoke(model,new object[]{i})==heads.Count+1 && model.Powered(i),"roof lamp lost owner or power");
+                heads.Add((model.V[i]+model.V[i+2])*.5f);
+                i+=3;
+            }
+            Require(heads.Count==2 && (heads[1]-new Vector3(-3,155.68f,-3)).sqrMagnitude<.0001f,"clear upper lamp changed");
+            var seat=heads[0];
+            float lo=Math.Min(seat.x,seat.z),hi=Math.Max(seat.x,seat.z);
+            Require(Math.Abs(seat.y-120.68f)<.01f && lo>=-.01f && hi>=4 && hi<=10.01f &&
+                (lo<.01f || hi>9.99f),"lower lamp buried or off roof edge");
+            if(distant)Require((seat-nearSeat).sqrMagnitude<.0001f,"lower lamp shifted at distance");
+            else nearSeat=seat;
+        }
         var expected=new Dictionary<string,int>{{"ESB",1},{"ChinaZun",4},{"SHITCA",4},{"SHITCB",4},
             {"SHGateway1",12},{"SHGateway2",12},{"Shanghai",3},{"Willis",6},{"Chrysler",1}};
         var phases=new HashSet<int>();
@@ -554,6 +581,20 @@ static class StockGroundCheck
         };
         var canopy75=Stand(75,1,true,42);
         var canopy90=Stand(90,1,true,42);
+        // A distance cut must retain cool and warm tones in the same stand.
+        var palette=new List<Plant>();
+        for(int i=0;i<2048;i++)palette.Add(new Plant{Position=Vector3.up*42,Size=1,Yaw=i*(360f/2048)});
+        var colours=new Canopy(palette,canopy90.G.Size,canopy90.G);
+        int totalTone=0,edgeTone=0,edgeCount=0,lowTone=127,highTone=-127;
+        foreach(var group in colours.Groups)foreach(var tree in group.Items){
+            totalTone+=tree.Tone;
+            // Split between adjacent yaw steps, avoiding a rounded endpoint.
+            if(tree.Range<1150+1.33f*314.9f)continue;
+            edgeTone+=tree.Tone;edgeCount++;
+            lowTone=Math.Min(lowTone,(int)tree.Tone);highTone=Math.Max(highTone,(int)tree.Tone);
+        }
+        Require(edgeCount==256 && highTone-lowTone>60 && Math.Abs(edgeTone*8-totalTone)<2*2048,
+            "measured forest loses cool tones at its display limit");
         var stems=new HashSet<Vector3>();
         foreach(var p in canopy75.Plants)stems.Add(p.Position);
         int added=0;

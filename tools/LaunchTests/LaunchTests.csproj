@@ -6,6 +6,6 @@
     <NuGetAudit>false</NuGetAudit>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../../src/MigrationRoute.cs;../../src/VehicleCamera.cs;../../src/PositionApi.cs;../../src/Places/Coordinates.cs;../../src/Places/PlaceBook.cs;../../src/Texts.cs;../../src/Runway.cs;../../src/LaunchDirectory.cs;../../src/LaunchDesk.cs;../../src/DestinationBrowser.cs;../../src/PanelRoute.cs;../../src/SiteValidation.cs;../../src/DestinationIndex.cs;../../src/DepartureStart.cs;../../src/RocketPad.cs;../../Unity/Assets/City/PadFamily.cs"/>
+    <Compile Include="../../src/MigrationRoute.cs;../../src/VehicleCamera.cs;../../src/PositionApi.cs;../../src/AircraftGeometry.cs;../../src/Places/Coordinates.cs;../../src/Places/PlaceBook.cs;../../src/Texts.cs;../../src/Runway.cs;../../src/LaunchDirectory.cs;../../src/LaunchDesk.cs;../../src/DestinationBrowser.cs;../../src/PanelRoute.cs;../../src/SiteValidation.cs;../../src/DestinationIndex.cs;../../src/DepartureStart.cs;../../src/RocketPad.cs;../../Unity/Assets/City/PadFamily.cs"/>
   </ItemGroup>
 </Project>

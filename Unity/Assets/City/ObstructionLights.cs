@@ -40,6 +40,73 @@ namespace ReCivil {
             if(point.y-ground>=95)m.Flash(point+Vector3.up*.25f,phase);
         }
 
+        // Only the ordinary roof batches participate. Resolve overlaps after
+        // the upper parcels have been added, using the same lots at both LODs.
+        List<int> roofGroups;
+        void SeatRoofLights(){
+            var groups=roofGroups;
+            roofGroups=null;
+            var m=Buildings;
+            if(groups==null || groups.Count==0 || m==null || Housing?.All==null)return;
+            bool Valid(Lot lot){
+                if(lot==null || lot.Shell!=null || lot.Rings==null || lot.Rings.Length==0)return false;
+                foreach(var ring in lot.Rings)if(ring==null || ring.Length<3)return false;
+                return true;
+            }
+            var nearby=new List<Lot>();
+            var used=new HashSet<Vector3>();
+            Vector3 Centre(int i)=>(m.V[i]+m.V[i+2])*.5f;
+            bool Covered(int id,Vector3 p,bool margin){
+                nearby.Clear();
+                Housing.Nearby(p,margin?1f:0,true,nearby);
+                foreach(var lot in nearby){
+                    if(lot.Id==id)continue;
+                    if(!Valid(lot)){if(margin)return true;continue;}
+                    if(margin){
+                        if(lot.InRange(p,1f,out _))return true;
+                    }else if(lot.Top>p.y+.25f && lot.Floor<p.y-.25f &&
+                        lot.Contains(new Vector2(p.x,p.z)))return true;
+                }
+                return false;
+            }
+            foreach(int first in groups){
+                if(first<0 || first>m.V.Count-4)continue;
+                float seed=m.SurfaceSeed(first);
+                if(!(seed>=1 && seed<=Housing.All.Count))continue;
+                int key=(int)seed,end=first;
+                var owner=Housing.All[key-1];
+                if(seed!=key || !Valid(owner) || owner.Id!=key)continue;
+                while(end<=m.V.Count-4 && m.Surface(end)==Batch.BeaconStyle && m.SurfaceSeed(end)==key)end+=4;
+                for(int i=first;i<end;i+=4){
+                    var old=Centre(i);
+                    if(!used.Contains(old) && !Covered(key,old,false)){used.Add(old);continue;}
+                    // Stay within one normal spacing of the original seat,
+                    // on a real exterior edge and clear of all other heads.
+                    float best=16*16;
+                    var target=old;
+                    var ring=owner.Rings[0];
+                    var a=ring[ring.Length-1];
+                    foreach(var b in ring){
+                        for(int k=1;k<=4;k++){
+                            var p=Batch.P(Vector2.Lerp(a,b,.25f*k),old.y);
+                            float sq=(p-old).sqrMagnitude;
+                            if(sq<1 || sq>=best)continue;
+                            bool clear=true;
+                            for(int j=first;j<end;j+=4)if(j!=i && (Centre(j)-p).sqrMagnitude<16*16){clear=false;break;}
+                            if(!clear || used.Contains(p) || Covered(key,p,true))continue;
+                            best=sq;target=p;
+                        }
+                        a=b;
+                    }
+                    if(best<16*16){
+                        var delta=target-old;
+                        for(int k=i;k<i+4;k++)m.V[k]+=delta;
+                    }
+                    used.Add(Centre(i));
+                }
+            }
+        }
+
         internal static void RoofLights(Batch m,List<Vector2> ring,float top){
             // The exterior vertices sit on the real wall, including concave
             // footprints. Keep the phase independent of load order and LOD.

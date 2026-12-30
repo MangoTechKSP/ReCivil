@@ -9,15 +9,20 @@ namespace ReCivil {
         static Flight instance;
         static Func<bool> busy;
         static VehicleCamera vehicle;
+        internal static AircraftGeometry Aircraft {get;private set;}
         internal static bool CabinActive=>vehicle!=null && vehicle.Active;
         internal static void Bind(Flight scene){
-            instance=scene;busy=null;vehicle=null;
+            instance=scene;busy=null;vehicle=null;Aircraft=null;
             foreach(var a in AssemblyLoader.loadedAssemblies){
                 if(a.name=="ReVehicles"){
                     try{
                         var type=a.assembly.GetType("ReVehicles.ReVehiclesBridge") ?? a.assembly.GetType("ReVehiclesBridge");
                         if(type!=null)vehicle=new VehicleCamera(type);
                     }catch(Exception e){Debug.LogWarning("[ReCivil] ReVehicles camera check unavailable: "+e.Message);}
+                    try{
+                        var api=a.assembly.GetType("ReVehicles.ReVehiclesGateApi") ?? a.assembly.GetType("ReVehiclesGateApi");
+                        if(api!=null)Aircraft=new AircraftGeometry(api);
+                    }catch(Exception e){Debug.LogWarning("[ReCivil] ReVehicles dimensions unavailable: "+e.Message);}
                     continue;
                 }
                 if(a.name!="ReCam" || busy!=null)continue;
@@ -33,7 +38,7 @@ namespace ReCivil {
         }
         internal static void Unbind(Flight scene){
             if(instance!=scene)return;
-            instance=null;busy=null;vehicle=null;
+            instance=null;busy=null;vehicle=null;Aircraft=null;
             try{LegacyReCam.Uninstall();}
             catch(Exception e){Debug.LogWarning("[ReCivil] ReCam toolbar cleanup: "+e.Message);}
         }

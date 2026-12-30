@@ -405,8 +405,11 @@ namespace ReCivil
                 if(pitch>0){Ridge(r,eaves,top,roof);return;}
                 if(!SimpleRoof(r,top,roof))Fill(paths,Block,top,roof);
             }else Fill(paths,Block,top,roof);
-            if(height>=100 && !palace && !ancientPlaza && !ElevatedSpan(f))
+            if(height>=100 && !palace && !ancientPlaza && !ElevatedSpan(f)){
+                if(roofGroups==null)roofGroups=new List<int>();
+                roofGroups.Add(Buildings.V.Count);
                 RoofLights(Buildings,r,top);
+            }
             if(palace || G.Distant || ancientPlaza || G.Complexity<2 || area<=180 || paths.Count!=1 || height<=7)return;
             // The detail batch shares the parent lot ID, damage mask and culling distance.
             // Choose the longest uninterrupted bay and align the plant with the same wall.
@@ -777,6 +780,7 @@ namespace ReCivil
             BeijingSquare();
             var prepared=PrepareSites();
             BuildParcels(data);
+            SeatRoofLights();
             heightSamples=null;
             // No scatter pass follows a distant build. Retain only the lots and geometry.
             urbanBits=blockedBits=vergeBits=null;

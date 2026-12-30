@@ -17,7 +17,7 @@ namespace ReCivil
             BuildRunway(b,length,width,low,high,lighted,primary,detail,ident,lowOffset,highOffset,concrete,false);
         }
 
-        internal enum Layout { Generic, Daxing, Heathrow, Bay, Haneda, LosAngeles, Kennedy, Changi, HongKong, Paris }
+        internal enum Layout { Generic, Daxing, Heathrow, Bay, Haneda, LosAngeles, Kennedy, Changi, HongKong, Paris, Seattle }
         internal static Layout LayoutFor(string code,string low,string high,float length,float width,
                                          float a,float b,bool concrete){
             if(code=="ZBAD" && concrete && a==0 && b==0 &&
@@ -36,6 +36,8 @@ namespace ReCivil
                (ChangiPair(low,high,length,a,b) || ChangiPair(high,low,length,b,a)))return Layout.Changi;
             if(code=="LFPG" && (ParisPair(low,high,length,width,a,b,concrete) ||
                                 ParisPair(high,low,length,width,b,a,concrete)))return Layout.Paris;
+            if(code=="KSEA" && !concrete && a==0 && b==0 && Mathf.Abs(width-45.7f)<.1f &&
+               (SeattlePair(low,high,length) || SeattlePair(high,low,length)))return Layout.Seattle;
             return Layout.Generic;
         }
 
@@ -46,6 +48,7 @@ namespace ReCivil
             if(layout==Layout.Haneda)return HanedaGuide(id,g,lit);
             if(layout==Layout.Daxing && id=="11L")return new PapiGuide{Side='-'};
             if(layout==Layout.Generic || g.Known || !lit)return g;
+            if(layout==Layout.Seattle)return SeattleGuide(id);
             if(layout==Layout.Paris)return ParisGuide(id);
             if(layout==Layout.Changi)return ChangiGuide(id);
             if(layout==Layout.Kennedy)return KennedyGuide(id);
@@ -60,7 +63,7 @@ namespace ReCivil
         internal static float ApproachSpan(Layout layout,string id){
             if(layout==Layout.Changi || layout==Layout.Paris)return 900;
             if(layout==Layout.Kennedy)return KennedyAlsf(id) || id=="31R"?2400*BayFoot:0;
-            if(layout==Layout.LosAngeles)return 2400*BayFoot;
+            if(layout==Layout.LosAngeles || layout==Layout.Seattle)return 2400*BayFoot;
             if(layout==Layout.HongKong)return 900;
             if(layout==Layout.Haneda)return id=="04" || id=="05"?0:id=="23"?870:900;
             if(layout==Layout.Heathrow)return id=="09L"?860:id=="27R"?905:id=="09R"?939:922;
@@ -73,6 +76,14 @@ namespace ReCivil
                                  float lowOffset,float highOffset,bool concrete,bool survey,
                                  PapiGuide from=default,PapiGuide to=default)
         {
+            BuildLayout(b,length,width,low,high,lighted,primary,detail,ident,lowOffset,highOffset,concrete,survey,from,to,0);
+        }
+
+        internal static void BuildLayout(Batch b,float length,float width,string low,string high,
+                                 bool lighted,bool primary,bool detail,string ident,
+                                 float lowOffset,float highOffset,bool concrete,bool survey,
+                                 PapiGuide from,PapiGuide to,int apronZ)
+        {
             var art=new AirfieldArt(b,detail);
             if(!(lowOffset>=0 && highOffset>=0 && length-lowOffset-highOffset>=400))
                 throw new System.ArgumentException("Invalid runway thresholds");
@@ -81,7 +92,7 @@ namespace ReCivil
             to=SiteGuide(layout,high,to,lighted);
             if(layout==Layout.Daxing){
                 art.DaxingStrip(length,width,low,high,lighted,from,to);
-                if(primary)art.Concourse(length,width,ident,low,survey);
+                if(primary)art.Concourse(length,width,ident,low,survey,apronZ);
                 return;
             }
             if(ident=="KTTS"){
@@ -94,6 +105,9 @@ namespace ReCivil
             if(layout==Layout.Kennedy){
                 art.KennedyStrip(length,width,low,high,lowOffset,highOffset,lighted);
                 art.Approach(length,width,lowOffset,highOffset,false,from,to,KennedySector(low),KennedySector(high));
+            }else if(layout==Layout.Seattle){
+                art.SeattleStrip(length,width,low,high,lighted,from,to);
+                art.Approach(length,width,0,0,false,from,to);
             }else if(layout==Layout.Paris){
                 art.ParisStrip(length,width,low,high,lowOffset,highOffset,lighted);
                 art.Approach(length,width,lowOffset,highOffset,false,from,to);
@@ -129,7 +143,7 @@ namespace ReCivil
                 art.Strip(length,width,low,high,lighted,lowOffset,highOffset,concrete,ident);
                 art.Approach(length,width,lowOffset,highOffset,lighted,from,to);
             }
-            if(primary)art.Concourse(length,width,ident,low,survey);
+            if(primary)art.Concourse(length,width,ident,low,survey,apronZ);
         }
 
         void Patch(float x,float z,float w,float d,int color,float y=.036f,int style=0)
@@ -1396,7 +1410,7 @@ namespace ReCivil
             }
         }
 
-        void Concourse(float length,float width,string ident,string start,bool survey)
+        void Concourse(float length,float width,string ident,string start,bool survey,int apronZ)
         {
             int key=0;
             foreach(char c in ident ?? string.Empty)key=(key*31+c)%997;
@@ -1432,8 +1446,8 @@ namespace ReCivil
             // The departure apron is still needed for taxi support. Replace
             // only the stand-in building and furniture when a survey exists.
             if(survey){
-                Patch(144,0,78,.37f,Yellow,.048f);
-                Patch(157,0,.36f,6,Yellow,.059f);
+                Patch(144,apronZ,78,.37f,Yellow,.048f);
+                Patch(157,apronZ,.36f,6,Yellow,.059f);
                 return;
             }
             m.BuildingStart=m.Triangles;
@@ -1471,7 +1485,8 @@ namespace ReCivil
                     }
                 }
                 RampEquipment(i+1,z);
-                if(i==1 || (bays>=6 && i==bays-2)){
+                // A failed survey can activate this fallback after placement.
+                if((i==1 || (bays>=6 && i==bays-2)) && (apronZ==0 || Mathf.Abs(z-apronZ)>80)){
                     new ApronJet(m,z,(key+i)%4).Build();
                     OccupiedStand(z,i==1?0x3e7fa3:0xd49f29);
                 }
