@@ -44,18 +44,25 @@ namespace ReCivil {
             float altitude=Mathf.Clamp01((p.Position.y-550f)/1700f);
             bias-=altitude*.19f;
             float grain=p.Yaw/360f;
+            bool scatter=false;
             if(g.DensityWindow.Codes!=null){
                 var row=g.DensityWindow.At(Mathf.Clamp((int)(v*256),0,255));
                 int cover=row.Percent(Mathf.Clamp((int)(u*256),0,255));
                 if(cover>=0){
                     bias+=(50-cover)*.0012f;
-                    // Both draw ranges increase with yaw. Permute its 16-bit
-                    // sample so the far edge keeps the stand's full palette.
-                    if(!p.Placed && g.TreePoints==null && g.Ortho==null){
-                        int sample=(int)(grain*65536f+.5f);
-                        grain=((sample*25033)&65535)*(1f/65536f);
-                    }
+                    scatter=true;
                 }
+            }else if(g.Climate==0 && g.Cover!=null){
+                // Bundled land cover bypasses the wilderness density window.
+                int x=Mathf.Clamp((int)(u*256),0,255),y=Mathf.Clamp((int)(v*256),0,255);
+                byte land=g.Cover[x+256*y];
+                scatter=land==10 || land==95;
+            }
+            // Both draw ranges increase with yaw. Permute its 16-bit
+            // sample so the far edge keeps the stand's full palette.
+            if(scatter && !p.Placed && g.TreePoints==null && g.Ortho==null){
+                int sample=(int)(grain*65536f+.5f);
+                grain=((sample*25033)&65535)*(1f/65536f);
             }
             float variance=(grain-.5f)*.62f;
             return (sbyte)(127*Mathf.Clamp(bias+1.07f*patch+variance,-1,1));

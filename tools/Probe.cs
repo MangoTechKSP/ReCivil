@@ -374,7 +374,7 @@ class Probe {
         var idxType=plugin.GetType("ReCivil.RunwayIndex",true);
         var idx=Activator.CreateInstance(idxType,new object[]{rows});
         var nearby=(IList)Activator.CreateInstance(rows.GetType());
-        int displaced=0,concrete=0;
+        int displaced=0,concrete=0,kaagbaan=0;
         foreach(object strip in rows){
             if((bool)runway.GetField("Concrete").GetValue(strip))concrete++;
             double lat=(double)runway.GetField("Lat").GetValue(strip);
@@ -392,6 +392,12 @@ class Probe {
                 double length=(double)runway.GetField("Length").GetValue(strip);
                 double offset=(float)runway.GetField(reverse?"HighOffset":"LowOffset").GetValue(strip);
                 if(offset>0)displaced++;
+                if((string)runway.GetField("Code").GetValue(strip)=="EHAM" &&
+                   (string)runway.GetField("Low").GetValue(strip)=="06"){
+                    if(Math.Abs(offset-(reverse?49.16:255.83))>.005)
+                        throw new Exception("Kaagbaan threshold "+choice);
+                    kaagbaan++;
+                }
                 if(Math.Abs(Math.Abs(length*.5-offset-105)-d)>3)throw new Exception("Launch inset "+choice);
                 double from=(double)runway.GetField(reverse?"C":"A").GetValue(strip);
                 double meridian=(double)runway.GetField(reverse?"D":"B").GetValue(strip);
@@ -403,7 +409,8 @@ class Probe {
                 if(!(bearing>=0 && bearing<360))throw new Exception("Launch bearing");
             }
         }
-        if(concrete!=682 || displaced!=1245)throw new Exception("Missing runway details");
+        if(concrete!=682 || displaced!=1246 || kaagbaan!=2)
+            throw new Exception("Runway catalogue mismatch, concrete "+concrete+", displaced "+displaced+", Kaagbaan ends "+kaagbaan);
         Console.WriteLine("Verified "+displaced+" displaced thresholds and "+concrete+" concrete strips");
         Console.WriteLine("Tower guidance and geographic airport index passed");
         var source=Activator.CreateInstance(plugin.GetType("ReCivil.Source"),new object[]{args[2]});

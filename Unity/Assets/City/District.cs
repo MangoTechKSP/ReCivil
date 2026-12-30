@@ -408,7 +408,7 @@ namespace ReCivil
             if(height>=100 && !palace && !ancientPlaza && !ElevatedSpan(f)){
                 if(roofGroups==null)roofGroups=new List<int>();
                 roofGroups.Add(Buildings.V.Count);
-                RoofLights(Buildings,r,top);
+                EmitRoofLights(Buildings,r,top,BorderPhase(r,min,max,G.Size,height));
             }
             if(palace || G.Distant || ancientPlaza || G.Complexity<2 || area<=180 || paths.Count!=1 || height<=7)return;
             // The detail batch shares the parent lot ID, damage mask and culling distance.

@@ -45,6 +45,7 @@ namespace ReCivil
             bool mapped=full && g.DensityWindow.Codes!=null && points==null && g.Ortho==null;
             var reserve=mapped?GrowthReserve(g):null;
             float mountainTop=mapped?Wilderness.Treeline(g)-220:0;
+            var cliffs=mapped?CliffCells(g):null;
             int forestRoots=0;
             float spacing=g.Complexity==2?9.5f:12;
             if(g.Climate!=0){
@@ -81,6 +82,9 @@ namespace ReCivil
                 float chance=forest?.39f+.58f*density:(.034f+.36f*density*density)*Mathf.Min(1,step*step/144);
                 uint pick=Mix(seed^0x84cf7a35u);
                 if(Low(pick)>=chance)continue;
+                // Keep the infill trigger independent of this local cliff veto.
+                if(forest && species==0)forestRoots++;
+                if(cliffs!=null && z==District.Forest && OnCliff(g,cliffs,u,v,h,land,mountainTop,pixel,reserve))continue;
                 int kind=species-1,variety=0;
                 if(species==0){
                     float stand=Stand(g,u,v,32,0x4c6ba1a5u);
@@ -117,9 +121,8 @@ namespace ReCivil
                     }
                 }
                 d.Plants.Add(new Plant{Position=Batch.P(p,h-.45f),Kind=kind,Variety=variety,Size=size,Yaw=High(pose)*360,RangeRank=rank});
-                if(forest && species==0)forestRoots++;
             }
-            if(full && forestRoots>=8)FillStand(d,tile,slots,step,lat,occupied,mapped,mountainTop,reserve);
+            if(full && forestRoots>=8)FillStand(d,tile,slots,step,lat,occupied,mapped,mountainTop,reserve,cliffs);
         }
         // A small reservation should not change a distant stand on the same
         // tile. Keep the old scale and species in every 8 x 8 cover cell block
@@ -145,6 +148,37 @@ namespace ReCivil
         }
         static bool Free(bool[] reserve,int pixel)=>
             reserve==null || !reserve[((pixel&255)>>3)+(pixel>>11)*32];
+
+        // Both forward probes in Grade may reach a flatter neighbour. Bound
+        // the gradient of each bilinear patch once and mark only possible
+        // cliffs. One 48-bit row per terrain strip, none on gentle tiles.
+        static ulong[] CliffCells(Grid g){
+            const int n=Grid.Steps,w=n+1;
+            var e=g.Heights;
+            float span=g.Size/n;
+            ulong[] cells=null;
+            for(int j=0;j<n;j++)for(int i=0;i<n;i++){
+                int k=j*w+i;
+                float a=e[k],b=e[k+1],c=e[k+w],d=e[k+w+1];
+                float x=Mathf.Max(Mathf.Abs(b-a),Mathf.Abs(d-c));
+                float y=Mathf.Max(Mathf.Abs(c-a),Mathf.Abs(d-b));
+                if(x*x+y*y<=span*span)continue;
+                if(cells==null)cells=new ulong[n];
+                cells[j]|=1ul<<i;
+            }
+            return cells;
+        }
+        static bool OnCliff(Grid g,ulong[] cliffs,float u,float v,float h,int land,float top,int pixel,bool[] reserve){
+            const int n=Grid.Steps,w=n+1;
+            int i=(int)(u*n),j=(int)(v*n);
+            if((cliffs[j]&(1ul<<i))==0 || land!=10 || h<450 || h>=top || !Free(reserve,pixel))return false;
+            var e=g.Heights;
+            int k=j*w+i;
+            float a=e[k],b=e[k+1],c=e[k+w],d=e[k+w+1],span=g.Size/n;
+            float x=Mathf.Lerp(b-a,d-c,v*n-j),y=Mathf.Lerp(c-a,d-b,u*n-i);
+            // Preserve the original distribution below a 45-degree face.
+            return x*x+y*y>span*span && g.DensityWindow.At(pixel>>8).Percent(pixel&255)>=0;
+        }
 
         // The old slope cut accepts a 4 m rise in 6 m along an axis, but
         // rejects the same hillside after rotating it. Recover only the
@@ -217,7 +251,7 @@ namespace ReCivil
             chance+=Mathf.Clamp01((canopy-70)*.04f)*(target-chance);
             return roll>=chance && CrownRoom(d,u,v,19);
         }
-        static void FillStand(District d,uint tile,int slots,float step,float lat,bool[] occupied,bool natural,float mountainTop,bool[] reserve){
+        static void FillStand(District d,uint tile,int slots,float step,float lat,bool[] occupied,bool natural,float mountainTop,bool[] reserve,ulong[] cliffs){
             var g=d.G;
             var samples=g.DensityWindow;
             bool measured=samples.Codes!=null;
@@ -256,6 +290,7 @@ namespace ReCivil
                 if(Low(pick)>=chance)continue;
                 float h=g.H(p);
                 if(h<-.4f || h>3600 || !Grade(d,p,u,v,h,land,mountainTop))continue;
+                if(cliffs!=null && OnCliff(g,cliffs,u,v,h,land,mountainTop,pixel,reserve))continue;
                 float mix=Mathf.Clamp01(.5f+(Stand(g,u,v,32,0x4c6ba1a5u)-.5f)*1.52f);
                 int kind=Family(g,lat,h,true,mix,High(pick)),variety=0;
                 uint form=Mix(seed^0x2a523771u);

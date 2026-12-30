@@ -9,8 +9,79 @@ def smooth(a, b, x):
     return t*t*(3 - 2*t)
 
 
+def check_sampling(shader):
+    """Move a lens across a pixel with the peak of its pulse held fixed."""
+    compact = ''.join(shader.split())
+    vertex = compact.split('if(style==58){', 1)[1].split('o.local=float3(corner,power);', 1)[0]
+    fragment = compact.split('if(kind==58){', 1)[1].split('return;', 1)[0]
+    for expr in ('UnityObjectToViewPos(lens).z', 'floatradiusPx=min(1.5,size/pixel);',
+                 'float2(radiusPx,1-smoothstep(1,1.5,radiusPx))', 'size=max(size,1.5*pixel);'):
+        assert expr in vertex, expr
+    for expr in ('floatradiusPx=p.x;', 'floatscale=1.5/max(1,radiusPx);', 'r2*=scale*scale;',
+                 'float2d=abs(i.local.xy)*1.5;', 'float2a=max(0,1.5-d),b=max(0,.5-d);',
+                 'float2w=.5*a*a-1.5*b*b;', 'disc*=step(r2,.98);',
+                 'half3(6.546,.25238,.06267)*(radiusPx*radiusPx*w.x*w.y)',
+                 'lerp(disc,spot,p.y)', 'w=lerp(saturate(1-d),w,smoothstep(.5,.95,radiusPx));',
+                 'clip(light.r*lerp(1,max(.4,saturate(i.local.z)),p.y)-.008);', 'o.Emission=i.local.z*light;'):
+        assert expr in fragment, expr
+
+    def weight(x):
+        x = abs(x)
+        return .5*max(0, 1.5-x)**2 - 1.5*max(0, .5-x)**2
+
+    def disc(r2):
+        if r2 > .98:
+            return 0
+        return 2.9*(.08+.92*(1-smooth(.12, 1, r2))) + 2.1*(1-smooth(.015, .33, r2))
+
+    # Integral of a smoothstep over squared radius, including the outer clip.
+    t = .02/.88
+    rim = math.pi*(.08*.98 + .92*(.56 - .88*(t**3-.5*t**4)))
+    core = math.pi*(.015+.33)*.5
+    for r, c, expected in ((2.9, 2.1, 6.546), (.022, .39, .25238), (.006, .095, .06267)):
+        assert abs(r*rim+c*core-expected) < .00003
+    samples = [i/32 for i in range(32)]
+    for x in samples:
+        assert abs(sum(weight(i-x) for i in range(-1, 3))-1) < 1e-9
+    for radius in (.125, .18, .25, .33, .5, .67, .75, .9, 1, 1.125, 1.25, 1.375, 1.5, 1.6, 2.2):
+        blend = 1-smooth(1, 1.5, radius)
+        def sample(x):
+            t = smooth(.5, .95, radius)
+            return t*weight(x) + (1-t)*max(0, 1-abs(x))
+        totals = []
+        tail = []
+        for x in samples:
+            for y in samples:
+                total = dim = 0
+                for i in range(-2, 4):
+                    for j in range(-2, 4):
+                        d2 = (i-x)**2 + (j-y)**2
+                        if d2 > 2*max(1.5, radius)**2:
+                            continue
+                        before = disc(d2/(radius*radius))
+                        spot = 6.546*radius**2*sample(i-x)*sample(j-y)
+                        light = (1-blend)*before + blend*spot
+                        if radius <= .5 and abs(i-x) >= 1:
+                            assert light == 0
+                        if light*(1-.6*blend) >= .008:
+                            dim += .1*light
+                        if light < .008:
+                            light = 0
+                        if radius >= 1.5:
+                            assert light == before
+                        total += light
+                totals.append(total)
+                tail.append(dim)
+        assert min(totals) > 0 and min(tail) > 0
+        if radius <= 1:
+            assert max(totals) - min(totals) < .048
+            assert abs(sum(totals)/len(totals) - 6.546*radius**2) < .024
+    print('PASS 15 projected radii, 1024 subpixel positions each, far light energy and near disc parity')
+
+
 def check():
     shader = (Path(__file__).resolve().parents[1] / 'Unity/Assets/City.shader').read_text('utf8')
+    check_sampling(shader)
     section = ''.join(shader.split()).split('if(style==58){', 1)[1]
     def parse(expr):
         match = re.search(expr.replace('NVAL', r'([0-9.]+)'), section)

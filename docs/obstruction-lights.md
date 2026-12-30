@@ -12,6 +12,20 @@ Generated towers check nearby buildings once during tile construction. A beacon 
 
 In 20 offline districts at a flat ground datum, 147 of 7,096 ordinary lights moved at each detail level. Near-view roof lots with every light centre hidden from all sampled directions fell from 39 to 27. The distant count fell from 38 to 26. The check used identical positions and phases at both distances. On seven measured districts the placement pass took less than 0.4% of the district worker's CPU cycles. A narrow Bangkok roof remains hidden behind nearby equipment in the close model.
 
+## Distant lights
+
+A lens can project to less than one pixel. Sampling only at pixel centres could produce extra dark frames during a pan. The shader now derives the projected radius from camera depth at the lens. Below 1.5 pixels it blends in a quadratic filter. A narrower linear filter takes over below a half-pixel radius to reduce light leaking around foreground edges. The red, green and blue energy of the original disc is distributed over at most three pixels on each axis. Very dim outer samples are discarded to avoid painting opaque dark squares. The near disc retains its rim and hot core. No extra texture, draw call or light object is required.
+
+Run `python tools/obstruction_lights.py` to check the shader constants, timing and 15 radii with 1,024 positions apiece. A separate 96 × 96 sweep at peak power and a half-pixel radius found 22.9% completely dark positions before filtering and none after. These are CPU samples of the emission term with no occlusion, exposure or post-processing. A one-pixel foreground edge can still leave some glow visible around its sides. The filter writes opaque depth. Check anti-aliasing, background windows, dusk contrast and camera motion in flight.
+
+## Shared boundaries
+
+The two halves of a high-rise can arrive as separately clipped map features. When a roof crosses just one tile boundary along a measurable segment, the lighting clock uses the position of the cut and the source height. At corners and isolated points the local clock remains in use. For 53 sampled distant districts this brought 66 mismatches among 69 coincident lamp pairs down to zero. All 10,765 interior or otherwise excluded lamps retained their previous timing. Close but distinct roofs can now flash together when they have the same height and fall into the same one of 32 boundary bands. Differently cut or differently tagged features can still disagree. The two meshes keep separate damage ownership, so removing one half does not remove the neighbouring half.
+
+## One International Finance Centre
+
+In Hong Kong the four apertures now sit at 210.08 m on the model, above the 209.98 m rib tips. With the camera level, all 288 centre rays clear the roof in both models. Previously 32 cleared it at close detail and 40 in the distant model. At one degree below the horizontal there are fewer clear centres in the distant model, 240 instead of 264. The height is a model adjustment, not a survey of the installed lights.
+
 ## Damage and distance
 
 The damage record for a generated lot uses its outline and rounded source height. Deriving that height from the placed roof and foundation could move half-metre values across a rounding boundary when terrain samples changed. A Manhattan outline with a 101.5 m tower reproduced the error on a controlled 3 cm change of terrain. The same four lights now follow the same building at either detail level. A half-metre tie has a separate damage key even if another building on the same outline has the adjacent whole-metre height. This distinction leaves the seed used for window details alone. Changed footprints, distinct data sources or coincident parcels can still be ambiguous.
