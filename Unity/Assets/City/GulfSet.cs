@@ -70,18 +70,85 @@ namespace ReCivil {
             Spire(248,267,1);
         }
         void Kuwait(){
-            int n=far?6:14;
+            // Concrete diameters at grade are 20, 18 and 12 m. The
+            // observation galleries interrupt the enamel on the main shaft.
+            const int concrete=0xe2e1cf;
+            int[] tile={0x26617a,0x3b7c90,0x5b8b97,0x347588,0x539190,0x487889,0x729299,0x4d8495};
+            void Globe(float x,float y,float z,float radius,float lo,float hi){
+                bool deck=hi>lo;
+                int count=far?20:radius>10?96:56,rows=far?8:radius>10?36:22;
+                float Width(float dy)=>Mathf.Sqrt(Mathf.Max(.01f,radius*radius-dy*dy));
+                float edge=radius*.992f;
+                float a=-edge;
+                var lower=Ring(count,Width(a),y+a,0,1,x,z);
+                void Row(float b,int row,bool pane){
+                    var upper=Ring(count,Width(b),y+b,0,1,x,z);
+                    for(int j=0;j<count;j++){
+                        int k=(j+1)%count;
+                        if(pane){
+                            GlassQuad(lower[j],lower[k],upper[k],upper[j],0x5d8390);
+                            if(!far && (j&1)==0)Beam(lower[j],upper[j],.057f,0xe3e4db,0,5);
+                        }else{
+                            // Interleaved cool and muted panels on a single skin.
+                            int hash=unchecked(j*73856093 ^ row*19349663);
+                            int tint=far?0x467c8b:tile[(hash^(hash>>6)^(hash>>11))&7];
+                            if(far)Quad(lower[j],lower[k],upper[k],upper[j],tint);
+                            else{
+                                // Shared scalloped seams avoid a coplanar decal layer.
+                                // The next row uses the exact same edge as this one.
+                                Vector3 Edge(Vector3 u,Vector3 v,float t){
+                                    var midpoint=(u+v)*.5f;
+                                    if(Mathf.Abs(t)>=edge-.001f || deck && (t==lo || t==hi))return midpoint;
+                                    float h=t-.042f-.145f*(1-t*t/(radius*radius));
+                                    return Polar(Width(h)+.032f,y+h,-2*Mathf.PI*(j+.5f)/count)+V(x,0,z);
+                                }
+                                var p=Edge(lower[j],lower[k],a);var q=Edge(upper[j],upper[k],b);
+                                Quad(lower[j],p,q,upper[j],tint);
+                                Quad(p,lower[k],upper[k],q,tint);
+                            }
+                        }
+                    }
+                    lower=upper;a=b;
+                }
+                for(int r=1;r<=rows;r++){
+                    float b=edge*Mathf.Sin(Mathf.PI*(r/(float)rows-.5f));
+                    if(deck && a<lo && b>=lo){
+                        if(lo-a>.001f)Row(lo,r,false);
+                        Row(hi,r,true);
+                    }
+                    if(b>a+.001f)Row(b,r,false);
+                }
+                if(!deck)return;
+                // Recess the opaque inner wall from the breakable gallery.
+                Drum(count/2,Width(lo)*.82f,Width(hi)*.82f,y+lo-.19f,y+hi+.15f,0x324e5c,3,x,z);
+                foreach(float t in new[]{lo,hi}){
+                    float r=Width(t);
+                    Drum(count,r+.21f,r+.18f,y+t-.095f,y+t+.095f,concrete,0,x,z);
+                    if(!far)Drum(count,r+.11f,r+.11f,y+t-.23f,y+t-.19f,0xc1d2ce,0,x,z);
+                }
+            }
             for(int i=0;i<3;i++){
                 float x=i==0?0:i==1?-35:25,z=i==0?0:i==1?19:26,h=i==0?187:i==1?147:113;
-                Drum(2*n,i==2?3:7,.42f,-5,h,0xe2e1cf,0,x,z);
+                float toe=i==0?10:i==1?9:6;
+                int n=far?12:36;
+                Drum(n,toe,toe,-5,0,concrete,0,x,z);
+                Drum(n,toe,.42f,0,h-.46f,concrete,0,x,z);
+                Drum(n,.42f,.32f,h-.46f,h-.11f,0xa6aeaf,0,x,z);
+                CrestBeacon(V(x,h-.11f,z),.43f,3);
+                if(!far){
+                    Drum(n,toe+.51f,toe+.36f,.02f,.43f,0xb0afa6,0,x,z);
+                    for(int k=0;k<12;k++){
+                        float u=k*Mathf.PI/6;
+                        var basePoint=Polar(toe,.43f,u)+V(x,0,z);
+                        var neck=Polar(toe-(toe-.42f)*8/(h-.46f),8,u)+V(x,0,z);
+                        Beam(basePoint,neck,.084f,0xc9c9bf,0,5);
+                    }
+                }
                 if(i==2)continue;
-                float y=i==0?84:72;
-                Ball(x,y,z,18,18,0x467f8e,4,n);
-                if(i==0){
-                    Drum(n*2,17.8f,16.3f,y+3,y+9,Dark,3);
-                    Drum(n*2,18,18,y+2,y+3,White);
-                    Ball(0,123,0,8,8,0x488899,4,n);
-                    Drum(n*2,8.2f,8,122,125,0xe2eef2,3);
+                if(i==1)Globe(x,75,z,16.2f,0,0);
+                else{
+                    Globe(0,76,0,18,3.5f,8.2f);
+                    Globe(0,123,0,8,-1.27f,1.83f);
                 }
             }
         }
@@ -124,7 +191,12 @@ namespace ReCivil {
             for(int i=0;i<4;i++)Drum(n,19.3f,19.3f,219+i*5,220+i*5,0xffb358,5);
             for(int j=0;j<n;j++){
                 float a=j*2*Mathf.PI/n;
-                Beam(Polar(15,241,a),Polar(19,278+22*Mathf.Cos(a),a),far?.9f:.55f,Steel);
+                var foot=Polar(15,241,a);
+                var tip=Polar(19,278+22*Mathf.Cos(a),a);
+                float radius=far?.9f:.55f;
+                if(j!=0){Beam(foot,tip,radius,Steel);continue;}
+                BeaconPost(foot,tip,radius,.55f,.55f,5,Steel);
+                CrestBeacon(tip+Vector3.right*.21f,.43f,3);
             }
             Drum(n,6,9,249,256,0xffa03d,5);
         }

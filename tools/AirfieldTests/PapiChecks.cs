@@ -10,6 +10,167 @@ static class PapiChecks {
     static void Test(bool ok,string text){
         if(!ok)throw new Exception(text);
     }
+    static void CheckAtlanta(Runway row,ApproachLights book){
+        var site=AirfieldArt.Layout.Atlanta;
+        float length=(float)row.Length;
+        int probes=row.Low=="09L"?7:row.Low=="08R"?14:row.Low=="08L"?98:88;
+        foreach(bool rev in new[]{false,true}){
+            string a=rev?row.High:row.Low,b=rev?row.Low:row.High;
+            float x=rev?row.HighOffset:row.LowOffset,y=rev?row.LowOffset:row.HighOffset;
+            Test(AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,x,y,row.Concrete)==site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length+1,row.Width,x,y,true)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width+1,x,y,true)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,x+1,y,true)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,x,y,false)!=site,"Atlanta gate "+a);
+            var raw=book.Find(row.Code,a);
+            var fallback=AirfieldArt.SiteGuide(site,a,default,true);
+            float feet=a=="08R" || a=="09L"?0:a=="27R"?1400:2400;
+            Test(raw.Count==4 && raw.Degrees==3 && raw.Count==fallback.Count && raw.Degrees==fallback.Degrees &&
+                 raw.Side==fallback.Side && raw.Station==fallback.Station &&
+                 AirfieldArt.SiteGuide(site,a,raw,false).Count==0 &&
+                 Math.Abs(AirfieldArt.ApproachSpan(site,a)-feet*.3048f)<.001f,"Atlanta guidance "+a);
+            foreach(bool near in new[]{true,false}){
+                var mesh=new Batch();
+                AirfieldArt.BuildRunway(mesh,length,row.Width,a,b,true,false,near,row.Code,x,y,true,false);
+                int blank=0,starters=0,green=0,red=0;
+                for(int i=0;i+3<mesh.V.Count;i++){
+                    if(mesh.Surface(i)!=5)continue;
+                    var v=(mesh.V[i]+mesh.V[i+2])*.5f;
+                    int mode=(int)((mesh.FacadeUV(i).y+1)*.25f);
+                    float s=length*.5f+v.z;
+                    if(mesh.Tint(i)==0x64ff93 && mode>0){
+                        Test(Math.Abs(s-x+1.524f)<.003f,"Atlanta green threshold "+a);green++;
+                        if(mode==5)red++;
+                    }
+                    if(mode==-1 && mesh.Tint(i)==0xff3120 && Math.Abs(s+1.524f)<.003f)red++;
+                    if(s>0 && s<x && v.y<.11f && Math.Abs(v.x)<.01f){
+                        Test(mode==-1,"Atlanta reciprocal centreline "+a);blank++;
+                    }
+                    if(s>0 && s<x && mode==4 && mesh.Tint(i)==0xff3120)starters++;
+                    i+=3;
+                }
+                Test(green==(feet==0?8:a=="26R" || a=="26L" || a=="27R"?18:49) && red==8 &&
+                     blank==(a=="27R"?10:0) && starters==(a=="27R"?4:0),"Atlanta end rows "+a);
+                var fit=ApproachGround.Create(row,new Runway.Profile(10),rev,mesh);
+                Test(fit!=null && fit.Count==probes,"Atlanta survey "+a);
+                int calls=0;
+                while(!fit.Ready){
+                    int start=calls;
+                    fit.Advance(6371010,0,(_,lat,lon)=>{calls++;return 13;});
+                    Test(calls>start && calls-start<=8,"Atlanta survey slice");
+                }
+                var old=mesh.V.ToArray();
+                fit.Apply(mesh);
+                for(int i=0;i<old.Length;i++){
+                    var p=old[i];
+                    if(Math.Abs(p.z)<length*.5 || mesh.Surface(i)==33)Test(p==mesh.V[i],"Atlanta moved deck or PAPI");
+                    if(mesh.Surface(i)==5 && Math.Abs(p.z)>length*.5+20)
+                        Test(mesh.V[i].y>p.y+1.5f,"Atlanta missed approach bar "+a);
+                }
+                var dark=new Batch();
+                AirfieldArt.BuildRunway(dark,length,row.Width,a,b,false,false,near,row.Code,x,y,true,false);
+                Test(!Enumerable.Range(0,dark.V.Count).Any(i=>dark.Surface(i)==5 || dark.Surface(i)==33),
+                     "Atlanta unlit array "+a);
+            }
+        }
+    }
+
+
+    static void CheckTaoyuan(Runway row,ApproachLights book){
+        float length=(float)row.Length;
+        var site=AirfieldArt.Layout.Taoyuan;
+        foreach(bool reverse in new[]{false,true}){
+            string a=reverse?row.High:row.Low,b=reverse?row.Low:row.High;
+            float x=reverse?row.HighOffset:row.LowOffset,y=reverse?row.LowOffset:row.HighOffset;
+            Test(AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,x,y,row.Concrete)==site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,x+1,y,true)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,x,y,false)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length+1,row.Width,x,y,true)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width+1,x,y,true)!=site,"Taoyuan gate "+a);
+            var guide=AirfieldArt.SiteGuide(site,a,default,true);
+            Test(guide.Count==4 && guide.Side=='L' && guide.Degrees==3 &&
+                 guide.Station==(a=="05L"?404:a=="05R"?393:394) &&
+                 AirfieldArt.SiteGuide(site,a,book.Find(row.Code,a),false).Count==0 &&
+                 AirfieldArt.ApproachSpan(site,a)==900,"Taoyuan left PAPI "+a);
+            foreach(bool near in new[]{false,true}){
+                var mesh=new Batch();
+                AirfieldArt.BuildRunway(mesh,length,row.Width,a,b,true,false,near,row.Code,x,y,true,false);
+                int green=0,red=0,edges=0,centre=0,pre=0,side=0;
+                for(int i=0;i+3<mesh.V.Count;i++){
+                    if(mesh.Surface(i)!=5)continue;
+                    var v=(mesh.V[i]+mesh.V[i+2])*.5f;
+                    int mode=(int)((mesh.FacadeUV(i).y+1)*.25f);
+                    float s=length*.5f+v.z;
+                    if(mode==1 && mesh.Tint(i)==0x64ff93){
+                        Test(Math.Abs(s-x-1.5f)<.003f && Math.Abs(v.x)<30,"Taoyuan no wings "+a);green++;
+                    }
+                    if(mode==-1 && mesh.Tint(i)==0xff3120 && Math.Abs(s-.4f)<.003f)red++;
+                    if(mode==1 && v.y>.13f && s<x && mesh.Tint(i)==0xff3120)side++;
+                    if(v.y<.11f){
+                        if(Math.Abs(v.x)<.01f){
+                            centre++;
+                            if(s<x){Test(mode==-1,"Taoyuan reciprocal rollout "+a);pre++;}
+                        }else{
+                            edges++;
+                            if(s<x)Test(mode==4 && mesh.Tint(i)==0xff3120,"Taoyuan red starter "+a);
+                        }
+                    }
+                    i+=3;
+                }
+                Test(green==20 && red==8 && side==(near?54:18) && centre==(int)(length/15) &&
+                     edges==2*(int)(length/30) && pre==(a=="05R"?7:a=="23L"?23:0),"Taoyuan optics "+a);
+                var dark=new Batch();
+                AirfieldArt.BuildRunway(dark,length,row.Width,a,b,false,false,near,row.Code,x,y,true,false);
+                Test(!Enumerable.Range(0,dark.V.Count).Any(i=>dark.Surface(i)==5 || dark.Surface(i)==33),
+                     "Taoyuan unlit array "+a);
+            }
+        }
+    }
+
+
+    static void CheckMadrid(Runway row,ApproachLights book){
+        float length=(float)row.Length;
+        var site=AirfieldArt.Layout.Madrid;
+        foreach(bool reverse in new[]{false,true}){
+            string a=reverse?row.High:row.Low,b=reverse?row.Low:row.High;
+            float x=reverse?row.HighOffset:row.LowOffset,y=reverse?row.LowOffset:row.HighOffset;
+            Test(AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,x,y,false)==site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,x+1,y,false)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,x,y,true)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length+1,row.Width,x,y,false)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width+1,x,y,false)!=site,"Madrid gate "+a);
+            var raw=book.Find(row.Code,a);
+            var fallback=AirfieldArt.SiteGuide(site,a,default,true);
+            int station=a=="18R"?422:a=="18L"?416:a=="32L"?381:a=="32R"?386:0;
+            Test(raw.Station==station && fallback.Station==station && raw.Count==fallback.Count &&
+                 (x>0?raw.Count==4 && raw.Side=='B' && raw.Degrees==3 && fallback.Side=='B' && fallback.Degrees==3:
+                      fallback.Known && fallback.Count==0) && AirfieldArt.SiteGuide(site,a,raw,false).Count==0 &&
+                 AirfieldArt.ApproachSpan(site,a)==(x>0?900:0),"Madrid guides "+a);
+            foreach(bool near in new[]{false,true}){
+                var mesh=new Batch();
+                AirfieldArt.BuildRunway(mesh,length,row.Width,a,b,true,false,near,row.Code,x,y,false,false);
+                int green=0,red=0,touch=0,side=0;
+                float extent=0;
+                for(int i=0;i+3<mesh.V.Count;i++){
+                    if(mesh.Surface(i)!=5)continue;
+                    var v=(mesh.V[i]+mesh.V[i+2])*.5f;
+                    int mode=(int)((mesh.FacadeUV(i).y+1)*.25f);
+                    float s=length*.5f+v.z-x;
+                    if(mode==1 && mesh.Tint(i)==0x64ff93 && Math.Abs(s-1.5f)<.003f)green++;
+                    if(mode==1 && mesh.Tint(i)==0xff3120 && Math.Abs(v.y-.12f)<.001f)red++;
+                    if(mode==1 && v.y>.13f && s<0){
+                        extent=Math.Max(extent,-s);
+                        if(mesh.Tint(i)==0xff3120)side++;
+                    }
+                    if(mode==1 && s>=29 && s<=915 && Math.Abs(v.x)>10 && Math.Abs(v.x)<15)touch++;
+                    i+=3;
+                }
+                Test(green==(x>0?30:0) && red==8 && Math.Abs(extent-(x>0?900:0))<.003f &&
+                     touch==(x>0?(near?90:30):0) && side==(x>0?(near?54:18):0),"Madrid optics "+a);
+            }
+        }
+    }
+
     static void CheckToronto(Runway row,ApproachLights book){
         float length=(float)row.Length;
         var site=AirfieldArt.Layout.Toronto;
@@ -291,7 +452,7 @@ static class PapiChecks {
                 var batch=new Batch();
                 var g0=rev?high:low;var g1=rev?low:high;
                 float l0=rev?row.HighOffset:row.LowOffset,l1=rev?row.LowOffset:row.HighOffset;
-                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK" || row.Code=="LFPG" || row.Code=="KSEA" || row.Code=="EDDF" || row.Code=="RKSI" || row.Code=="EHAM" || row.Code=="ZSPD" || row.Code=="ZBAA" || row.Code=="YSSY" || row.Code=="CYYZ");
+                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK" || row.Code=="LFPG" || row.Code=="KSEA" || row.Code=="EDDF" || row.Code=="RKSI" || row.Code=="EHAM" || row.Code=="ZSPD" || row.Code=="ZBAA" || row.Code=="YSSY" || row.Code=="CYYZ" || row.Code=="LEMD" || row.Code=="RCTP" || row.Code=="KATL");
                 AirfieldArt.BuildRunway(batch,(float)row.Length,row.Width,rev?row.High:row.Low,rev?row.Low:row.High,
                     row.Lit,false,close,row.Code,l0,l1,row.Concrete,true,g0,g1);
                 var lenses=new List<int>();
@@ -325,6 +486,8 @@ static class PapiChecks {
                 int expected=0;
                 for(int s=-1;s<=1;s+=2){
                     var g=s<0?g0:g1;
+                    if(row.Code=="RCTP")g=AirfieldArt.SiteGuide(AirfieldArt.Layout.Taoyuan,(s<0)!=rev?row.Low:row.High,g,row.Lit);
+                    if(row.Code=="LEMD" && ((s<0)!=rev?row.LowOffset:row.HighOffset)==0)continue;
                     if(row.Code=="EHAM"){
                         string end=(s<0)!=rev?row.Low:row.High;
                         if(end=="18L" || end=="36L")continue;
@@ -373,6 +536,9 @@ static class PapiChecks {
                 Test(expected==lenses.Count,row.Code+" unexpected directional faces");
             }
         }
+        foreach(var row in rows)if(row.Code=="KATL")CheckAtlanta(row,book);
+        foreach(var row in rows)if(row.Code=="RCTP")CheckTaoyuan(row,book);
+        foreach(var row in rows)if(row.Code=="LEMD")CheckMadrid(row,book);
         foreach(var row in rows)if(row.Code=="CYYZ")CheckToronto(row,book);
         foreach(var row in rows)if(row.Code=="YSSY")CheckSydney(row,book);
         foreach(var row in rows)if(row.Code=="ZBAA")CheckCapital(row,book);
@@ -486,7 +652,7 @@ static class PapiChecks {
             Test(Math.Abs(AirfieldArt.ApproachSpan(kennedy,end)-(approach?731.52f:0))<.002f,
                  "KJFK approach span "+end);
         }
-        Test(sources==1543 && other==161 && book.Count==known.Count,"Approach data coverage");
+        Test(sources==1547 && other==161 && book.Count==known.Count,"Approach data coverage");
         foreach(string end in new[]{"09L","09R","27L","27R"}){
             var g=book.Find("EGLL",end);
             float station=end=="09L"?417:end=="27R"?469:420;

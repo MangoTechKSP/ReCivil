@@ -66,6 +66,8 @@ namespace ReCivil {
                     float x=s*22.4f;
                     for(int j=-1;j<=1;j+=2)for(int t=-1;t<=1;t+=2)
                         Drum(far?5:9,.76f,.76f,.6f,h,DeltaSilver,0,x+j*1.41f,z+t*1.41f);
+                    // One lantern on the outer pipe of each taller bundle.
+                    if(k==1 || k==2)CrestBeacon(V(x+s*1.41f,h,z+(k==1?-1.41f:1.41f)),.86f,3);
                     if(!far)for(float y=14;y<h-1;y+=8.2f)
                         Box(4.45f,4.45f,y,y+.54f,Steel,0,x,z);
                 }
@@ -212,6 +214,11 @@ namespace ReCivil {
                     return Polar(r,Mathf.Lerp(328,h,v),a);
                 }
                 for(int j=0;j<cols;j++){
+                    if(j==0){
+                        var tip=Petal(0,1);
+                        Drum(far?6:12,.31f,.21f,tip.y-.08f,tip.y+.37f,DeltaSilver,0,tip.x,tip.z);
+                        CrestBeacon(tip+Vector3.up*.37f,.48f,2);
+                    }
                     var p=Petal(j,0);var q=Petal(j+1,0);
                     var t=Petal(j,1);var u=Petal(j+1,1);
                     Quad(p,q,u,t,0x829eac,3);Quad(q,p,t,u,DeltaShadow);

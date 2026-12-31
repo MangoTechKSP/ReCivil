@@ -113,6 +113,16 @@ namespace ReCivil {
                 if(side!=0)terminals.Add(r,side);
             }
         }
+        Runway lastPrimary;
+        internal Runway PrimaryFor(string airport){
+            // A catalogue belongs to one Airfields instance. Repeated IMGUI
+            // events for the same selection need no predicate or list scan.
+            if(string.IsNullOrEmpty(airport))return null;
+            if(lastPrimary!=null && string.Equals(lastPrimary.Code,airport,StringComparison.OrdinalIgnoreCase))return lastPrimary;
+            foreach(var row in Rows)
+                if(row.Primary && string.Equals(row.Code,airport,StringComparison.OrdinalIgnoreCase))return lastPrimary=row;
+            return null;
+        }
         public bool Terminal(Runway r,out int side)=>terminals.TryGetValue(r,out side);
         internal int SurveyRadius(Runway r)=>r.Code!="KTTS" && surveyed!=null && surveyed.Mapped(r.Code) &&
             !r.ApronObstructed && terminals.ContainsKey(r)?r.ApronSurveyRadius:0;
@@ -179,6 +189,12 @@ namespace ReCivil {
                     marginA=AirfieldArt.SeattlePad(r.Low)+5;
                     marginB=AirfieldArt.SeattlePad(r.High)+5;
                 }
+                if(layout==AirfieldArt.Layout.Atlanta)marginA=marginB=AirfieldArt.AtlantaPad+5;
+                if(layout==AirfieldArt.Layout.Taoyuan)marginA=marginB=AirfieldArt.TaoyuanPad+5;
+                if(layout==AirfieldArt.Layout.Madrid){
+                    marginA=Mathf.Max(45,AirfieldArt.MadridPad(r.Low)+5);
+                    marginB=Mathf.Max(45,AirfieldArt.MadridPad(r.High)+5);
+                }
                 if(layout==AirfieldArt.Layout.Toronto){
                     marginA=Mathf.Max(45,AirfieldArt.TorontoPad(r.Low)+5);
                     marginB=Mathf.Max(45,AirfieldArt.TorontoPad(r.High)+5);
@@ -195,6 +211,7 @@ namespace ReCivil {
                     marginB=Mathf.Max(45,AirfieldArt.FrankfurtPad(r.High)+5);
                 }
                 float reserve=layout==AirfieldArt.Layout.Heathrow?96:r.Width+34;
+                if(layout==AirfieldArt.Layout.Atlanta)reserve=90;
                 if(layout==AirfieldArt.Layout.Sydney && r.Low!="16L" && r.Low!="34R")reserve=96;
                 Add(g,new Grid.Clearance(a-axis*marginA,b+axis*marginB,reserve),corner);
                 if(terrainStarts!=null)continue;
@@ -230,7 +247,8 @@ namespace ReCivil {
                              layout==AirfieldArt.Layout.Frankfurt || layout==AirfieldArt.Layout.Incheon ||
                              layout==AirfieldArt.Layout.Schiphol || layout==AirfieldArt.Layout.Pudong ||
                              layout==AirfieldArt.Layout.Capital || layout==AirfieldArt.Layout.Sydney ||
-                             layout==AirfieldArt.Layout.Toronto)){
+                             layout==AirfieldArt.Layout.Toronto || layout==AirfieldArt.Layout.Madrid ||
+                             layout==AirfieldArt.Layout.Taoyuan || layout==AirfieldArt.Layout.Atlanta)){
                     for(int s=-1;s<=1;s+=2){
                         string id=s<0?r.Low:r.High;
                         float length=AirfieldArt.ApproachSpan(layout,id);
@@ -395,7 +413,7 @@ namespace ReCivil {
             AirfieldArt.BuildLayout(art,(float)r.Length,r.Width,low,high,
                 r.Lit,terminal,detail,r.Code,
                 item.Reversed?r.HighOffset:r.LowOffset,item.Reversed?r.LowOffset:r.HighOffset,r.Concrete,item.Mapped,
-                from,to,r.ApronAlong);
+                from,to,r.ApronAlong,item.Ground?.ArrestorRise??0);
             // Keep one eligibility check for every surveyed approach. A missing
             // guide is a supported result and does not touch the wheel surface.
             if(item.Ground==null)item.Ground=ApproachGround.Create(r,item.Alt,item.Reversed,art);
@@ -455,7 +473,9 @@ namespace ReCivil {
                     Area.ShowSurface(item.Root,false,ref item.MapHidden);
                     if(item.Deck.enabled)item.Deck.enabled=false;
                     item.Taxi(false);
-                    item.Rebase(earth);
+                    // Bare strips have no hidden work once their decks are off.
+                    // Surveyed terminal roots follow the body separately.
+                    if(item.Contact.Registered)item.Rebase(earth);
                 }
                 surveyed?.Tick(earth,material,false,false);
                 return;
@@ -518,6 +538,14 @@ namespace ReCivil {
     }
     public sealed partial class Flight {
         Airfields fields;
+        internal bool ApronPreview(string airport,out double latitude,out double longitude,out double heading,out int radius){
+            latitude=longitude=heading=0;radius=0;
+            var local=fields?.PrimaryFor(airport);
+            if(local==null || local.ApronObstructed || !fields.Terminal(local,out int side))return false;
+            heading=local.ApronSpawn(side,out latitude,out longitude);
+            radius=fields.SurveyRadius(local);
+            return true;
+        }
         internal Runway AirfieldSurface(Collider hit,out bool taxiway){
             taxiway=false;
             return fields==null?null:fields.Surface(hit,out taxiway);

@@ -77,7 +77,8 @@ namespace ReCivil {
         public static bool fail;
         public static ManualResetEventSlim gate=new ManualResetEventSlim(true),entered=new ManualResetEventSlim();
         readonly List<Lot> list=new List<Lot>{new Lot()};
-        public int Count=>list.Count;
+        public static int reads;
+        public int Count {get{reads++;return list.Count;}}
         public List<Lot>.Enumerator GetEnumerator(){
             Interlocked.Increment(ref draws);entered.Set();
             if(!gate.Wait(10000))throw new TimeoutException("gate");
@@ -122,7 +123,9 @@ static class Test {
             for(int i=0;i<100;i++){
                 l.Suspend();Check(Shader.Blank,"hidden globals");int write=Shader.writes;
                 l.Suspend();Tick(l,a,false);Check(Shader.writes==write,"hidden write");
+                int reads=Lots.reads;
                 Tick(l,a);Check(Shader.Bound&&Shader.mask==original&&Work(l)==null,"warm restore");
+                Check(Lots.reads-reads==a.Count,"warm restore scanned districts twice");
                 Check(Shader.Get("_ReCivilCentre").Equals(vectors[0])&&Shader.Get("_ReCivilEast").Equals(vectors[1])&&Shader.Get("_ReCivilNorth").Equals(vectors[2]),"vectors");
             }
             Check(Texture2D.uploads==uploads&&Texture2D.loads==uploads&&Lots.draws==draws&&ReferenceEquals(storage,Get(l,"reuse")),"rerasterized");
@@ -146,6 +149,64 @@ static class Test {
         }
         Console.WriteLine("PASS damage, district replacement, visibility settings, travel, empty list, texture loss, hard clear");
     }
+    static void EmptyAndSplit(){
+        var a=new List<Area>{new Area()};
+        using(var l=new MirageLights()){
+            for(int i=0;i<40;i++){
+                if(i%4==0)l.Suspend();
+                Tick(l,a,true,false);
+            }
+            Check(Shader.Blank && Work(l)==null && Get(l,"reuse")==null,"unlit scene");
+            a[0].Landmarks=1;
+            Tick(l,a,true,false);
+            Check(Work(l)!=null,"new landmark must start immediately");
+            Finish(l);Tick(l,a,true,false);Check(Shader.Bound,"new landmark");
+            // A remote append passes the focus check but still needs a split snapshot.
+            l.Suspend();a.Add(new Area(2));Tick(l,a,true,false);
+            Check(Shader.Bound && Work(l)==null,"hidden ordinary district");
+            a[1].Landmarks=1;
+            l.Suspend();Tick(l,a,true,false);
+            Check(Shader.Bound && Work(l)!=null,"new remote district skipped the split update");
+            Finish(l);Tick(l,a,true,false);Check(Shader.Bound,"split coverage");
+            l.Suspend();Tick(l,a,true,false,0,2);
+            Check(Shader.Blank && Work(l)!=null,"remote focus stale");
+            Finish(l);Tick(l,a,true,false,0,2);Check(Shader.Bound,"remote focus return");
+        }
+        Console.WriteLine("PASS empty eligibility, immediate landmark, remote append and split focus");
+    }
+    static void DamageSet(){
+        var a=new List<Area>{new Area()};
+        a[0].Destroyed.UnionWith(new[]{8,17});
+        using(var l=new MirageLights()){
+            Warm(l,a);Check(Shader.mask.centre==0,"damaged lot emitted");
+            l.Suspend();a[0].Destroyed.Clear();a[0].Destroyed.UnionWith(new[]{17,8});Tick(l,a);
+            Check(Shader.Bound && Work(l)==null,"reordered damage");
+            l.Suspend();a[0].Destroyed.Remove(8);a[0].Destroyed.Add(73);Tick(l,a);
+            Check(Shader.Blank && Work(l)!=null,"same-count damage replacement");
+            Finish(l);Tick(l,a);Check(Shader.Bound && Shader.mask.centre==255,"new damage set");
+        }
+        Console.WriteLine("PASS equal, reordered and replaced damage sets");
+    }
+    static void Allocation(){
+        var meter=typeof(GC).GetMethod("GetAllocatedBytesForCurrentThread");
+        if(meter==null)return;
+        var bytes=(Func<long>)Delegate.CreateDelegate(typeof(Func<long>),meter);
+        var a=new List<Area>();
+        for(int i=0;i<128;i++)a.Add(new Area());
+        using(var l=new MirageLights()){
+            Tick(l,a,true,false);
+            long start=bytes();
+            for(int i=0;i<100;i++)Tick(l,a,true,false);
+            Check(bytes()==start,"allocated for an empty coverage mask");
+            a[0].Destroyed.Add(8);Warm(l,a);
+            l.Suspend();Tick(l,a);
+            start=bytes();
+            for(int i=0;i<100;i++){l.Suspend();Tick(l,a);}
+            Check(bytes()==start,"allocated on unchanged damaged coverage");
+        }
+        Console.WriteLine("PASS empty and warm damaged coverage without managed allocations");
+    }
+
     static void Pending(){
         using(var l=new MirageLights()){
             int u=Texture2D.uploads;
@@ -185,7 +246,7 @@ static class Test {
     static void Main(){
         Shader.main=Thread.CurrentThread.ManagedThreadId;
         RoundTrip();
-        Invalidation();Pending();Errors();
+        Invalidation();EmptyAndSplit();DamageSet();Allocation();Pending();Errors();
         Console.WriteLine("PASS "+assertions+" checks");
     }
 }

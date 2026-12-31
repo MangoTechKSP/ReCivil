@@ -119,6 +119,10 @@ def extract(source):
     # Heathrow Aerodrome Manual 6.3.4 specifies a single four-unit bank on the left.
     for end, station in (("09L",417), ("27R",469), ("09R",420), ("27L",420)):
         catalog["EGLL",end] = ("4L", "3.000", f"{station:.2f}")
+    # ENAIRE LEMD AD 2.14. Both banks and approximate stations from
+    # orthophotos in the stored deck frame. Departure ends have no PAPI.
+    for end, station in (("18R",422), ("18L",416), ("32L",381), ("32R",386)):
+        catalog["LEMD",end] = ("4B", "3.000", f"{station:.2f}")
     # NAV CANADA CFS CYYZ, 24 Dec 2026. P3 all ends. Image stations in
     # the stored frame, with the right bank on 15R and nominal 3 degree slope.
     for end, station in (("05",492), ("23",393), ("06L",435), ("24R",483), ("06R",462),

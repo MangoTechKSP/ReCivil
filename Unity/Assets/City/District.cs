@@ -427,7 +427,12 @@ namespace ReCivil
             if(area>320 && Fits(r,ctr,3)){
                 bool premium=specialRoofCount<48 && height>=15 && (tank || height>55);
                 if(premium)specialRoofCount++;
+                int from=Details.V.Count;
                 new Equipment(Details,P(ctr,top),heading).Build(premium,tank && premium);
+                if(height>=100){
+                    if(roofUnits==null)roofUnits=new List<RoofUnit>();
+                    roofUnits.Add(new RoofUnit{Key=key,First=from,End=Details.V.Count});
+                }
             }
             // Reserve a complete pair of panel racks or skip the lot. Keep the
             // central equipment footprint free and stay inside the actual roof.
@@ -497,6 +502,49 @@ namespace ReCivil
         public int FireEscapes{get;private set;}
         public int BalconyStacks{get;private set;}
         public int SolarArrays{get;private set;}
+        struct RoofUnit { public int Key,First,End; }
+        List<RoofUnit> roofUnits;
+        // The rooftop plant is built before all raised parcels are known.
+        // Keep a full cooling unit on its roof, away from their walls and lamps.
+        void ClearRoofUnits(){
+            var units=roofUnits;
+            roofUnits=null;
+            if(units==null || Mounts==null)return;
+            var nearby=new List<Lot>();
+            foreach(var unit in units){
+                var owner=Housing.All[unit.Key-1];
+                var centre=P(owner.Centre,owner.Top);
+                nearby.Clear();
+                Housing.Nearby(centre,11,true,nearby);
+                // The 4.5 x 3 m housing contains this circle at every heading.
+                // Only act on a confirmed intersection with a low raised wing.
+                bool blocked=false;
+                foreach(var other in nearby){
+                    if(other==owner || other.Floor<=owner.Base || other.Floor>=owner.Top+1.6f ||
+                        other.Top<=owner.Top || other.Top>owner.Top+1.82f)continue;
+                    var probe=P(owner.Centre,Mathf.Max(owner.Top,other.Floor));
+                    if(other.InRange(probe,1.4f,out _)){blocked=true;break;}
+                }
+                if(!blocked)continue;
+                // Check four diagonal bays, including the aerial and trim in
+                // the three-metre margin. Retain the original if none fits.
+                for(int i=0;i<4;i++){
+                    var delta=new Vector3((i&1)==0?5:-5,0,(i&2)==0?-5:5);
+                    var p=centre+delta;
+                    if(!owner.Contains(new Vector2(p.x,p.z)) || CollapseReach.Front(owner,p,3,out _))continue;
+                    bool free=true;
+                    foreach(var other in nearby){
+                        if(other==owner || other.Top<owner.Top-.7f || other.Floor>owner.Top+4.1f)continue;
+                        var q=p;q.y=Mathf.Clamp(q.y,other.Floor,other.Top);
+                        if(other.InRange(q,3,out _)){free=false;break;}
+                    }
+                    if(!free)continue;
+                    for(int k=unit.First;k<unit.End;k++)Details.V[k]+=delta;
+                    break;
+                }
+            }
+        }
+
         int entranceCount,specialRoofCount;
         class Equipment:Form {
             public Equipment(Batch m,Vector3 p,float angle):base(m,p,angle){}
@@ -780,6 +828,7 @@ namespace ReCivil
             var prepared=PrepareSites();
             BuildParcels(data);
             SeatRoofLights();
+            ClearRoofUnits();
             heightSamples=null;
             // No scatter pass follows a distant build. Retain only the lots and geometry.
             urbanBits=blockedBits=vergeBits=null;
@@ -827,7 +876,9 @@ namespace ReCivil
                     }
                     if(l!=Landmark.Brooklyn)Footings(part.Far,anchor.y);
                     Register(part,l.Id,anchor.y);
-                    TowerLights(part,l,anchor.y);
+                    var lens=TowerLights(part,l,anchor.y);
+                    if(lens.HasValue && !G.Distant && G.Complexity>=2)
+                        AddMount(lens.Value,part.LotId);
                     Special++;
                 }
             }

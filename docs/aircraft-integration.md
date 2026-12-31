@@ -10,6 +10,7 @@ The ReCivil plugin targets KSP 1.12 and .NET Framework 4.7.2. No aircraft plugin
 | `bool FindPad(string query)` | Open the pad column with a site ID, name or alias. |
 | `bool IsOpen()` | Report whether Position or the departure picker is visible. |
 | `bool Close()` | Dismiss either view. A previously confirmed descent has its own controller. |
+| `bool TryGetApronPreview(string airport, out double latitude, out double longitude, out double heading, out int surveyRadius)` | Read the published apron reference pose and any horizontal survey bound in metres. |
 | `bool TryGetAirfieldSurface(UnityEngine.Collider collider, out string airport, out string lowEnd, out string highEnd, out bool taxiway)` | Identify an active ReCivil runway or taxi surface by collider identity. |
 
 Opening a search returns whether the panel accepted the request. Results load asynchronously. These calls never enable a departure, choose a runway end or move a vessel. Airport IDs are the stable database codes. An apron or taxi hit reports the associated primary strip and sets `taxiway` to true. A false return clears the strings and flag. It can still be a valid stock surface.
@@ -20,7 +21,9 @@ Use `PositionApi.FindAirport("KLAX")` for a known field or `PositionApi.OpenLaun
 
 The [apron list](aprons.tsv) contains one outbound reference pose per eligible airport. Columns are airport ID, side, latitude, longitude and clockwise true heading in degrees. The normal position is 137 m from the runway centreline facing the parallel taxiway. The heading already accounts for a reversed terminal side. KTTS uses a separate pose. Read the generated coordinates directly if displaying a preview. Never use the row index, a mapped bridge way, mesh order or the word `apron` as a gate identifier.
 
-Beta 17 exposes no public gate enumeration, reservation, pushback, boarding bridge motion or aircraft placement method. Bridge paths describe scenery. They have no verified stand ID, docking envelope or live interlock. `TryGetAirfieldSurface` identifies a hit on a streamed contact surface. It cannot certify stand clearance. The departure terrain check covers a 12 m ring. It cannot establish wing or tail clearance for a narrow-body aircraft or a 747-400. Do not advertise a supported maximum span at an ordinary apron.
+Call `PositionApi.TryGetApronPreview("KLAX", out lat, out lon, out heading, out radius)` on the main thread in flight. Pass the database airport ID, case insensitive. Use the browser to resolve IATA codes or translated names. A successful lookup returns degrees, including clockwise heading from true north. Zero radius means the horizontal survey is unavailable. This function consults the local catalogue even if the airport has not been enabled or streamed. It does not test wheel contact, occupancy, loaded terrain or the player's launch settings. Failure returns four zeros. Never place a vessel from a preview.
+
+ReCivil exposes no public gate enumeration, reservation, pushback, boarding bridge motion or aircraft placement method. Bridge paths describe scenery. They have no verified stand ID, docking envelope or live interlock. `TryGetAirfieldSurface` identifies a hit on a streamed contact surface. It cannot certify stand clearance. The departure terrain check covers a 12 m ring. It cannot establish wing or tail clearance for a narrow-body aircraft or a 747-400. Do not advertise a supported maximum span at an ordinary apron.
 
 ### In-flight clearance estimates
 

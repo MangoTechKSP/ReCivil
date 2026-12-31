@@ -81,6 +81,8 @@ namespace ReCivil {
             }
             Box(39,39,top,h-2,0x354858,16);
             Box(25,25,h-2,h-.8f,0x566571);
+            // Leave room for the lamp and its weather cover above the truss.
+            float frame=h-(hotel?.55f:.40f);
             for(int k=0;k<4;k++){
                 float a=-k*Mathf.PI*.5f;
                 float span=hotel?45:43;
@@ -91,14 +93,31 @@ namespace ReCivil {
                     float f=(float)j/bays;
                     var p=post(f,top);
                     if(hotel){
-                        Beam(p,post(f+.5f/bays,h),1.1f,0xdee0d9,0,4);
-                        Beam(post(f+.5f/bays,h),post(f+1f/bays,top),1.1f,0xdee0d9,0,4);
+                        Beam(p,post(f+.5f/bays,frame),1.1f,0xdee0d9,0,4);
+                        Beam(post(f+.5f/bays,frame),post(f+1f/bays,top),1.1f,0xdee0d9,0,4);
                     }else{
-                        Beam(p,post(f,h),far?1.1f:.62f,0xcfd4d3,0,4);
-                        if(!far)BeijingStrip(post(f,top+1),post(f,h),n,.26f,0xffc478,.69f,5);
+                        Beam(p,post(f,frame),far && j!=0?1.1f:.62f,0xcfd4d3,0,4);
+                        if(!far)BeijingStrip(post(f,top+1),post(f,frame),n,.26f,0xffc478,.69f,5);
                     }
                 }
-                Beam(post(0,h-.5f),post(1,h-.5f),.5f,Steel,0,4);
+                Beam(post(0,frame-.5f),post(1,frame-.5f),.5f,Steel,0,4);
+                // Pick the actual corner upright or the first truss apex.
+                // The coarser screen has wider beams, but shares this axis.
+                var mount=post(hotel?.125f:0,frame);
+                float seat=frame+(hotel?1.02f:.84f);
+                int sides=far?5:10;
+                Drum(sides,.244f,.213f,frame-.07f,frame+.14f,0x636e74,0,mount.x,mount.z);
+                Drum(sides,.108f,.097f,frame+.14f,seat,0x9ba3a9,0,mount.x,mount.z);
+                Drum(sides,.175f,.245f,seat,seat+.07f,0x636e74,0,mount.x,mount.z);
+                if(!far){
+                    Drum(14,.257f,.263f,seat+.07f,seat+.111f,0xbfc5c6,0,mount.x,mount.z);
+                    for(int bolt=0;bolt<4;bolt++){
+                        var lug=mount+Polar(.21f,0,bolt*Mathf.PI*.5f);
+                        Drum(6,.019f,.018f,seat+.11f,seat+.135f,0x445059,0,lug.x,lug.z);
+                    }
+                }
+                MastOptics(mount.x,mount.z,seat+(far?.07f:.111f),seat+.42f,.152f);
+                m.ObstructionHead(World(V(mount.x,seat+.25f,mount.z)),3);
             }
             if(!far){
                 Box(hotel?61:53,hotel?61:59,-4,9,0x445461,3);

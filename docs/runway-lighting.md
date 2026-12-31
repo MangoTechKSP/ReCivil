@@ -91,6 +91,14 @@ The centre runway's wheel surface now includes the arrow-marked pavement beyond 
 
 All four [strips](incheon-runways.md) have 120 m stopways. The red stopway lamps face outbound traffic. Compare concrete depths of 300 m at the eastern thresholds, 700 m at 16L and 34R, and 842 m at 16R and 34L. The game keeps its existing contact deck. The terrain survey takes up to eight samples per step and shares its results between detail levels. The regression raises a synthetic terrain plane 2 m to exercise flush lights, raised rows and unchanged PAPI positions.
 
+## Taiwan Taoyuan
+
+Look for inset lights on the south runway's two displaced thresholds and a full-width green threshold row at each landing end. Compare the northern asphalt with the pale starter areas to the south. See [Taoyuan](taoyuan-runways.md) for source dates, placement estimates and terrain limitations.
+
+## Madrid–Barajas
+
+Look for white approach bars and two four-unit PAPI banks on 18L, 18R, 32L and 32R. On the reciprocal ends the red end rows remain visible without inbound approach guidance. See [Madrid](madrid-runways.md) for measured offsets and the two decorative arrestor beds.
+
 ## Toronto Pearson
 
 Compare 05 and 23 at dusk. The northeast approach to 23 has no array. At the other end, 05 has red side rows, white bars and sequenced lights. Look for the right-hand PAPI at 15R and the missing hardware at the two crossings on the 33R extension. See the [lighting inventory and crossing limits](toronto-runways.md).

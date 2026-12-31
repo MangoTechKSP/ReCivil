@@ -2,8 +2,6 @@ using UnityEngine;
 
 namespace ReCivil {
     public sealed partial class AirfieldArt {
-        const int TorontoAsphalt=59;
-
         // The CFS declared lengths differ slightly from this stored frame.
         // Keep the original deck and the physical takeoff ends.
         static bool TorontoPair(string a,string b,float length,float x,float y){
@@ -35,7 +33,7 @@ namespace ReCivil {
                                                (north && Mathf.Abs(z-z2)<halfGap);
             int tar=north?0x4e5456:west?0x595659:crossing?0x707375:inner?0x757977:0x686b69;
             Box(width+7,length,-2,-.045f,0x696864);
-            Patch(0,0,width,length,tar,crossing?-.012f:0,TorontoAsphalt);
+            Patch(0,0,width,length,tar,crossing?-.012f:0,Batch.AsphaltStyle);
             // 05/23 keeps its markings through both intersections. Interrupt
             // the other course at grade and keep vertical skirts out of both.
             float bottom=-half-TorontoPad(low),top=half+TorontoPad(high);
@@ -156,8 +154,8 @@ namespace ReCivil {
                 void Fade(float a,float b,float l,float r,int tone,int outTone){
                     float side=k==0?0:-1;
                     int i=m.V.Count;
-                    if(t>0)m.Face(P(side*l,a),P(side*r,b),P(r,b),P(l,a),tone,TorontoAsphalt);
-                    else m.Face(P(l,a),P(r,b),P(side*r,b),P(side*l,a),tone,TorontoAsphalt);
+                    if(t>0)m.Face(P(side*l,a),P(side*r,b),P(r,b),P(l,a),tone,Batch.AsphaltStyle);
+                    else m.Face(P(l,a),P(r,b),P(side*r,b),P(side*l,a),tone,Batch.AsphaltStyle);
                     m.SetTint(i+1,outTone);m.SetTint(i+2,outTone);
                 }
                 Fade(begin,peak,.69f,1,pavement,shade);

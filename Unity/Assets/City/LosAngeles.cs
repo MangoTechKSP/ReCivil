@@ -229,7 +229,7 @@ namespace ReCivil {
             }
         }
 
-        void LosAngelesFrames(int dir,float end,float clear,bool alsf,float baseY=-2){
+        void LosAngelesFrames(int dir,float end,float clear,bool alsf,float baseY=-2,bool alignment=true){
             // Low frangible frames only beyond the paved overrun. These are
             // visual supports at the local runway datum, with no colliders.
             void Rack(float x,float z,float span){
@@ -238,7 +238,7 @@ namespace ReCivil {
                 for(int j=0;j<count;j++)
                     Box(.14f,.16f,baseY,.52f,0x736e68,0,x+(2*j+1-count)*span*.37f,z);
             }
-            for(int j=alsf?1:2;j<=24;j+=alsf?1:2){
+            for(int j=alsf?1:2;j<=(alignment?24:14);j+=alsf?1:2){
                 float d=j*100*BayFoot;
                 if(d<clear)continue;
                 float z=-dir*(end+d);

@@ -324,7 +324,12 @@ namespace ReCivil
                     float t=j/(float)n;
                     var a=crown[i]+(crown[(i+1)%6]-crown[i])*t;
                     var top=a+V(0,17.3f-(i%3)*1.22f-Mathf.Sin(t*Mathf.PI)*5.6f,0);
-                    Beam(a,top,far?.63f:.38f,j%2==0?bronze:ebony,0,4);
+                    float radius=far?.63f:.38f;
+                    if(i==0 && j==0){
+                        // Seal the first high fin at the radius of its amber collar.
+                        BeaconPost(a,top,radius,.38f,.41f,4,bronze);
+                        CrestBeacon(top-Vector3.right*.24f,.36f,3);
+                    }else Beam(a,top,radius,j%2==0?bronze:ebony,0,4);
                     if(j==0)Beam(top-V(0,.45f,0),top,.41f,0xffbb79,5,4);
                 }
             }

@@ -1,6 +1,6 @@
 # Los Angeles International Airport (KLAX)
 
-The Bradley headhouse, West Gates and two terminal connections replace four map records. All 116 mapped bridge paths remain available. The Theme Building and control tower have separate surveyed positions. The [mesh](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.24/Unity/Assets/City/TerminalKLAX.cs) includes the asymmetric wave roofs and arch ties. Cladding, glazing and trim depths are interpretations of photographs.
+The Bradley headhouse, West Gates and two terminal connections replace four map records. All 116 mapped bridge paths remain available. The Theme Building and control tower have separate surveyed positions. The [mesh](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.25/Unity/Assets/City/TerminalKLAX.cs) includes the asymmetric wave roofs and arch ties. Cladding, glazing and trim depths are interpretations of photographs.
 
 ## Architectural evidence and interpretation
 

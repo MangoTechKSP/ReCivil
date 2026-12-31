@@ -209,6 +209,8 @@ namespace ReCivil {
             }
             for(int i=0;i<count;i++)for(int j=0;j<sections;j++){
                 var p=Point(i,j);var q=Point(i+1,j);
+                // Seat the socket in the top chord at the midpoint of the span.
+                if(i==count/2 && j==0)CrestBeacon(p+Vector3.forward*.08f,.67f);
                 if(far){ Quad(p,q,Point(i+1,j+1),Point(i,j+1),White);continue;}
                 Beam(p,q,.29f,White,j%3==0?5:0,4);
                 Beam(p,Point(i+1,j+1),.162f,0xc8cfd4,0,3);

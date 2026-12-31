@@ -148,11 +148,12 @@ namespace ReCivil {
             public double Height,Slope;
             public Profile(double height,double slope=0){Height=height;Slope=slope;}
         }
+        internal static bool ValidTerrain(double height)=>height>=-12000 && height<20000;
         public Profile Fit(double radius,double[] terrain,double publishedRise=0){
             if(terrain==null || terrain.Length<2 || !(radius>0))throw new ArgumentException("Runway samples");
             int last=terrain.Length-1;
             for(int i=0;i<=last;i++)
-                if(!(terrain[i]>=-12000 && terrain[i]<20000))throw new InvalidDataException("Terrain unavailable at "+Code);
+                if(!ValidTerrain(terrain[i]))throw new InvalidDataException("Terrain unavailable at "+Code);
             // Do not impose a grade on a flattened airport or follow an
             // inverted heightfield. The surveyed rise also caps endpoint noise.
             double rise=Math.Max(0,terrain[last])-Math.Max(0,terrain[0]);

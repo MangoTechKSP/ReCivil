@@ -689,9 +689,11 @@ namespace ReCivil {
             Drum(n,r*.31f,r*.18f,roof,roof+15,Dark,16);
             for(int i=0;i<10;i++){
                 float b=roof+15,delta=(l.Height-b)/10;
-                Drum(far?6:12,3.8f-i*.33f,3.47f-i*.33f,b+delta*i,b+delta*(i+1),
-                    i%2==1?0xc54738:White,i==9?5:0);
+                float end=i==9?l.Height-.54f:b+delta*(i+1);
+                Drum(far?6:12,3.8f-i*.33f,3.47f-i*.33f,b+delta*i,end,
+                    i%2==1?0xc54738:White);
             }
+            MastLantern(l.Height,.5f);
         }
         void AsianGate(){
             int stone=0xc99d70;
@@ -755,26 +757,118 @@ namespace ReCivil {
             Drum(18,18,14,-1,12,Dark,3);Drum(18,6,5,26,32,0x99b4c5,16);
         }
         void AsianCocoon(){
-            int n=far?12:30,rows=far?7:21;
+            // Three glazed student lounges interrupt the white diagrid. Two
+            // near rows share a three-storey belt and one distant mesh bay.
+            int n=far?24:48,steps=far?1:2,rows=17*steps;
+            int wing=n/3,first=5*wing/8,last=7*wing/8;
             Vector3[] shell(int k){
                 float t=(float)k/rows;
-                float r=12+17*Mathf.Pow(Mathf.Sin(Mathf.PI*t)*.9999f+.0001f,.59f);
+                float r=12+17*Mathf.Pow(Mathf.Max(0,Mathf.Sin(Mathf.PI*t)),.59f);
                 return Ring(n,r,204*t,0,.83f);
+            }
+            // Fold each white face across its middle glazing joint. Keep
+            // the two crossing strips at different depths above the glass.
+            void Truss(Vector3 a,Vector3 mid,Vector3 b,bool over){
+                float span=(b-a).magnitude/(b.y-a.y);
+                float half=(far?.51f:.32f)*Mathf.Min(1.75f,span);
+                float stand=over?.245f:.145f;
+                // At distance use the combined colour of glass and steel
+                // to soften the contrast of subpixel members.
+                int ink=far?(over?0xb7c7d0:0xabbdc7):(over?0xf8f7f1:0xe0e6e9);
+                Vector3 Normal(Vector3 p)=>V(p.x,0,p.z/(.83f*.83f)).normalized;
+                var na=Normal(a);var qa=Vector3.Cross(Vector3.up,na)*half;
+                void Half(Vector3 p,Vector3 q){
+                    var nb=Normal(q);var qb=Vector3.Cross(Vector3.up,nb)*half;
+                    // At distance a shallow folded strip meets the shell
+                    // at each end. The near fitting has recessed returns.
+                    var u=p+na*(far && p.y==a.y?0:stand);
+                    var v=q+nb*(far && q.y==b.y?0:stand);
+                    Quad(u-qa,u+qa,v+qb,v-qb,ink);
+                    if(!far){
+                        var low=p-na*.06f;var high=q-nb*.06f;
+                        Quad(low-qa,u-qa,v-qb,high-qb,0x9daab4);
+                        Quad(u+qa,low+qa,high+qb,v+qb,0xbfcbd1);
+                    }
+                    na=nb;qa=qb;
+                }
+                Half(a,mid);Half(mid,b);
             }
             var prev=shell(0);
             Drum(n,15,12,-2,0,Dark);
             for(int i=1;i<=rows;i++){
                 var next=shell(i);
-                Loft(prev,next,0x5b7486,4,i==rows,prev[0].y);
+                int belt=(i-1)/steps;
+                bool lounge=belt>=1 && belt<=13;
+                if(!far){
+                    // Set the occupied floor back from the breakable skin.
+                    var inside=new Vector3[n];var above=new Vector3[n];
+                    for(int j=0;j<n;j++){
+                        inside[j]=V(prev[j].x*.947f,prev[j].y,prev[j].z*.947f);
+                        above[j]=V(next[j].x*.947f,next[j].y,next[j].z*.947f);
+                    }
+                    Loft(inside,above,0x526778,4,false,prev[0].y);
+                    if((i&1)==0 && i<rows)for(int j=0;j<n;j++){
+                        int k=(j+1)%n;
+                        Quad(above[j],next[j],next[k],above[k],0x75848b);
+                    }
+                }
                 for(int j=0;j<n;j++){
-                    if(far && j%3!=0)continue;
-                    Beam(prev[j],next[(j+1)%n],.30f,White,0,4);
-                    if(!far)Beam(prev[j],next[(j+n-1)%n],.3f,White,0,4);
-                    if(j%(n/3)==0)Beam(prev[j],next[j],1.08f,Pale,0,5);
+                    int k=(j+1)%n,slot=j%wing;
+                    bool bay=lounge && slot>=first && slot<last;
+                    if(far && !bay){
+                        Quad(prev[j],prev[k],next[k],next[j],0x7d9bad,4,prev[0].y);
+                    }else if(far){
+                        var p=Vector3.Lerp(prev[j],next[j],.06f);
+                        var q=Vector3.Lerp(prev[k],next[k],.06f);
+                        Quad(prev[j],prev[k],q,p,0xa4b4bc);
+                        Quad(p,q,next[k],next[j],0x6b8fa4,4,p.y);
+                    }else{
+                        var p=Vector3.Lerp(prev[j],next[j],.069f);
+                        var q=Vector3.Lerp(prev[k],next[k],.069f);
+                        Quad(prev[j],prev[k],q,p,bay && (i&1)==1?0xbecad0:0x435965);
+                        GlassQuad(p,q,next[k],next[j],bay?0x6994ad:0x607f96);
+                        if(bay){
+                            Beam((prev[j]+next[j])*.5f,(prev[k]+next[k])*.5f,.048f,0x9eacb5,0,4);
+                            Beam((prev[j]+prev[k])*.5f,(next[j]+next[k])*.5f,.054f,0xb1c2c9,0,4);
+                        }
+                        if((i&1)==0 && i<rows)
+                            Beam(next[j],next[k],bay?.15f:.092f,0xb9ccd3,0,4);
+                    }
+                    if(slot==0)Beam(prev[j],next[j],.48f,far?0xcdd6d9:Pale,0,far?4:6);
+                    else if(lounge && (slot==first || slot==last))
+                        Beam(prev[j],next[j],far?.3f:.23f,far?0xb7c6ce:0xd5dfe4,0,4);
+                    else if(!far && bay)Beam(prev[j],next[j],.081f,0xc1cdd5,0,4);
+
+                    // Taper the lounge opening back into the lattice above
+                    // and below, meeting the central mullion at the point.
+                    if(bay && slot==first && (i==steps+1 || i==14*steps)){
+                        int centre=j+(last-first)/2;
+                        bool top=belt==13;
+                        for(int side=-1;side<=1;side+=2){
+                            int edge=centre+side*(last-first)/2;
+                            var a=prev[top?edge:centre];var b=next[top?centre:edge];
+                            int cross=(centre+edge)/2;
+                            var join=far?(a+b)*.5f:(prev[cross]+next[cross])*.5f;
+                            Truss(a,join,b,side>0);
+                        }
+                    }
+                    // A full cell spans two mesh facets. Distant cells are
+                    // twice as wide and tall, with no fine intermediate bars.
+                    if((slot&1)!=(first&1) || bay)continue;
+                    int finish=(j+2)%n;
+                    var middle=(prev[k]+next[k])*.5f;
+                    Truss(prev[j],middle,next[finish],true);
+                    Truss(prev[finish],middle,next[j],false);
                 }
                 prev=next;
             }
-            Drum(n,12.2f,12,202.7f,204,0xffe3ac,5);
+            Drum(n,12.22f,12,202.7f,204,0xe5e0ce,0,0,0,.83f);
+            Drum(n,10.3f,10.3f,204,204.13f,0x555e63,0,0,0,.83f);
+            for(int j=0;j<3;j++){
+                var p=prev[j*n/3];
+                Drum(far?6:12,.43f,.29f,p.y-.24f,p.y+.30f,0xa6b2bd,0,p.x,p.z);
+                CrestBeacon(p+Vector3.up*.30f,.52f,3);
+            }
         }
         void AsianMonas(){
             Box(80,80,-3,3,0xccc9c0,15);
@@ -823,6 +917,8 @@ namespace ReCivil {
                 }
                 last=next;
             }
+            // The first vertex is the uphill end of the sloping roof seam.
+            CrestBeacon(last[0]+Vector3.right*.09f,.52f);
             Drum(n,7,16,185,190,Dark,0,-25);
             Drum(n,16,16,190,191,0x525754,0,-25);
             for(int i=0;i<n;i++)

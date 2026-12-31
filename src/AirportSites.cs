@@ -163,16 +163,21 @@ namespace ReCivil {
             var datum=useDeck?Airfields.Datum(earth,r):new Runway.Profile(terrain);
             double deck=useDeck?r.DeckAltitude(earth.Radius,datum,lat,lon):datum.Height;
             if(deck-terrain>3 || deck<terrain)return;
-            if(apronSide!=0){
-                // Refuse an intersecting or elevated apron at the point and a small ring.
-                if(!TaxiEnabled)return;
+            // Sydney 07/25 can pass the centre check beside a steep terrain spike.
+            // Probe the immediate wheel area only for the matching physical strip.
+            bool crossStrip=useDeck && apronSide==0 && r.Code=="YSSY" && (r.Low=="07" || r.High=="07") &&
+                AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,r.Width,r.LowOffset,r.HighOffset,r.Concrete)==AirfieldArt.Layout.Sydney;
+            if(apronSide!=0 || crossStrip){
+                if(apronSide!=0 && !TaxiEnabled)return;
+                double radius=crossStrip?4:12;
                 for(int i=0;i<8;i++){
                     double a=i*Math.PI/4;
-                    double edgeLat=lat+Math.Sin(a)*12/111195;
-                    double edgeLon=Runway.Delta(lon+Math.Cos(a)*12/(111195*Math.Cos(lat*Math.PI/180)));
+                    double edgeLat=lat+Math.Sin(a)*radius/111195;
+                    double edgeLon=Runway.Delta(lon+Math.Cos(a)*radius/(111195*Math.Cos(lat*Math.PI/180)));
                     double h=earth.TerrainAltitude(edgeLat,edgeLon,true);
                     double edgeDeck=r.DeckAltitude(earth.Radius,datum,edgeLat,edgeLon);
-                    if(!(h>=edgeDeck-3 && h<=edgeDeck))return;
+                    // Apply the same sample bounds as Runway.Fit. Only aprons limit the gap below the ring.
+                    if(!(h<=edgeDeck && (crossStrip?Runway.ValidTerrain(h):h>=edgeDeck-3)))return;
                 }
             }
             Create(setup,earth,key,lat,lon,deck,heading,EditorFacility.SPH,"Runway",choice);

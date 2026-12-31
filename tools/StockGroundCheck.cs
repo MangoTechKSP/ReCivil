@@ -309,8 +309,59 @@ static class StockGroundCheck
                 Require(count==4 && edge==2,"clipped roof lost its corner lights");
             }
         }
+        // A generic landmark borrows the shared housing. The contact shell
+        // must not acquire a triangle and its renderer has a separate kill bit.
+        {
+            var model=new District.Structure();
+            var mark=new Mark("RoofTrial","Roof trial",0,0,20,140);
+            var datum=new Vector3(4,140,8);
+            foreach(var mesh in new[]{model.Near,model.Far})
+                mesh.Face(datum,datum+Vector3.forward,datum+Vector3.one-Vector3.up,datum+Vector3.right,0x888888);
+            var seat=(Vector3)tower.Invoke(null,new object[]{model,mark,0f});
+            Require((seat-datum-Vector3.up*.68f).sqrMagnitude<1e-6f,"detached shared landmark light");
+            int clock=phase(model.Far,4);
+            Require(model.Near.V.Count==8 && model.Far.V.Count==8 && phase(model.Near,4)==clock,"shared landmark phase");
+            foreach(var mesh in new[]{model.Near,model.Far}){
+                var p=(mesh.V[4]+mesh.V[6])*.5f;
+                var tag=(Vector2)uv.Invoke(mesh,new object[]{4});
+                Require((p-seat).sqrMagnitude<1e-6f && Math.Round(tag.y*.25f)==-1,"shared lens tag");
+            }
+            const BindingFlags flags=BindingFlags.NonPublic|BindingFlags.Instance;
+            var type=typeof(District).Assembly.GetType("ReCivil.Area",true);
+            var area=System.Runtime.Serialization.FormatterServices.GetUninitializedObject(type);
+            var attached=type.GetMethod("FixtureAttached",flags);
+            var index=type.GetField("structures",flags);
+            var map=(System.Collections.IDictionary)Activator.CreateInstance(index.FieldType);
+            var owner=Activator.CreateInstance(index.FieldType.GetGenericArguments()[1],true);
+            var damaged=owner.GetType().GetField("Damaged");
+            Require((bool)attached.Invoke(area,new object[]{2}),"no structures");
+            map[2]=owner;index.SetValue(area,map);
+            foreach(bool lost in new[]{false,true,false}){
+                damaged.SetValue(owner,lost);
+                Require(lost!=(bool)attached.Invoke(area,new object[]{2}) &&
+                    (bool)attached.Invoke(area,new object[]{1}),"lamp survived loss or failed repair");
+            }
+        }
+        foreach(string id in new[]{"OSM295407347","OSM322358860","OSM389881291","OSM612997286"}){
+            var mark=Array.Find(Landmark.All,x=>x.Id==id);
+            var model=new District.Structure();
+            var at=new Vector3(74,22,-31);
+            new Landmark(model.Far,at,mark,true).Build();
+            new Landmark(model.Near,at,mark,false,model.Glass).Build();
+            int a=model.Near.V.Count,b=model.Far.V.Count;
+            int lamps=id=="OSM295407347" || id=="OSM612997286"?4:1;
+            Require(tower.Invoke(null,new object[]{model,mark,at.y})==null,id+" double lamp housing");
+            Require(model.Near.V.Count==a+4*lamps && model.Far.V.Count==b+4*lamps &&
+                phase(model.Near,a)==phase(model.Far,b),id+" crown count or phase");
+            for(int k=0;k<lamps*4;k+=4){
+                var p=(model.Near.V[a+k]+model.Near.V[a+k+2])*.5f;
+                var q=(model.Far.V[b+k]+model.Far.V[b+k+2])*.5f;
+                Require((p-q).sqrMagnitude<1e-6f,id+" moving light");
+            }
+        }
         var expected=new Dictionary<string,int>{{"ESB",1},{"ChinaZun",8},{"PingAn",9},{"SHITCA",4},{"SHITCB",4},
-            {"SHGateway1",13},{"SHGateway2",13},{"Shanghai",3},{"Merdeka",13},{"Willis",6},{"Chrysler",1},{"Burj",1},{"WTC",1},{"JinMao",1}};
+            {"SHGateway1",13},{"SHGateway2",13},{"Shanghai",3},{"Merdeka",13},{"Pearl",1},{"BerlinTV",10},
+            {"GuomaoA",4},{"GuomaoB",4},{"Shard",4},{"MacauTower",1},{"KLTower",1},{"Willis",6},{"Chrysler",1},{"Burj",1},{"WTC",1},{"JinMao",1}};
         var phases=new HashSet<int>();
         foreach(var mark in Landmark.All){
             int n;
@@ -333,6 +384,22 @@ static class StockGroundCheck
                 if(mark.Id=="JinMao")Require(tag==3,"Jin Mao cap clearance");
                 Require((automaticTip?tag==0:tag>=1 && tag<=4) && tag==depth(s.Near,close+i),mark.Id+" housing depth");
                 if(mark.Id=="ESB")Require(tag==2,"Empire State cap clearance");
+            }
+            if(mark.Id=="Pearl" || mark.Id=="BerlinTV" || mark.Id=="KLTower" || mark.Id=="MacauTower"){
+                var lanternCentre=(s.Near.V[close]+s.Near.V[close+2])*.5f-at;
+                Require(lanternCentre.x*lanternCentre.x+lanternCentre.z*lanternCentre.z<1e-6f && Math.Abs(lanternCentre.y-mark.Height+.175f)<.001f &&
+                    depth(s.Near,close)==(mark.Id=="BerlinTV"?4:3),mark.Id+" mast centre");
+                for(int j=0;j<2;j++){
+                    var mesh=j==0?s.Near:s.Far;
+                    int markerStart=j==0?close:far;
+                    float mastHigh=0;
+                    for(int i=0;i<markerStart;i++){
+                        var y=mesh.V[i].y-at.y;
+                        mastHigh=Math.Max(mastHigh,y);
+                        if(y>mark.Height-64)Require((int)surface.Invoke(mesh,new object[]{i})!=5,mark.Id+" permanently lit antenna");
+                    }
+                    Require(Math.Abs(mastHigh-mark.Height)<.001f,mark.Id+" lantern changed the tip height");
+                }
             }
             if(mark.Id=="Shanghai" || mark.Id=="Merdeka"){
                 bool rim=mark.Id=="Shanghai";
@@ -375,6 +442,21 @@ static class StockGroundCheck
             tower.Invoke(null,new object[]{packed,mark,at.y});
             Require(packed.Near.V.Count==4+n*4 && phase(packed.Near,4)==key,mark.Id+" packed phase");
             for(int i=0;i<n*4;i++)Require(depth(packed.Near,4+i)==depth(s.Far,far+i),mark.Id+" packed housing depth");
+            if(mark.Id=="GuomaoA" || mark.Id=="GuomaoB" || mark.Id=="Shard"){
+                float highest=0;
+                for(int i=0;i<n*4;i+=4){
+                    var p=(s.Near.V[close+i]+s.Near.V[close+i+2])*.5f;
+                    var q=(packed.Near.V[4+i]+packed.Near.V[6+i])*.5f;
+                    Require(depth(s.Near,close+i)==3 && (p-q).sqrMagnitude<1e-6f,mark.Id+" displaced lamp");
+                    for(int j=0;j<i;j+=4){
+                        var prev=(s.Near.V[close+j]+s.Near.V[close+j+2])*.5f;
+                        Require((p-prev).sqrMagnitude>1,mark.Id+" duplicate light");
+                    }
+                    highest=Math.Max(highest,p.y-at.y);
+                }
+                float rise=mark.Id=="GuomaoA"?.69f:mark.Id=="GuomaoB"?.72f:.197f;
+                Require(Math.Abs(highest-mark.Height-rise)<.001f,mark.Id+" unsupported crown light");
+            }
             if(mark.Id=="SHGateway1" || mark.Id=="SHGateway2"){
                 // Check the additional light against the mirrored sail, independent of
                 // the cut count used for the curve and the office lights below it.
@@ -403,6 +485,73 @@ static class StockGroundCheck
             expected.Remove(mark.Id);
         }
         Require(expected.Count==0 && phases.Count>=5,"missing models or lockstep skyline");
+        // Check the actual collar, including a packed near model with no authoring hooks.
+        foreach(string id in new[]{"Kuwait","KICC","Cocoon"}){
+            var mark=Array.Find(Landmark.All,x=>x.Id==id);
+            var at=new Vector3(74,22,-31);
+            int expectedCount=id=="KICC"?4:3;
+            foreach(bool archive in new[]{false,true}){
+                var part=new District.Structure();
+                new Landmark(part.Far,at,mark,true).Build();
+                if(archive)Require(Batch.LoadModel(Path.Combine(pluginData,"Models"),mark,at,part),id+" packed roof");
+                else new Landmark(part.Near,at,mark,false,part.Glass).Build();
+                int a=part.Near.V.Count,b=part.Far.V.Count;
+                Require(part.Glass.Triangles>=(id=="Cocoon"?3264:96),id+" missing gallery panes");
+                tower.Invoke(null,new object[]{part,mark,at.y});
+                Require(part.Near.V.Count==a+4*expectedCount && part.Far.V.Count==b+4*expectedCount &&
+                    phase(part.Near,a)==phase(part.Far,b),id+" roof count or clock");
+                for(int j=0;j<expectedCount;j++){
+                    int u=4*j;
+                    var p=(part.Near.V[a+u]+part.Near.V[a+u+2])*.5f;
+                    var q=(part.Far.V[b+u]+part.Far.V[b+u+2])*.5f;
+                    Require((p-q).sqrMagnitude<1e-6f,id+" moving fixture");
+                    if(id=="KICC"){
+                        var edge=p-at;edge.y=0;
+                        Require(edge.magnitude>18 && edge.magnitude<18.3f,"KICC flare on the deck");
+                    }
+                    if(id=="Kuwait")Require(Math.Abs(p.y-at.y-(j==0?187.32f:j==1?147.32f:113.32f))<.001f,
+                        "Kuwait tower axis");
+                    if(id=="Cocoon")Require(Math.Abs(p.y-at.y-204.82f)<.001f,"Cocoon crown height");
+                    for(int k=0;k<u;k+=4){
+                        var other=(part.Near.V[a+k]+part.Near.V[a+k+2])*.5f;
+                        Require((other-p).sqrMagnitude>25,id+" duplicate fitting");
+                    }
+                }
+            }
+        }
+        foreach(string id in new[]{"Torch","Wembley","BrooklynTower","Bitexco"}){
+            var mark=Array.Find(Landmark.All,x=>x.Id==id);
+            var at=new Vector3(74,22,-31);
+            foreach(bool archive in new[]{false,true}){
+                var s=new District.Structure();
+                new Landmark(s.Far,at,mark,true).Build();
+                if(archive)Require(Batch.LoadModel(Path.Combine(pluginData,"Models"),mark,at,s),id+" packed crest");
+                else new Landmark(s.Near,at,mark,false,s.Glass).Build();
+                int a=s.Near.V.Count,b=s.Far.V.Count;
+                tower.Invoke(null,new object[]{s,mark,at.y});
+                Require(s.Near.V.Count==a+4 && s.Far.V.Count==b+4 && phase(s.Near,a)==phase(s.Far,b),
+                    id+" crest light count or clock");
+                var head=(s.Near.V[a]+s.Near.V[a+2])*.5f;
+                foreach(var model in new[]{s.Near,s.Far}){
+                    int first=model.V.Count-4;
+                    var centre=(model.V[first]+model.V[first+2])*.5f;
+                    Require((centre-head).sqrMagnitude<1e-6f,id+" crest moved with detail");
+                    int clearance=id=="Torch" || id=="BrooklynTower"?3:1;
+                    for(int i=first;i<model.V.Count;i++){
+                        var tag=(Vector2)uv.Invoke(model,new object[]{i});
+                        Require(Mathf.RoundToInt(tag.y*.25f)==clearance,id+" crest clearance");
+                    }
+                    bool cap=false,lens=false;
+                    for(int i=0;i<first;i++){
+                        var d=model.V[i]-head;
+                        if(d.sqrMagnitude>.025f)continue;
+                        if(model.Tint(i)==0x9da9ac && (d-Vector3.up*.109f).sqrMagnitude<1e-6f)cap=true;
+                        if(model.Tint(i)==0x71221d && Math.Abs(d.y-.067f)<.001f)lens=true;
+                    }
+                    Require(cap && lens,id+" detached crest cap or lens");
+                }
+            }
+        }
         // Check real packed roofs as well as the procedural fixture paths.
         foreach(string id in new[]{"SWFC","ICC","Spruce8"}){
             var mark=Array.Find(Landmark.All,x=>x.Id==id);
@@ -445,7 +594,7 @@ static class StockGroundCheck
                 Require(p.y>at.y+mark.Height && q.y>at.y+mark.Height,id+" lens hidden by roof trim");
             }
         }
-        Console.WriteLine("PASS obstruction lights, concave roof, lot key, power and fourteen near, far and packed landmarks");
+        Console.WriteLine("PASS obstruction lights, concave roof, lot key, power and thirty-two landmarks and shared housing teardown");
     }
     static void CheckFrontages(){
         var clip=typeof(District).GetMethod("ClearFrontages",BindingFlags.Instance|BindingFlags.NonPublic);
@@ -875,6 +1024,8 @@ static class StockGroundCheck
         var dense=trial(false,false,1,42);
         var thin=trial(true,false,1,42);
         var actual=trial(false,true,1,42);
+        foreach(var group in dense.Canopy.Groups)
+            Require(group.Items.Capacity==group.Items.Count,"unused dense canopy storage");
         int interior=dense.Plants.FindAll(p=>p.Infill).Count;
         Require(dense.Plants.Count>thin.Plants.Count && thin.Plants.Count>0 && interior>1300,"sparse and full stands");
         Require(trial(false,false,1,42).Plants.Count==dense.Plants.Count,"stand repeatability");

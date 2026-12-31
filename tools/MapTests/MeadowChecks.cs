@@ -1,6 +1,7 @@
 // Run MeadowChecks.ps1 to insert the production cache and Meadow method.
 #if MEADOW_OFFLINE
 using System;
+using System.Collections.Generic;
 
 namespace ReCivil.MapTests {
     public sealed class MeadowChecks {
@@ -59,7 +60,8 @@ namespace ReCivil.MapTests {
         }
         int Grass,model;
         Matrix4x4 result;
-        void Queue(int id,Matrix4x4 m){model=id;result=m;}
+        float breeze;
+        void PlantBatch(int id,Matrix4x4 m,float value){model=id;result=m;breeze=value;}
         /* MEADOW_METHODS */
 
         static void Check(bool ok,string reason){if(!ok)throw new Exception(reason);}
@@ -78,15 +80,77 @@ namespace ReCivil.MapTests {
             // its own local matrix. It shares only the production fit and guard.
             var cold=new GrassCell{Height=g.H(p)};
             Draw(ref cold);
-            var expected=result;int count=Grass,id=model;
+            var expected=result;int count=Grass,id=model;float gust=breeze;
             Check(count==(visible?1:0),"Unexpected control visibility");
             int reads=g.Reads,builds=Matrix4x4.Builds;
             ref var slot=ref Sample(g,ref source,x,0,p,fill);
             Draw(ref slot);
             Check(slot.Height==cold.Height && Grass==count && model==id && result.Equals(expected),"Stale meadow placement");
+            if(count!=0)Check(gust==breeze,"Cached wind changed");
             if(hit)Check(reads==g.Reads && builds==Matrix4x4.Builds,"Repeated height or matrix work");
         }
+        // Garden grass shares the meadow mesh. Validate the actual queue all
+        // the way to a full batch, followed by its shorter final draw.
+        sealed class GardenBatch {
+            const int Limit=1023,Models=Foliage.LightGrass+1;
+            readonly Matrix4x4[][] draws=new Matrix4x4[Models][];
+            readonly int[] counts=new int[Models];
+            readonly List<float>[] tones=new List<float>[Models];
+            readonly float[] expected=new float[Limit];
+            int submitted,flushes;
+            /* PUT_METHOD */
+            /* QUEUE_METHOD */
+            /* PLANTBATCH_METHOD */
+            void Flush(int id){
+                int n=counts[id];
+                Check(n>0 && n<=Limit,"Unexpected batch size");
+                if(id==3 || id==Foliage.LightGrass){
+                    Check(tones[id]?.Count==n,"Garden grass missing wind data");
+                    for(int i=0;i<n;i++)Check(tones[id][i]==expected[i],"Garden wind order");
+                    tones[id].Clear();
+                }else Check(tones[id]==null,"Wind on a garden flower");
+                submitted+=n;flushes++;counts[id]=0;
+            }
+            public void Test(int kind){
+                draws[kind]=new Matrix4x4[Limit];
+                var g=new Grid(9,20,100){Size=1536};
+                var world=new Matrix4x4{position=new Vector3{x=8192}};
+                // The first garden fan fills a draw started by ordinary meadow.
+                bool grass=kind==3 || kind==Foliage.LightGrass;
+                if(grass)for(int i=0;i<Limit-1;i++)PlantBatch(kind,default,expected[i]=7000+i);
+                foreach(float scale in new[]{.79f,.0001f,.87f,0f}){
+                    for(int i=0;i<18;i++){
+                        var point=new Vector3{x=i+12,y=100,z=33-i};
+                        var item=(Model:kind,Yaw:39f*i+74);
+                        if(grass && scale>0)expected[counts[kind]]=Gust(new Vector2(point.x,point.z),g.Size,
+                            Matrix4x4.TRS(point,item.Yaw,Vector3.one*scale),scale);
+                        /* GARDEN_SUBMISSION */
+                    }
+                }
+                Flush(kind);
+                Check(submitted==(grass?Limit-1+54:72) && flushes==(grass?2:1),"Garden batch count");
+            }
+        }
+        static void TestWind(){
+            foreach(float scale in new[]{.0001f,.4f,1f,1.4f}){
+                for(int yaw=0;yaw<360;yaw++){
+                    var local=Matrix4x4.TRS(default,yaw,Vector3.one*scale);
+                    float Wind(float x,float z)=>Gust(new Vector2(x,z),2048,local,scale);
+                    int bits=(int)Wind(0,0);
+                    float dx=(((bits>>8)&127)-63)/63f,dz=((bits>>15)-63)/63f;
+                    Check(Math.Abs((dx*local.m00+dz*local.m02)/scale-.9486833f)<.012f &&
+                          Math.Abs((dx*local.m20+dz*local.m22)/scale-.3162278f)<.012f,
+                          "Wind rotated with a patch");
+                    Check(Wind(-1024,75)==Wind(1024,75) && Wind(35,-1024)==Wind(35,1024),
+                          "Wind jumped at a boundary");
+                    Check(Wind(64,0)==bits+64 && Wind(0,64)==bits+192,"Wind phase");
+                }
+            }
+        }
         void Test(){
+            TestWind();
+            foreach(int id in new[]{3,Foliage.LightGrass,21})new GardenBatch().Test(id);
+            Console.WriteLine("PASS garden and meadow wind across full and partial batches, flower control");
             var a=new Grid(11,20,120);
             Compare(a);
             for(int frame=0;frame<64;frame++)Compare(a,shift:frame*128,hit:true);

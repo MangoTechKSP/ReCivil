@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 namespace ReCivil {
-    // A short-lived survey of the authored EGLL, WSSS, LFPG, KSEA, EDDF, RKSI, EHAM, ZSPD, ZBAA, YSSY and CYYZ approach arrays. The same
+    // A short-lived survey of the authored EGLL, WSSS, LFPG, KSEA, EDDF, RKSI, EHAM, ZSPD, ZBAA, YSSY, CYYZ, LEMD, RCTP and KATL approach arrays. The same
     // record is reused by both LODs for the lifetime of a visible strip.
     internal sealed class ApproachGround {
         const double Rad=Math.PI/180;
@@ -25,15 +25,20 @@ namespace ReCivil {
         readonly float lowStep=30,highStep=30;
         readonly float metricMargin=20;
         int cursor;
-        bool changed;
+        // LEMD has two unlit EMAS tails beyond the wheel plane. Append
+        // their sparse survey after the lamps, keeping the same slice budget.
+        readonly int lampProbes;
+        float rise;
+        bool changed,failedTail;
+        internal float ArrestorRise=>Ready && !failedTail?rise:0;
         internal int Count=>probes.Count;
         internal bool Ready=>cursor==probes.Count;
-        internal bool Changed=>Ready && changed;
+        internal bool Changed=>Ready && (changed || ArrestorRise>0);
 
         // Public BuildRunway stays independent of KSP and of the height reader.
         // Recover the same centre as the aperture shader. Never match PAPI,
         // apron or on-deck lights, even on the displaced 09 approaches.
-        readonly bool grouped,innerParis,feetRows,metricRacks,precisionTips,toronto;
+        readonly bool grouped,innerParis,feetRows,metricRacks,precisionTips,toronto,taoyuan;
         int Row(Batch b,int i,float half,out float x,out float z){
             x=z=0;
             // Inactive LFPG fittings use plain metal, with the same signed
@@ -65,13 +70,15 @@ namespace ReCivil {
         }
 
         internal static ApproachGround Create(Runway r,Runway.Profile alt,bool reversed,Batch art){
-            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA" && r.Code!="EDDF" && r.Code!="RKSI" && r.Code!="EHAM" && r.Code!="ZSPD" && r.Code!="ZBAA" && r.Code!="YSSY" && r.Code!="CYYZ") ||
+            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA" && r.Code!="EDDF" && r.Code!="RKSI" && r.Code!="EHAM" && r.Code!="ZSPD" && r.Code!="ZBAA" && r.Code!="YSSY" && r.Code!="CYYZ" && r.Code!="LEMD" && r.Code!="RCTP" && r.Code!="KATL") ||
                (alt.Slope!=0 && r.Code!="KSEA"))return null;
             var layout=AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,r.Width,
                                              r.LowOffset,r.HighOffset,r.Concrete);
             if(layout!=AirfieldArt.Layout.Heathrow && layout!=AirfieldArt.Layout.Changi &&
                layout!=AirfieldArt.Layout.Paris && layout!=AirfieldArt.Layout.Seattle &&
-               layout!=AirfieldArt.Layout.Toronto &&
+               (layout!=AirfieldArt.Layout.Madrid || r.Low=="18R" || r.High=="18R") &&
+               layout!=AirfieldArt.Layout.Atlanta &&
+               layout!=AirfieldArt.Layout.Taoyuan && layout!=AirfieldArt.Layout.Toronto &&
                (layout!=AirfieldArt.Layout.Sydney || r.Low=="07" || r.Low=="25") &&
                layout!=AirfieldArt.Layout.Capital && layout!=AirfieldArt.Layout.Pudong &&
                layout!=AirfieldArt.Layout.Incheon && layout!=AirfieldArt.Layout.Schiphol &&
@@ -79,7 +86,8 @@ namespace ReCivil {
             return new ApproachGround(r,alt,reversed,art);
         }
         ApproachGround(Runway r,Runway.Profile alt,bool reversed,Batch art){
-            precisionTips=r.Code=="ZSPD" || r.Code=="ZBAA" || r.Code=="YSSY";
+            taoyuan=r.Code=="RCTP";
+            precisionTips=r.Code=="ZSPD" || r.Code=="ZBAA" || r.Code=="YSSY" || r.Code=="LEMD" || taoyuan;
             metricRacks=r.Code=="EDDF" || r.Code=="RKSI" || r.Code=="EHAM" || precisionTips;
             if(r.Code=="YSSY"){
                 metricMargin=3;
@@ -87,13 +95,16 @@ namespace ReCivil {
                 highStep=AirfieldArt.SydneyPitch(reversed?r.Low:r.High);
             }
             toronto=r.Code=="CYYZ";
-            if(r.Code=="EHAM" || r.Code=="YSSY" || toronto){
+            bool atlanta=r.Code=="KATL";
+            if(r.Code=="EHAM" || r.Code=="YSSY" || r.Code=="LEMD" || taoyuan || atlanta || toronto){
+                // The first off-deck 23L bar is only 4.30 m beyond the pavement.
+                if(r.Code=="LEMD" || taoyuan)metricMargin=3;
                 // The first off-deck 06 bar is 14.17 m beyond the wheel deck.
                 if(r.Low=="06" || r.High=="06")metricMargin=12;
                 lowInset=reversed?r.HighOffset:r.LowOffset;
                 highInset=reversed?r.LowOffset:r.HighOffset;
             }
-            feetRows=r.Code=="KSEA" || toronto;
+            feetRows=r.Code=="KSEA" || atlanta || toronto;
             if(feetRows && alt.Slope!=0){
                 double slope=alt.Slope*(reversed?-1:1);
                 pitchCos=1/Math.Sqrt(1+slope*slope);pitchSin=slope*pitchCos;
@@ -120,6 +131,11 @@ namespace ReCivil {
                 // Preserve the same probe locations at both detail levels.
                 if(!feetRows && s.Edge>=10 && s.Edge<=13)s.Edge=grouped?13:11.5f;
                 probes.Add(new Probe(s,0));
+                // Cross slopes can crest under the inside tip of the red
+                // bar on Taoyuan's paved tails. Use the same taps at both LODs.
+                if(taoyuan && s.Flush && s.Edge==13){
+                    probes.Add(new Probe(s,-10.1f));probes.Add(new Probe(s,10.1f));
+                }
                 // The Incheon stopway side lights share two rows with
                 // the inner approach. Include both intermediate widths so
                 // a crest between the centre and 31 m edge is not missed.
@@ -130,13 +146,30 @@ namespace ReCivil {
                 // Include the two flush wing lamps on the CAT I pads even
                 // when the low-detail mesh draws only the central aperture.
                 if(precisionTips && s.Flush && s.Edge<3)s.Edge=1.4f;
+                // The outer 8L array crosses rising ground. Probe both
+                // tips of the short bars without expanding the other four strips.
+                bool tips=atlanta && (r.Low=="08L" || r.High=="08L") && s.Edge>0;
                 // Cover the tips of Toronto's 13.5 ft AL bars and reduced
                 // detail SSALR centre rows with the same two wing probes.
                 if(toronto && s.Edge<3)s.Edge=2.1f;
-                if(s.Edge>3 || toronto || (precisionTips && s.Flush)){
+                if(s.Edge>3 || tips || toronto || (precisionTips && s.Flush)){
                     probes.Add(new Probe(s,-s.Edge));
                     probes.Add(new Probe(s,s.Edge));
                 }
+            }
+            lampProbes=probes.Count;
+            if(r.Code=="LEMD" && (r.Low=="14L" || r.Low=="14R" || r.High=="14L" || r.High=="14R")){
+                bool low=r.Low=="14L" || r.Low=="14R";
+                float pad=AirfieldArt.MadridPad(low?r.Low:r.High);
+                int sign=low!=reversed?-1:1;
+                void Sample(float distance){
+                    var s=new Station{Z=sign*(half+distance)};
+                    float edge=distance>=pad-63.1f?34.6f:30;
+                    probes.Add(new Probe(s,0));probes.Add(new Probe(s,-edge));probes.Add(new Probe(s,edge));
+                }
+                for(int j=1;j<=4;j++)Sample(j*(AirfieldArt.MadridRamp/4));
+                int n=pad<200?2:4;
+                for(int j=1;j<=n;j++)Sample(AirfieldArt.MadridRamp+(pad-AirfieldArt.MadridRamp)*j/n);
             }
             if(probes.Count>Limit)probes.Clear();
         }
@@ -158,29 +191,42 @@ namespace ReCivil {
                     double e=z*sh+x*ch,n=z*ch-x*sh;
                     double a=r*cs-n*sn,b=r*sn+n*cs;
                     double h=ground(context,Math.Atan2(b,Math.Sqrt(a*a+e*e))/Rad,Runway.Delta(lon+Math.Atan2(e,a)/Rad));
-                    if(!(h>=-12000 && h<=20000))continue;
+                    if(!(h>=-12000 && h<=20000)){if(cursor>lampProbes)failedTail=true;continue;}
                     // Intersect the tilted local vertical with the sample sphere.
                     double along=s.Z+centre*pitchSin;
                     double y=Math.Sqrt((radius+h)*(radius+h)-x*x-along*along)-centre*pitchCos;
+                    if(cursor>lampProbes){
+                        if(y>8)failedTail=true;
+                        if(y>0){
+                            double run=Math.Min(AirfieldArt.MadridRamp,Math.Abs(z)-half);
+                            rise=Math.Max(rise,(float)Math.Min(.03,(y+.10)/run)*AirfieldArt.MadridRamp);
+                        }
+                        continue;
+                    }
                     // Maintain 0.12 m for flush fittings. Elevated light clearance
                     // is at least 0.36 m. Reject spikes high above the strip.
                     double limit=s.Flush?.145-.12:(feetRows?.78:.82)-.36;
                     // The short raised precision racks use one central probe.
                     // Allow for lateral terrain relief at their 1.4 m tips.
                     if(precisionTips && !s.Flush && s.Edge<=3)limit-=.36;
-                    if(!(y>limit && y<=8))continue;
+                    // Only extend the tail bound when a previous sample
+                    // on the same flush row already confirms high ground.
+                    double ceiling=taoyuan && s.Flush && s.Edge==13 && s.Lift>6?9:8;
+                    if(!(y>limit && y<=ceiling))continue;
                     s.Lift=Math.Max(s.Lift,(float)(y-limit));
                     changed=true;
                 }
             }catch(Exception){
                 // A failed optional survey must not interfere with a deck.
-                cursor=probes.Count;changed=false;
+                if(cursor<=lampProbes)changed=false;
+                failedTail=true;
+                cursor=probes.Count;
             }
             return Changed;
         }
 
         internal void Apply(Batch art){
-            if(!Changed)return;
+            if(!Ready || !changed)return;
             for(int i=0;i+3<art.V.Count;i++){
                 if((feetRows || metricRacks) && art.Surface(i)==0){
                     // The approach supports share the bar's lift. Their lower

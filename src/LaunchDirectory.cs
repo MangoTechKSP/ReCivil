@@ -51,7 +51,7 @@ namespace ReCivil {
             string.Equals(key,Code,StringComparison.OrdinalIgnoreCase) ||
             string.Equals(key,Iata,StringComparison.OrdinalIgnoreCase) ||
             string.Equals(key,Id,StringComparison.OrdinalIgnoreCase);
-        internal int Rank(string key,string prefix,string exact,string[] tokens){
+        internal int Rank(string key,string prefix,string exact,string[] tokens,string cityStart){
             if(key.Length==0 || MatchesCode(key))return 0;
             if(words.IndexOf(exact,StringComparison.Ordinal)>=0)return 1;
             if(words.IndexOf(prefix,StringComparison.Ordinal)>=0)return 2;
@@ -59,7 +59,7 @@ namespace ReCivil {
             if(tokens.Length<2){
                 // City names and airport names are often typed together in Chinese.
                 // Only split after an exact alias, never between arbitrary substrings.
-                if(key.Length>=4 && key[0]>=0x3400 && key[0]<=0x9fff){
+                if(cityStart!=null && words.IndexOf(cityStart,StringComparison.Ordinal)>=0){
                     for(int i=2;i<=Math.Min(8,key.Length-2);i++)
                         if(words.IndexOf("\n"+key.Substring(0,i)+"\n",StringComparison.Ordinal)>=0
                             && words.IndexOf(key.Substring(i),StringComparison.Ordinal)>=0)return 4;
@@ -133,10 +133,14 @@ namespace ReCivil {
             string prefix="\n"+key,whole=prefix+"\n";
             string[] tokens=text.Split(new[]{' ','　','/','，',','},StringSplitOptions.RemoveEmptyEntries);
             for(int i=0;i<tokens.Length;i++)tokens[i]=Place.Normalize(tokens[i]);
+            // Any eligible city split must begin with these two characters at an
+            // alias boundary. Skip substring construction for unrelated entries.
+            string cityStart=tokens.Length<2 && key.Length>=4 && key[0]>=0x3400 && key[0]<=0x9fff
+                ?prefix.Substring(0,3):null;
             var bins=new List<LaunchEntry>[5];
             foreach(var entry in browse??entries){
                 if(filter!=null && !filter.Contains(entry.Id))continue;
-                int rank=entry.Rank(key,prefix,whole,tokens);
+                int rank=entry.Rank(key,prefix,whole,tokens,cityStart);
                 if(rank<0)continue;
                 if(bins[rank]==null)bins[rank]=new List<LaunchEntry>();
                 bins[rank].Add(entry);
