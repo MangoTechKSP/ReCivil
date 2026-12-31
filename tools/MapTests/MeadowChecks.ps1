@@ -7,6 +7,9 @@ $pattern = '(?ms)^        sealed class Ground\s*\{.*?^        void Meadow\(ref G
 $hits = [regex]::Matches($source, $pattern)
 if ($hits.Count -ne 1) { throw "Expected one Grove meadow implementation, found $($hits.Count)" }
 $code = $fixture.Replace('/* MEADOW_METHODS */', $hits[0].Value)
+$trim=[regex]::Matches($source,'(?ms)^        static int CanopyTrim\(.*?^        static bool TrimTree\(.*?;')
+if($trim.Count -ne 1){throw 'Expected the canopy transition methods'}
+$code=$code.Replace('/* CANOPY_TRIM */',$trim[0].Value)
 foreach($window in 'GRASS_WINDOW','INFILL_WINDOW'){
     $start=if($window -eq 'GRASS_WINDOW'){'float grassRadius='}else{'int west=Mathf.CeilToInt'}
     $block=[regex]::Matches($source,'(?ms)^ +'+[regex]::Escape($start)+'.*?(?=^ +for\(int x=)')

@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 namespace ReCivil {
-    // A short-lived survey of the authored EGLL, WSSS, LFPG, KSEA, EDDF, RKSI, EHAM, ZSPD, ZBAA and YSSY approach arrays. The same
+    // A short-lived survey of the authored EGLL, WSSS, LFPG, KSEA, EDDF, RKSI, EHAM, ZSPD, ZBAA, YSSY and CYYZ approach arrays. The same
     // record is reused by both LODs for the lifetime of a visible strip.
     internal sealed class ApproachGround {
         const double Rad=Math.PI/180;
@@ -33,7 +33,7 @@ namespace ReCivil {
         // Public BuildRunway stays independent of KSP and of the height reader.
         // Recover the same centre as the aperture shader. Never match PAPI,
         // apron or on-deck lights, even on the displaced 09 approaches.
-        readonly bool grouped,innerParis,seattle,metricRacks,precisionTips;
+        readonly bool grouped,innerParis,feetRows,metricRacks,precisionTips,toronto;
         int Row(Batch b,int i,float half,out float x,out float z){
             x=z=0;
             // Inactive LFPG fittings use plain metal, with the same signed
@@ -43,14 +43,14 @@ namespace ReCivil {
                b.FacadeUV(i+2).y!=b.FacadeUV(i).y+2)return 0;
             float mode=Math.Abs(b.FacadeUV(i).y+1)*.25f;
             bool sequence=grouped && mode>=10 && mode<=29;
-            if(mode!=1 && !sequence && !(seattle && mode>=10 && mode<=34))return 0;
+            if(mode!=1 && !sequence && !(feetRows && mode>=10 && mode<=34))return 0;
             var c=(b.V[i]+b.V[i+2])*.5f;
             if(Math.Abs(c.z)>half+950)return 0;
-            if(seattle){
+            if(feetRows){
                 // The FAA flash is 2.5 ft farther out than its steady bar.
                 // MALSR flashers occupy their own stations. A coarse heightfield
                 // can rise through the flush inset fittings outside the threshold.
-                if(Math.Abs(c.z)<=half+20 || Math.Abs(c.x)>16 || c.y<.13f)return 0;
+                if(Math.Abs(c.z)<=half+(toronto?.3f:20) || Math.Abs(c.x)>16 || c.y<.13f)return 0;
                 if(mode>=10 && mode<=24)c.z-=Math.Sign(c.z)*.762f;
             }else if(grouped){
                 // Paved tails can run into rising
@@ -65,12 +65,13 @@ namespace ReCivil {
         }
 
         internal static ApproachGround Create(Runway r,Runway.Profile alt,bool reversed,Batch art){
-            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA" && r.Code!="EDDF" && r.Code!="RKSI" && r.Code!="EHAM" && r.Code!="ZSPD" && r.Code!="ZBAA" && r.Code!="YSSY") ||
+            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA" && r.Code!="EDDF" && r.Code!="RKSI" && r.Code!="EHAM" && r.Code!="ZSPD" && r.Code!="ZBAA" && r.Code!="YSSY" && r.Code!="CYYZ") ||
                (alt.Slope!=0 && r.Code!="KSEA"))return null;
             var layout=AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,r.Width,
                                              r.LowOffset,r.HighOffset,r.Concrete);
             if(layout!=AirfieldArt.Layout.Heathrow && layout!=AirfieldArt.Layout.Changi &&
                layout!=AirfieldArt.Layout.Paris && layout!=AirfieldArt.Layout.Seattle &&
+               layout!=AirfieldArt.Layout.Toronto &&
                (layout!=AirfieldArt.Layout.Sydney || r.Low=="07" || r.Low=="25") &&
                layout!=AirfieldArt.Layout.Capital && layout!=AirfieldArt.Layout.Pudong &&
                layout!=AirfieldArt.Layout.Incheon && layout!=AirfieldArt.Layout.Schiphol &&
@@ -85,14 +86,15 @@ namespace ReCivil {
                 lowStep=AirfieldArt.SydneyPitch(reversed?r.High:r.Low);
                 highStep=AirfieldArt.SydneyPitch(reversed?r.Low:r.High);
             }
-            if(r.Code=="EHAM" || r.Code=="YSSY"){
+            toronto=r.Code=="CYYZ";
+            if(r.Code=="EHAM" || r.Code=="YSSY" || toronto){
                 // The first off-deck 06 bar is 14.17 m beyond the wheel deck.
                 if(r.Low=="06" || r.High=="06")metricMargin=12;
                 lowInset=reversed?r.HighOffset:r.LowOffset;
                 highInset=reversed?r.LowOffset:r.HighOffset;
             }
-            seattle=r.Code=="KSEA";
-            if(seattle && alt.Slope!=0){
+            feetRows=r.Code=="KSEA" || toronto;
+            if(feetRows && alt.Slope!=0){
                 double slope=alt.Slope*(reversed?-1:1);
                 pitchCos=1/Math.Sqrt(1+slope*slope);pitchSin=slope*pitchCos;
             }
@@ -106,7 +108,7 @@ namespace ReCivil {
                 int key=Row(art,i,half,out float x,out float z);
                 if(key==0)continue;
                 if(!stations.TryGetValue(key,out Station s)){
-                    s=new Station{Z=z,Flush=(seattle || metricRacks) && art.V[i].y<.2f};
+                    s=new Station{Z=z,Flush=(feetRows || metricRacks) && art.V[i].y<.2f};
                     stations.Add(key,s);
                 }
                 s.Edge=Math.Max(s.Edge,Math.Abs(x));
@@ -116,7 +118,7 @@ namespace ReCivil {
             // for the lateral red rows and broader Calvert crossbars.
             foreach(var s in stations.Values){
                 // Preserve the same probe locations at both detail levels.
-                if(!seattle && s.Edge>=10 && s.Edge<=13)s.Edge=grouped?13:11.5f;
+                if(!feetRows && s.Edge>=10 && s.Edge<=13)s.Edge=grouped?13:11.5f;
                 probes.Add(new Probe(s,0));
                 // The Incheon stopway side lights share two rows with
                 // the inner approach. Include both intermediate widths so
@@ -128,7 +130,10 @@ namespace ReCivil {
                 // Include the two flush wing lamps on the CAT I pads even
                 // when the low-detail mesh draws only the central aperture.
                 if(precisionTips && s.Flush && s.Edge<3)s.Edge=1.4f;
-                if(s.Edge>3 || (precisionTips && s.Flush)){
+                // Cover the tips of Toronto's 13.5 ft AL bars and reduced
+                // detail SSALR centre rows with the same two wing probes.
+                if(toronto && s.Edge<3)s.Edge=2.1f;
+                if(s.Edge>3 || toronto || (precisionTips && s.Flush)){
                     probes.Add(new Probe(s,-s.Edge));
                     probes.Add(new Probe(s,s.Edge));
                 }
@@ -159,7 +164,7 @@ namespace ReCivil {
                     double y=Math.Sqrt((radius+h)*(radius+h)-x*x-along*along)-centre*pitchCos;
                     // Maintain 0.12 m for flush fittings. Elevated light clearance
                     // is at least 0.36 m. Reject spikes high above the strip.
-                    double limit=s.Flush?.145-.12:(seattle?.78:.82)-.36;
+                    double limit=s.Flush?.145-.12:(feetRows?.78:.82)-.36;
                     // The short raised precision racks use one central probe.
                     // Allow for lateral terrain relief at their 1.4 m tips.
                     if(precisionTips && !s.Flush && s.Edge<=3)limit-=.36;
@@ -177,14 +182,14 @@ namespace ReCivil {
         internal void Apply(Batch art){
             if(!Changed)return;
             for(int i=0;i+3<art.V.Count;i++){
-                if((seattle || metricRacks) && art.Surface(i)==0){
+                if((feetRows || metricRacks) && art.Surface(i)==0){
                     // The approach supports share the bar's lift. Their lower
                     // ends stay buried. Keep deck markings and PAPI separate.
                     var p=art.V[i];
-                    if(p.y>.50f && p.y<.74f && Math.Abs(p.z)>half+(metricRacks?metricMargin:60) &&
+                    if(p.y>.50f && p.y<.74f && Math.Abs(p.z)>half+(metricRacks?metricMargin:toronto?.3f:60) &&
                        (art.Tint(i)==0x95755c || art.Tint(i)==0x736e68)){
                         double step=metricRacks?(p.z<0?lowStep:highStep):30.48;
-                        // Schiphol and Sydney measure stations from each
+                        // Displaced systems measure stations from each
                         // landing threshold, including displaced ends.
                         double origin=half-(p.z<0?lowInset:highInset);
                         double station=origin+Math.Round((Math.Abs(p.z)-origin)/step)*step;

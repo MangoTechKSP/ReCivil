@@ -374,7 +374,9 @@ namespace ReCivil {
                 // Two screen courses terminate at a narrow flat rim. Small
                 // access bays sit behind the front screen, not in the guestrooms.
                 Quad(a,b,c,d,0x4a6679,18);
-                Box(2*x+.28f,.81f,eave,484,SteelEdge,41,0,z-.29f);
+                const float rim=.81f;
+                float centre=z-.29f;
+                Box(2*x+.28f,rim,eave,484,SteelEdge,41,0,centre);
                 Box(2*x,.135f,477.7f,478.05f,Seal,41,0,z+.05f);
                 Light(d+V(0,-.15f,.045f),c+V(0,-.15f,.045f),c+V(0,0,.045f),d+V(0,0,.045f),0xc3dcef,117);
                 for(int k=0;k<6;k++){
@@ -384,8 +386,10 @@ namespace ReCivil {
                 }
                 // A small maintenance walk is sheltered behind each panel.
                 Box(42.08f,10.84f,471.56f,473,SteelEdge,41,0,26.48f);
-                // Expose the lens above the 484 m rim that encloses the service walk.
-                m.ObstructionHead(World(V(19.82f,484.12f,30.96f)));
+                // Half of each red housing beds into the outer face of the steel rim.
+                // The matching lens clears the screen, including on the distant mesh.
+                float seat=centre+rim*.5f;
+                m.ObstructionHead(World(V(19.82f,484.12f,seat)));
                 if(!near)return;
                 for(int i=-14;i<=14;i++){
                     float f=i*x/14;
@@ -416,7 +420,7 @@ namespace ReCivil {
                              hub+Polar(1.94f,.07f,t+.49f),hub+Polar(.34f,.07f,t+.51f),SteelEdge,41);
                     }
                 }
-                Drum(8,.16f,.12f,483.51f,483.94f,0x71221d,0,19.82f,30.96f);
+                Drum(8,.16f,.12f,483.51f,483.94f,0x71221d,0,19.82f,seat);
             }
             public void Build(){
                 Box(42.16f,42.16f,-4.2f,474.21f,0x374854,41);

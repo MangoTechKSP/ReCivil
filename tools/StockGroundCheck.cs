@@ -267,6 +267,21 @@ static class StockGroundCheck
             if(distant)Require((seat-nearSeat).sqrMagnitude<.0001f,"lower lamp shifted at distance");
             else nearSeat=seat;
         }
+        // A pair of adjoining roof cuts straddles a station boundary.
+        // The four parts must agree even if the two rows use different scales.
+        var border=typeof(District).GetMethod("BorderPhase",hidden);
+        int joined=-1;
+        for(int flank=0;flank<2;flank++)for(int wing=0;wing<2;wing++){
+            float width=flank==0?2088.7566f:2089.172f;
+            float lowCut=(wing==0?14145:14404)*width/32768f;
+            float highCut=(wing==0?14406:15088)*width/32768f;
+            var min=new Vector2(lowCut,(flank==0?-.5f:.47f)*width);
+            var max=new Vector2(highCut,(flank==0?-.47f:.5f)*width);
+            var cut=new List<Vector2>{min,new Vector2(min.x,max.y),max,new Vector2(max.x,min.y)};
+            int value=(int)border.Invoke(null,new object[]{cut,min,max,width,110f});
+            Require(value>=0 && (joined<0 || joined==value),"adjoining clipped roofs have conflicting clocks");
+            joined=value;
+        }
         // One tall roof crosses a vertical or horizontal district boundary.
         // Each side has a separate damage key and terrain, but shares a clock.
         for(int axis=0;axis<2;axis++){
@@ -295,7 +310,7 @@ static class StockGroundCheck
             }
         }
         var expected=new Dictionary<string,int>{{"ESB",1},{"ChinaZun",8},{"PingAn",9},{"SHITCA",4},{"SHITCB",4},
-            {"SHGateway1",13},{"SHGateway2",13},{"Shanghai",3},{"Willis",6},{"Chrysler",1},{"Burj",1},{"WTC",1},{"JinMao",1}};
+            {"SHGateway1",13},{"SHGateway2",13},{"Shanghai",3},{"Merdeka",13},{"Willis",6},{"Chrysler",1},{"Burj",1},{"WTC",1},{"JinMao",1}};
         var phases=new HashSet<int>();
         foreach(var mark in Landmark.All){
             int n;
@@ -318,6 +333,26 @@ static class StockGroundCheck
                 if(mark.Id=="JinMao")Require(tag==3,"Jin Mao cap clearance");
                 Require((automaticTip?tag==0:tag>=1 && tag<=4) && tag==depth(s.Near,close+i),mark.Id+" housing depth");
                 if(mark.Id=="ESB")Require(tag==2,"Empire State cap clearance");
+            }
+            if(mark.Id=="Shanghai" || mark.Id=="Merdeka"){
+                bool rim=mark.Id=="Shanghai";
+                var mast=new Vector3(-Mathf.Sin(mark.Angle),0,Mathf.Cos(mark.Angle))*24.9f;
+                for(int j=0;j<n;j++){
+                    var head=(s.Near.V[close+4*j]+s.Near.V[close+4*j+2])*.5f;
+                    Require(depth(s.Near,close+4*j)==(rim?2:j==12?4:1),mark.Id+" obstruction clearance");
+                    bool cap=false,edge=false;
+                    for(int i=0;i<close;i++){
+                        var d=s.Near.V[i]-head;
+                        if(d.sqrMagnitude>.16f)continue;
+                        if(s.Near.Tint(i)==0x71221d && d.y>0 && d.x*d.x+d.z*d.z<1e-6f)cap=true;
+                        if(rim && s.Near.Tint(i)==0xbedee6)edge=true;
+                    }
+                    Require(cap && (!rim || edge),mark.Id+" beacon off its housing or rim");
+                    if(rim || j==12)continue;
+                    var radial=head-at-mast;radial.y=0;
+                    float radius=j<4?4.93f:j<8?3.27f:2.1f;
+                    Require(Math.Abs(radial.magnitude-radius-.39f)<.001f,"Merdeka lamp inside mast rib");
+                }
             }
             if(mark.Id=="ChinaZun" || mark.Id=="PingAn"){
                 int crown=0,lower=0,upper=0;
@@ -361,7 +396,7 @@ static class StockGroundCheck
                     mark.Id+" beacon axis");
                 Require(packed.Near.Tint(4)==(mark.Id=="WTC"?0xffffff:0xff2b16),mark.Id+" packed spectrum");
             }
-            if(mark.Id=="ChinaZun" || mark.Id=="PingAn" || mark.Id=="WTC" || mark.Id=="JinMao" || mark.Id=="Burj")
+            if(mark.Id=="Shanghai" || mark.Id=="Merdeka" || mark.Id=="ChinaZun" || mark.Id=="PingAn" || mark.Id=="WTC" || mark.Id=="JinMao" || mark.Id=="Burj")
                 for(int i=0;i<n*4;i++)
                     Require((s.Near.V[close+i]-s.Far.V[far+i]).sqrMagnitude<1e-6f &&
                         (packed.Near.V[4+i]-s.Far.V[far+i]).sqrMagnitude<1e-6f,mark.Id+" moved fixture");
@@ -375,9 +410,34 @@ static class StockGroundCheck
             var at=new Vector3(74,22,-31);
             Require(mark!=null && Batch.LoadModel(Path.Combine(pluginData,"Models"),mark,at,s),id+" packed crown");
             new Landmark(s.Far,at,mark,true).Build();
-            int a=s.Near.V.Count,b=s.Far.V.Count,count=id=="SWFC"?1:4;
+            int a=s.Near.V.Count,b=s.Far.V.Count,count=id=="SWFC"?2:4;
             tower.Invoke(null,new object[]{s,mark,at.y});
             Require(s.Near.V.Count==a+4*count && s.Far.V.Count==b+4*count,id+" crown count");
+            if(id=="SWFC" || id=="ICC"){
+                Require(phase(s.Near,a)==phase(s.Far,b),id+" crown clock");
+                for(int j=0;j<count;j++){
+                    var head=(s.Near.V[a+4*j]+s.Near.V[a+4*j+2])*.5f;
+                    var tag=(Vector2)uv.Invoke(s.Near,new object[]{a+4*j});
+                    Require(Mathf.RoundToInt(tag.y*.25f)==(id=="ICC"?1:2),id+" cap clearance");
+                    var cap=head-Vector3.up*(id=="ICC"?.18f:.16f);
+                    bool attached=false;
+                    for(int i=0;i<a;i++)
+                        if(s.Near.Tint(i)==0x71221d && (s.Near.V[i]-cap).sqrMagnitude<.000001f){attached=true;break;}
+                    Require(attached,id+" detached crown housing");
+                    if(id=="ICC"){
+                        var p=head-at;
+                        float u=Mathf.Cos(mark.Angle),v=Mathf.Sin(mark.Angle);
+                        float edge=Mathf.Max(Mathf.Abs(p.x*u+p.z*v),Mathf.Abs(p.z*u-p.x*v));
+                        Require(Mathf.Abs(edge-32.195f)<.001f,"ICC lens behind the screen");
+                    }
+                }
+                if(id=="SWFC"){
+                    var p=(s.Near.V[a]+s.Near.V[a+2])*.5f-at;
+                    var q=(s.Near.V[a+4]+s.Near.V[a+6])*.5f-at;
+                    Require((p-q).sqrMagnitude>80*80 && Math.Abs(p.x+q.x)+Math.Abs(p.z+q.z)<.002f,
+                        "SWFC missing the opposite ridge end");
+                }
+            }
             for(int j=0;j<count;j++,a+=4,b+=4){
                 var p=(s.Near.V[a]+s.Near.V[a+2])*.5f;
                 var q=(s.Far.V[b]+s.Far.V[b+2])*.5f;
@@ -385,7 +445,7 @@ static class StockGroundCheck
                 Require(p.y>at.y+mark.Height && q.y>at.y+mark.Height,id+" lens hidden by roof trim");
             }
         }
-        Console.WriteLine("PASS obstruction lights, concave roof, lot key, power and thirteen near, far and packed landmarks");
+        Console.WriteLine("PASS obstruction lights, concave roof, lot key, power and fourteen near, far and packed landmarks");
     }
     static void CheckFrontages(){
         var clip=typeof(District).GetMethod("ClearFrontages",BindingFlags.Instance|BindingFlags.NonPublic);

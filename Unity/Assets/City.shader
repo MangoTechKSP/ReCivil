@@ -160,8 +160,21 @@ Shader "ReCivil/City"
                     float cycle=frac(_Time.y/1.5+tag.x/64);
                     float width=lerp(.05,.12,smoothstep(.65,.9,_Night));
                     float u=cycle/width;
-                    power=smoothstep(0,.12,u)*(1-smoothstep(.38,1,u))
-                        *lerp(1.5,1,smoothstep(.65,.9,_Night))*_Intensity*v.color.a;
+                    // A 75 ms white pulse can fit between two frames. Average
+                    // its smooth ramps over the last frame in pulse units.
+                    // Even the longest exposure fits inside the dark gap.
+                    float exposure=clamp(unity_DeltaTime.x,0,.5)/(1.5*width);
+                    if(exposure>.001){
+                        float2 t=saturate(float2(u,u-exposure));
+                        float2 rise=saturate(t/.12);
+                        float2 fall=saturate((t-.38)/.62);
+                        float2 area=.12*rise*rise*rise*(1-.5*rise)+max(t-.12,0)
+                                   -.62*fall*fall*fall*(1-.5*fall);
+                        power=saturate((area.x-area.y)/exposure);
+                    }else{
+                        power=smoothstep(0,.12,u)*(1-smoothstep(.38,1,u));
+                    }
+                    power*=lerp(1.5,1,smoothstep(.65,.9,_Night))*_Intensity*v.color.a;
                 }
                 #if defined(UNITY_PASS_SHADOWCASTER)
                     v.vertex.xyz=head;
@@ -192,7 +205,7 @@ Shader "ReCivil/City"
             }
             // Loft caps use style zero. Exclude glazing, lights, roads, pools
             // and vertical surfaces before reading the local weather chart.
-            if(v.normal.y>.38 && (style==0 || (style>=55 && style<=57) || style==6 || style==15 || style==17 || style==19 || style==32 || (style>=34 && style<=43)))
+            if(v.normal.y>.38 && (style==0 || (style>=55 && style<=57) || style==59 || style==6 || style==15 || style==17 || style==19 || style==32 || (style>=34 && style<=43)))
                 o.powder=half2(settledSnow(v.vertex.xyz),v.normal.y);
             o.coords=float4(v.texcoord.xy,v.texcoord1.xy);
             if(_HasDamage>.5){
@@ -303,7 +316,7 @@ Shader "ReCivil/City"
             float2 env=rcSkyUV(R);
             // The deck stays one quad. Reuse filtered grain at two scales in
             // strip-local metres, independent of the floating origin and paint.
-            UNITY_BRANCH if(kind>=55 && kind<=57) {
+            UNITY_BRANCH if((kind>=55 && kind<=57) || kind==59) {
                 float2 q=i.local.xz;
                 float2 wide=float2(.024*q.x+.003*q.y,.011*q.y-.007*q.x);
                 float2 fine=float2(.35*q.x-.16*q.y,.16*q.x+.35*q.y);
@@ -314,7 +327,11 @@ Shader "ReCivil/City"
                     grain-=.196;
                 #endif
                 half tone=clamp(.36*grain.x+.48*grain.y,-.125,.125);
-                if(kind!=56){
+                if(kind==59){
+                    // Continuous asphalt aggregate. Preserve the same local
+                    // texture across wheel deposits and unmarked pavement.
+                    o.Smoothness=.19+.12*grain.x;
+                }else if(kind!=56){
                     // Nominal transverse saw cuts. Integrate over each pixel
                     // before wrapping, retaining the mean at approach distance.
                     float pitch=q.y/.0381;

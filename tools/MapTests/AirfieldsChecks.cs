@@ -123,7 +123,17 @@ namespace ReCivil.MapTests {
         static void Require(bool condition,string reason){
             if(!condition)throw new InvalidOperationException(reason);
         }
+        static bool DeckAt(double altitude,float heightFromTerrain,double latitude=10,bool airDeck=true,bool flight=true){
+            var v=(altitude,heightFromTerrain,latitude);
+            /* FLIGHT_DECK */
+            return localDeck;
+        }
         public void Check(){
+            // KSP can report -1 for a packed orbit or an unavailable ground ray.
+            // Do not mistake a low-altitude ray miss for a reason to drop support.
+            Require(!DeckAt(400000,-1) && !DeckAt(24000,0) && !DeckAt(15000,14000),"orbital or high deck");
+            Require(DeckAt(23999,-1) && DeckAt(40,-1,84.95) && DeckAt(40,0),"low deck unavailable");
+            Require(!DeckAt(40,1,85) && !DeckAt(40,1,airDeck:false) && !DeckAt(40,1,flight:false),"ineligible deck");
             terminals.Add(index.A,1);terminals.Add(index.B,-1);
             var body=new CelestialBody();var mat=new Material();
             Time.unscaledTime=1;

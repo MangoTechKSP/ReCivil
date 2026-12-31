@@ -48,6 +48,8 @@ With the ReCam 1.0.14 release installed, check that every original control still
 
 ## Map view
 
+Enable runway contact and enter map view with a packed orbiter above 24,000 m. A missing radar height can appear as −1 m. It must not trigger a physical runway query there. In a 3,600-frame replay at 100× warp the unknown-height case went from 3,600 searches to zero. Verify low flight with unknown height separately. Physical support must remain available there. A remote camera near an airport may still request its visible scenery.
+
 At Starbase, repeat a map round trip while stationary, with a moving carriage and with support attached. On an ordinary map entry the hidden camera has no usable coordinates. ReCivil hides the idle tower and its three work areas once and retains their meshes. Normal range selection resumes on return. Check that the same mechanism is still present, its position updates after a floating-origin change and an unoccupied tower is disarmed. During support or solid-contact operation the existing physical path takes priority. Switch vessels and leave the low-flight envelope to test disposal.
 
 Run `pwsh -File tools/MapTests/StarbaseMapChecks.ps1` for 600 hidden frames, 600 support frames and a partial yard. Run `pwsh -File tools/MapTests/DeskLayoutChecks.ps1` for closed, hidden and reopened windows. The tracking station, space centre and editor wait for a fresh layout before redrawing. Check input focus, a late toolbar click and reopening after a window loses focus. In a managed replay, removing unused layout groups saved 368 bytes per closed layout event. This measurement does not predict a frame rate.
