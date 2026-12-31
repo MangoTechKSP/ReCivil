@@ -1,12 +1,16 @@
-# ReCivil 1.4.0-beta.21
+# ReCivil 1.4.0-beta.22
 
 **Beta for Kerbal Space Program 1.12.5 and full-scale Sol Earth**
 
-[Download the beta](https://github.com/MangoTechKSP/ReCivil/releases/tag/v1.4.0-beta.21) · [Landmark inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.21/Checks/landmarks.csv) · [Architecture review](docs/architecture.md) · [Model review](docs/model-review.md) · [Development targets](docs/targets.md) · [Report an issue](https://github.com/MangoTechKSP/ReCivil/issues)
+[Download the beta](https://github.com/MangoTechKSP/ReCivil/releases/tag/v1.4.0-beta.22) · [Landmark inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.22/Checks/landmarks.csv) · [Architecture review](docs/architecture.md) · [Model review](docs/model-review.md) · [Development targets](docs/targets.md) · [Report an issue](https://github.com/MangoTechKSP/ReCivil/issues)
 
 Explore real city streets and skylines, select an airport or rocket launch site and fly over terrain fitted to the local landscape. One archive contains the plugin, platform-specific asset bundles, all 734 offline vector tiles and their matching satellite-derived land-cover maps.
 
-## New in Beta 21
+## New in Beta 22
+
+Compare the [three Beijing Capital runways](docs/capital-runways.md) and the [Emirates Towers](docs/obstruction-lights.md#emirates-towers) on a low pass. Open and close the map at Starbase to check [scene retention](docs/flight-checks.md#map-view).
+
+## Beta 21 scenery
 
 Compare the four [Shanghai Pudong approaches](docs/pudong-runways.md) at dusk. Look for the red flash on Jin Mao Tower and the faster [white strobe in Manhattan](docs/obstruction-lights.md#one-world-trade-center). Airport code prefixes now keep ambiguous results unselected. Selecting a result leaves launch permissions unchanged.
 
@@ -42,7 +46,7 @@ Compare the four [San Francisco runway ends](docs/san-francisco-runways.md), ins
 
 1. Install [Sol Real](https://github.com/RSS-Reborn/Sol-Configs/wiki), its dependencies including Kopernicus and ModuleManager, Harmony 2 and [ReAtmo](https://github.com/MangoTechKSP/ReAtmo/releases). ReAtmo conflicts with the Scatterer and Environmental Visual Enhancements runtimes. Stock Kerbin, plain RSS and rescaled worlds are unsupported.
 2. Close KSP. Back up custom placements and remove the previous ReCivil installation. Avoid duplicate scenery and road providers.
-3. Download **ReCivil-Sol-1.4.0-beta.21.zip** from the beta release. Extract it into the game root and merge GameData. The plugin should be at `GameData/ReCivil/Plugins/ReCivil.dll`. GitHub source archives omit compiled files.
+3. Download **ReCivil-Sol-1.4.0-beta.22.zip** from the beta release. Extract it into the game root and merge GameData. The plugin should be at `GameData/ReCivil/Plugins/ReCivil.dll`. GitHub source archives omit compiled files.
 4. Open the skyline icon in flight or press **Alt+Y**. English is the initial language. Choose automatic language selection or one of ten interface languages including English. ReCam and BDArmory integrations are optional.
 
 Windows, Linux and macOS use separate Unity bundles. Online imagery downloads and the native file picker require Windows. On Linux and macOS, type or paste a model path in the site editor. This beta has no in-game graphics or performance validation. Check the availability of the rest of your Sol installation on your platform and use a disposable save for experimental departures.
@@ -63,7 +67,7 @@ Compare a [light strike on clear glass](docs/glass-damage.md) with a direct hit 
 
 - **City** offers a detail slider that starts at 100% and a building range of 500 m to 25 km. Lower detail shortens the distance at which the renderer draws fine geometry. Performance mode also limits traffic, animals and airfields.
 - **Launch sites** lists 2,766 airports with 3,782 paved runways and [18 rocket sites](docs/spaceports.md). Search across languages by name, ICAO, IATA or pad alias. Airports and rocket pads have separate search columns. Starts are off by default. An airport switch requests both ends of every runway in SPH. A pad switch controls one VAB entry. Each column has its own bookmarks. **All** clears that column’s filters. Press Enter on a search to inspect its first visible result. Open the skyline icon in flight, the editor, the Space Center or the Tracking Station. Terrain checks can reject a site. See [departures and apron contact](docs/airports.md) and [stock runway protection](docs/stock-ground.md) for KSCSwitcher and terrain limitations.
-- **Approach lighting** uses the viewing angle to show red and white PAPI signals. There are individual [light profiles](docs/airports.md#precision-approach-path-indicators) for 1,521 runway ends, including paired arrays at Changi and Hong Kong. Other lighted approaches may use estimated positions.
+- **Approach lighting** uses the viewing angle to show red and white PAPI signals. There are individual [light profiles](docs/airports.md#precision-approach-path-indicators) for 1,527 runway ends, including paired arrays at Changi and Hong Kong. Other lighted approaches may use estimated positions.
 - **Airport scenery** includes 5,382 [mapped building outlines](docs/TERMINALS.md) at 2,605 airports. At 731 of these, the atlas also contains 12,466 boarding bridge paths. Each passenger bridge may span several map segments. Individual reconstructions include [Beijing Daxing](docs/daxing.md), [Beijing Capital T3](docs/beijing-capital.md), [Changi T1 and Jewel](docs/changi.md), [Denver Jeppesen](docs/denver.md), [Heathrow T5](docs/heathrow.md), [Hong Kong T1](docs/hongkong.md) and the [San Francisco International Terminal](docs/san-francisco.md). The remaining buildings use mapped outlines where available. Missing heights, fittings and some gate positions are estimates.
 - **Nature** controls vegetation, bees and butterflies, volcanic ash, geothermal features, airfields, waterfalls and reflections. Near Starbase the tower can track a craft, park its arms or move manually. Read the [rail support procedure](docs/starbase.md) before enabling forces.
 - **Destinations** lists 5,997 places across buildings, cities, airports, rocket pads, migration areas and natural landmarks. Browse the full list with an empty query, or select a category to search within it. Each category remembers its page, selection and query while the window is open. To move a vessel in flight, review and confirm the coordinates. Moving resets surface velocity. Searching or selecting a location leaves launch permissions unchanged.
@@ -92,7 +96,7 @@ dotnet run --project tools/PlaceTests -c Release
 ./tools/distant-check.ps1
 ./tools/unity.ps1 -Headless -Editor 'E:\unity\editor\2019.4.18f1\Editor\Unity.exe'
 ./tools/build.ps1 -Headless -UseCheckedBundle -KspRoot 'E:\SteamLibrary\steamapps\common\Kerbal Space Program'
-python tools/verify_release.py 1.4.0-beta.21
+python tools/verify_release.py 1.4.0-beta.22
 ```
 
 Headless checks cover geometry, local physics, data and bundle construction. The graphical path omits the Headless switch and needs a D3D11 GPU. Flight placement, SPH registration, runway contacts, GPU effects and frame rates require in-game validation. See the [flight checklist](docs/flight-checks.md).
@@ -103,7 +107,7 @@ Copyright © MangoTechKSP. Original code and shaders are licensed under [GNU AGP
 
 ## Data and credits
 
-- The [survey inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.21/Checks/buildings.csv) links each named outline to its OpenStreetMap way and records the source of the height and floor count. The extracted database, including the outline coordinates in [SurveyData.cs](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.21/Unity/Assets/City/SurveyData.cs), is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors. The [independent landmarks](docs/world-sanctuaries.md), [Neuschwanstein](docs/neuschwanstein.md) and [Kennedy VAB](docs/kennedy-vab.md) and [launch site](docs/launch-architecture.md) guides separate measured features from estimates. The [Everest](docs/everest.md), [geology](docs/geology.md) and [Great Wall](docs/great-wall.md) notes describe the elevation sources, measurements and approximations.
+- The [survey inventory](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.22/Checks/buildings.csv) links each named outline to its OpenStreetMap way and records the source of the height and floor count. The extracted database, including the outline coordinates in [SurveyData.cs](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.22/Unity/Assets/City/SurveyData.cs), is available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © OpenStreetMap contributors. The [independent landmarks](docs/world-sanctuaries.md), [Neuschwanstein](docs/neuschwanstein.md) and [Kennedy VAB](docs/kennedy-vab.md) and [launch site](docs/launch-architecture.md) guides separate measured features from estimates. The [Everest](docs/everest.md), [geology](docs/geology.md) and [Great Wall](docs/great-wall.md) notes describe the elevation sources, measurements and approximations.
 
 - Global fallback canopy percentages are averaged and quantized from [GSI Global Map PTC v1](https://www.gsi.go.jp/kankyochiri/gm_global_e.html). © Geospatial Information Authority of Japan, Chiba University and collaborating organizations. [Source and modifications](docs/Canopy-sources.txt).
 - Climate classes use Beck et al. (2023), [High-resolution Köppen-Geiger maps](https://doi.org/10.1038/s41597-023-02549-6), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The [wilderness notes](docs/wilderness.md) describe the projected source, conversion and limitations.
@@ -123,7 +127,7 @@ Copyright © MangoTechKSP. Original code and shaders are licensed under [GNU AGP
 After verification, run the following commands to stage a local release with the English release notes from the Distribution folder. The last check uses Node.js. The guide reads the packaged runway data and opens offline without KSP. Its diagrams are for simulation only.
 
 ```powershell
-python tools/stage_release.py 1.4.0-beta.21
-python tools/airport_guide.py 1.4.0-beta.21
+python tools/stage_release.py 1.4.0-beta.22
+python tools/airport_guide.py 1.4.0-beta.22
 node tools/airport_guide_test.js Releases/Beta-12/Start-here.html
 ```

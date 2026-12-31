@@ -39,12 +39,14 @@ namespace ReCivil {
             for(int i=0;i<=n;i++)Patch(0,(i-n*.5f)*(length-244)/n,.9f,30,White);
             PudongEnd(low,1,half,edge,slab,inner,east,lit,from);
             PudongEnd(high,-1,half,edge,slab,inner,east,lit,to);
-            if(!lit)return;
+            if(lit)PrecisionRows(length,width,west?30:15);
+        }
 
+        void PrecisionRows(float length,float width,int pitch){
+            float half=length*.5f;
             // 17R/35L alone has a 30 m centreline. Both directions share
             // each optical face, with independent colours over the last 900 m.
-            int pitch=west?30:15;
-            n=Mathf.FloorToInt(length/pitch);
+            int n=Mathf.FloorToInt(length/pitch);
             for(int i=0;i<n;i++){
                 float z=(i-(n-1)*.5f)*pitch,remain=half-Mathf.Abs(z);
                 bool stop=remain<300 || (remain<900 && (Mathf.Min(i,n-1-i)&1)==0);
@@ -55,7 +57,7 @@ namespace ReCivil {
                 float z=(i-(n-1)*.5f)*60;
                 bool caution=half-Mathf.Abs(z)<600;
                 for(int t=-1;t<=1;t+=2)
-                    RunwayLamp(t*31.1f,z,caution?0xffc555:White,z>=0?1:-1,caution?2:3);
+                    RunwayLamp(t*(width*.5f+1.1f),z,caution?0xffc555:White,z>=0?1:-1,caution?2:3);
             }
         }
 
@@ -93,7 +95,7 @@ namespace ReCivil {
                     Box(b-edge,3.4f,-32,-.07f,0x797769,0,-dir*bank*(edge+b)*.5f,Z(guide.Station));
                 }
             }
-            PudongLights(dir,half,pad,inner);
+            PrecisionArray(dir,half,pad,inner,60,true);
         }
 
         void PudongWear(int dir,float half,int slab,bool inner,bool east){
@@ -126,7 +128,8 @@ namespace ReCivil {
             }
         }
 
-        void PudongLights(int dir,float half,float pad,bool inner){
+        // Metric CAT I and CAT II/III arrays shared by Pudong and Beijing Capital.
+        void PrecisionArray(int dir,float half,float pad,bool inner,float runwayWidth,bool wings,float foot=-32){
             const int red=0xff3120,green=0x64ff93;
             float Z(float s)=>dir*(s-half);
             void Lamp(float x,float s,int colour,int mode=1)=>
@@ -135,19 +138,20 @@ namespace ReCivil {
                 if(near)for(int i=-1;i<=1;i++)Lamp(x+1.4f*i,s,colour);
                 else Lamp(x,s,colour);
             }
-            for(int j=0;j<20;j++)Lamp((j-9.5f)*3,1.5f,green);
+            int n=runwayWidth<55?17:20;
+            for(int j=0;j<n;j++)Lamp((j-(n-1)*.5f)*(runwayWidth/n),1.5f,green);
             for(int t=-1;t<=1;t+=2){
-                for(int j=0;j<5;j++)Lamp(t*(32+1.5f*j),1.5f,green);
-                for(int j=0;j<4;j++)RunwayLamp(t*(3.75f+7.5f*j),Z(.4f),red,-dir,1,.12f);
+                if(wings)for(int j=0;j<5;j++)Lamp(t*(runwayWidth*.5f+2+1.5f*j),1.5f,green);
+                for(int j=0;j<4;j++)RunwayLamp(t*(j+.5f)*(runwayWidth/8),Z(.4f),red,-dir,1,.12f);
                 if(inner)for(int j=1;j<=15;j++)Bar(t*11.5f,60*j,White);
             }
-            // CAT I has a single 300 m crossbar. Only the inner CAT II/III
-            // pairs have the inner red rows and a second crossbar at 150 m.
+            // CAT I has a single 300 m crossbar. Only CAT II/III
+            // approaches have the inner red rows and a second crossbar at 150 m.
             void Rack(float x,float s,float width,bool flash){
                 float z=Z(s+(flash?.4f:0));
                 Box(width,flash?1.22f:.38f,.52f,.72f,0x95755c,0,dir*x,z);
                 for(int t=-1;t<=1;t+=2)
-                    Box(.18f,.18f,-32,.52f,0x736e68,0,dir*x+t*width*.36f,z);
+                    Box(.18f,.18f,foot,.52f,0x736e68,0,dir*x+t*width*.36f,z);
             }
             for(int j=1;j<=30;j++){
                 float s=-30*j;

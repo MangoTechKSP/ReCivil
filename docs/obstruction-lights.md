@@ -26,6 +26,12 @@ The [owner](https://www.burjkhalifa.ae/the-tower/structures/) describes a white 
 
 The [owner](https://www.chinajinmao.cn/jinmao/dyyw/swzp/2024/12/I1314613670000459776.html) lists a height of 420.5 m. The red pulse sits within the model's tapered cap at 420.15 m. Its housing depth shifts the projected disc towards the viewer. Placement is inferred from the model. In the near, packed and distant views the revised lamp cleared 8,424 of 8,424 sampled centre rays at elevations of −45 degrees and above, up from 8,397. Part of the disc can still be hidden. Neither landmark requires an extra lamp or draw pass.
 
+## Emirates Towers
+
+Both fixed spire heads keep the existing red timing. The apparent depth offset has increased from 0.78 to 1.14 m along the viewing ray. This moves the visible disc clear of more of the tapered casing. The attached model does not move. Thin objects within the offset distance can still lose occlusion priority.
+
+A CPU comparison of 1,800 camera angles at each distance found two remaining disagreements between packed and distant visibility per tower, down from 55 on the office tower and 49 on the hotel. From steep angles the shaft can still hide a lamp.
+
 ## Distant lights
 
 A lens can project to less than one pixel. Sampling only at pixel centres could produce extra dark frames during a pan. The shader now derives the projected radius from camera depth at the lens. Below 1.5 pixels it blends in a quadratic filter. A narrower linear filter takes over below a half-pixel radius to reduce light leaking around foreground edges. The red, green and blue energy of the original disc is distributed over at most three pixels on each axis. Very dim outer samples are discarded to avoid painting opaque dark squares. The near disc retains its rim and hot core. No extra texture, draw call or light object is required.
