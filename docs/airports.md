@@ -19,7 +19,11 @@ The first twelve airport pages feature the 48 terminal studies. A search still g
 
 See [aircraft integration](aircraft-integration.md) for the optional cabin camera check and live surface identification.
 
+When high on-rails time warp is active, ReCivil waits for normal terrain sampling before fitting newly requested runway, apron and launch pad starts. This also applies if warp begins halfway through registering an airport. Existing starts remain available and removal requests still take effect.
+
 ## Apron departures
+
+The in-flight apron button shows the runway pair and outbound true heading. At Shanghai Pudong, for example, look for **17L/35R · 252.03°**. With no active aircraft dimension provider, the selection shows **Clearance unverified.** The saved editor start and the preview choice are independent controls. If the supporting side changes during a click, wait for the refreshed heading before trying again.
 
 The apron placement check accepts 2,655 airfields, including 131 that use the opposite side of the primary runway. The other 111 airports retain their runway choices. At KHHR, MYCA, PHHN, RJKI, RPUY and VTCH the simulated start falls inside a mapped terminal footprint or within 12 m of a ground-level wall. This check does not guarantee clearance for a specific aircraft or its taxi path. The simulated layout does not indicate real taxiways, assigned stands or a traffic clearance.
 
@@ -113,14 +117,14 @@ ReCivil uses an optical centre 0.72 m above its simulated flat deck. It places t
 
 ### Coverage and estimated geometry
 
-- Six [Beijing Capital](capital-runways.md) entries and eight [Shanghai Pudong](pudong-runways.md) profiles bring the offline total to 1,527. They follow eight at [Incheon](incheon-runways.md) and ten at [Schiphol](schiphol-runways.md). Earlier additions include six at [Frankfurt](frankfurt-runways.md) and eight at Paris Charles de Gaulle. The Paris models use the published side and 3° angle. Their optical stations reflect the minimum eye heights at the thresholds. See the [runway lighting review](runway-lighting.md) for individual stations, omitted aids and the difference between paint and landing guidance.
+- Six [Sydney](sydney-runways.md) entries, six [Beijing Capital](capital-runways.md) entries and eight [Shanghai Pudong](pudong-runways.md) profiles bring the offline total to 1,533. They follow eight at [Incheon](incheon-runways.md) and ten at [Schiphol](schiphol-runways.md). Earlier additions include six at [Frankfurt](frankfurt-runways.md) and eight at Paris Charles de Gaulle. The Paris models use the published side and 3° angle. Their optical stations reflect the minimum eye heights at the thresholds. See the [runway lighting review](runway-lighting.md) for individual stations, omitted aids and the difference between paint and landing guidance.
 
 - The [FAA visual glide slope indicator](https://www.faa.gov/air_traffic/flight_info/aeronav/Aero_Data/vgsi/) [26 November 2026 snapshot](https://aeronav.faa.gov/Upload_313-d/VGSI/vgsi_20261126.csv) supplies 1,451 matching PAPI runway ends. Matching uses identifiers and checks the position relative to the displaced threshold. The mod uses the published type, side, commissioned angle and station. For example, San Francisco 28L uses 2.85° and 19R uses 3.15°. A further 161 matches describe other light systems. Their PAPI fallback is suppressed. Those other systems have no dedicated optical simulation.
 - [Singapore AIP, WSSS AD 2.14](https://aim-sg.caas.gov.sg/aim-content/uploads/aip/2025-07-24/final/2023-02-23-Non-AIRAC/html/eAIP/AD-2.WSSS-en-GB.html) gives the side, angle and threshold distances for six Changi approaches. The model uses both sides except on 20C.
 - [Hong Kong AIP, VHHH AD 2.13–2.14](https://www.ais.gov.hk/eaip_20261126/2026-11-26-000000/html/eAIP/VH-AD-2-VHHH-en-US.html) gives displaced thresholds, angles, sides and minimum eye heights over the threshold. The model derives the six stations from those heights and the lower on-slope boundary. The 25R slope is 3.1°. Only 07C uses a single left bank.
 - Other lighted ends get an illustrative left-hand four-box array at 3°, set back by 21% of usable pavement up to 328 m. Unlighted ends receive no default array. A known installation can be independent of the runway edge lighting flag.
 
-The [import script](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.22/tools/approach_lights.py) pins the FAA input hash. The runtime file is offline. Lateral station spacing, mounting height, beam width, angular blending, eye position and ground profiles are approximations. This is game scenery. It is unsuitable for real navigation or validating obstacle clearance.
+The [import script](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.23/tools/approach_lights.py) pins the FAA input hash. The runtime file is offline. Lateral station spacing, mounting height, beam width, angular blending, eye position and ground profiles are approximations. This is game scenery. It is unsuitable for real navigation or validating obstacle clearance.
 
 ## Shanghai and Hong Kong Terminal 1
 

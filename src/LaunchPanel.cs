@@ -76,6 +76,19 @@ namespace ReCivil {
         Runway apronSite;
         int apronRange;
         float nextEnvelope;
+        Runway apronLabelSite;
+        int apronLabelSide,layoutApronSide;
+        bool layoutApronSwitch;
+        string apronLabelLocale,apronLabel;
+        string ApronLabel(Runway row,int side){
+            if(row!=apronLabelSite || side!=apronLabelSide || apronLabelLocale!=Texts.Language){
+                // Describe the existing outbound pose, never a stand or a bridge ID.
+                double heading=row.ApronSpawn(side,out _,out _);
+                apronLabel=Texts.T("air.apronShort")+"   ·   "+row.Low+"/"+row.High+"   ·   "+heading.ToString("0.##",Inv)+"°";
+                apronLabelSite=row;apronLabelSide=side;apronLabelLocale=Texts.Language;
+            }
+            return apronLabel;
+        }
         string ApronInfo(Runway row){
             // Never add or remove a control on a mouse event. Refresh dimensions
             // only while the player is looking at an apron in flight.
@@ -83,7 +96,8 @@ namespace ReCivil {
             var api=PositionApi.Aircraft;
             var craft=FlightGlobals.ActiveVessel;
             if(api==null || !craft || !craft.rootPart){
-                apronSite=null;return apronInfo="";
+                apronSite=null;apronTight=false;
+                return apronInfo=Texts.T("air.apronUnknown");
             }
             int radius=fields.SurveyRadius(row);
             var id=craft.rootPart.flightID;
@@ -94,7 +108,7 @@ namespace ReCivil {
             nextEnvelope=now+1;
             bool known=api.TryEnvelope(craft,out var e);
             apronTight=known && e.Exceeds(radius);
-            return apronInfo=known?e.Advisory(radius):"";
+            return apronInfo=known?e.Advisory(radius):Texts.T("air.apronUnknown");
         }
         void LaunchDetail(LaunchEntry item){
             if(launchNote==null)launchNote=new GUIStyle(GUI.skin.label){wordWrap=true,richText=false,fontSize=13};
@@ -113,10 +127,16 @@ namespace ReCivil {
             Runway primary=item.Strips[0];
             var local=fields?.Rows.Find(r=>r.Primary && r.Code==item.Id);
             int side=0;
-            bool apron=!primary.ApronObstructed && local!=null && fields.Terminal(local,out side) && airVisible && show && airDeck && taxiDeck;
+            bool available=!primary.ApronObstructed && local!=null && fields.Terminal(local,out side) && airVisible && show && airDeck && taxiDeck;
             bool ramp=!primary.ApronObstructed && departureDesk.Aprons.Contains(item.Id);
-            if((ramp || apron && deskGui.LayoutEnabled) &&
-               GUILayout.Toggle(ramp,Texts.T("launch.addApron"))!=ramp){
+            // Keep the same controls through Repaint. Require live support
+            // on the displayed side before accepting a new apron action.
+            if(Event.current.type==EventType.Layout){
+                layoutApronSide=available?side:0;
+                layoutApronSwitch=ramp || available && deskGui.LayoutEnabled;
+            }
+            bool apron=layoutApronSide!=0,ready=available && side==layoutApronSide;
+            if(layoutApronSwitch && GUILayout.Toggle(ramp,Texts.T("launch.addApron"))!=ramp && (ramp || ready)){
                 if(ramp)departureDesk.Aprons.Remove(item.Id);else departureDesk.Aprons.Add(item.Id);
                 LaunchSettings.Save(departureDesk.Aprons,"apronStarts.v2");
             }
@@ -139,7 +159,7 @@ namespace ReCivil {
                 }
                 GUILayout.EndHorizontal();
             }
-            if(apron && GUILayout.Button((choice==Runway.ApronChoice?"●  ":"○  ")+Texts.T("air.apronShort")))
+            if(apron && GUILayout.Button((choice==Runway.ApronChoice?"●  ":"○  ")+ApronLabel(primary,layoutApronSide)) && ready)
                 selected=Runway.ApronChoice;
             if(selected!=choice){
                 previewEnd=selected;
@@ -147,7 +167,8 @@ namespace ReCivil {
             var departure=item.Resolve(selected,out bool reversed);
             if(selected==Runway.ApronChoice && !apron)GUILayout.Label(Texts.T("air.apronOff"),launchNote);
             else if(departure==null)GUILayout.Label(Texts.T("launch.unsafe"),launchNote);
-            else if(!transfer.Busy && GUILayout.Button(Texts.T("launch.preview")))
+            else if(!transfer.Busy && GUILayout.Button(Texts.T("launch.preview")) &&
+                    (selected!=Runway.ApronChoice || ready))
                 Departure(departure,reversed,selected==Runway.ApronChoice?side:0);
         }
     }

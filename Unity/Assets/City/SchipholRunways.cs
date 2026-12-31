@@ -141,9 +141,9 @@ namespace ReCivil {
             SchipholLights(id,dir,limit,width,shift,pad);
         }
 
-        void SchipholDigits(string id,int dir,float limit,float start){
+        void SchipholDigits(string id,int dir,float limit,float start,float scale=1,float gap=24){
             void Mark(char c,float x,float z){
-                Vector3 P(float u,float s)=>V(dir*(x+u),.036f,dir*(s+z-limit));
+                Vector3 P(float u,float s)=>V(dir*(x+u)*scale,.036f,dir*(s*scale+z-limit));
                 void B(float l,float d,float w,float h,float lean=0)=>
                     m.Face(P(l,d),P(l+lean,d+h),P(l+lean+w,d+h),P(l+w,d),White);
                 if(c=='1'){B(3,0,1.6f,18);B(1.4f,13,1.6f,3);return;}
@@ -166,7 +166,7 @@ namespace ReCivil {
                 if(c=='6' || c=='8')B(0,3,1.6f,4.5f);
                 if(c=='8' || c=='9')B(4.4f,10.5f,1.6f,4.5f);
             }
-            if(id.Length==3){Mark(id[2],-3,start);start+=24;}
+            if(id.Length==3){Mark(id[2],-3,start);start+=gap;}
             Mark(id[0],-8.5f,start);Mark(id[1],2.5f,start);
         }
 

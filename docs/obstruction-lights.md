@@ -12,6 +12,24 @@ Generated towers check nearby buildings once during tile construction. A beacon 
 
 In 20 offline districts at a flat ground datum, 147 of 7,096 ordinary lights moved at each detail level. Near-view roof lots with every light centre hidden from all sampled directions fell from 39 to 27. The distant count fell from 38 to 26. The check used identical positions and phases at both distances. On seven measured districts the placement pass took less than 0.4% of the district worker's CPU cycles. A narrow Bangkok roof remains hidden behind nearby equipment in the close model.
 
+## Close views of generated roofs
+
+At the highest building detail level, approach the corner of a generated tower at least 100 m tall. A mounting shoe, shaft, collar and red cover remain visible between pulses. The lamp centre stands 68 cm above the roof. At close range the aperture has a nominal radius of 32 mm. It grows with distance from 16 to 90 m, reaching the existing 18 cm far-field radius. The screen-space filter still sets a minimum size. Hand-placed landmark lights keep their own aperture sizes.
+
+The hardware uses one shared mesh with 162 vertices and 320 triangles. A district stores positions and damage keys in 160 m cells. At normal zoom and full precision the renderer tests the nearest 160 m, or 85 m in light mode, then submits visible fixtures in groups of at most 256. It reads the same missing-lot mask as the building. Nothing is submitted in map view, on distant districts or without GPU instancing. Those paths retain the original building lights when the buildings are visible. The mount has no separate collider, light component or shadow draw.
+
+An offline test casts 1,800 centre rays through the actual hardware at five-degree increments from 60° below to 60° above horizontal. The redesigned housing clears all the rays. Nearby parapets, other buildings and steep views outside the sample can still obstruct the light.
+
+## Shared corners
+
+When two generated roofs cannot separate coincident lamp positions along the perimeter, the connected roofs can share one clock. They retain their original damage owners, so removing one roof cannot extinguish the other. Roofs clipped by a tile boundary keep priority. Two incompatible boundary clocks remain separate to avoid breaking either adjoining tile.
+
+In a flat-ground replay of eight affected or adjacent tiles, 10 of 11 conflicting positions were synchronised at both levels of detail. One Pudong corner retained two boundary clocks. The 3,291 sampled heads retained their positions, damage keys and aperture tags.
+
+## Grand Gateway 66
+
+Both Xujiahui towers retain the twelve red apertures around their office floors. The highest of these sits at 224.90 m. Each tower now has a thirteenth aperture 16 cm above the unique 262 m sail tip. It follows the same clock and power as the other lamps. The [owner's exterior photograph](https://www.hanglung.com/getmedia/a55df852-8eb3-4686-ba16-8dec03419ce6/20210601_GG66-Award_EN_Final.pdf#page=2) shows the crown geometry. The fixture location is a modelling inference.
+
 ## One World Trade Center
 
 The [installer](https://www.flashtechnology.com/freedom-tower/) identifies the [FTB 205 white system](https://www.flashtechnology.com/wp-content/uploads/2020/03/FTB-205-High-Intensity-White-Strobe-with-Single-Enclosure.pdf). The model places one optical proxy on the mast axis at 541.55 m. It represents the aviation signal separately from the decorative spire illumination. The clock runs at 40 flashes a minute. Its envelope lasts 75 ms in daylight and 180 ms at night, with a smooth transition between them. The settings use the L-856 timing ranges in [FAA AC 150/5345-43J](https://www.faa.gov/documentLibrary/media/Advisory_Circular/150-5345-43J.pdf#page=23). The model does not reproduce measured candela, individual sectors or the precise installation.

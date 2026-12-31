@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 namespace ReCivil {
-    // A short-lived survey of the authored EGLL, WSSS, LFPG, KSEA, EDDF, RKSI, EHAM, ZSPD and ZBAA approach arrays. The same
+    // A short-lived survey of the authored EGLL, WSSS, LFPG, KSEA, EDDF, RKSI, EHAM, ZSPD, ZBAA and YSSY approach arrays. The same
     // record is reused by both LODs for the lifetime of a visible strip.
     internal sealed class ApproachGround {
         const double Rad=Math.PI/180;
@@ -22,6 +22,7 @@ namespace ReCivil {
         readonly double lat,lon,heading,datum,pitchCos=1,pitchSin;
         readonly float half;
         readonly float lowInset,highInset;
+        readonly float lowStep=30,highStep=30;
         readonly float metricMargin=20;
         int cursor;
         bool changed;
@@ -64,21 +65,27 @@ namespace ReCivil {
         }
 
         internal static ApproachGround Create(Runway r,Runway.Profile alt,bool reversed,Batch art){
-            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA" && r.Code!="EDDF" && r.Code!="RKSI" && r.Code!="EHAM" && r.Code!="ZSPD" && r.Code!="ZBAA") ||
+            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA" && r.Code!="EDDF" && r.Code!="RKSI" && r.Code!="EHAM" && r.Code!="ZSPD" && r.Code!="ZBAA" && r.Code!="YSSY") ||
                (alt.Slope!=0 && r.Code!="KSEA"))return null;
             var layout=AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,r.Width,
                                              r.LowOffset,r.HighOffset,r.Concrete);
             if(layout!=AirfieldArt.Layout.Heathrow && layout!=AirfieldArt.Layout.Changi &&
                layout!=AirfieldArt.Layout.Paris && layout!=AirfieldArt.Layout.Seattle &&
+               (layout!=AirfieldArt.Layout.Sydney || r.Low=="07" || r.Low=="25") &&
                layout!=AirfieldArt.Layout.Capital && layout!=AirfieldArt.Layout.Pudong &&
                layout!=AirfieldArt.Layout.Incheon && layout!=AirfieldArt.Layout.Schiphol &&
                (layout!=AirfieldArt.Layout.Frankfurt || r.Low=="18" || r.Low=="36"))return null;
             return new ApproachGround(r,alt,reversed,art);
         }
         ApproachGround(Runway r,Runway.Profile alt,bool reversed,Batch art){
-            precisionTips=r.Code=="ZSPD" || r.Code=="ZBAA";
+            precisionTips=r.Code=="ZSPD" || r.Code=="ZBAA" || r.Code=="YSSY";
             metricRacks=r.Code=="EDDF" || r.Code=="RKSI" || r.Code=="EHAM" || precisionTips;
-            if(r.Code=="EHAM"){
+            if(r.Code=="YSSY"){
+                metricMargin=3;
+                lowStep=AirfieldArt.SydneyPitch(reversed?r.High:r.Low);
+                highStep=AirfieldArt.SydneyPitch(reversed?r.Low:r.High);
+            }
+            if(r.Code=="EHAM" || r.Code=="YSSY"){
                 // The first off-deck 06 bar is 14.17 m beyond the wheel deck.
                 if(r.Low=="06" || r.High=="06")metricMargin=12;
                 lowInset=reversed?r.HighOffset:r.LowOffset;
@@ -176,8 +183,8 @@ namespace ReCivil {
                     var p=art.V[i];
                     if(p.y>.50f && p.y<.74f && Math.Abs(p.z)>half+(metricRacks?metricMargin:60) &&
                        (art.Tint(i)==0x95755c || art.Tint(i)==0x736e68)){
-                        double step=metricRacks?30:30.48;
-                        // Schiphol measures the 30 m stations from each
+                        double step=metricRacks?(p.z<0?lowStep:highStep):30.48;
+                        // Schiphol and Sydney measure stations from each
                         // landing threshold, including displaced ends.
                         double origin=half-(p.z<0?lowInset:highInset);
                         double station=origin+Math.Round((Math.Abs(p.z)-origin)/step)*step;

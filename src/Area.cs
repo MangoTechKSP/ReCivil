@@ -48,6 +48,8 @@ namespace ReCivil
         Dictionary<int,StructureRenderers> structures;
         Texture2D missing;
         byte[] hidden;
+        internal byte[] MissingLots=>hidden;
+        internal readonly Dictionary<int,District.MountGroup> Mounts;
         public readonly int Buildings,Routes,Landmarks,Estimated,Survey,Laser;
         public readonly byte[] Flags;
         public readonly List<Gardens.Sprig> Understory;
@@ -116,7 +118,7 @@ namespace ReCivil
         public Area(District d,Material shared,Material glass,CelestialBody body,SiteUpload upload=null) {
             G=d.G;Buildings=d.Count;Routes=d.Routes;Landmarks=d.Special;Canopy=d.Canopy;Flow=d.Flow;Walkers=d.Walkers;Estimated=d.Estimated;Survey=d.Measured;
             Flags=d.Mask;Understory=d.Understory;mat=shared;Laser=d.Laser;
-            Housing=d.Housing;Inferred=d.Inferred;
+            Housing=d.Housing;Inferred=d.Inferred;Mounts=d.Mounts;
             Flow.Walls=Housing;Flow.Destroyed=Destroyed;
             if(Walkers!=null)Walkers.Destroyed=Destroyed;
             foreach(var lot in Housing.All){
@@ -369,6 +371,46 @@ namespace ReCivil
             if(Root){Root.SetActive(false);Object.Destroy(Root);}
             foreach(var mesh in meshes)Object.Destroy(mesh);
         }
+    }
+    // Share the unlit hardware across all visible districts. The light
+    // itself stays in the existing building mesh at every detail level.
+    internal sealed class RoofLightsPool:IDisposable {
+        readonly Matrix4x4[] draws=new Matrix4x4[256];
+        Mesh model;
+        void Flush(Material mat,int count){
+            if(!model){
+                var b=new Batch();
+                b.RoofFixture();
+                model=b.Upload("ReCivil roof light");
+            }
+            Graphics.DrawMeshInstanced(model,0,mat,draws,count,null,ShadowCastingMode.Off,true,15,null,LightProbeUsage.Off,null);
+        }
+        internal void Draw(List<Area> areas,Material mat,ViewCone view,bool lite,float precision){
+            if(precision<=.01f || !SystemInfo.supportsInstancing)return;
+            float range=(lite?85:160)*Mathf.Clamp(view.Zoom,1,4)*precision;
+            int count=0;
+            foreach(var area in areas){
+                var mounts=area.Mounts;
+                if(mounts==null)continue;
+                var tr=area.Root.transform;
+                var eye=tr.InverseTransformPoint(view.Origin);
+                var world=tr.localToWorldMatrix;
+                foreach(var group in mounts.Values){
+                    if(!group.Near(eye,range))continue;
+                    foreach(var seat in group.Seats){
+                        if(!District.MountGroup.Visible(seat,eye,range*range,area.MissingLots))continue;
+                        var p=world.MultiplyPoint3x4(new Vector3(seat.x,seat.y,seat.z));
+                        if(!view.Contains(p,.85f))continue;
+                        var m=world;
+                        m.m03=p.x;m.m13=p.y;m.m23=p.z;
+                        draws[count++]=m;
+                        if(count==draws.Length){Flush(mat,count);count=0;}
+                    }
+                }
+            }
+            if(count>0)Flush(mat,count);
+        }
+        public void Dispose(){if(model)Object.Destroy(model);}
     }
     internal sealed class Grove:IDisposable
     {

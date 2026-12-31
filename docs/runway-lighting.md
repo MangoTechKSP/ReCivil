@@ -1,6 +1,6 @@
 # Runway lighting and pavement
 
-Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK, HKG, SIN, CDG, SEA, FRA, ICN or AMS. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
+Use **Destinations → Airports** and search for LHR, PKX, SFO, HND, LAX, JFK, HKG, SIN, CDG, SEA, FRA, ICN, AMS, PVG, PEK or SYD. Airport scenery does not require an editor launch start. To expose runway starts, enable the airport in **Launch sites**. Switching direction changes the visible lights. Changing the camera changes the PAPI indication.
 
 ## London Heathrow
 
@@ -90,6 +90,10 @@ The centre runway's wheel surface now includes the arrow-marked pavement beyond 
 ## Incheon
 
 All four [strips](incheon-runways.md) have 120 m stopways. The red stopway lamps face outbound traffic. Compare concrete depths of 300 m at the eastern thresholds, 700 m at 16L and 34R, and 842 m at 16R and 34L. The game keeps its existing contact deck. The terrain survey takes up to eight samples per step and shares its results between detail levels. The regression raises a synthetic terrain plane 2 m to exercise flush lights, raised rows and unchanged PAPI positions.
+
+## Sydney Kingsford Smith
+
+Compare the 816 m and 415 m approaches on 16R/34L with the distance-coded system on 16L and shorter approach on 34R. The cross runway has identification lights at 07 and no centreline lamps. All six ends have paired PAPI banks. See the [measurements and limitations](sydney-runways.md), especially the terrain caveat at the crossing.
 
 ## Beijing Capital
 

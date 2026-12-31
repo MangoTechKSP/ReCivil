@@ -100,6 +100,39 @@ static class StockGroundCheck
             }
         }
     }
+    static void CheckSharedClocks(MethodInfo uv,MethodInfo seed,MethodInfo surface){
+        // Three contiguous roofs share both ends of a party wall. Their quarter
+        // points are over 16 m away, so none of these shared seats can be moved.
+        foreach(bool far in new[]{false,true})foreach(bool reverse in new[]{false,true}){
+            var features=new List<Feature>();
+            foreach(int a in new[]{-83,0,83,200}){
+                var f=new Feature{Layer="building",H=118};
+                f.Paths.Add(new List<Vector2>{new Vector2(a,0),new Vector2(a,83),new Vector2(a+83,83),new Vector2(a+83,0)});
+                features.Add(f);
+            }
+            if(reverse)features.Reverse();
+            var d=new District(new Grid(8192,8192){Distant=far,Complexity=2});
+            d.Build(features);
+            var model=d.Buildings;
+            int heads=0;var seen=new HashSet<Vector3>();
+            var keys=new HashSet<int>();
+            for(int j=0;j<model.V.Count;j++){
+                if((int)surface.Invoke(model,new object[]{j})!=58)continue;
+                var point=(model.V[j]+model.V[j+2])*.5f;
+                seen.Add(point);heads++;
+                int key=(int)(float)seed.Invoke(model,new object[]{j});
+                keys.Add(key);
+                int expected=point.x<190?0:((200*7)&63);
+                for(int k=0;k<4;k++){
+                    var arg=new object[]{j+k};
+                    var v=(Vector2)uv.Invoke(model,arg);
+                    Require((float)seed.Invoke(model,arg)==key && Math.Abs(v.x-4*expected)==1 && Math.Abs(v.y+4)==1,"shared corner clock or ownership");
+                }
+                j+=3;
+            }
+            Require(heads==16 && seen.Count==12 && keys.Count==4,"lost a shared head or owner");
+        }
+    }
     static void CheckObstructionLights(){
         CheckDamageReplay();
         const BindingFlags hidden=BindingFlags.Static|BindingFlags.NonPublic;
@@ -108,6 +141,7 @@ static class StockGroundCheck
         var uv=typeof(Batch).GetMethod("FacadeUV",BindingFlags.NonPublic|BindingFlags.Instance);
         var seed=typeof(Batch).GetMethod("SurfaceSeed",BindingFlags.NonPublic|BindingFlags.Instance);
         var surface=typeof(Batch).GetMethod("Surface",BindingFlags.NonPublic|BindingFlags.Instance);
+        CheckSharedClocks(uv,seed,surface);
         Func<Batch,int,int> phase=(model,first)=>{
             int value=-1;
             for(int i=first;i<model.V.Count;i++){
@@ -149,10 +183,83 @@ static class StockGroundCheck
             for(int i=0;i<model.V.Count;i++){
                 if((int)surface.Invoke(model,new object[]{i})!=58)continue;
                 Require((float)seed.Invoke(model,new object[]{i})==heads.Count+1 && model.Powered(i),"roof lamp lost owner or power");
+                for(int k=0;k<4;k++){
+                    var tag=(Vector2)uv.Invoke(model,new object[]{i+k});
+                    Require((int)Math.Round(tag.y*.25)==-1,"generated light lost small aperture");
+                }
                 heads.Add((model.V[i]+model.V[i+2])*.5f);
                 i+=3;
             }
             Require(heads.Count==2 && (heads[1]-new Vector3(-3,155.68f,-3)).sqrMagnitude<.0001f,"clear upper lamp changed");
+            var mounts=typeof(District).GetField("Mounts",BindingFlags.NonPublic|BindingFlags.Instance);
+            Require(district.Details.V.Count==0,"per-lamp geometry copied to roof details");
+            if(distant)Require(mounts.GetValue(district)==null,"distant roof generated fixtures");
+            else {
+                var groups=(System.Collections.IDictionary)mounts.GetValue(district);
+                var killed=new byte[65536];
+                killed[1]=255;
+                int seen=0;
+                foreach(object group in groups.Values){
+                    var type=group.GetType();
+                    var flags=BindingFlags.NonPublic|BindingFlags.Instance;
+                    var members=(List<Vector4>)type.GetField("Seats",flags).GetValue(group);
+                    var visible=type.GetMethod("Visible",BindingFlags.NonPublic|BindingFlags.Static);
+                    var nearGroup=type.GetMethod("Near",flags);
+                    foreach(var p in members){
+                        int key=(int)p.w;
+                        var lamp=heads[key-1];
+                        Require((lamp-new Vector3(p.x,p.y,p.z)).sqrMagnitude<.000001f,"off-centre lamp");
+                        Require((bool)nearGroup.Invoke(group,new object[]{lamp,160f}) &&
+                            !(bool)nearGroup.Invoke(group,new object[]{lamp+Vector3.up*500,160f}),"roof group culling");
+                        Require((bool)visible.Invoke(null,new object[]{p,lamp,100f,killed})==(key!=1) &&
+                            (bool)visible.Invoke(null,new object[]{p,lamp,100f,null}) &&
+                            !(bool)visible.Invoke(null,new object[]{p,lamp+Vector3.right*11,100f,null}),"lamp visibility after damage or repair");
+                        seen|=1<<key;
+                    }
+                }
+                Require(seen==6,"missing near roof fixture");
+                var detail=new Batch();
+                typeof(Batch).GetMethod("RoofFixture",BindingFlags.NonPublic|BindingFlags.Instance).Invoke(detail,null);
+                Require(detail.V.Count==162 && detail.Triangles==320,"shared lamp topology");
+                for(int j=0;j<detail.V.Count;j++){
+                    var offset=detail.V[j];
+                    Require(!detail.Powered(j) && offset.x*offset.x+offset.z*offset.z<.013f && offset.y>=-.701f && offset.y<.054f,"misplaced housing");
+                }
+                Require(Math.Abs(detail.V[0].y+.695f)<.001f && Math.Abs(detail.V[161].y-.052f)<.001f,"mount or cover height");
+                for(int j=0;j<detail.Triangles*3;j+=3){
+                    int a=detail.Index(j),b=detail.Index(j+1),c=detail.Index(j+2);
+                    var face=Vector3.Cross(detail.V[b]-detail.V[a],detail.V[c]-detail.V[a]);
+                    Require(Vector3.Dot(face,detail.Normals[a]+detail.Normals[b]+detail.Normals[c])>0,"inside-out or collapsed lamp");
+                }
+                // Match the shader's six-centimetre depth pull. A wider
+                // socket can hide the flash even when the pole is clear.
+                for(int elevation=-60;elevation<=60;elevation+=5){
+                    double pitch=elevation*Math.PI/180;
+                    for(int az=0;az<360;az+=5){
+                        double angle=az*Math.PI/180;
+                        var eye=new Vector3((float)(Math.Cos(pitch)*Math.Cos(angle)),(float)Math.Sin(pitch),
+                            (float)(Math.Cos(pitch)*Math.Sin(angle)));
+                        for(int j=0;j<detail.Triangles*3;j+=3){
+                            var a=detail.V[detail.Index(j)];
+                            var e=detail.V[detail.Index(j+1)]-a;
+                            var f=detail.V[detail.Index(j+2)]-a;
+                            var h=Vector3.Cross(eye,f);
+                            float det=Vector3.Dot(e,h);
+                            if(Math.Abs(det)<1e-10f)continue;
+                            float u=Vector3.Dot(-a,h)/det;
+                            if(u<0 || u>1)continue;
+                            var q=Vector3.Cross(-a,e);
+                            float v=Vector3.Dot(eye,q)/det;
+                            if(v<0 || u+v>1)continue;
+                            Require(Vector3.Dot(f,q)/det<.06f,"lamp socket eclipses the flash");
+                        }
+                    }
+                }
+                grid.Complexity=1;
+                var reduced=new District(grid);
+                reduced.Build(new List<Feature>{upper,lower});
+                Require(mounts.GetValue(reduced)==null && reduced.Buildings.V.Count==model.V.Count,"reduced precision changed the light pattern or kept hardware");
+            }
             var seat=heads[0];
             float lo=Math.Min(seat.x,seat.z),hi=Math.Max(seat.x,seat.z);
             Require(Math.Abs(seat.y-120.68f)<.01f && lo>=-.01f && hi>=4 && hi<=10.01f &&
@@ -188,7 +295,7 @@ static class StockGroundCheck
             }
         }
         var expected=new Dictionary<string,int>{{"ESB",1},{"ChinaZun",8},{"PingAn",9},{"SHITCA",4},{"SHITCB",4},
-            {"SHGateway1",12},{"SHGateway2",12},{"Shanghai",3},{"Willis",6},{"Chrysler",1},{"Burj",1},{"WTC",1},{"JinMao",1}};
+            {"SHGateway1",13},{"SHGateway2",13},{"Shanghai",3},{"Willis",6},{"Chrysler",1},{"Burj",1},{"WTC",1},{"JinMao",1}};
         var phases=new HashSet<int>();
         foreach(var mark in Landmark.All){
             int n;
@@ -233,6 +340,17 @@ static class StockGroundCheck
             tower.Invoke(null,new object[]{packed,mark,at.y});
             Require(packed.Near.V.Count==4+n*4 && phase(packed.Near,4)==key,mark.Id+" packed phase");
             for(int i=0;i<n*4;i++)Require(depth(packed.Near,4+i)==depth(s.Far,far+i),mark.Id+" packed housing depth");
+            if(mark.Id=="SHGateway1" || mark.Id=="SHGateway2"){
+                // Check the additional light against the mirrored sail, independent of
+                // the cut count used for the curve and the office lights below it.
+                int tip=4*(n-1);
+                var p=(s.Near.V[close+tip]+s.Near.V[close+tip+2])*.5f;
+                var q=(packed.Near.V[4+tip]+packed.Near.V[6+tip])*.5f;
+                var cap=p-Vector3.up*.16f;
+                Require(Math.Abs(cap.y-at.y-mark.Height)<.001f && (p-q).sqrMagnitude<.000001f &&
+                    s.Near.V.Exists(v=>(v-cap).sqrMagnitude<.000001f) &&
+                    s.Far.V.Exists(v=>(v-cap).sqrMagnitude<.000001f),mark.Id+" detached crown light");
+            }
             if(mark.Id=="Burj"){
                 var point=(packed.Near.V[4]+packed.Near.V[6])*.5f-at;
                 Require(Math.Abs(point.y-827.655f)<.001f && packed.Near.Tint(4)==0xffffff,"Burj packed strobe");

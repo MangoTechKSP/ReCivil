@@ -179,6 +179,10 @@ namespace ReCivil {
                     marginA=AirfieldArt.SeattlePad(r.Low)+5;
                     marginB=AirfieldArt.SeattlePad(r.High)+5;
                 }
+                if(layout==AirfieldArt.Layout.Sydney){
+                    marginA=AirfieldArt.SydneyPad(r.Low)+5;
+                    marginB=AirfieldArt.SydneyPad(r.High)+5;
+                }
                 if(layout==AirfieldArt.Layout.Capital)marginA=marginB=AirfieldArt.CapitalPad(r.Low)+5;
                 if(layout==AirfieldArt.Layout.Pudong)marginA=marginB=AirfieldArt.PudongPad(r.Low)+5;
                 if(layout==AirfieldArt.Layout.Incheon)marginA=marginB=AirfieldArt.IncheonStopway+5;
@@ -187,6 +191,7 @@ namespace ReCivil {
                     marginB=Mathf.Max(45,AirfieldArt.FrankfurtPad(r.High)+5);
                 }
                 float reserve=layout==AirfieldArt.Layout.Heathrow?96:r.Width+34;
+                if(layout==AirfieldArt.Layout.Sydney && r.Low!="16L" && r.Low!="34R")reserve=96;
                 Add(g,new Grid.Clearance(a-axis*marginA,b+axis*marginB,reserve),corner);
                 if(terrainStarts!=null)continue;
                 if(layout==AirfieldArt.Layout.HongKong){
@@ -220,7 +225,7 @@ namespace ReCivil {
                              layout==AirfieldArt.Layout.Paris || layout==AirfieldArt.Layout.Seattle ||
                              layout==AirfieldArt.Layout.Frankfurt || layout==AirfieldArt.Layout.Incheon ||
                              layout==AirfieldArt.Layout.Schiphol || layout==AirfieldArt.Layout.Pudong ||
-                             layout==AirfieldArt.Layout.Capital)){
+                             layout==AirfieldArt.Layout.Capital || layout==AirfieldArt.Layout.Sydney)){
                     for(int s=-1;s<=1;s+=2){
                         string id=s<0?r.Low:r.High;
                         float length=AirfieldArt.ApproachSpan(layout,id);

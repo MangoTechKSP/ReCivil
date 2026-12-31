@@ -119,6 +119,10 @@ def extract(source):
     # Heathrow Aerodrome Manual 6.3.4 specifies a single four-unit bank on the left.
     for end, station in (("09L",417), ("27R",469), ("09R",420), ("27L",420)):
         catalog["EGLL",end] = ("4L", "3.000", f"{station:.2f}")
+    # ERSA YSSY. Both banks use 3 degrees. Approximate distances in the
+    # stored frame, with the midpoint of the staggered 07 and 25 banks.
+    for end, station in (("16R",415), ("34L",412), ("16L",350), ("34R",352), ("07",436), ("25",464)):
+        catalog["YSSY",end] = ("4B", "3.000", f"{station:.2f}")
     # CAAC ZBAA AD 2.14. Runway 19 has the steeper 3.2 degree bank.
     for end, station in (("01",438), ("19",414), ("18L",423), ("36R",420), ("18R",420), ("36L",420)):
         catalog["ZBAA",end] = ("4L", "3.200" if end=="19" else "3.000", f"{station:.2f}")

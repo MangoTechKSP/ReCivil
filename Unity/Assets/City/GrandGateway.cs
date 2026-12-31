@@ -200,6 +200,9 @@ namespace ReCivil {
                     float f=.5f+.5f*Mathf.Cos(Pi*j/n);
                     return 234.6f+27.4f*Mathf.Sqrt(f*(2-f));
                 }
+                // Both sail skins meet at the same high tip at either detail level.
+                // Keep this aperture on the tower circuit, above the office roof lights.
+                m.ObstructionHead(World(Y(front[0],Rise(0)+.16f)));
                 for(int k=0;k<n;k++){
                     var a=Y(front[k],Rise(k));var b=Y(front[k+1],Rise(k+1));
                     var c=Y(back[k+1],Rise(k+1));var d=Y(back[k],Rise(k));

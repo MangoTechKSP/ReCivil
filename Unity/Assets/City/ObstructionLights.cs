@@ -2,6 +2,57 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace ReCivil {
+    public sealed partial class Batch {
+        // Static near geometry. The shader handles the flash separately, so
+        // a dark lens still has a weather cover, socket and mounting stem.
+        internal void RoofFixture(){
+            const int sides=10;
+            int baseCentre=V.Count,first=baseCentre+1;
+            Add(Vector3.down*.695f,Vector3.down,0,0,0x343738,0);
+            void Ring(float y,float radius,int tint,float slope=0){
+                int start=V.Count;
+                var axis=Vector3.up*y;
+                float horizontal=Mathf.Sqrt(1-slope*slope);
+                for(int j=0;j<sides;j++){
+                    float angle=j*(2*Mathf.PI/sides);
+                    var radial=new Vector3(Mathf.Cos(angle),0,Mathf.Sin(angle));
+                    Add(axis+radial*radius,radial*horizontal+Vector3.up*slope,0,0,tint,0);
+                    int a=start+j,b=start+(j+1)%sides;
+                    if(start==first){
+                        indices.Add(baseCentre);indices.Add(a);indices.Add(b);
+                        continue;
+                    }
+                    indices.Add(a-sides);indices.Add(a);indices.Add(b-sides);
+                    indices.Add(b-sides);indices.Add(a);indices.Add(b);
+                }
+            }
+            // At the roof corner the underside of the shoe can be visible.
+            // Narrow the socket below the lens to leave a clear sightline
+            // to the aperture from up to 60 degrees below horizontal.
+            Ring(-.695f,.101f,0x42464a,-.68f);
+            Ring(-.667f,.101f,0x535d64);
+            Ring(-.658f,.095f,0xa6a8a7,.87f);
+            Ring(-.649f,.037f,0x879295,.76f);
+            Ring(-.607f,.031f,0x494f53,.22f);
+            Ring(-.602f,.019f,0x9ca4aa,.48f);
+            Ring(-.092f,.019f,0x84929c);
+            Ring(-.074f,.025f,0x303840,-.26f);
+            Ring(-.052f,.027f,0x636b6e);
+            Ring(-.039f,.039f,0x8f9698,-.45f);
+            Ring(-.031f,.039f,0x422728);
+            Ring(-.026f,.036f,0xa42216,.12f);
+            Ring(.019f,.036f,0xd43d29,.09f);
+            Ring(.026f,.038f,0x611915,-.12f);
+            Ring(.031f,.038f,0x444a50);
+            Ring(.041f,.030f,0xa6b1b7,.76f);
+            int top=V.Count;
+            Add(Vector3.up*.052f,Vector3.up,0,0,0xb1b1ae,0);
+            for(int j=0;j<sides;j++){
+                indices.Add(top);indices.Add(top-sides+(j+1)%sides);indices.Add(top-sides+j);
+            }
+        }
+    }
+
     public sealed partial class District {
         // Keep visual apertures out of site reservations, contact and debris.
         // Register snapshots those meshes before this pass runs on the tile worker.
@@ -59,6 +110,34 @@ namespace ReCivil {
 
         // Only the ordinary roof batches participate. Resolve overlaps after
         // the upper parcels have been added, using the same lots at both LODs.
+        // Only the centres and owner IDs vary. Keep small local groups on
+        // the worker so the renderer can reject entire streets at once.
+        internal sealed class MountGroup {
+            internal readonly List<Vector4> Seats=new List<Vector4>();
+            internal Vector3 Low,High;
+            internal void Add(Vector3 p,int key){
+                if(Seats.Count==0)Low=High=p;
+                else {Low=Vector3.Min(Low,p);High=Vector3.Max(High,p);}
+                Seats.Add(new Vector4(p.x,p.y,p.z,key));
+            }
+            internal bool Near(Vector3 eye,float range){
+                return eye.x>=Low.x-range && eye.x<=High.x+range &&
+                    eye.z>=Low.z-range && eye.z<=High.z+range &&
+                    eye.y>=Low.y-range && eye.y<=High.y+range;
+            }
+            internal static bool Visible(Vector4 seat,Vector3 eye,float square,byte[] hidden){
+                return (new Vector3(seat.x,seat.y,seat.z)-eye).sqrMagnitude<square &&
+                    (hidden==null || hidden[(int)seat.w]==0);
+            }
+        }
+        internal Dictionary<int,MountGroup> Mounts;
+        void AddMount(Vector3 p,int key){
+            if(Mounts==null)Mounts=new Dictionary<int,MountGroup>();
+            int cell=(Mathf.FloorToInt(p.x/160)<<16) | (Mathf.FloorToInt(p.z/160)&65535);
+            if(!Mounts.TryGetValue(cell,out var group))Mounts.Add(cell,group=new MountGroup());
+            group.Add(p,key);
+        }
+
         List<int> roofGroups;
         void SeatRoofLights(){
             var groups=roofGroups;
@@ -71,7 +150,32 @@ namespace ReCivil {
                 return true;
             }
             var nearby=new List<Lot>();
-            var used=new HashSet<Vector3>();
+            var used=new Dictionary<Vector3,int>();
+            // An unmovable shared corner needs one clock for both complete roofs.
+            // Link only exact final positions. Keep lot keys and damage independent.
+            Dictionary<int,int> clocks=null;
+            int Root(int i){
+                while(clocks.TryGetValue(i,out int next))i=next;
+                return i;
+            }
+            int Clock(int first){
+                int phase=Mathf.RoundToInt(m.FacadeUV(first).x*.25f);
+                var lot=Housing.All[(int)m.SurfaceSeed(first)-1];
+                float edge=G.Size*.5f-.01f;
+                foreach(var p in lot.Rings[0])
+                    if(Mathf.Abs(p.x)>=edge || Mathf.Abs(p.y)>=edge)return phase;
+                return 64+phase;
+            }
+            void Link(int a,int b){
+                if(clocks==null)clocks=new Dictionary<int,int>();
+                a=Root(a);b=Root(b);
+                if(a==b)return;
+                // A clipped roof keeps its neighbour's clock. Do not merge two
+                // incompatible seams. Otherwise prefer the lower existing phase.
+                int x=Clock(a),y=Clock(b);
+                if(x<64 && y<64 && x!=y)return;
+                if(x<=y)clocks[b]=a;else clocks[a]=b;
+            }
             Vector3 Centre(int i)=>(m.V[i]+m.V[i+2])*.5f;
             bool Covered(int id,Vector3 p,bool margin){
                 nearby.Clear();
@@ -96,7 +200,7 @@ namespace ReCivil {
                 while(end<=m.V.Count-4 && m.Surface(end)==Batch.BeaconStyle && m.SurfaceSeed(end)==key)end+=4;
                 for(int i=first;i<end;i+=4){
                     var old=Centre(i);
-                    if(!used.Contains(old) && !Covered(key,old,false)){used.Add(old);continue;}
+                    if(!used.ContainsKey(old) && !Covered(key,old,false)){used.Add(old,first);continue;}
                     // Stay within one normal spacing of the original seat,
                     // on a real exterior edge and clear of all other heads.
                     float best=16*16;
@@ -110,7 +214,7 @@ namespace ReCivil {
                             if(sq<1 || sq>=best)continue;
                             bool clear=true;
                             for(int j=first;j<end;j+=4)if(j!=i && (Centre(j)-p).sqrMagnitude<16*16){clear=false;break;}
-                            if(!clear || used.Contains(p) || Covered(key,p,true))continue;
+                            if(!clear || used.ContainsKey(p) || Covered(key,p,true))continue;
                             best=sq;target=p;
                         }
                         a=b;
@@ -119,7 +223,21 @@ namespace ReCivil {
                         var delta=target-old;
                         for(int k=i;k<i+4;k++)m.V[k]+=delta;
                     }
-                    used.Add(Centre(i));
+                    var seat=Centre(i);
+                    if(used.TryGetValue(seat,out int other))Link(other,first);
+                    else used.Add(seat,first);
+                }
+                if(!G.Distant && G.Complexity>=2)
+                    for(int i=first;i<end;i+=4)AddMount(Centre(i),key);
+            }
+            if(clocks!=null)foreach(var pair in clocks){
+                int first=pair.Key;
+                float shift=m.FacadeUV(Root(pair.Value)).x-m.FacadeUV(first).x;
+                if(shift==0)continue;
+                float key=m.SurfaceSeed(first);
+                for(int i=first;i<m.V.Count && m.Surface(i)==Batch.BeaconStyle && m.SurfaceSeed(i)==key;i++){
+                    var uv=m.FacadeUV(i);
+                    m.SetFacadeUV(i,uv.x+shift,uv.y);
                 }
             }
         }
@@ -164,13 +282,14 @@ namespace ReCivil {
             if(phase<0)phase=(Mathf.RoundToInt(a.x*7)^Mathf.RoundToInt(a.y*13))&63;
             const float gap=16*16;
             float y=top+.68f;
-            m.Flash(Batch.P(a,y),phase);
+            // Depth -1 selects the compact aperture at close range.
+            m.Flash(Batch.P(a,y),phase,-1);
             bool useB=(b-a).sqrMagnitude>=gap;
-            if(useB)m.Flash(Batch.P(b,y),phase);
+            if(useB)m.Flash(Batch.P(b,y),phase,-1);
             bool useC=(c-a).sqrMagnitude>=gap && (!useB || (c-b).sqrMagnitude>=gap);
-            if(useC)m.Flash(Batch.P(c,y),phase);
+            if(useC)m.Flash(Batch.P(c,y),phase,-1);
             if((d-a).sqrMagnitude>=gap && (!useB || (d-b).sqrMagnitude>=gap) &&
-               (!useC || (d-c).sqrMagnitude>=gap))m.Flash(Batch.P(d,y),phase);
+               (!useC || (d-c).sqrMagnitude>=gap))m.Flash(Batch.P(d,y),phase,-1);
         }
     }
 }
