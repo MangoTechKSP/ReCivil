@@ -50,6 +50,7 @@ namespace ReCivil
         Material material,glass,leaf,fleet;
         AssetBundle bundle;
         Grove grove;
+        readonly RoofLightsPool roofLights=new RoofLightsPool();
         readonly TreeContacts treeContacts=new TreeContacts();
         MotorPool cars;
         WalkerPool pedestrians;
@@ -183,6 +184,7 @@ namespace ReCivil
             source?.Dispose();falls?.Dispose();scene?.Dispose();geology?.Dispose();wall.Dispose();spaceports.Dispose();
             cloudMirror?.Dispose();mirror?.Dispose();destruction?.Dispose();
             foreach(var a in areas)a.Dispose();
+            roofLights.Dispose();
             grove?.Dispose();if(material)Object.Destroy(material);
             pedestrians?.Dispose();cars?.Dispose();if(leaf)Object.Destroy(leaf);
             if(fleet)Object.Destroy(fleet);
@@ -446,6 +448,7 @@ namespace ReCivil
                     pedestrians.Submit(a.Walkers,dt,tr.localToWorldMatrix,local,view);
                 }
             }
+            if(render && blocks)roofLights.Draw(areas,material,view,lite,DetailFraction);
             if(render)destruction.Burns.Draw(view,light);
             // The cloud panorama and the street cube use the same tangent
             // frame even if the local cube had to stop after a device error.

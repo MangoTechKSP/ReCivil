@@ -170,11 +170,14 @@ Shader "ReCivil/City"
                     else{
                         float3 eye=mul(unity_WorldToObject,float4(_WorldSpaceCameraPos,1)).xyz-head;
                         float range=max(.1,length(eye));
-                        float pull=min(range*.12,lerp(.06,.42,tag.y));
+                        float pull=min(range*.12,lerp(.06,.42,max(0,tag.y)));
                         float3 lens=head+eye*(pull/range);
                         float depth=max(.01,abs(UnityObjectToViewPos(lens).z));
                         float pixel=2*depth/max(1,_ScreenParams.y*abs(UNITY_MATRIX_P._m11));
-                        float size=clamp(1.6*pixel,.18,5);
+                        // Negative depth marks the small generated roof fixture.
+                        // Keep the emitter inside its cover at arm's length.
+                        float aperture=tag.y<0?clamp(range*.002,.032,.18):.18;
+                        float size=clamp(1.6*pixel,aperture,5);
                         // Reuse the decoded tags for the radius in pixels. The
                         // support can span three samples, the power cannot grow.
                         float radiusPx=min(1.5,size/pixel);

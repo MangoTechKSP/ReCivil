@@ -89,6 +89,21 @@ def check():
             raise ValueError(f'Beacon expression missing: {expr}')
         return tuple(map(float, match.groups()))
 
+    assert 'lerp(.06,.42,max(0,tag.y))' in section
+    assert 'floatsize=clamp(1.6*pixel,aperture,5);' in section
+    slope, small, large, landmark = parse(r'floataperture=tag.y<0\?clamp\(range\*NVAL,NVAL,NVAL\):NVAL;')
+    assert small == .032 and large == landmark == .18 and slope == .002
+    for height in (720, 1080, 2160):
+        previous = math.inf
+        for metres in range(1, 501):
+            pixel = 2*metres*math.tan(math.pi/6)/height
+            aperture = max(small, min(large, slope*metres))
+            size = max(1.6*pixel, aperture)
+            assert size/pixel <= previous+1e-6
+            if metres >= 90:
+                assert math.isclose(size, max(1.6*pixel, landmark))
+            previous = size/pixel
+    print('PASS compact roof aperture, monotonic angular width, distant profile and landmark parity')
     hz, phases = parse(r'floatbeat=frac\(NVAL\*_Time.y\+tag.x/NVAL\)')
     start, rise, fall, end = parse(r'floatflash=smoothstep\(NVAL,NVAL,beat\)\*\(1-smoothstep\(NVAL,NVAL,beat\)\)')
     low, high = parse(r'floatpower=flash\*smoothstep\(NVAL,NVAL,_Night\)\*_Intensity\*v.color.a')

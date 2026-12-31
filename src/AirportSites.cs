@@ -46,18 +46,23 @@ namespace ReCivil {
         internal static string DataFolder=>Path.Combine(KSPUtil.ApplicationRootPath,"GameData","ReCivil","PluginData");
         static bool Supported=>HighLogic.LoadedSceneIsEditor || HighLogic.LoadedScene==GameScenes.SPACECENTER ||
             HighLogic.LoadedScene==GameScenes.TRACKSTATION || HighLogic.LoadedSceneIsFlight;
+        // Mirage can use a coarse height tile during on-rails warp. Keep
+        // existing sites and removals live. Retry probes when full sampling resumes.
+        static bool CoarseTerrain=>TimeWarp.CurrentRate>1f && TimeWarp.WarpMode==TimeWarp.Modes.HIGH;
+        bool waitingForTerrain;
         IEnumerator Start(){
             DeskLayout(false);
             if(!Supported)yield break;
             if(!HighLogic.LoadedSceneIsFlight)InstallDesk();
             int seen=-1;
             while(Supported){
-                if(seen!=LaunchSettings.Revision && PSystemSetup.Instance!=null && FlightGlobals.Bodies!=null){
+                if((seen!=LaunchSettings.Revision || waitingForTerrain && !CoarseTerrain) &&
+                   PSystemSetup.Instance!=null && FlightGlobals.Bodies!=null){
                     var earth=FlightGlobals.GetBodyByName("Earth");
                     if(earth && earth.pqsController){
                         if(Math.Abs(earth.Radius-Grid.R)>2000 ||
                            !GameDatabase.Instance.GetConfigNodes("Sol_Configuration").Any(n=>n.HasValue("SystemScale")))yield break;
-                        seen=LaunchSettings.Revision;
+                        seen=LaunchSettings.Revision;waitingForTerrain=false;
                         yield return Reconcile(PSystemSetup.Instance,earth,seen);
                     }
                 }
@@ -104,6 +109,7 @@ namespace ReCivil {
             foreach(var pad in RocketPad.All){
                 string key=PadKey(pad);
                 if(!wanted.Remove(key))continue;
+                if(CoarseTerrain){waitingForTerrain=true;yield break;}
                 if(setup.GetLaunchSite(key)==null){
                     try{RegisterPad(setup,earth,key,pad);}
                     catch(Exception e){Debug.LogWarning("[ReCivil] Unable to register "+key+": "+e.Message);}
@@ -115,6 +121,8 @@ namespace ReCivil {
             foreach(var item in starts){
                 if(revision!=LaunchSettings.Revision)yield break;
                 if(!wanted.TryGetValue(item.Key,out string signature))continue;
+                // A long registration batch can cross a warp transition.
+                if(CoarseTerrain){waitingForTerrain=true;yield break;}
                 int side=0;
                 try{
                     if(setup.GetLaunchSite(item.Key)==null && (!item.Apron || layout!=null && layout.Terminal(item.Strip,out side)))

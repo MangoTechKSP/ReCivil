@@ -9,7 +9,7 @@ public sealed class Vessel {
 
 public static class ReVehiclesGateApi {
     public static float Span=35.8f;
-    public static bool Offline;
+    public static bool Offline,NumberFirst;
     public static bool TryGetEnvelope(Vessel vessel,out string name,out float length,out float span,out float height){
         if(Offline)throw new InvalidOperationException();
         name="MAX 9";length=42.16f;span=Span;height=13.1f;
@@ -18,6 +18,7 @@ public static class ReVehiclesGateApi {
     public static bool TryGetDoor(Vessel vessel,string id,out UnityEngine.Vector3 point,out UnityEngine.Vector3 normal){
         if(Offline)throw new InvalidOperationException();
         point=new UnityEngine.Vector3(1,2,3);normal=new UnityEngine.Vector3(-2,0,0);
+        if(NumberFirst)return id=="1L";
         if(id=="R1")normal=default;
         return id=="L1" || id=="R1";
     }
@@ -105,6 +106,12 @@ namespace ReCivil {
             Check(geometry.TryDoor(jet,"L1",out var p,out var n) && p.y==2 && n.x==-1,"Left door");
             foreach(string id in new[]{"R1","L9","",null})
                 Check(!geometry.TryDoor(jet,id,out p,out n) && p.sqrMagnitude==0 && n.sqrMagnitude==0,"Invalid door");
+            // Airbus and 747 use 1L. The 737 uses L1. Never guess aliases.
+            Check(!geometry.TryDoor(jet,"1L",out p,out n),"737 accepted a different door ID");
+            ReVehiclesGateApi.NumberFirst=true;
+            Check(!geometry.TryDoor(jet,"L1",out p,out n) && p.sqrMagnitude==0 && n.sqrMagnitude==0 &&
+                geometry.TryDoor(jet,"1L",out p,out n) && p.y==2 && n.x==-1,"Number-first door handoff");
+            ReVehiclesGateApi.NumberFirst=false;
             ReVehiclesGateApi.Offline=true;
             Check(!geometry.TryEnvelope(jet,out e) && !geometry.TryDoor(jet,"L1",out p,out n),"Provider exception");
             ReVehiclesGateApi.Offline=false;
