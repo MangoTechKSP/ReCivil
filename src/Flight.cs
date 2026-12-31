@@ -347,7 +347,7 @@ namespace ReCivil
                 else wall.Tick(earth,material,centreLat,centreLon,localScene,lite,DetailFraction);
             }
             catch(Exception ex){wallFault=true;wall.Dispose();lastError=ex.Message;Debug.LogWarning("[ReCivil] Wall suspended: "+ex.Message);}
-            if(!towerFault)try{starbase.Tick(earth,material,centreLat,centreLon,localScene,lite);}
+            if(!towerFault)try{starbase.Tick(earth,material,centreLat,centreLon,localScene,lite,park && !contacts);}
             catch(Exception ex){
                 towerFault=true;starbase.Dispose();lastError=ex.Message;
                 Debug.LogWarning("[ReCivil] Tower suspended: "+ex.Message);

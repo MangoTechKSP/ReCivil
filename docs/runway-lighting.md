@@ -91,6 +91,10 @@ The centre runway's wheel surface now includes the arrow-marked pavement beyond 
 
 All four [strips](incheon-runways.md) have 120 m stopways. The red stopway lamps face outbound traffic. Compare concrete depths of 300 m at the eastern thresholds, 700 m at 16L and 34R, and 842 m at 16R and 34L. The game keeps its existing contact deck. The terrain survey takes up to eight samples per step and shares its results between detail levels. The regression raises a synthetic terrain plane 2 m to exercise flush lights, raised rows and unchanged PAPI positions.
 
+## Beijing Capital
+
+The [six approaches](capital-runways.md) have different installations. 19 uses a 3.2° PAPI at 414 m. The remaining ends use 3°. Check the absence of threshold wing bars on 18L and 36R and the change from concrete to asphalt 400 m into the western strip. The PAPI catalogue uses the advance amendment effective 20 January 2027 at 16:00 UTC.
+
 ## Shanghai Pudong
 
 Compare the [four concrete strips](pudong-runways.md) at 900 m from each threshold. The inner 16R/34L and 17L/35R approaches have red side rows and a crossbar at 150 m. Check the extra touchdown lights from both directions. The outer strips have no touchdown lighting. The individual PAPI stations use the published advance table effective 20 January 2027 at 16:00 UTC.

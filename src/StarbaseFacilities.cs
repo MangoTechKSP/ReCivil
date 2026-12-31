@@ -91,6 +91,9 @@ namespace ReCivil {
                     Quaternion.LookRotation((Vector3)north.normalized,(Vector3)up)*Quaternion.Euler(0,bearing,0));
                 if(!root.activeSelf)root.SetActive(true);
             }
+            internal void Hide(){
+                if(root && root.activeSelf)root.SetActive(false);
+            }
             public void Dispose(){
                 if(root){root.SetActive(false);Object.Destroy(root);}
                 if(mesh)Object.Destroy(mesh);

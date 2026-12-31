@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 namespace ReCivil {
-    // A short-lived survey of the authored EGLL, WSSS, LFPG, KSEA, EDDF, RKSI, EHAM and ZSPD approach arrays. The same
+    // A short-lived survey of the authored EGLL, WSSS, LFPG, KSEA, EDDF, RKSI, EHAM, ZSPD and ZBAA approach arrays. The same
     // record is reused by both LODs for the lifetime of a visible strip.
     internal sealed class ApproachGround {
         const double Rad=Math.PI/180;
@@ -32,7 +32,7 @@ namespace ReCivil {
         // Public BuildRunway stays independent of KSP and of the height reader.
         // Recover the same centre as the aperture shader. Never match PAPI,
         // apron or on-deck lights, even on the displaced 09 approaches.
-        readonly bool grouped,innerParis,seattle,metricRacks,pudong;
+        readonly bool grouped,innerParis,seattle,metricRacks,precisionTips;
         int Row(Batch b,int i,float half,out float x,out float z){
             x=z=0;
             // Inactive LFPG fittings use plain metal, with the same signed
@@ -64,19 +64,20 @@ namespace ReCivil {
         }
 
         internal static ApproachGround Create(Runway r,Runway.Profile alt,bool reversed,Batch art){
-            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA" && r.Code!="EDDF" && r.Code!="RKSI" && r.Code!="EHAM" && r.Code!="ZSPD") ||
+            if(!r.Lit || (r.Code!="EGLL" && r.Code!="WSSS" && r.Code!="LFPG" && r.Code!="KSEA" && r.Code!="EDDF" && r.Code!="RKSI" && r.Code!="EHAM" && r.Code!="ZSPD" && r.Code!="ZBAA") ||
                (alt.Slope!=0 && r.Code!="KSEA"))return null;
             var layout=AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,r.Width,
                                              r.LowOffset,r.HighOffset,r.Concrete);
             if(layout!=AirfieldArt.Layout.Heathrow && layout!=AirfieldArt.Layout.Changi &&
                layout!=AirfieldArt.Layout.Paris && layout!=AirfieldArt.Layout.Seattle &&
-               layout!=AirfieldArt.Layout.Pudong && layout!=AirfieldArt.Layout.Incheon && layout!=AirfieldArt.Layout.Schiphol &&
+               layout!=AirfieldArt.Layout.Capital && layout!=AirfieldArt.Layout.Pudong &&
+               layout!=AirfieldArt.Layout.Incheon && layout!=AirfieldArt.Layout.Schiphol &&
                (layout!=AirfieldArt.Layout.Frankfurt || r.Low=="18" || r.Low=="36"))return null;
             return new ApproachGround(r,alt,reversed,art);
         }
         ApproachGround(Runway r,Runway.Profile alt,bool reversed,Batch art){
-            pudong=r.Code=="ZSPD";
-            metricRacks=r.Code=="EDDF" || r.Code=="RKSI" || r.Code=="EHAM" || pudong;
+            precisionTips=r.Code=="ZSPD" || r.Code=="ZBAA";
+            metricRacks=r.Code=="EDDF" || r.Code=="RKSI" || r.Code=="EHAM" || precisionTips;
             if(r.Code=="EHAM"){
                 // The first off-deck 06 bar is 14.17 m beyond the wheel deck.
                 if(r.Low=="06" || r.High=="06")metricMargin=12;
@@ -119,8 +120,8 @@ namespace ReCivil {
                 }
                 // Include the two flush wing lamps on the CAT I pads even
                 // when the low-detail mesh draws only the central aperture.
-                if(pudong && s.Flush && s.Edge<3)s.Edge=1.4f;
-                if(s.Edge>3 || (pudong && s.Flush)){
+                if(precisionTips && s.Flush && s.Edge<3)s.Edge=1.4f;
+                if(s.Edge>3 || (precisionTips && s.Flush)){
                     probes.Add(new Probe(s,-s.Edge));
                     probes.Add(new Probe(s,s.Edge));
                 }
@@ -152,9 +153,9 @@ namespace ReCivil {
                     // Maintain 0.12 m for flush fittings. Elevated light clearance
                     // is at least 0.36 m. Reject spikes high above the strip.
                     double limit=s.Flush?.145-.12:(seattle?.78:.82)-.36;
-                    // The short raised Pudong racks use one central probe.
+                    // The short raised precision racks use one central probe.
                     // Allow for lateral terrain relief at their 1.4 m tips.
-                    if(pudong && !s.Flush && s.Edge<=3)limit-=.36;
+                    if(precisionTips && !s.Flush && s.Edge<=3)limit-=.36;
                     if(!(y>limit && y<=8))continue;
                     s.Lift=Math.Max(s.Lift,(float)(y-limit));
                     changed=true;

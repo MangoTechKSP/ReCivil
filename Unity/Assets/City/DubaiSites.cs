@@ -800,7 +800,7 @@ namespace ReCivil {
                 Drum(near?10:6,1.2f,.95f,peak-12.48f,peak+9.1f,Chrome,41,at.x,at.z);
                 Drum(near?9:5,.87f,.42f,peak+9.1f,top-.43f,Alloy,41,at.x,at.z);
                 Drum(7,.5f,.28f,top-.43f,top,0x71221d,0,at.x,at.z);
-                m.ObstructionHead(World(V(at.x,top-.215f,at.z)),2);
+                m.ObstructionHead(World(V(at.x,top-.215f,at.z)),3);
                 if(near)for(int i=0;i<7;i++){
                     var v=H(at,top-2.2f-i*2.45f);
                     Rod(v,v+outward*1.29f,.072f,Chrome,4);

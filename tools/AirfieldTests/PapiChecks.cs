@@ -10,6 +10,58 @@ static class PapiChecks {
     static void Test(bool ok,string text){
         if(!ok)throw new Exception(text);
     }
+    static void CheckCapital(Runway row,ApproachLights book){
+        float length=(float)row.Length;
+        var site=AirfieldArt.Layout.Capital;
+        foreach(bool reverse in new[]{false,true}){
+            string a=reverse?row.High:row.Low,b=reverse?row.Low:row.High;
+            bool detailed=a=="01" || a=="36L" || a=="36R";
+            bool wings=row.Low!="18L";
+            Test(AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,0,0,row.Concrete)==site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,1,0,row.Concrete)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width,0,0,!row.Concrete)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length+1,row.Width,0,0,row.Concrete)!=site &&
+                 AirfieldArt.LayoutFor(row.Code,a,b,length,row.Width+1,0,0,row.Concrete)!=site,"ZBAA gate "+a);
+            var guide=book.Find(row.Code,a);
+            var fallback=AirfieldArt.SiteGuide(site,a,default,true);
+            int station=a=="01"?438:a=="19"?414:a=="18L"?423:420;
+            float slope=a=="19"?3.2f:3;
+            Test(guide.Side=='L' && guide.Count==4 && guide.Degrees==slope && guide.Station==station &&
+                 fallback.Side=='L' && fallback.Station==station && fallback.Count==4 && fallback.Degrees==slope &&
+                 AirfieldArt.SiteGuide(site,a,guide,false).Count==0 &&
+                 AirfieldArt.ApproachSpan(site,a)==900,"ZBAA PAPI "+a);
+            foreach(bool near in new[]{false,true}){
+                var mesh=new Batch();
+                AirfieldArt.BuildRunway(mesh,length,row.Width,a,b,true,false,near,row.Code,0,0,row.Concrete,false);
+                int centre=0,green=0,flash=0,touch=0,side=0,wing=0,edge=0;
+                for(int i=0;i+3<mesh.V.Count;i++){
+                    if(mesh.Surface(i)!=5)continue;
+                    var v=(mesh.V[i]+mesh.V[i+2])*.5f;
+                    int mode=(int)((mesh.FacadeUV(i).y+1)*.25f);
+                    float distance=length*.5f+v.z;
+                    if(Math.Abs(v.y-.095f)<.001f){
+                        if(Math.Abs(v.x)<.01f)centre++;
+                        else{
+                            Test(Math.Abs(Math.Abs(v.x)-row.Width*.5f-1.1f)<.001f,"ZBAA edge position "+a);
+                            edge++;
+                        }
+                    }
+                    if(mode==1 && mesh.Tint(i)==0x64ff93 && distance<2){
+                        if(Math.Abs(v.x)>row.Width*.5f)wing++;else green++;
+                    }
+                    if(distance<0 && mode==1 && mesh.Tint(i)==0xff3120)side++;
+                    if(mode==1 && distance>=59 && distance<=901 && Math.Abs(v.x)>9 && Math.Abs(v.x)<14)touch++;
+                    if(mode>=10 && mode<=29 && distance<0)flash++;
+                    i+=3;
+                }
+                Test(centre==(int)(length/15) && edge==2*(int)(length/60) &&
+                     green==(row.Width==50?17:20) && wing==(wings?10:0) &&
+                     flash==20 && touch==(detailed?(near?90:30):0) &&
+                     side==(detailed?(near?54:18):0),"ZBAA optics "+a);
+            }
+        }
+    }
+
     static void CheckPudong(Runway row,ApproachLights book){
         float length=(float)row.Length;
         bool inner=row.Low=="17L" || row.Low=="16R";
@@ -138,7 +190,7 @@ static class PapiChecks {
                 var batch=new Batch();
                 var g0=rev?high:low;var g1=rev?low:high;
                 float l0=rev?row.HighOffset:row.LowOffset,l1=rev?row.LowOffset:row.HighOffset;
-                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK" || row.Code=="LFPG" || row.Code=="KSEA" || row.Code=="EDDF" || row.Code=="RKSI" || row.Code=="EHAM" || row.Code=="ZSPD");
+                bool close=rev && (both || row.Code=="KDEN" || row.Code=="KSFO" || row.Code=="ZBAD" || row.Code=="RJTT" || row.Code=="KLAX" || row.Code=="KJFK" || row.Code=="LFPG" || row.Code=="KSEA" || row.Code=="EDDF" || row.Code=="RKSI" || row.Code=="EHAM" || row.Code=="ZSPD" || row.Code=="ZBAA");
                 AirfieldArt.BuildRunway(batch,(float)row.Length,row.Width,rev?row.High:row.Low,rev?row.Low:row.High,
                     row.Lit,false,close,row.Code,l0,l1,row.Concrete,true,g0,g1);
                 var lenses=new List<int>();
@@ -220,6 +272,7 @@ static class PapiChecks {
                 Test(expected==lenses.Count,row.Code+" unexpected directional faces");
             }
         }
+        foreach(var row in rows)if(row.Code=="ZBAA")CheckCapital(row,book);
         foreach(var row in rows)if(row.Code=="ZSPD")CheckPudong(row,book);
         var schiphol=AirfieldArt.Layout.Schiphol;
         foreach(var row in rows){
@@ -330,7 +383,7 @@ static class PapiChecks {
             Test(Math.Abs(AirfieldArt.ApproachSpan(kennedy,end)-(approach?731.52f:0))<.002f,
                  "KJFK approach span "+end);
         }
-        Test(sources==1521 && other==161 && book.Count==known.Count,"Approach data coverage");
+        Test(sources==1527 && other==161 && book.Count==known.Count,"Approach data coverage");
         foreach(string end in new[]{"09L","09R","27L","27R"}){
             var g=book.Find("EGLL",end);
             float station=end=="09L"?417:end=="27R"?469:420;

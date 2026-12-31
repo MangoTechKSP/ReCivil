@@ -119,7 +119,22 @@ namespace ReCivil {
             GUILayout.Label(Texts.T(requestSupport?"star.caution":"star.safety"));
         }
 
-        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite){
+        bool mapParked;
+        // A hidden camera has no geographic position. Supplying its zero
+        // coordinates to the distance culler tears down all four sites.
+        // Never suspend a carriage that owns or is requesting rail support.
+        bool ParkScenery(bool suspend){
+            if(!suspend || SupportRequested){mapParked=false;return false;}
+            if(mapParked)return true;
+            ResetGuidance();
+            if(root && root.activeSelf)root.SetActive(false);
+            foreach(var site in facilities)site.Hide();
+            mapParked=true;
+            return true;
+        }
+
+        public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool suspend=false){
+            if(ParkScenery(suspend))return;
             UpdateFacilities(earth,material,lat,lon,active,lite);
             // A map or remote camera must not silently remove the rail force.
             if(Supporting && earth && material){lat=Lat;lon=Lon;active=true;}
@@ -235,6 +250,7 @@ namespace ReCivil {
             return go.transform;
         }
         public void Dispose(){
+            mapParked=false;
             ReleaseTower();
             foreach(var facility in facilities)facility.Dispose();
         }

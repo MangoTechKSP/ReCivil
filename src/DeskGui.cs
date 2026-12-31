@@ -164,8 +164,19 @@ namespace ReCivil {
             GameEvents.onShowUI.Add(ShowUI);
             if(ApplicationLauncher.Ready)ShowIcon();
         }
+        // BeginGUI allocates layout groups even if OnGUI returns immediately.
+        // The non-flight desk owns layout only while it can draw its window.
+        bool deskLayout=true,deskReady;
+        void DeskLayout(bool next){
+            if(next==deskLayout)return;
+            useGUILayout=next;
+            deskLayout=next;deskReady=false;
+        }
+        void ResumeDesk(){
+            if(installed && visible && !hidden && Application.isFocused)DeskLayout(true);
+        }
         void HideUI(){hidden=true;ReleaseDesk();}
-        void ShowUI(){hidden=false;}
+        void ShowUI(){hidden=false;ResumeDesk();}
         void Forget(){deskButton=null;CloseDesk();}
         void ShowIcon(){
             if(!installed || deskButton || !ApplicationLauncher.Instance)return;
@@ -181,8 +192,9 @@ namespace ReCivil {
             if(source!=directory)desk=null;
             directory=source;visible=true;resetFocus=true;
             showDepartures=exitDepartures=openDepartures=false;launchSelection=null;scroll=Vector2.zero;
+            ResumeDesk();
         }
-        void ReleaseDesk(){typing=false;resetFocus=true;SetBlock(false);}
+        void ReleaseDesk(){typing=false;resetFocus=true;SetBlock(false);DeskLayout(false);}
         void CloseDesk(){visible=false;ReleaseDesk();}
         void SetBlock(bool on){
             if(blocked==on)return;
@@ -190,8 +202,9 @@ namespace ReCivil {
             if(on)InputLockManager.SetControlLock(ControlTypes.ALLBUTCAMERAS,Lock);
             else InputLockManager.RemoveControlLock(Lock);
         }
+        void OnEnable(){ResumeDesk();}
         void OnDisable(){ReleaseDesk();}
-        void OnApplicationFocus(bool focused){if(!focused)ReleaseDesk();}
+        void OnApplicationFocus(bool focused){if(focused)ResumeDesk();else ReleaseDesk();}
         void OnDestroy(){
             SetBlock(false);
             if(!installed)return;
@@ -203,8 +216,11 @@ namespace ReCivil {
             if(icon)Destroy(icon);
         }
         void OnGUI(){
-            if(!installed)return;
+            if(!installed || !deskLayout)return;
             if(!visible || hidden || !Application.isFocused){ReleaseDesk();return;}
+            // Reopening after Layout must wait for its own control tree.
+            if(Event.current.type==EventType.Layout)deskReady=true;
+            else if(!deskReady)return;
             rect=GUILayout.Window(GetInstanceID(),rect,DeskWindow,"ReCivil   /   "+Texts.T(showDepartures?"launch.title":"browse.title"),
                 GUILayout.Width(Mathf.Min(Screen.width,894)),GUILayout.Height(Mathf.Min(Screen.height,618)));
             rect.x=Mathf.Clamp(rect.x,0,Mathf.Max(0,Screen.width-rect.width));
