@@ -79,6 +79,57 @@ def check_sampling(shader):
     print('PASS 15 projected radii, 1024 subpixel positions each, far light energy and near disc parity')
 
 
+def check_exposure(section, period, short, long, slots):
+    # Compare the vertex integral with independent samples of the original
+    # waveform. Use real frame lengths, including a paused clock and a hitch.
+    for expr in ('floatexposure=clamp(unity_DeltaTime.x,0,.5)/(1.5*width);',
+                 'if(exposure>.001){', 'float2t=saturate(float2(u,u-exposure));',
+                 'float2rise=saturate(t/.12);', 'float2fall=saturate((t-.38)/.62);',
+                 'float2area=.12*rise*rise*rise*(1-.5*rise)+max(t-.12,0)-.62*fall*fall*fall*(1-.5*fall);',
+                 'power=saturate((area.x-area.y)/exposure);', 'power*=lerp(1.5,1,smoothstep(.65,.9,_Night))'):
+        assert expr in section, expr
+
+    def pulse(u):
+        return smooth(0, .12, u)*(1-smooth(.38, 1, u))
+
+    def area(t):
+        t = min(1, max(0, t))
+        a, b = min(1, t/.12), max(0, (t-.38)/.62)
+        return .12*a**3*(1-.5*a) + max(t-.12, 0) - .62*b**3*(1-.5*b)
+
+    def frame(u, dt):
+        if dt <= .001:
+            return pulse(u)
+        return min(1, max(0, (area(u)-area(u-dt))/dt))
+
+    for i in range(121):
+        x = i/100
+        assert frame(x, 0) == pulse(x)
+        for span in (.02, .19, .8, 1.2, 2.1):
+            reference = sum(pulse(x-span*(j+.5)/1000) for j in range(1000))/1000
+            assert abs(frame(x, span)-reference) < .000003
+    misses = 0
+    for width in (short, (short+long)/2, long):
+        assert period*(1-width) > .5
+        for fps in (6, 8, 10, 12, 16, 20, 24, 30, 60, 90, 120, 144, 240, 0):
+            intervals = [1/fps]*round(fps*period) if fps else [.5, .17, .003, .027, .4, .32, .08]
+            assert math.isclose(sum(intervals), period)
+            for slot in range(int(slots)):
+                now = total = peak = old_peak = 0
+                for dt in intervals:
+                    now += dt
+                    u = ((now/period + slot/slots) % 1)/width
+                    v = frame(u, dt/(period*width))
+                    peak, old_peak = max(peak, v), max(old_peak, pulse(u))
+                    total += v*dt
+                if width == short and fps == 10 and old_peak < .003:
+                    misses += 1
+                assert peak > .04
+                assert abs(total-.63*width*period) < 1e-9, (width, fps, slot, total)
+    assert misses == 17
+    print('PASS 64 slots at 6 to 240 fps and uneven cadence, 10 fps daylight misses 17 to 0')
+
+
 def check():
     shader = (Path(__file__).resolve().parents[1] / 'Unity/Assets/City.shader').read_text('utf8')
     check_sampling(shader)
@@ -118,6 +169,7 @@ def check():
     on, up, down, off = parse(r'power=smoothstep\(NVAL,NVAL,u\)\*\(1-smoothstep\(NVAL,NVAL,u\)\)')
     assert 'if(v.color.b>.5)' in section and 'if(i.tint.b>.5)' in section
     assert 'floatu=cycle/width;' in section and 'lerp(1.5,1,smoothstep(.65,.9,_Night))*_Intensity*v.color.a' in section
+    check_exposure(section, period, short, long, slots)
     assert 60/period == 40 and slots == phases and 0 == on < up < down < off == 1
     assert 0 < short*period < .1 and .1 <= long*period <= .25 and 0 < dusk < dark <= 1
     for night in (0, .5, .8, 1):

@@ -190,14 +190,14 @@ namespace ReCivil
                     Quad(left,right,right+band,left+band,light?0x9bcbe0:0xb3c3ca,light?5:0);
                 }
             }
-            // Small fixed obstruction heads on recessed brackets. All use
-            // the parcel light gain and stay within the 632 m envelope.
+            // Bed each bracket in the rolled outer rim, retaining the original
+            // mounting height and the 632 m limit on the highest red lens.
             foreach(int k in new[]{n,2*n,count}){
-                var head=Vector3.Lerp(top[k],lip[k],.5f);
+                var head=StY(top[k]+StRad(top[k])*.14f,(top[k].y+lip[k].y)*.5f);
                 Drum(8,.215f,.215f,head.y-.12f,head.y+.18f,0x4a585e,41,head.x,head.z);
                 float cap=Mathf.Min(632,head.y+.48f);
                 Drum(8,.17f,.17f,head.y+.18f,cap,0x71221d,0,head.x,head.z);
-                m.ObstructionHead(World(StY(head,(head.y+.18f+cap)*.5f)));
+                m.ObstructionHead(World(StY(head,(head.y+.18f+cap)*.5f)),2);
             }
             // Close the rise with flat returns rather than a single diagonal spike.
             Quad(top[count],top[0],lip[0],lip[count],PdSilver);
@@ -354,7 +354,17 @@ namespace ReCivil
             PdSkin(truss,ridge,0x8297a0,18,true);
             PdRail(head,.34f,PdSilver);
             PdRail(truss,.28f,0x87d0fb,5);
-            PdRail(ridge,.215f,trim);
+            const float rail=.215f;
+            PdRail(ridge,rail,trim);
+            // The upper vertex of each triangular rail sits half a radius off
+            // its axis. Use both ends of the ridge, even on the simpler span.
+            for(int k=0;k<=3;k+=3){
+                var axis=(ridge[k+1]-ridge[k]).normalized;
+                var seat=ridge[k]-Vector3.Cross(axis,Vector3.up)*(.5f*rail);
+                Drum(6,.10f,.08f,491.78f,492,0x71221d,0,seat.x,seat.z);
+                // Clear the two diagonal braces that meet immediately below the end.
+                m.ObstructionHead(World(V(seat.x,492.16f,seat.z)),2);
+            }
             if(far)return;
             for(int j=0;j<6;j++) {
                 Beam(head[j],truss[j],.29f,trim,0,3);

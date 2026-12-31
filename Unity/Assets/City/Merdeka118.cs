@@ -265,8 +265,13 @@ namespace ReCivil {
                             var outD=V(d.x,0,d.z-24.9f).normalized*.21f;
                             Beam(a+outA,d+outD,distant?.31f:.28f,0xb7dbff,5,distant?3:4);
                         }
-                        if((i&1)==0 && (k&1)==1 && k<=6){
-                            var lamp=V(a.x,a.y,a.z-24.9f).normalized*.28f+a;
+                        bool beacon=(i&1)==0 && (k&1)==1 && k<=6;
+                        var lamp=a;
+                        if(beacon){
+                            // Stand the barrel on the outside of the illuminated rib.
+                            // Height is independent of the horizontal mast radius.
+                            var radial=V(a.x,0,a.z-24.9f).normalized;
+                            lamp=a+radial*.39f+Vector3.up*.28f;
                             m.ObstructionHead(World(lamp+Vector3.up*.29f));
                         }
                         if(distant)continue;
@@ -282,15 +287,12 @@ namespace ReCivil {
                             Beam(p+normal*.052f,q+normal*.052f,.046f,0x5f747e,41,3);
                             Beam(q+normal*.052f,r1+normal*.052f,.046f,0x5f747e,41,3);
                         }
-                        if(i%2==0 && k%2==1){
-                            var p=V(a.x,a.y,a.z-24.9f).normalized*.28f+a;
-                            Drum(6,.24f,.23f,p.y,p.y+.58f,0x71221d,0,p.x,p.z);
-                        }
+                        if(beacon)Drum(6,.24f,.23f,lamp.y,lamp.y+.58f,0x71221d,0,lamp.x,lamp.z);
                     }
                 }
                 Drum(8,.95f,.69f,677.34f,height-.69f,Silver,41,0,24.9f);
                 Drum(8,.64f,.51f,height-.69f,height,0x71221d,0,0,24.9f);
-                m.ObstructionHead(World(V(0,height-.345f,24.9f)),2);
+                m.ObstructionHead(World(V(0,height-.345f,24.9f)),4);
             }
 
             // The low pavilion stays inside the original local clearance.

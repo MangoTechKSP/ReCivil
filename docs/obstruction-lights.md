@@ -24,11 +24,30 @@ An offline test casts 1,800 centre rays through the actual hardware at five-degr
 
 When two generated roofs cannot separate coincident lamp positions along the perimeter, the connected roofs can share one clock. They retain their original damage owners, so removing one roof cannot extinguish the other. Roofs clipped by a tile boundary keep priority. Two incompatible boundary clocks remain separate to avoid breaking either adjoining tile.
 
-In a flat-ground replay of eight affected or adjacent tiles, 10 of 11 conflicting positions were synchronised at both levels of detail. One Pudong corner retained two boundary clocks. The 3,291 sampled heads retained their positions, damage keys and aperture tags.
+The cuts between timing bands now sit one sixteenth of a band farther from the tile centre. This keeps two adjacent clipped wings on the same clock at a Pudong corner without linking the damage owners. A flat-ground replay of nine tiles checked 3,413 lamps per detail level. All co-located heads in each tile agreed. All four pieces of the sampled cross-tile roof selected the same phase. Unrelated roofs can still share a phase.
 
 ## Grand Gateway 66
 
 Both Xujiahui towers retain the twelve red apertures around their office floors. The highest of these sits at 224.90 m. Each tower now has a thirteenth aperture 16 cm above the unique 262 m sail tip. It follows the same clock and power as the other lamps. The [owner's exterior photograph](https://www.hanglung.com/getmedia/a55df852-8eb3-4686-ba16-8dec03419ce6/20210601_GG66-Award_EN_Final.pdf#page=2) shows the crown geometry. The fixture location is a modelling inference.
+
+## Short flashes at low frame rates
+
+The two white beacons average their existing pulse over the preceding frame. The calculation integrates the two smooth edges and the plateau in the vertex shader. It adds no timers, per-light objects or history buffers. A paused clock uses the instantaneous value. Exposure is limited to half a second, so an extended stall or a jump in simulation time can still skip a flash. Timing follows [Unity scaled shader time](https://docs.unity3d.com/2019.4/Documentation/Manual/SL-UnityShaderVariables.html), independently of the wall clock.
+
+In a constant 10 fps replay, 17 of the 64 possible phase offsets previously missed an entire 75 ms daylight pulse. The averaged signal recovered all 64. Offline checks cover 6 to 240 fps and a sequence of uneven frame intervals. The time-integrated signal is conserved before display clipping. Peak brightness can fall when a long frame spans a short pulse.
+
+## Roof visibility
+
+The table counts camera positions with a direct view of at least one lit centre at peak power. The Merdeka column of interest is the top light alone. Each test uses the packed mesh, 72 bearings, nine angles from 5° to 45° below the crown and a camera distance of 600 m. Buildings nearby, weather and other obstructions are excluded.
+
+| Building | Before | After | Change |
+| --- | ---: | ---: | --- |
+| Hong Kong International Commerce Centre | 28 | 648 | Four casings meet the roof rim. |
+| Shanghai World Financial Center | 411 | 648 | Both ends of the observation ridge flash together. |
+| Shanghai Tower | 410 | 648 | Three brackets sit on the outside roll. |
+| Merdeka 118 | 409 | 624 | The optical centre clears more of the flared tip. |
+
+At Merdeka the twelve lower casings now use horizontal mast directions. The detailed ribs support each barrel. The distant proxy omits some housing geometry and can leave a gap of up to 59 mm. The top signal can still disappear behind the cap. The [Shanghai Tower architect](https://www.gensler.com/projects/shanghai-tower) and [Merdeka contractor](https://news.samsungcnt.com/en/features/engineering-construction/2024-09-merdeka-118-an-engineering-marvel-and-the-worlds-second-tallest-building/) describe the buildings. Lamp positions are inferred from the models.
 
 ## One World Trade Center
 

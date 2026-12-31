@@ -149,7 +149,24 @@ namespace ReCivil.MapTests {
                 }
             }
         }
+        /* CANOPY_TRIM */
+        static void CheckCanopy(){
+            for(int step=0;step<=20;step++){
+                float distance=1000-step;
+                int cluster=CanopyTrim(distance*distance,1000,100,20);
+                int tile=CanopyTrim(100,1000,step,20),visible=0;
+                if(tile!=cluster)throw new Exception("Canopy edge mismatch");
+                for(int i=0;i<128;i++){
+                    float range=1200+i/16f;
+                    if(TrimTree(tile,range,true))throw new Exception("Placed stem thinned");
+                    if(!TrimTree(tile,range,false))visible++;
+                }
+                if(visible!=step*128/20)throw new Exception("Canopy transition");
+            }
+            Console.WriteLine("PASS canopy cluster and tile edges, placed stems and 128 stable ranks");
+        }
         public static void Run(){
+            CheckCanopy();
             foreach(float half in new[]{133.2f,765.5f,1223f})
             foreach(float offset in new[]{-56.9f,-10f,-3f,-.001f,0,.001f,2.99f,9.99f,55.01f})
             foreach(float side in new[]{-1f,0,1f})

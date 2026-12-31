@@ -326,7 +326,9 @@ namespace ReCivil
             flightLat=centreLat;flightLon=centreLon;
             try{
                 // A remote camera or map view must not remove physical ground under the craft.
-                bool localDeck=airDeck && flight && Math.Abs(v.latitude)<85 && v.heightFromTerrain<14000;
+                // KSP reports -1 when ground height is unavailable, including
+                // packed orbits. Keep the low-flight ceiling even on a ray miss.
+                bool localDeck=airDeck && flight && Math.Abs(v.latitude)<85 && v.altitude<24000 && v.heightFromTerrain<14000;
                 // Keep the airport resident through a map round trip. Never
                 // use the hidden camera's (0, 0) sentinel for a local scan.
                 bool followVessel=localDeck || !localScene && active;

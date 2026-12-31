@@ -608,6 +608,15 @@ namespace ReCivil
             Tree(types[worst],crowns[worst],specimenTones[worst]);
             specimenTones[worst]=tone;types[worst]=id;crowns[worst]=model;distances[worst]=d;
         }
+        // At reduced detail the cluster or tile can leave range before
+        // individual trees do. Stagger that last strip by stable range bits.
+        static int CanopyTrim(float d2,float cutoff,float margin,float band){
+            float inside=cutoff-band;
+            if(d2<=inside*inside && margin>=band)return 0;
+            float depth=Mathf.Min(margin,cutoff-(float)Math.Sqrt(d2));
+            return 128-(int)(depth*(128f/band));
+        }
+        static bool TrimTree(int trim,float range,bool placed)=>!placed && ((int)(range*16)&127)<trim;
         int insectsDrawn;
         void Visit(int id,Vector3 point,uint seed,float scale,Matrix4x4 world){
             bool bee=((seed>>19)&3)!=0;
@@ -650,7 +659,8 @@ namespace ReCivil
                 var root=a.Root.transform;
                 Vector3 cam=root.InverseTransformPoint(view.Focus);
                 var g=a.G;float half=g.Size*.5f;
-                if(Mathf.Max(Mathf.Abs(cam.x),Mathf.Abs(cam.z))>half+limit+20)continue;
+                float margin=half+limit+20-Mathf.Max(Mathf.Abs(cam.x),Mathf.Abs(cam.z));
+                if(margin<0)continue;
                 var world=root.localToWorldMatrix;
                 var exclusions=new SurfaceExclusions(g,geology);
                 var light=root.InverseTransformDirection(sun);
@@ -658,12 +668,15 @@ namespace ReCivil
                 var slope=new Vector3(-light.x,0,-light.z)/Mathf.Max(.15f,light.y);
                 var ksc=site.Enabled?root.InverseTransformPoint(site.Centre(earth)):Vector3.zero;
                 bool nearKsc=site.Enabled && Mathf.Abs(ksc.y)<12000 && Mathf.Max(Mathf.Abs(ksc.x),Mathf.Abs(ksc.z))<=half+site.Radius+40;
+                float band=precision<1 && g.Climate!=0 && g.Clearances==null && !nearKsc && !placedOnly
+                    ? Mathf.Min(20,(1-precision)*100):0;
                 foreach(var cluster in a.Canopy.Groups) {
                     float cutoff=limit+cluster.Radius;
                     float d2=(cluster.Centre-cam).sqrMagnitude;
                     if(d2>cutoff*cutoff){GroupsSkipped++;continue;}
                     bool cast=edgeLight && ShadowTrees<shadowBudget && d2<(shadowRange+cluster.Radius)*(shadowRange+cluster.Radius);
                     if(!view.Contains(world.MultiplyPoint3x4(cluster.Centre),cluster.Radius+(cast?78:0))){GroupsSkipped++;continue;}
+                    int trim=band>0?CanopyTrim(d2,cutoff,margin,band):0;
                     foreach(var tree in cluster.Items){
                         if(!tree.Placed && (placedOnly || exclusions.Hides(tree.Centre)))continue;
                         if(nearKsc && site.Excludes(ksc,tree.Centre,tree.Local.m11*(tree.Type==0?10:6)))continue;
@@ -677,6 +690,7 @@ namespace ReCivil
                             }
                             continue;
                         }
+                        if(trim!=0 && TrimTree(trim,tree.Range,tree.Placed))continue;
                         if(lite && (tree.Centre-cam).sqrMagnitude>tree.Range*tree.Range*.31f)continue;
                         int id=Canopy.Lod(tree,world,cam,view);
                         if(id<0){

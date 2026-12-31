@@ -49,10 +49,10 @@ static class ApproachGeometryChecks {
         int lanes=0,fixtures=0;
         foreach(var row in rows){
             bool bay=row.Code=="KSFO" && (row.Low=="10L" || row.Low=="10R");
-            bool london=row.Code=="EGLL",beijing=row.Code=="ZBAD";
+            bool london=row.Code=="EGLL",beijing=row.Code=="ZBAD",yyz=row.Code=="CYYZ";
             bool tokyo=row.Code=="RJTT",lax=row.Code=="KLAX",jfk=row.Code=="KJFK";
             bool syd=row.Code=="YSSY",pek=row.Code=="ZBAA",pvg=row.Code=="ZSPD",ams=row.Code=="EHAM",icn=row.Code=="RKSI",fra=row.Code=="EDDF",sea=row.Code=="KSEA",hk=row.Code=="VHHH",singapore=row.Code=="WSSS",paris=row.Code=="LFPG";
-            if(!bay && !london && !beijing && !tokyo && !lax && !jfk && !hk && !singapore && !paris && !sea && !fra && !icn && !ams && !pvg && !pek && !syd)continue;
+            if(!bay && !london && !beijing && !tokyo && !lax && !jfk && !hk && !singapore && !paris && !sea && !fra && !icn && !ams && !pvg && !pek && !syd && !yyz)continue;
             lanes++;
             foreach(bool rev in new[]{false,true})foreach(bool near in new[]{false,true}){
                 string low=rev?row.High:row.Low,high=rev?row.Low:row.High;
@@ -74,7 +74,14 @@ static class ApproachGeometryChecks {
                 bool asphalt=jfk && (low=="04R" || high=="04R");
                 int kind=bay || tokyo || asphalt || hk || singapore || syd?55:beijing || lax || jfk || sea || pvg?56:57;
                 var stopway=new int[2];
-                if(pek){
+                if(yyz){
+                    int asphaltVertices=Enumerable.Range(0,mesh.V.Count).Count(i=>mesh.Surface(i)==59);
+                    Check(asphaltVertices==(near?85:13)*4,"Toronto deck and tyre material "+low);
+                    int corners=0;
+                    foreach(var point in mesh.V)if(Math.Abs(Math.Abs(point.x)-row.Width*.5f)<.001f &&
+                        Math.Abs(Math.Abs(point.z)-length*.5f)<.001f && Math.Abs(point.y)<.02f)corners++;
+                    Check(corners>=4,"Missing Toronto deck "+low);
+                }else if(pek){
                     bool east=low=="01" || high=="01",west=low=="18R" || high=="18R";
                     Check(Enumerable.Range(0,mesh.V.Count).Count(i=>mesh.Surface(i)==55)==(east?0:4) &&
                           Enumerable.Range(0,mesh.V.Count).Count(i=>mesh.Surface(i)==56)==(west?8:east?4:0),
@@ -152,6 +159,17 @@ static class ApproachGeometryChecks {
                     Check(sequences[j]==(alsf?15:malsr?5:0),"JFK sequencer count at "+id);
                     if(alsf || malsr)Check(Math.Abs(extents[j]-(alsf?2402.5f:2400f)*.3048f)<.01f,"JFK approach extent at "+id);
                     Check(touchdown[j]==(alsf || malsr || id=="04L"?180:0),"JFK touchdown lights at "+id);
+                }
+                if(yyz)for(int j=0;j<2;j++){
+                    string id=j==0?low:high;
+                    bool alsf=id=="05" || id=="06L";
+                    int expected=alsf?15:id=="23"?0:id=="24R"?2:id=="33R"?4:5;
+                    Check(sequences[j]==expected,"Toronto sequence at "+id);
+                    if(id=="23")Check(extents[j]<=(j==0?a:b)+.01f,"Toronto displaced edge at 23");
+                    else{
+                        float feet=alsf?2402.5f:id=="24R"?1400:2400;
+                        Check(Math.Abs(extents[j]-feet*.3048f)<.01f,"Toronto span at "+id+" "+extents[j]);
+                    }
                 }
                 if(syd)for(int j=0;j<2;j++){
                     string id=j==0?low:high;
@@ -242,7 +260,7 @@ static class ApproachGeometryChecks {
                 fixtures+=count;
             }
         }
-        Check(lanes==57,"Missing studied runway pair");
+        Check(lanes==62,"Missing studied runway pair");
         Console.WriteLine("Checked {0} directional fixtures on {1} lanes in both orientations and LODs.",fixtures,lanes);
     }
 }

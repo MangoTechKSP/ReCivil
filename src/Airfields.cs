@@ -179,6 +179,10 @@ namespace ReCivil {
                     marginA=AirfieldArt.SeattlePad(r.Low)+5;
                     marginB=AirfieldArt.SeattlePad(r.High)+5;
                 }
+                if(layout==AirfieldArt.Layout.Toronto){
+                    marginA=Mathf.Max(45,AirfieldArt.TorontoPad(r.Low)+5);
+                    marginB=Mathf.Max(45,AirfieldArt.TorontoPad(r.High)+5);
+                }
                 if(layout==AirfieldArt.Layout.Sydney){
                     marginA=AirfieldArt.SydneyPad(r.Low)+5;
                     marginB=AirfieldArt.SydneyPad(r.High)+5;
@@ -225,7 +229,8 @@ namespace ReCivil {
                              layout==AirfieldArt.Layout.Paris || layout==AirfieldArt.Layout.Seattle ||
                              layout==AirfieldArt.Layout.Frankfurt || layout==AirfieldArt.Layout.Incheon ||
                              layout==AirfieldArt.Layout.Schiphol || layout==AirfieldArt.Layout.Pudong ||
-                             layout==AirfieldArt.Layout.Capital || layout==AirfieldArt.Layout.Sydney)){
+                             layout==AirfieldArt.Layout.Capital || layout==AirfieldArt.Layout.Sydney ||
+                             layout==AirfieldArt.Layout.Toronto)){
                     for(int s=-1;s<=1;s+=2){
                         string id=s<0?r.Low:r.High;
                         float length=AirfieldArt.ApproachSpan(layout,id);

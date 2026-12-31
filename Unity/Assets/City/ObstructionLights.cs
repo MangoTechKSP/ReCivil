@@ -262,7 +262,11 @@ namespace ReCivil {
             int a=Mathf.RoundToInt(low*32768/size),b=Mathf.RoundToInt(high*32768/size);
             // Use 32 bands along the edge so a multipart cut or a slightly
             // different vector simplification need not change the clock.
-            int station=(a+b)>>11;
+            // Offset cuts by one sixteenth of a band away from the
+            // tile centre. This keeps adjacent wings together when their
+            // shared return sits just short of a regular grid division.
+            int span=a+b;
+            int station=(span+(span<0?-128:128))>>11;
             return (station*13 ^ Mathf.RoundToInt(height*2)*7 ^ (vertical?0:21))&63;
         }
 
