@@ -19,7 +19,11 @@ namespace ReCivil {
             public HashSet<int> Ruins;
             public bool Matches(Area area){
                 if(Houses!=area.Housing)return false;
-                return Ruins==null ? area.Destroyed.Count==0 : Ruins.SetEquals(area.Destroyed);
+                if(Ruins==null)return area.Destroyed.Count==0;
+                if(Ruins.Count!=area.Destroyed.Count)return false;
+                // Both are integer sets. Keep the enumerator unboxed on the flight thread.
+                foreach(int id in Ruins)if(!area.Destroyed.Contains(id))return false;
+                return true;
             }
         }
         sealed class Snapshot {
@@ -31,10 +35,11 @@ namespace ReCivil {
             readonly int size;
             readonly int tileX,tileY;
             readonly bool split;
-            public Snapshot(List<Area> areas,bool ordinary,double focusLat,double focusLon) {
-                blocks=ordinary;
-                tileX=(int)Grid.TileX(focusLon);tileY=(int)Grid.TileY(focusLat);
-                var list=new List<DistrictData>(areas.Count);
+            public static Snapshot Capture(List<Area> areas,bool blocks,double focusLat,double focusLon) {
+                // Forest, road-only and out-of-focus areas may be the entire scene.
+                // Allocate snapshot storage only after finding a contributing district.
+                List<DistrictData> list=null;
+                bool split=false;
                 // Unwrap longitude about the camera, including long lenses whose
                 // focus can be many kilometres from the vessel.
                 double south=90,north=-90,west=180,east=-180;
@@ -49,12 +54,16 @@ namespace ReCivil {
                     }
                     south=Math.Min(south,g.Lat);north=Math.Max(north,g.Lat);
                     west=Math.Min(west,d);east=Math.Max(east,d);
+                    if(list==null)list=new List<DistrictData>(areas.Count);
                     list.Add(new DistrictData{Grid=g,Houses=a.Housing,
                         Ruins=a.Destroyed.Count==0?null:new HashSet<int>(a.Destroyed)});
                 }
-                data=list.ToArray();
-                if(data.Length==0)return;
-                lat=.5*(north+south);lon=focusLon+.5*(east+west);
+                if(list==null)return null;
+                return new Snapshot(list.ToArray(),blocks,split,focusLat,focusLon,.5*(north+south),focusLon+.5*(east+west));
+            }
+            Snapshot(DistrictData[] districts,bool ordinary,bool partial,double focusLat,double focusLon,double latitude,double longitude){
+                data=districts;blocks=ordinary;split=partial;lat=latitude;lon=longitude;
+                tileX=(int)Grid.TileX(focusLon);tileY=(int)Grid.TileY(focusLat);
                 // Project the entire tile including protruding landmark bounds.
                 // At high latitudes the northern and southern limits bow, so a
                 // centre-to-centre distance plus half a tile can miss a corner.
@@ -79,8 +88,8 @@ namespace ReCivil {
                 size=metres<=4200?512:metres<=7200?768:metres<=14300?1024:
                     metres<=22500?1536:metres<=30720?2048:metres<=46080?3072:4096;
             }
-            public bool Empty=>data.Length==0;
-            public bool Current(List<Area> areas,bool ordinary,double focusLat,double focusLon,bool allowMore=false,bool checkFocus=false) {
+            public bool Current(List<Area> areas,bool ordinary,double focusLat,double focusLon,out bool complete,bool allowMore=false,bool checkFocus=false) {
+                complete=true;
                 if(ordinary!=blocks || (split && (tileX!=(int)Grid.TileX(focusLon)||tileY!=(int)Grid.TileY(focusLat))))return false;
                 int k=0;
                 foreach(var a in areas){
@@ -88,7 +97,11 @@ namespace ReCivil {
                     if(split || checkFocus){
                         double d=a.G.Lon-focusLon;
                         d-=360*Math.Round(d/360);
-                        if(Math.Abs(a.G.Lat-focusLat)>FocusDegrees || Math.Abs(d*a.G.Cos)>FocusDegrees)continue;
+                        if(Math.Abs(a.G.Lat-focusLat)>FocusDegrees || Math.Abs(d*a.G.Cos)>FocusDegrees){
+                            // A normal check skips remote districts only for an already split snapshot.
+                            if(!split)complete=false;
+                            continue;
+                        }
                     }
                     if(k<data.Length && data[k].Matches(a))k++;
                     else if(!allowMore)return false;
@@ -144,6 +157,8 @@ namespace ReCivil {
             Shader.SetGlobalVector(North,Vector4.zero);
             suspended=true;
         }
+        // Capture the worker arguments only when a raster is actually scheduled.
+        static Task<byte[]> StartRaster(Snapshot work,LightFootprint.Buffers storage)=>Task.Run(()=>work.Raster(storage));
         public void Tick(List<Area> areas,bool visible,bool blocks,double lat,double lon) {
             if(disposed)return;
             if(!visible || areas.Count==0){
@@ -155,30 +170,32 @@ namespace ReCivil {
                     suspended=false;
                     // Recheck focus even if all districts were in range before
                     // the switch. The vessel may have travelled while hidden.
-                    if(active!=null && texture && active.Current(areas,blocks,lat,lon,checkFocus:true))
+                    if(active!=null && texture && active.Current(areas,blocks,lat,lon,out bool complete,checkFocus:true)){
                         active.Bind(texture);
-                    else {active=null;next=0;}
-                    if(queued!=null && !queued.Current(areas,blocks,lat,lon,checkFocus:true))queued=null;
+                        // The focus check already matched the entire scene. A pending
+                        // worker must still be validated and drained on this frame.
+                        if(complete && worker==null)return;
+                    }else {active=null;next=0;}
+                    if(queued!=null && !queued.Current(areas,blocks,lat,lon,out _,checkFocus:true))queued=null;
                 }
                 if(worker!=null) {
                     if(!worker.IsCompleted)return;
                     var done=worker;
                     worker=null;
-                    if(queued!=null && queued.Current(areas,blocks,lat,lon,true)){
+                    if(queued!=null && queued.Current(areas,blocks,lat,lon,out _,true)){
                         queued.Apply(ref texture,done.GetAwaiter().GetResult());
                         active=queued;
                     }else _=done.Exception;
                     queued=null;
                 }
-                if(active!=null && active.Current(areas,blocks,lat,lon))return;
+                if(active!=null && active.Current(areas,blocks,lat,lon,out _))return;
                 float now=Time.realtimeSinceStartup;
                 if(now<next)return;
                 next=now+(areas.Count>80?.85f:areas.Count>35?.45f:.22f);
-                queued=new Snapshot(areas,blocks,lat,lon);
-                if(queued.Empty){Clear();return;}
+                queued=Snapshot.Capture(areas,blocks,lat,lon);
+                if(queued==null){Clear();return;}
                 var storage=reuse??(reuse=new LightFootprint.Buffers());
-                var work=queued;
-                worker=Task.Run(()=>work.Raster(storage));
+                worker=StartRaster(queued,storage);
             } catch(Exception e){
                 Dispose();
                 Debug.LogWarning("[ReCivil] Mirage coverage disabled: "+e);

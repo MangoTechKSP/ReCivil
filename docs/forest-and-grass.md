@@ -1,5 +1,13 @@
 # Forests and meadow detail
 
+## Wind moving across a meadow
+
+Grass bends in the same direction across neighbouring patches. An integer number of cycles per tile preserves wave phase at the edges. The shader compensates for each tuft's rotation. Both the four-fan and eight-fan meshes use one float per instance in the existing vegetation property buffer. Planted garden fans share the same buffer with wild grass.
+
+A CPU comparison over 1,536 views at four quality settings preserved all 239,085 submitted transforms, including non-grass models. The full setting submitted 712,204 grass fans over 384 views. The warm loops allocated no managed memory in the offline test. The test does not measure native property uploads, GPU cost or the effect of anti-aliasing.
+
+Dense canopy groups reserve their final storage once during tile construction. In a 30-tile mountain replay this reduced allocation during canopy construction by 65.7%. All 743,056 tree transforms and tones stayed the same.
+
 ## Where to look
 
 On steep, wooded terrain, compare two sides of a valley with similar slope and canopy cover. On a level meadow, compare a walking view with a low pass. The maximum detail setting adds smaller tufts close to the view focus. Moving the model detail slider below maximum removes that extra pass. Performance mode draws four fans per grass patch in place of eight.

@@ -14,7 +14,7 @@ In 20 offline districts at a flat ground datum, 147 of 7,096 ordinary lights mov
 
 ## Close views of generated roofs
 
-At the highest building detail level, approach the corner of a generated tower at least 100 m tall. A mounting shoe, shaft, collar and red cover remain visible between pulses. The lamp centre stands 68 cm above the roof. At close range the aperture has a nominal radius of 32 mm. It grows with distance from 16 to 90 m, reaching the existing 18 cm far-field radius. The screen-space filter still sets a minimum size. Hand-placed landmark lights keep their own aperture sizes.
+At the highest building detail level, approach the corner of a generated tower at least 100 m tall. A mounting shoe, shaft, collar and red cover remain visible between pulses. The lamp centre stands 68 cm above the roof. At close range the aperture has a nominal radius of 32 mm. It grows with distance from 16 to 90 m, reaching the existing 18 cm far-field radius. The screen-space filter still sets a minimum size. The 82 landmark models without custom housings now use the same hardware and close-range aperture as ordinary buildings. The fixture disappears with the owning renderer on collapse and returns on repair. Custom lanterns retain their own apertures.
 
 The hardware uses one shared mesh with 162 vertices and 320 triangles. A district stores positions and damage keys in 160 m cells. At normal zoom and full precision the renderer tests the nearest 160 m, or 85 m in light mode, then submits visible fixtures in groups of at most 256. It reads the same missing-lot mask as the building. Nothing is submitted in map view, on distant districts or without GPU instancing. Those paths retain the original building lights when the buildings are visible. The mount has no separate collider, light component or shadow draw.
 
@@ -29,6 +29,58 @@ The cuts between timing bands now sit one sixteenth of a band farther from the t
 ## Grand Gateway 66
 
 Both Xujiahui towers retain the twelve red apertures around their office floors. The highest of these sits at 224.90 m. Each tower now has a thirteenth aperture 16 cm above the unique 262 m sail tip. It follows the same clock and power as the other lamps. The [owner's exterior photograph](https://www.hanglung.com/getmedia/a55df852-8eb3-4686-ba16-8dec03419ce6/20210601_GG66-Award_EN_Final.pdf#page=2) shows the crown geometry. The fixture location is a modelling inference.
+
+## Surveyed buildings
+
+On the HSBC Main Building in Hong Kong, lights sit on four outer pipes of the tallest mast groups. The Tokyo Bunkyo Civic Center has a lamp on the antenna axis. At One Blackfriars in London it sits at the high end of the inclined rim. The four screens of Shenzhen's Dabaihui Plaza each carry their own lamp at the tip. These are estimated fittings on modelled structures.
+
+The comparison covers 648 camera positions per tower, using a 600 m radius with bearings sampled every 5 degrees and nine elevation angles below the light. A view counts when at least one lamp centre is clear. A roof can still screen a lamp in a steep view.
+
+| Building | Before, near | After, near | After, distant |
+| --- | ---: | ---: | ---: |
+| HSBC Main Building | 357 | 648 | 648 |
+| Bunkyo Civic Center | 468 | 484 | 487 |
+| One Blackfriars | 385 | 400 | 409 |
+| Dabaihui Plaza | 436 | 648 | 648 |
+
+Across 912 landmark models of at least 95 m, 785 have authored light positions and 82 use a shared fixture. Forty-five have no signal, including selected historic silhouettes and models below the placement threshold. The maximum measured difference between the two detail levels was below 0.1 mm in a fixed local coordinate frame. These figures describe model consistency. Actual installation coordinates were not surveyed.
+
+## Three skylines
+
+- The [Kuwait Towers](https://whc.unesco.org/en/tentativelists/5933/) have concrete shafts that measure 20, 18 and 12 metres across at ground level. The model groups enamel plates into staggered panels on the reservoir shells and leaves clear openings for the viewing galleries. Each shaft carries a signal.
+- In Tokyo, [Tange Associates](https://www.tangeweb.com/project/modegakuen/) describes the three school towers inside a tapered shell. The model has three vertical ribs, an outer diagrid and a glazed skin over recessed floors. The three lights align with the ribs.
+- At the [Kenyatta International Convention Centre](https://kicc.co.ke/the-view-from-the-top-kicc-rooftop-draws-kenyas-young-visitors/), four lights sit beyond the roof deck. A stepped, glass-fronted gallery projects above the shaft. The adjacent conical auditorium has a separate roof and columns.
+
+These are original interpretations. The fixture positions, colours and dimensions of individual components are estimates. The helipad is scenery.
+
+### Smaller fittings
+
+The Torch Doha, Wembley Stadium, Brooklyn Tower and Bitexco Financial Tower had offsets of 18 to 35 cm between the close and distant models. The new housings use the same centre and clock across both models. The offline view test covers 20,736 camera positions at 20, 85 and 600 m. Differences in visibility between models fell from 1,744 views to 1,356. The Wembley arch still blocks some steep lines of sight.
+
+## Beijing and London
+
+Each tower uses four lanterns. The posts on China World Tower 3A sit on the four corner uprights. On 3B they align with the apex of a truss on each side. At The Shard the last glass chord on each of the four tallest blades sets the mounting point. Both detail levels and the packed model use the same optical centres. Fittings and flash patterns are model estimates.
+
+## Raised roofs
+
+In a Bangkok district, four narrow roof sections over a tower retained their lights above a five-metre gap after a collapse. In the offline replay, damaging the supporting tower leaves all 424 lights available. Destroying it leaves 420, including after reloading at either level of detail. Nearby cooling equipment can move to an unobstructed bay on the same roof. No lights or equipment are moved between buildings.
+
+This support check runs on a primary collapse of an ordinary building at least 100 m high. It considers low raised sections that end within 2 m above the supporting tower. It skips ambiguous spans, modelled landmarks, tile edges and sections with another possible support. Each qualifying section still has its own record and loses power when its queued fracture is built.
+
+## Television towers
+
+The red lanterns at the Oriental Pearl Tower, Macau Tower, Kuala Lumpur Tower and Berlin TV Tower sit on the mast axis. In close views the cap has a gasket, a fluted lens, retaining rods and a weather hood. Farther away a simpler housing keeps the same optical centre. The signal replaces permanently glowing painted antenna sections. Shanghai now retains thirteen painted sections in both models.
+
+Berlin uses three radial lights on each of the model's 270.5, 302.5 and 334.5 m bands. The tip light shares their clock. The [Berlin operator's illustration](https://tv-turm.de/wp-content/uploads/2024/01/Turm_Karte_Kinder_E_RZ.pdf) and [Shanghai's visitor guide](https://english.shanghai.gov.cn/en-ScenicSpots/20231205/19a5f5184eca45728fd57a4d4c8efc61.html) provide tower references. The fixture layouts, colours and timings are model estimates.
+
+The table counts clear rays to the top light at peak power on the detailed geometry. Each tower was sampled from 600 m, at 72 bearings and nine viewing angles from 5° to 45° below the signal. The revised distant representations also cleared all 648 rays per tower. At nearly vertical angles the shaft can still block the aperture.
+
+| Tower | Previous | Revised |
+| --- | ---: | ---: |
+| Berlin TV Tower | 469 | 648 |
+| Macau Tower | 487 | 648 |
+| Kuala Lumpur Tower | 487 | 648 |
+| Oriental Pearl Tower | 553 | 648 |
 
 ## Short flashes at low frame rates
 

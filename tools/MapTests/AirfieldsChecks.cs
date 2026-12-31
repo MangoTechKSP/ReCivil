@@ -98,6 +98,7 @@ namespace ReCivil.MapTests {
             public bool Mapped=>false;
             public int Alt,Rebases,TaxiCalls;
             public Strip Contact=>this;
+            public bool Registered=true;
             public bool Busy=>false;
             public void Taxi(bool enabled){TaxiCalls++;TaxiOn=enabled;}
             public void Rebase(CelestialBody earth){Rebases++;}
@@ -173,6 +174,13 @@ namespace ReCivil.MapTests {
             Frame(false,false,lat:11);
             Require(b.Rebases==rebases+1 && surveyed.Ticks==ticks+1,"contacts kept updating after disable");
 
+            b.Registered=false;
+            for(int i=0;i<120;i++)Frame(false,false,true,11);
+            Current(index.B,true,false);
+            Require(b.Rebases==rebases+1 && surveyed.Ticks==ticks+121 && !surveyed.Visible,
+                "bare strip moved or separate terminal stopped following the map");
+            ticks+=120;
+            Frame(false,false,lat:11);
             // Keep decks physically current even if terminal work and mesh upload are asleep.
             scans=surveyed.Scans;int builds=models;
             for(int i=0;i<90;i++)Frame(false,true,lat:11);

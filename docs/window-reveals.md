@@ -4,7 +4,7 @@ At street level, window frames now sit behind the face of the wall. Looking alon
 
 ## How the material works
 
-[City.shader](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.24/Unity/Assets/City.shader) uses the existing [apartment](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.24/Unity/Assets/Materials/Apartment.png) and [classic masonry](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.24/Unity/Assets/Materials/Classic.png) sheets. Both source images measure 1,254 × 1,254 pixels. Their rows have unequal heights, and four apartment openings span two bays. The shader locates each opening in the original image and projects the view ray onto a recessed pane. The assumed depths are 14 cm for apartments and 19.5 cm for classic masonry.
+[City.shader](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.25/Unity/Assets/City.shader) uses the existing [apartment](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.25/Unity/Assets/Materials/Apartment.png) and [classic masonry](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.25/Unity/Assets/Materials/Classic.png) sheets. Both source images measure 1,254 × 1,254 pixels. Their rows have unequal heights, and four apartment openings span two bays. The shader locates each opening in the original image and projects the view ray onto a recessed pane. The assumed depths are 14 cm for apartments and 19.5 cm for classic masonry.
 
 The opening clips both reflected sky and interior light. The centre of the photographed bay determines occupancy, so adjacent parts of a double window share the same circuit. The sampled curtains and blinds modulate the brightness. The lot identifier, vertex power gain and global light intensity retain their original roles.
 

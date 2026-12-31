@@ -232,6 +232,7 @@ class Probe {
         var fieldType=plugin.GetType("ReCivil.Airfields",true);
         using(var fields=(IDisposable)Activator.CreateInstance(fieldType,new object[]{args[2]})){
             var terminals=(IDictionary)fieldType.GetField("terminals",flags).GetValue(fields);
+            var primaryFor=fieldType.GetMethod("PrimaryFor",flags);
             int reversed=0;
             var apronRows=new List<string>();
             var blocked=runway.GetProperty("ApronObstructed",flags);
@@ -245,6 +246,11 @@ class Probe {
                 int side=(int)pair.Value;
                 if(side<0)reversed++;
                 var strip=pair.Key;
+                string previewId=(string)runway.GetField("Code").GetValue(strip);
+                if(!ReferenceEquals(primaryFor.Invoke(fields,new object[]{previewId.ToLowerInvariant()}),strip) ||
+                   !ReferenceEquals(primaryFor.Invoke(fields,new object[]{previewId}),strip) ||
+                   primaryFor.Invoke(fields,new object[]{"__unknown__"})!=null)
+                    throw new Exception("Apron preview did not match the terminal owner for "+previewId);
                 object[] mark={side,0d,0d};
                 double bearing=(double)runway.GetMethod("ApronSpawn").Invoke(strip,mark);
                 bool skip=(bool)blocked.GetValue(strip,null);

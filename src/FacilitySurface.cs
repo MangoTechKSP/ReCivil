@@ -14,6 +14,7 @@ namespace ReCivil {
             area=new Area(key,root,data.Buildings,parts){Solid=solid};
             owner.Register(area);
         }
+        internal bool Registered=>area!=null;
         internal bool Busy=>area!=null && owner.Busy(area);
         internal bool Collapsed=>area!=null && area.Destroyed.Count!=0;
         internal void SetFloor(float ground){

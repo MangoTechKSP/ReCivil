@@ -288,18 +288,70 @@ namespace ReCivil
         }
 
         void AmKicc() {
-            int n=far?12:28;
+            int n=far?24:72;
+            const int tile=0xbb774d,shadow=0x774937,trim=0xe0bd97;
             Drum(n,19,19,-1,87,0xa66e4e,2);
-            if(!far)for(int i=1;i<=25;i++)Drum(n,20,20,i*3.4f,i*3.4f+.52f,0xc18b65);
-            Box(9,11,-1,94,0xb68361,15,0,-19);
+            if(!far){
+                for(int i=1;i<=25;i++){
+                    float y=i*3.4f;
+                    Drum(n,20,20,y,y+.52f,0xc18b65);
+                    Drum(n,19.95f,20,y-.17f,y,shadow);
+                }
+                for(int i=0;i<36;i++){
+                    float a=Mathf.PI*i/18;
+                    Beam(Polar(19.05f,4,a),Polar(19.05f,87,a),.15f,tile,0,5);
+                }
+            }
+            // End the service shaft inside the concrete flare, below the glass.
+            Box(9,11,-1,91.9f,0xb68361,15,0,-19);
             Drum(n,20,26,87,92,0xb37650);
-            Drum(n,25,25,92,97,Glass,3);
+            Drum(n,23.2f,23.2f,92,97,0x3d5051,3);
+            for(int i=0;i<n;i++){
+                float a=-Mathf.PI*2*i/n,b=-Mathf.PI*2*(i+1)/n;
+                GlassQuad(Polar(24.7f,92,a),Polar(24.7f,92,b),Polar(25,97,b),Polar(25,97,a),0x69838c);
+                if(far)continue;
+                Beam(Polar(24.7f,92,a),Polar(25,97,a),.095f,trim,0,4);
+                Beam(Polar(20,87,a),Polar(26,92,a),.142f,trim,0,5);
+            }
             Drum(n,26,26,97,98,AmLamp,5);
-            Drum(n,14,14,98,104,Dark);
-            Drum(n,18,18,104,105,Steel);
-            Drum(n,19,22,-1,13,0xb78158,1,43);
-            Drum(n,25,3,13,31,0x996049,0,43);
-            if(!far)for(int i=0;i<24;i++)Beam(Polar(25,13,i*Mathf.PI/12)+V(43,0,0),V(43,33,0),.31f,Pale);
+            // Set the deck below the overall height to retain a full-height guardrail.
+            const float deck=104.25f;
+            Drum(n,14,14,98,deck-1f,Dark);
+            Drum(n,18,18,deck-1f,deck,Steel);
+            // Keep all posts outboard of the public helipad.
+            Drum(n,18.23f,18.23f,deck-0.34f,deck-0.04f,shadow);
+            Drum(n,17.96f,17.96f,deck,deck+0.031f,0x696f70);
+            for(int j=0;j<n;j++){
+                float a=-2*Mathf.PI*j/n,b=-2*Mathf.PI*(j+1)/n;
+                Quad(Polar(11.15f,deck+0.048f,a),Polar(11.15f,deck+0.048f,b),
+                    Polar(10.78f,deck+0.048f,b),Polar(10.78f,deck+0.048f,a),0xe1d4b3);
+                if(far)continue;
+                Beam(Polar(18.1f,deck-0.28f,a),Polar(18.1f,deck+1.08f,a),.045f,Steel,0,4);
+                for(int k=0;k<2;k++){
+                    float y=deck+0.51f+.57f*k;
+                    Beam(Polar(18.1f,y,a),Polar(18.1f,y,b),.038f,Steel,0,4);
+                }
+            }
+            for(int j=-1;j<=1;j+=2)Box(.76f,6.3f,deck+0.04f,deck+0.057f,White,0,j*1.86f);
+            Box(2.96f,.72f,deck+0.04f,deck+0.057f,White);
+            for(int j=0;j<4;j++){
+                var seat=Polar(18.125f,deck+1.08f,Mathf.PI*j*.5f);
+                Drum(far?5:9,.118f,.104f,deck-0.16f,seat.y,Steel,0,seat.x,seat.z);
+                CrestBeacon(seat,.36f,2);
+            }
+            // Leave a service gap under the neighbouring canopy eave.
+            const float hall=45;
+            // The full eave cap also closes the auditorium below.
+            Loft(Ring(n,17.5f,-1,0,1,hall),Ring(n,19.5f,13,0,1,hall),0xb78158,1,false,-1);
+            Drum(n,22.7f,22.7f,12.55f,13,shadow,0,hall);
+            Drum(n,23,3,13,31,0x996049,0,hall);
+            Drum(n,3,1.67f,31,32.3f,0x634137,0,hall);
+            if(!far)for(int i=0;i<48;i++){
+                float theta=i*Mathf.PI/24;
+                var centre=V(hall,0,0);
+                Beam(Polar(23,13,theta)+centre,Polar(3,31,theta)+centre,.174f,trim,0,5);
+                Beam(Polar(18.84f,-1,theta)+centre,Polar(21.08f,13.08f,theta)+centre,.223f,tile,0,5);
+            }
         }
 
         void AmMaqam() {

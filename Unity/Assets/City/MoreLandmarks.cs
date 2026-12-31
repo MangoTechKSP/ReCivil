@@ -338,9 +338,25 @@ namespace ReCivil {
             for(int i=0;i<6;i++)Drum(n,7.6f,7.6f,230+i*3.5f,231+i*3.5f,Steel);
             for(int i=0;i<13;i++){
                 float a=i/13f,b=(i+1f)/13;
-                Drum(far?6:12,3.7f-3.1f*a,3.7f-3.1f*b,249+119*a,249+119*b,i%2==0?0xcd443c:White);
+                float end=i==12?l.Height-.54f:249+119*b;
+                Drum(far?6:12,3.7f-3.1f*a,3.7f-3.1f*b,249+119*a,end,i%2==0?0xcd443c:White);
             }
-            for(int j=0;j<4;j++)Drum(8,3.32f-.76f*j,3.32f-.76f*j,270+j*32,271+j*32,0xff4433,5);
+            MastLantern(l.Height,.6f);
+            // Individual dark lanterns on three painted mounting bands.
+            // The uppermost signal sits on the cap instead of a fourth band.
+            for(int j=0;j<3;j++){
+                float y=270.5f+j*32,r=3.32f-.76f*j;
+                Drum(far?6:12,r,r,y-.5f,y+.5f,0xa6453a);
+                for(int k=0;k<3;k++){
+                    float a=k*(2*Mathf.PI/3);
+                    var p=Polar(r+.29f,y,a);
+                    Beam(Polar(r-.19f,y-.18f,a),p-Vector3.up*.18f,.098f,Steel,0,4);
+                    if(!far)Beam(Polar(r-.16f,y-.44f,a),p-Vector3.up*.18f,.041f,Steel,0,4);
+                    Drum(far?6:10,.15f,.146f,y-.206f,y-.17f,Steel,0,p.x,p.z);
+                    MastOptics(p.x,p.z,y-.17f,y+.15f,.129f);
+                    m.ObstructionHead(World(p),1);
+                }
+            }
         }
     }
 }

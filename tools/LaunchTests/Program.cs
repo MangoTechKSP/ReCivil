@@ -62,6 +62,17 @@ namespace ReCivil {
             Require("Space Shuttle","KTTS");
             Require("VBG","KVBG");
             Require("XMR","KXMR");
+            // Unspaced Chinese city plus airport. Only a whole city alias may split.
+            var compound=new LaunchDirectory(new[]{
+                new Runway{Code="T01",Name="虹桥机场",Municipality="上海"},
+                new Runway{Code="T02",Name="虹桥机场",Municipality="上海市"},
+                new Runway{Code="T03",Name="虹桥机场",Municipality="大上海"},
+                new Runway{Code="T04",Name="上海虹桥机场",Municipality="上海"}
+            },null);
+            compound.Find("上海虹桥",null,hits);
+            Check(hits.Select(x=>x.Id).SequenceEqual(new[]{"T04","T01"}),"Joined alias rank and boundary");
+            compound.Find("上海虹桥",new HashSet<string>{"T01"},hits);
+            Check(hits.Count==1 && hits[0].Id=="T01","Joined alias filter");
             Require("北京","ZBAA","ZBAD");
             Require("上海","ZSPD","ZSSS");
             Require("浦東機場","ZSPD");

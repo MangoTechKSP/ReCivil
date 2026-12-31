@@ -15,6 +15,7 @@ namespace ReCivil
         static float next;
         UnityWebRequest request;
         string pending,term;
+        bool waitingForIndex;
         Place within;
         System.Threading.Tasks.Task<DestinationIndex> destinations;
         readonly Dictionary<string,List<Place>> cache=new Dictionary<string,List<Place>>();
@@ -27,8 +28,11 @@ namespace ReCivil
         public void Offline(string query,Place city=null)
         {
             if(term==query && city==within && !Online &&
-               (destinations==null || destinations==DestinationIndex.Read()))return;
-            destinations=null;
+               (destinations==null || destinations==DestinationIndex.Read() &&
+                (!waitingForIndex || !destinations.IsCompleted)))return;
+            // Keep local hits while the same overlay is pending. A completed
+            // or replaced task refreshes this query on the next layout.
+            destinations=null;waitingForIndex=false;
             Dispose();Online=Failed=false;
             term=query;within=city;
             Results.Clear();
@@ -41,7 +45,7 @@ namespace ReCivil
                     if(!string.IsNullOrWhiteSpace(query)){
                         var locations=destinations=DestinationIndex.Read();
                         if(locations.Status==System.Threading.Tasks.TaskStatus.RanToCompletion)locations.Result.Append(query,Results);
-                        else if(!locations.IsFaulted)term=null;
+                        else if(!locations.IsFaulted && !locations.IsCanceled)waitingForIndex=true;
                         else Failed=true;
                     }
                 }

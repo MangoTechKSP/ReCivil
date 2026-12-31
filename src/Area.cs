@@ -49,6 +49,11 @@ namespace ReCivil
         Texture2D missing;
         byte[] hidden;
         internal byte[] MissingLots=>hidden;
+        // Individual landmarks disable their renderers directly. They do
+        // not occupy the per-pixel damage mask used by ordinary lots.
+        internal bool FixtureAttached(int id){
+            return structures==null || !structures.TryGetValue(id,out var owner) || !owner.Damaged;
+        }
         internal readonly Dictionary<int,District.MountGroup> Mounts;
         public readonly int Buildings,Routes,Landmarks,Estimated,Survey,Laser;
         public readonly byte[] Flags;
@@ -400,7 +405,7 @@ namespace ReCivil
                     foreach(var seat in group.Seats){
                         if(!District.MountGroup.Visible(seat,eye,range*range,area.MissingLots))continue;
                         var p=world.MultiplyPoint3x4(new Vector3(seat.x,seat.y,seat.z));
-                        if(!view.Contains(p,.85f))continue;
+                        if(!view.Contains(p,.85f) || !area.FixtureAttached((int)seat.w))continue;
                         var m=world;
                         m.m03=p.x;m.m13=p.y;m.m23=p.z;
                         draws[count++]=m;
@@ -487,7 +492,7 @@ namespace ReCivil
         struct GrassCell {
             internal long Source;
             internal Vector2 Point;
-            internal float Height,Scale;
+            internal float Height,Scale,Breeze;
             internal Matrix4x4 Local;
         }
         // One rolling window for each placement pattern. Collisions only evict
@@ -504,6 +509,17 @@ namespace ReCivil
                 cell.Height=grid.H(p);cell.Scale=0;
             }
             return ref cell;
+        }
+        // One exactly representable float per instance. Two seven-bit signed
+        // components undo the model yaw, then eight bits locate the gust.
+        // Integer cycles per map tile preserve phase at both kinds of seam.
+        static float Gust(Vector2 p,float size,Matrix4x4 local,float scale){
+            float cycles=(72*p.x+24*p.y)/size;
+            int phase=(int)(cycles*256+32768.5f)&255;
+            float gain=63f/scale;
+            int x=(int)(63.5f+gain*(.9486833f*local.m00+.3162278f*local.m20));
+            int z=(int)(63.5f+gain*(.9486833f*local.m02+.3162278f*local.m22));
+            return ((z*128+x)*256)+phase;
         }
         static bool GrassRoom(byte[] flags,int i,int j,int span){
             const int blocked=District.Block|District.Water|District.Verge;
@@ -539,7 +555,7 @@ namespace ReCivil
             // Flags and all camera-dependent decisions are evaluated live.
             // Reuse only an exact scale match, including the distance fade.
             if(cell.Scale==scale){
-                Queue(lite?Foliage.LightGrass:3,world*cell.Local);
+                PlantBatch(lite?Foliage.LightGrass:3,world*cell.Local,cell.Breeze);
                 Grass++;return;
             }
             // Inside a terrain cell the bilinear surface gives both slopes from
@@ -583,7 +599,8 @@ namespace ReCivil
             local.m10=local.m00*east+local.m20*north;
             local.m12=local.m02*east+local.m22*north;
             cell.Local=local;cell.Scale=scale;
-            Queue(lite?Foliage.LightGrass:3,world*local);
+            cell.Breeze=Gust(p,grid.Size,local,scale);
+            PlantBatch(lite?Foliage.LightGrass:3,world*local,cell.Breeze);
             Grass++;
         }
         static uint Mix(uint x) { unchecked {x=(x^(x>>16))*0x7feb352du;x=(x^(x>>15))*0x846ca68bu;return x^(x>>16);} }
@@ -591,11 +608,12 @@ namespace ReCivil
             draws[id][counts[id]++]=model;
             if(counts[id]==Limit)Flush(id);
         }
-        // Tree models have dedicated IDs. Submit the same tone for the
-        // specimen, near and far meshes, in the exact order of the matrices.
-        void Tree(int id,Matrix4x4 model,sbyte tone){
+        // A mesh ID carries either tree colour or grass wind. Append each
+        // value before Queue can flush a full batch of matching matrices.
+        void Tree(int id,Matrix4x4 model,sbyte tone)=>PlantBatch(id,model,tone*(1f/127));
+        void PlantBatch(int id,Matrix4x4 model,float value){
             var batch=tones[id]??(tones[id]=new List<float>(Limit));
-            batch.Add(tone*(1f/127));
+            batch.Add(value);
             Queue(id,model);
         }
         void Nearest(int id,Matrix4x4 model,float d,int max,sbyte tone){
@@ -724,7 +742,13 @@ namespace ReCivil
                         if(a.Burns!=null && a.CharAt(new Vector2(point.x,point.z),Time.time)>.35f)continue;
                         float scale=item.Scale*Mathf.Clamp01((radius-Mathf.Sqrt(sq))*.08f);
                         int id=item.Model;
-                        Put(id,point,item.Yaw,scale,world);
+                        // Garden fans share the meadow's instance buffer. Keep one
+                        // wind value per transform even when the batch fills here.
+                        if(id==3 || id==Foliage.LightGrass){
+                            if(scale<=0)continue;
+                            var local=Matrix4x4.TRS(point,Quaternion.AngleAxis(item.Yaw,Vector3.up),Vector3.one*scale);
+                            PlantBatch(id,world*local,Gust(new Vector2(point.x,point.z),g.Size,local,scale));
+                        }else Put(id,point,item.Yaw,scale,world);
                         Grass++;
                         if(insects && edgeLight && !lite && sq<225*precision*precision && insectsDrawn<10 && (id==22 || id==23))
                             Visit(id,point,item.Seed,scale,world);

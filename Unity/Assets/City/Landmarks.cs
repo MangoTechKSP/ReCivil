@@ -184,6 +184,60 @@ namespace ReCivil
             if(glass==null || far && l.Id!="JobsPavilion")Quad(a,b,c,d,col,3);
             else glass.Face(World(a),World(b),World(c),World(d),col);
         }
+        // A dark lens and weather seals stay visible during the off interval.
+        // Fit the same silhouette with two simple drums beyond the near model.
+        void MastOptics(float x,float z,float bottom,float top,float radius){
+            float lens=top-.06f;
+            if(far){
+                Drum(6,radius,radius*.96f,bottom,lens,0x71221d,0,x,z);
+                Drum(6,radius*1.09f,radius*.73f,lens,top,0x858e92,0,x,z);
+                return;
+            }
+            const int sides=14;
+            var last=Ring(sides,radius,bottom,0,1,x,z);
+            void Course(float y,float scale,int tint,bool cover=false){
+                var edge=Ring(sides,scale*radius,y,0,1,x,z);
+                Loft(last,edge,tint,0,cover);
+                last=edge;
+            }
+            Course(bottom+.019f,1.04f,0x242b30);
+            Course(bottom+.028f,1.04f,0x94a2a9);
+            float pitch=(lens-bottom-.028f)/5;
+            for(int k=0;k<5;k++){
+                float y=bottom+.028f+k*pitch;
+                Course(y+.18f*pitch,.933f,0x5e171a);
+                Course(y+.67f*pitch,1,0xa2342a);
+                Course(y+pitch,1,0x732020);
+            }
+            Course(lens+.009f,1.045f,0x363539);
+            Course(lens+.023f,1.10f,0xb0bbc0);
+            Course(top-.009f,.775f,0x738089);
+            Course(top,.59f,0xb8bfc2,true);
+            for(int j=0;j<4;j++){
+                var stand=Polar(radius*1.016f,0,.39f+j*Mathf.PI*.5f);
+                Drum(5,.006f,.006f,bottom+.015f,lens+.021f,0x98a4aa,0,x+stand.x,z+stand.z);
+            }
+        }
+
+        // Keep the lantern on the mast axis even when a distant ring has
+        // fewer sides. The flange replaces the last 54 cm of the aerial.
+        void MastLantern(float h,float rim){
+            int n=far?6:12;
+            Drum(n,rim,rim+.035f,h-.54f,h-.49f,0x707a80);
+            Drum(n,rim+.035f,.176f,h-.49f,h-.385f,0xb3bcbf);
+            if(!far){
+                Drum(12,.178f,.178f,h-.385f,h-.34f,0x414c51);
+                Drum(12,.19f,.181f,h-.34f,h-.29f,0xa8abad);
+                for(int i=0;i<6;i++){
+                    var bolt=Polar(.232f,h-.42f,i*Mathf.PI/3);
+                    Drum(5,.014f,.014f,h-.45f,h-.386f,Steel,0,bolt.x,bolt.z);
+                }
+            }else Drum(n,.176f,.181f,h-.385f,h-.29f,0x747c82);
+            MastOptics(0,0,h-.29f,h,.148f);
+            // The wider Berlin flange masks a shallow ray with the shorter offset.
+            m.ObstructionHead(World(V(0,h-.175f,0)),rim>.55f?4:3);
+        }
+
         void Spire(float a,float b,float width) {
             Drum(12,width,.3f,a,b,Steel);
             // The Taj Mahal uses the same helper for its decorative finial.

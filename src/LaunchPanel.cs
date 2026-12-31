@@ -125,7 +125,7 @@ namespace ReCivil {
             if(previewDepartureId!=item.Id){previewDepartureId=item.Id;previewEnd="";}
             string choice=previewEnd;
             Runway primary=item.Strips[0];
-            var local=fields?.Rows.Find(r=>r.Primary && r.Code==item.Id);
+            var local=fields?.PrimaryFor(item.Id);
             int side=0;
             bool available=!primary.ApronObstructed && local!=null && fields.Terminal(local,out side) && airVisible && show && airDeck && taxiDeck;
             bool ramp=!primary.ApronObstructed && departureDesk.Aprons.Contains(item.Id);

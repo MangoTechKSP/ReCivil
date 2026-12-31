@@ -74,7 +74,7 @@ namespace ReCivil
 
         // FAA Order 6850.2C, figs. 2-1 and 2-4. Stations increase outwards
         // from the landing threshold. Use flush fittings on paved surfaces.
-        void FaaApproach(int outward,float end,bool alsf,float elevatedFeet)
+        void FaaApproach(int outward,float end,bool alsf,float elevatedFeet,bool alignment=true)
         {
             const int red=0xff3120;
             const float ft=BayFoot;
@@ -105,7 +105,7 @@ namespace ReCivil
                 // centred 28 ft off axis. Each five-light group spans 10 ft.
                 for(int j=1;j<=7;j++)WhiteBar(0,j*200,2.5f);
                 WhiteBar(-28,1000,2.5f);WhiteBar(28,1000,2.5f);
-                for(int j=0;j<5;j++)Lamp(0,2400-j*200,White,30+j);
+                if(alignment)for(int j=0;j<5;j++)Lamp(0,2400-j*200,White,30+j);
             }
         }
 

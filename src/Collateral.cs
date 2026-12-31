@@ -20,8 +20,44 @@ namespace ReCivil {
         readonly List<Fall> falls=new List<Fall>();
         readonly List<Lot> nearbyLots=new List<Lot>(64);
         readonly List<Neighbour> exposed=new List<Neighbour>(32);
+        // An elevated crown can be well above the street-level debris wave.
+        // Accept only a local, low cap with one unambiguous supporting volume.
+        static bool LosesRoofSupport(Housing housing,Lot source,Lot cap,float half,List<Lot> supports){
+            if(cap==source || cap.Shell!=null || cap.Floor<=Mathf.Max(source.Floor+.5f,cap.Base+.75f) ||
+                cap.Floor>source.Top+.75f || cap.Top<=source.Top || cap.Top>source.Top+2 ||
+                cap.Min.x<=-half || cap.Min.y<=-half || cap.Max.x>=half || cap.Max.y>=half ||
+                !cap.Contains(cap.Centre) || !source.Contains(cap.Centre))return false;
+            // Constrain the projection to the supporting slab, allowing a
+            // small projecting eave. A bridge can have support in another tile.
+            if(cap.Min.x<source.Min.x-2 || cap.Min.y<source.Min.y-2 ||
+                cap.Max.x>source.Max.x+2 || cap.Max.y>source.Max.y+2)return false;
+            supports.Clear();
+            housing.Nearby(Batch.P(cap.Centre,cap.Floor),.5f*(cap.Max-cap.Min).magnitude+.8f,true,supports);
+            foreach(var lot in supports){
+                if(lot==source || lot==cap || lot.Floor>=cap.Floor-.5f || lot.Top<cap.Floor-.75f)continue;
+                if(lot.Max.x>=cap.Min.x && lot.Min.x<=cap.Max.x &&
+                    lot.Max.y>=cap.Min.y && lot.Min.y<=cap.Max.y)return false;
+            }
+            return true;
+        }
+        void ReleaseRoof(Area area,Lot source){
+            var housing=area.Housing;
+            nearbyLots.Clear();
+            housing.Nearby(Batch.P(source.Centre,source.Top),.5f*(source.Max-source.Min).magnitude+.8f,true,nearbyLots);
+            List<Lot> supports=null;
+            foreach(var cap in nearbyLots){
+                if(cap.Floor<=cap.Base || cap.Top<=source.Top || area.Destroyed.Contains(cap.Stamp))continue;
+                if(supports==null)supports=new List<Lot>();
+                if(!LosesRoofSupport(housing,source,cap,area.G.Size*.5f-.01f,supports))continue;
+                Strike(area,cap,Batch.P(cap.Centre,cap.Floor),Vector3.down*8,
+                    StructureHealth.Capacity(cap),Quality==0,true,secondary:true);
+            }
+            nearbyLots.Clear();
+        }
+
         void ScheduleFall(Area area,Lot lot,Vector3 speed){
             float height=lot.Top-lot.Base;
+            if(Ordinary && !area.IsFacility && height>=100 && lot.Shell==null)ReleaseRoof(area,lot);
             if(height<3 || falls.Count>=32)return;
             speed.y=0;
             falls.Add(new Fall{Area=area,Source=lot,Heading=speed.normalized,

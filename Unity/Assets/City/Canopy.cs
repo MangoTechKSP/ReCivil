@@ -67,14 +67,27 @@ namespace ReCivil {
             float variance=(grain-.5f)*.62f;
             return (sbyte)(127*Mathf.Clamp(bias+1.07f*patch+variance,-1,1));
         }
+        static int Cell(Vector3 point,float size)=>
+            (int)((point.x+size*.5f)/104)+32*(int)((point.z+size*.5f)/104);
         public Canopy(List<Plant> plants,float size,Grid grid=null) {
             Count=plants.Count;
+            // Each tree contains its full matrix. Size dense groups once on
+            // the tile worker to avoid copying and retaining spare matrices.
+            int[] sizes=null;
+            if(Count>=512){
+                sizes=new int[32*32];
+                foreach(var p in plants){
+                    int key=Cell(p.Position,size);
+                    if((uint)key<sizes.Length)sizes[key]++;
+                }
+            }
             var groups=new Dictionary<int,Group>();
             foreach(var p in plants){
-                int cell=(int)((p.Position.x+size*.5f)/104)+32*(int)((p.Position.z+size*.5f)/104);
+                int cell=Cell(p.Position,size);
                 Group g;
                 if(!groups.TryGetValue(cell,out g)){
                     g=groups[cell]=new Group{Bounds=new Bounds(p.Position,Vector3.zero)};
+                    if(sizes!=null && (uint)cell<sizes.Length)g.Items.Capacity=sizes[cell];
                     Groups.Add(g);
                 }
                 g.Bounds.Encapsulate(p.Position);

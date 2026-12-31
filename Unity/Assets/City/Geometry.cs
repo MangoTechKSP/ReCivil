@@ -40,6 +40,7 @@ namespace ReCivil
         public int Section(int vertex)=>sections==null?0:(int)sections[vertex].x;
         internal void SyncLamps(Mesh target)=>target.SetColors(colours);
         internal const int BeaconStyle=58;
+        internal const int AsphaltStyle=59;
         internal struct BeaconHead {
             public Vector3 Centre;
             public int Depth;

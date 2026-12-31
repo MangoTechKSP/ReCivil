@@ -197,6 +197,8 @@ namespace ReCivil {
                 }
                 a=c;
             }
+            // The high point is the west joint of the inclined rim.
+            CrestBeacon(a[count/2]+Vector3.up*.13f,.43f,2);
             var center=V(2.2f*Mathf.Sin(.84f*Mathf.PI),b.Height-6.2f,1.1f);
             for(int i=0;i<count;i++){
                 int j=(i+1)%count;

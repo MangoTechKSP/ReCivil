@@ -78,11 +78,22 @@ namespace ReCivil {
     }
     sealed class Flight {
         public static implicit operator bool(Flight f)=>f!=null;
+        public bool isActiveAndEnabled=true;
+        public int SurfaceQueries;
+        public int PreviewQueries;
+        public bool ApronPreview(string airport,out double latitude,out double longitude,out double heading,out int radius){
+            PreviewQueries++;
+            latitude=longitude=heading=0;radius=0;
+            if(airport!="WIOK")return false;
+            latitude=-8.5;longitude=140.4;heading=179.5;radius=33;
+            return true;
+        }
         public bool OpenLaunchSites(string query=null,bool pad=false)=>true;
         public bool OpenPosition()=>true;
         public bool HidePosition()=>true;
         public bool ShowingPosition=>false;
         public Runway AirfieldSurface(Collider collider,out bool taxiway){
+            SurfaceQueries++;
             taxiway=true;
             return new Runway{Code="KSFO",Low="10L",High="28R"};
         }
@@ -148,8 +159,21 @@ namespace ReCivil {
             AssemblyLoader.loadedAssemblies=Array.Empty<AssemblyLoader.Loaded>();
             PositionApi.Bind(current);
             Check(!PositionApi.CameraBusy(),"Stale owner on next flight");
+            Check(PositionApi.TryGetApronPreview("WIOK",out var lat,out var lon,out var hdg,out var radius) &&
+                lat==-8.5 && lon==140.4 && hdg==179.5 && radius==33,"Apron preview output order");
+            Check(!PositionApi.TryGetApronPreview(null,out lat,out lon,out hdg,out radius) &&
+                lat==0 && lon==0 && hdg==0 && radius==0 && current.PreviewQueries==1,"Invalid preview request");
+            Check(!PositionApi.TryGetApronPreview("none",out lat,out lon,out hdg,out radius) &&
+                lat==0 && lon==0 && hdg==0 && radius==0 && current.PreviewQueries==2,"Unknown airport");
             Check(PositionApi.TryGetAirfieldSurface(surface,out var name,out var low,out var high,out var taxi)
                 && name=="KSFO" && low=="10L" && high=="28R" && taxi,"Surface labels");
+            current.isActiveAndEnabled=false;
+            Check(!PositionApi.TryGetApronPreview("WIOK",out lat,out lon,out hdg,out radius) &&
+                lat==0 && lon==0 && hdg==0 && radius==0 && current.PreviewQueries==2,"Disabled preview");
+            Check(!PositionApi.TryGetAirfieldSurface(surface,out name,out low,out high,out taxi) &&
+                name==null && low==null && high==null && !taxi && current.SurfaceQueries==1,"Disabled flight exposed stale surface");
+            current.isActiveAndEnabled=true;
+            Check(PositionApi.TryGetAirfieldSurface(surface,out _,out _,out _,out _) && current.SurfaceQueries==2,"Re-enabled flight lost surface");
             surface.isTrigger=true;
             Check(!PositionApi.TryGetAirfieldSurface(surface,out name,out low,out high,out taxi)
                 && name==null && low==null && high==null && !taxi,"Trigger labels");
@@ -159,7 +183,14 @@ namespace ReCivil {
             surface.enabled=true;
             surface.gameObject.activeInHierarchy=false;
             Check(!PositionApi.TryGetAirfieldSurface(surface,out _,out _,out _,out _),"Inactive surface");
+            var replacement=new Flight();
+            PositionApi.Bind(replacement);
             PositionApi.Unbind(current);
+            surface.gameObject.activeInHierarchy=true;
+            Check(PositionApi.TryGetAirfieldSurface(surface,out _,out _,out _,out _) && replacement.SurfaceQueries==1 &&
+                current.SurfaceQueries==2,"Old teardown detached the replacement flight");
+            PositionApi.Unbind(replacement);
+            Check(!PositionApi.TryGetApronPreview("WIOK",out lat,out lon,out hdg,out radius),"Unbound preview");
             Console.WriteLine("PASS both camera load orders, legacy toolbar, aircraft envelopes and doors, teardown and surface queries");
         }
     }

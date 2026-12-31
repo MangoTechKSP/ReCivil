@@ -481,6 +481,7 @@ namespace ReCivil {
             Loft(Rect(26,15,123.44f,0,-4),Rect(26,6,128.45f,0,-8),AsAlloy);
             Box(24.8f,1.31f,127.6f,132.7f,AsPearl,0,0,-19.6f);
             Drum(far?5:9,.41f,.17f,123.35f,b.Height,AsSlate,0,0,6);
+            CrestBeacon(V(0,b.Height,6),.44f,2);
             if(far)return;
             for(int s=-1;s<=1;s+=2){
                 Beam(V(7*s,123.44f,3),V(0,136,6),.084f,AsSlate,0,4);

@@ -17,3 +17,19 @@ $methods = foreach ($name in 'Tick','Dispose') {
 $code = $fixture.Replace('/* AIRFIELDS_METHODS */', ($methods -join [Environment]::NewLine))
 Add-Type -TypeDefinition $code -CompilerOptions '/define:AIRFIELDS_OFFLINE'
 [ReCivil.MapTests.AirfieldsChecks]::Run()
+
+# Runway registration and flight previews share the production projection.
+$sites = Get-Content -Raw -LiteralPath "$PSScriptRoot/../../src/AirportSites.cs"
+$starts = Get-Content -Raw -LiteralPath "$PSScriptRoot/RunwayStartChecks.cs"
+foreach ($name in 'Register','Datum','Departure') {
+    $body = if ($name -eq 'Register') { $sites } else { $source }
+    $hits = [regex]::Matches($body, "(?ms)^        (?:internal static Runway\.Profile|(?:static )?void) $name\(.*?^        \}")
+    if ($hits.Count -ne 1) { throw "Expected one $name method" }
+    $starts = $starts.Replace("/* $($name.ToUpperInvariant()) */", $hits[0].Value)
+}
+foreach ($unit in 'Runway','Places/Coordinates') {
+    $body = Get-Content -Raw -LiteralPath "$PSScriptRoot/../../src/$unit.cs"
+    $starts += [Environment]::NewLine + $body.Substring($body.IndexOf('namespace ReCivil'))
+}
+Add-Type -TypeDefinition $starts -CompilerOptions '/define:AIRFIELDS_OFFLINE'
+[ReCivil.MapTests.RunwayStartChecks]::Run("$PSScriptRoot/../../GameData/ReCivil/PluginData/airports.tsv")

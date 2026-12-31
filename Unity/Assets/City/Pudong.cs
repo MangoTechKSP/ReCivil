@@ -468,12 +468,15 @@ namespace ReCivil
             }
             PearlGlobe(350,7,far?6:12,false);
             Drum(n,7.2f,7.2f,349,351,Glass,3);
-            int stripes=far?5:13;
+            // Keep the painted stripes fixed as the camera passes the LOD boundary.
+            const int stripes=13;
             for(int i=0;i<stripes;i++) {
                 float t=i/(float)stripes,u=(i+1f)/stripes;
-                Drum(far?5:10,2.9f-2.6f*t,2.9f-2.6f*u,355+113*t,355+113*u,
-                    i%2==0?0xe6ded6:0xbe5253,i==stripes-1?5:0);
+                float end=i==stripes-1?467.46f:355+113*u;
+                Drum(far?5:10,2.9f-2.6f*t,2.9f-2.6f*u,355+113*t,end,
+                    i%2==0?0xe6ded6:0xbe5253);
             }
+            MastLantern(468,.30f);
         }
     }
 }

@@ -53,10 +53,55 @@ namespace ReCivil {
         }
     }
 
+    public sealed partial class Landmark {
+        // On the two open-ended posts the low-detail shaft is thicker.
+        // Taper to the visible collar and close the joint under the light.
+        void BeaconPost(Vector3 foot,Vector3 tip,float lower,float upper,float collar,int sides,int ink){
+            var axis=(tip-foot).normalized;
+            var u=Vector3.Cross(axis,Vector3.right).normalized;
+            var v=Vector3.Cross(axis,u);
+            var a=u;
+            for(int i=1;i<=sides;i++){
+                float angle=i*(2*Mathf.PI/sides);
+                var b=i==sides?u:u*Mathf.Cos(angle)+v*Mathf.Sin(angle);
+                Quad(foot+a*lower,foot+b*lower,tip+b*upper,tip+a*upper,ink);
+                m.Tri(World(tip),World(tip+a*collar),World(tip+b*collar),ink);
+                a=b;
+            }
+        }
+
+        // Closed unlit hardware. The normal obstruction circuit supplies
+        // the flash and the same optical centre at both detail levels.
+        void CrestBeacon(Vector3 seat,float rise,int depth=1){
+            int n=far?4:8;
+            float y=seat.y+rise;
+            var ring=Ring(n,.14f,seat.y-.10f,0,1,seat.x,seat.z);
+            var basePoint=World(seat-Vector3.up*.10f);
+            for(int i=0;i<n;i++)m.Tri(basePoint,World(ring[(i+1)%n]),World(ring[i]),0x42494e);
+            void Sleeve(float top,float radius,int tint,bool close=false){
+                var next=Ring(n,radius,top,0,1,seat.x,seat.z);
+                Loft(ring,next,tint,0,close);
+                ring=next;
+            }
+            if(!far){
+                Sleeve(seat.y+.042f,.14f,0x586067);
+                Sleeve(seat.y+.073f,.059f,0xa2adb2);
+                Sleeve(y-.12f,.052f,0x738087);
+                Sleeve(y-.096f,.106f,0x42494e);
+            }
+            Sleeve(y-.073f,.102f,0x8d9699);
+            Sleeve(y+.067f,.102f,0x71221d);
+            if(!far)Sleeve(y+.083f,.109f,0x3f4447);
+            Sleeve(y+.109f,.078f,0x9da9ac,true);
+            m.ObstructionHead(World(V(seat.x,y,seat.z)),depth);
+        }
+    }
+
+
     public sealed partial class District {
         // Keep visual apertures out of site reservations, contact and debris.
         // Register snapshots those meshes before this pass runs on the tile worker.
-        static void TowerLights(Structure part,Mark mark,float ground){
+        static Vector3? TowerLights(Structure part,Mark mark,float ground){
             var far=part.Far;
             int phase=17;
             foreach(char c in mark.Id)phase=(phase*31+c)&63;
@@ -67,9 +112,9 @@ namespace ReCivil {
                 bool white=mark.Id=="WTC" || mark.Id=="Burj";
                 if(far.Triangles>0)foreach(var p in far.Heads ?? authored)far.Flash(p.Centre,phase,p.Depth,white);
                 if(part.Near.Triangles>0)foreach(var p in part.Near.Heads ?? authored)part.Near.Flash(p.Centre,phase,p.Depth,white);
-                return;
+                return null;
             }
-            if(mark.Height<100)return;
+            if(mark.Height<100)return null;
             // Never infer a modern installation on historic monuments, wheels,
             // or bridge and temple outlines just from their bounding height.
             switch(mark.Id){
@@ -77,10 +122,13 @@ namespace ReCivil {
                 case "Gateway":case "Liberty":case "BrooklynBridge":case "Sagrada":case "Florence":
                 case "Cologne":case "StPauls":case "Campanile":case "Monas":case "HassanII":
                 case "Maqam":case "Shwedagon":case "StPatrickNY":case "NotreDameParis":
-                case "SingaporeFlyer":case "MilanDuomo":case "Potala":return;
+                case "SingaporeFlyer":case "MilanDuomo":case "Potala":return null;
             }
             var crest=CrownLight(far,ground,phase);
-            CrownLight(part.Near,ground,phase,crest);
+            // Authored lanterns already include their hardware. Return a
+            // mount only for a generic light on an occupied near mesh.
+            var seat=CrownLight(part.Near,ground,phase,crest);
+            return seat.HasValue ? seat.Value+Vector3.up*.68f : (Vector3?)null;
         }
 
         static Vector3? CrownLight(Batch m,float ground,int phase,Vector3? crest=null){
@@ -104,7 +152,7 @@ namespace ReCivil {
                     if(best<1e-8f)break;
                 }
             }
-            m.Flash(point+Vector3.up*.25f,phase);
+            m.Flash(point+Vector3.up*.68f,phase,-1);
             return point;
         }
 

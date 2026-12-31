@@ -187,6 +187,23 @@ namespace ReCivil {
                     var a=Point(lo,false);var b=Point(lo,true);var c=Point(hi,true);var d=Point(hi,false);
                     var normal=Direction(a,b);
                     Clear(a,b,c,d,(k%3==1)?0x91acb6:face.tint);
+                    if(k==n-1 && height>303){
+                        // Register against the terminal chord. The lower chord
+                        // rotates with the number of segments in the blade.
+                        var centre=(d+c)*.5f;
+                        var marker=centre-Direction(d,c)*.39f;
+                        Beam(At(centre,hi-.22f),At(marker,hi-.22f),.055f,WhiteSteel,41,4);
+                        Drum(near?8:4,.074f,.062f,hi-.22f,hi+.056f,WhiteSteel,0,marker.x,marker.z);
+                        float cap=hi+.316f;
+                        Drum(near?12:5,.148f,.141f,cap-.26f,cap-.202f,Frame,0,marker.x,marker.z);
+                        Drum(near?12:5,.115f,.106f,cap-.202f,cap-.034f,0x862620,0,marker.x,marker.z);
+                        Drum(near?12:5,.131f,.085f,cap-.034f,cap,WhiteSteel,0,marker.x,marker.z);
+                        if(near)for(int ring=1;ring<=3;ring++){
+                            float y=cap-.202f+ring*.041f;
+                            Drum(12,.118f,.119f,y,y+.009f,0xb5392c,0,marker.x,marker.z);
+                        }
+                        m.ObstructionHead(World(At(marker,cap-.119f)),3);
+                    }
                     if(!near){
                         var front=Direction(a,b);
                         var lead=a+front*.05f;var following=d+front*.05f;
@@ -197,11 +214,6 @@ namespace ReCivil {
                         Quad(second-t,second,last,last-t1,0x728e9d,5);
                         Strip(lead,second,.127f,0x708c9d,5);
                         if(k<4)Strip((lead+following)*.5f,(second+last)*.5f,.079f,0x5d7b89,5);
-                        if(k==n-1 && height>303){
-                            var marker=At((d+c)*.5f,hi);
-                            Drum(4,.153f,.08f,hi-.31f,hi,0x71221d,0,marker.x,marker.z);
-                            m.ObstructionHead(World(At(marker,hi-.155f)));
-                        }
                         continue;
                     }
                     // Stainless edge rails and the parallel inner chords are
@@ -236,11 +248,6 @@ namespace ReCivil {
                     Strip(a-normal*.083f,b-normal*.083f,.044f,Red);
                     if(k==n-1){
                         Beam(d-inset,c-inset,.062f,WhiteSteel,41,4);
-                        if(height>303){
-                            var beacon=(d+c)*.5f-inset;
-                            Drum(6,.122f,.09f,hi-.28f,hi,0x71221d,0,beacon.x,beacon.z);
-                            m.ObstructionHead(World(At(beacon,hi-.14f)));
-                        }
                     }
                 }
             }

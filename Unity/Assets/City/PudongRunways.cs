@@ -128,8 +128,9 @@ namespace ReCivil {
             }
         }
 
-        // Metric CAT I and CAT II/III arrays shared by Pudong and Beijing Capital.
-        void PrecisionArray(int dir,float half,float pad,bool inner,float runwayWidth,bool wings,float foot=-32){
+        // Metric CAT I and CAT II/III arrays shared by Pudong, Beijing Capital and Taoyuan.
+        void PrecisionArray(int dir,float half,float pad,bool inner,float runwayWidth,bool wings,float foot=-32,
+                            float displacement=0,bool sequence=true){
             const int red=0xff3120,green=0x64ff93;
             float Z(float s)=>dir*(s-half);
             void Lamp(float x,float s,int colour,int mode=1)=>
@@ -142,7 +143,7 @@ namespace ReCivil {
             for(int j=0;j<n;j++)Lamp((j-(n-1)*.5f)*(runwayWidth/n),1.5f,green);
             for(int t=-1;t<=1;t+=2){
                 if(wings)for(int j=0;j<5;j++)Lamp(t*(runwayWidth*.5f+2+1.5f*j),1.5f,green);
-                for(int j=0;j<4;j++)RunwayLamp(t*(j+.5f)*(runwayWidth/8),Z(.4f),red,-dir,1,.12f);
+                for(int j=0;j<4;j++)RunwayLamp(t*(j+.5f)*(runwayWidth/8),Z(.4f-displacement),red,-dir,1,.12f);
                 if(inner)for(int j=1;j<=15;j++)Bar(t*11.5f,60*j,White);
             }
             // CAT I has a single 300 m crossbar. Only CAT II/III
@@ -157,14 +158,14 @@ namespace ReCivil {
                 float s=-30*j;
                 bool sides=inner && j<10,cross=inner && j==5;
                 if(near && -s>pad){
-                    Rack(0,s,j==10?30.6f:cross?18.6f:3.6f,j>10);
+                    Rack(0,s,j==10?30.6f:cross?18.6f:3.6f,sequence && j>10);
                     if(sides)for(int t=-1;t<=1;t+=2)Rack(t*11.5f,s,3.6f,false);
                 }
                 Bar(0,s,White);
                 if(sides)for(int t=-1;t<=1;t+=2)Bar(t*11.5f,s,red);
                 if(cross || j==10)for(int t=-1;t<=1;t+=2)
                     for(int k=0;k<(cross?5:9);k++)Lamp(t*(3+1.5f*k),s,White);
-                if(j>10)Lamp(0,s+.8f,White,40-j);
+                if(sequence && j>10)Lamp(0,s+.8f,White,40-j);
             }
         }
     }

@@ -88,8 +88,16 @@ Shader "ReCivil/Foliage"
             }else if(id==32){
                 // UVs occupy one quadrant. Keep roots still as the crown bends.
                 float tip=saturate(frac(2*v.texcoord.y)*1.02-.01);
-                float wave=sin(1.87*_Time.y+1.92*v.vertex.z+2.41*v.vertex.x);
-                v.vertex.xz+=float2(.057,.018)*wave*tip;
+                // Only azimuth changes between tufts. Bend in a shared
+                // ground direction even on rebased or rotated tiles.
+                float gust=UNITY_ACCESS_INSTANCED_PROP(Stand,_LeafTone);
+                float bits=floor(gust*(1.0/256));
+                float z=floor(bits*(1.0/128));
+                float2 breeze=(float2(bits-z*128,z)-63)*(1.0/63);
+                float phase=(gust-bits*256)*(6.2831853/256);
+                float ripple=dot(v.vertex.xz,breeze);
+                float wave=sin(phase-1.87*_Time.y+.39*ripple);
+                v.vertex.xz+=breeze*(.059*wave*tip);
                 crown=.28+.72*tip;
             }else if(id==29 || id==30){
                 float t=sin(seed*2.21+_Time.y*1.36);

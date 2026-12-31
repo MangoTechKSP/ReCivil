@@ -47,9 +47,18 @@ namespace ReCivil {
             catch(Exception){return true;}
         }
         // Main-thread queries. They never enable a start, move a vessel or change the camera.
+        // A catalogue match cannot guarantee deck support, clearance or occupancy.
+        public static bool TryGetApronPreview(string airport,out double latitude,out double longitude,
+                                              out double heading,out int surveyRadius){
+            latitude=longitude=heading=0;surveyRadius=0;
+            return instance && instance.isActiveAndEnabled && !string.IsNullOrWhiteSpace(airport) &&
+                instance.ApronPreview(airport,out latitude,out longitude,out heading,out surveyRadius);
+        }
         public static bool TryGetAirfieldSurface(Collider collider,out string airport,out string lowEnd,out string highEnd,out bool taxiway){
             airport=lowEnd=highEnd=null;taxiway=false;
-            if(!instance || !collider || !collider.enabled || !collider.gameObject.activeInHierarchy || collider.isTrigger)return false;
+            // A disabled scene can still have live deck colliders until destruction.
+            if(!instance || !instance.isActiveAndEnabled || !collider || !collider.enabled ||
+               !collider.gameObject.activeInHierarchy || collider.isTrigger)return false;
             var strip=instance.AirfieldSurface(collider,out taxiway);
             if(strip==null)return false;
             airport=strip.Code;lowEnd=strip.Low;highEnd=strip.High;
