@@ -117,6 +117,9 @@ public static class CityBuild
     }
     static void Validate() {
         ValidateLandmarks();
+        ValidateDistricts();
+    }
+    static void ValidateDistricts() {
         // Run a complete build on the same kind of worker used during flight.
         var sample=new Grid(13721,6694);
         byte[] raw=Tile(sample);
@@ -591,6 +594,23 @@ public static class CityBuild
         Require(cleared.Count==0 && (cleared.Zone(Vector2.zero)&District.Block)!=0,"Runway surface clearance");
     }
     public static void Headless(){ Build(false,false,true); }
+    // Refresh procedural vegetation and street furniture after a full run.
+    // This does not generate landmark packs or replace the full validation.
+    public static void RebuildStreetAssets(){
+        Require(File.Exists(Path.Combine(output,"landmarks.csv")),"Run Headless before the street pass");
+        CivilChecks();
+        LightFootprintCheck.Run();
+        foreach(bool broad in new[]{false,true})for(int i=0;i<3;i++){
+            var fixture=StreetLights.Preview(broad,i);
+            Require(fixture.Triangles>0 && fixture.Normals.All(n=>n.sqrMagnitude>.96f),"Street fixture geometry");
+        }
+        BuildBundles();
+        // The headless worker uses the baked lamp path. Regenerate the
+        // triangle inventory and recheck exclusions against the final meshes.
+        ValidateDistricts();
+        File.Copy("Build/recivil.bundle",Path.Combine(data,"recivil.bundle"),true);
+        Debug.Log("ReCivil STREET ASSET CHECKS PASSED");
+    }
     static void Build(bool canopyOnly,bool checksOnly=false,bool headless=false) {
         Directory.CreateDirectory("Build");Directory.CreateDirectory(output);
         CivilChecks();
@@ -615,6 +635,16 @@ public static class CityBuild
                 Require(Mathf.Min(meadow.V[k+2].y,meadow.V[k+3].y)>.22f,"Meadow fan collapsed");
             }
         }
+        BuildBundles();
+        if(headless){
+            Validate();
+            File.Copy("Build/recivil.bundle",Path.Combine(data,"recivil.bundle"),true);
+            Debug.Log("ReCivil HEADLESS CHECKS PASSED");
+            return;
+        }
+        RenderPreview(canopyOnly,checksOnly);
+    }
+    static void BuildBundles(){
         LeafBaker.Run();MeadowBaker.Run();
         string[] images=Directory.GetFiles("Assets/Materials","*.png").Select(p=>p.Replace('\\','/')).ToArray();
         foreach(var p in images){
@@ -652,12 +682,8 @@ public static class CityBuild
             Debug.Log("ReCivil built "+other.assetBundleName);
         }
         Require(BuildPipeline.BuildAssetBundles("Build",new[]{config},BuildAssetBundleOptions.ForceRebuildAssetBundle|BuildAssetBundleOptions.ChunkBasedCompression|BuildAssetBundleOptions.StrictMode,BuildTarget.StandaloneWindows64)!=null,"Bundle build");
-        if(headless){
-            Validate();
-            File.Copy("Build/recivil.bundle",Path.Combine(data,"recivil.bundle"),true);
-            Debug.Log("ReCivil HEADLESS CHECKS PASSED");
-            return;
-        }
+    }
+    static void RenderPreview(bool canopyOnly,bool checksOnly){
         var ab=AssetBundle.LoadFromFile(Path.GetFullPath("Build/recivil.bundle"));
         var mat=Materials(ab,out var skyHistoryShader,out var fleet);
         SkyCheck.Run(skyHistoryShader,mat,glass,sky);

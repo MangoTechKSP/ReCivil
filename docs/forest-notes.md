@@ -1,9 +1,11 @@
 # Regional forest forms
 
-All 14 tree forms share one instanced foliage material. The nearest oak and spruce can use individual blade meshes under the existing specimen limit. Other nearby trees use branches and wind-responsive foliage. The distant crown preserves the species silhouette with fewer branches. The new species reuse the existing bark, leaf and crown shader paths.
+All 14 tree forms share one instanced foliage material. The nearest oak and spruce have bent limbs, tapered twigs and individual leaves under the existing limit of three detailed trees, or one in performance mode. The oak carries irregular groups of rising shoots. Spruce boughs sag at their joints and lift towards the crown. The next level of detail keeps narrow branches between the main limbs and the centres of the foliage clusters. Distant crowns retain their earlier mesh budgets.
 
 | Form | Placement cue | Shape | Near / distant triangles |
 | --- | --- | --- | --- |
+| Oak | Common broadleaf | Spreading lower limbs and a crooked central leader | 657 / 28 |
+| Spruce | Common conifer | Staggered tiers of drooping boughs | 614 / 32 |
 | Silver birch | Northern woodland | Pale stem, dark lenticels and a loose drooping fringe | 672 / 28 |
 | Cypress | Mediterranean belt | Narrow, upward-growing sprays | 674 / 28 |
 | Acacia | Dry southern Asia and Africa | Lateral forks ending in shallow umbrella crowns | 674 / 32 |
@@ -22,7 +24,13 @@ The terrain and land-cover checks run before procedural species selection. Munic
 
 The jitter, acceptance, species and pose of each procedural candidate depend on its cell. Adding a local exclusion leaves candidates elsewhere in place. A continuous lattice crossing tile boundaries controls stand density, smaller gaps and species mix. It wraps across the antimeridian. The familiar forest and meadow candidate budgets still apply. A changed procedural layout can move trees relative to an earlier release.
 
-The distribution is an artistic approximation. Satellite cover cannot identify a species or a surveyed trunk. Elevation and geography guide the mixtures. The bright maple and flowering jacaranda use fixed colors throughout the year. Tall tropical trees are compressed to fit the scenery scale.
+The distribution is an artistic approximation. Satellite cover cannot identify a species or a surveyed trunk. Elevation and geography guide the mixtures. Tall tropical trees are compressed to fit the scenery scale.
+
+## Seasonal branches
+
+Oak, birch, willow, maple and sycamore shed leaves in the colder part of the game year. The material follows the same 365.2422-day cycle as migrating herds. Northern winter straddles the start of the year and southern winter occurs half a year later. The effect increases between 26 and 41 degrees of absolute latitude, leaving tropical trees green. This latitude rule estimates the season independently of snow cover and local weather.
+
+Individual leaves and clusters change at slightly different times. The twig atlas separates leaves from wood, so the smaller branches remain visible after leaf fall. Distant crowns use a thinner brown silhouette. The material reads the season from game time on each draw, including after time warp. Seasonal changes leave tree locations, the tree contact shape and the instance count unchanged.
 
 ## Ground layer and contacts
 

@@ -443,6 +443,8 @@ namespace ReCivil
         readonly List<float>[] tones=new List<float>[ModelCount];
         readonly MaterialPropertyBlock leaves=new MaterialPropertyBlock();
         static readonly int LeafTone=Shader.PropertyToID("_LeafTone");
+        static readonly int LeafFall=Shader.PropertyToID("_LeafFall");
+        readonly bool seasonal;
         readonly float[] distances=new float[CloseLimit];
         readonly Matrix4x4[][] shade={new Matrix4x4[60],new Matrix4x4[60],new Matrix4x4[60]};
         readonly int[] shaded=new int[3];
@@ -453,6 +455,7 @@ namespace ReCivil
         public int Trees,Grass,Near,GroupsSkipped,DrawCalls,Faces;
         public Grove(Material material) {
             mat=material;
+            seasonal=material.HasProperty(LeafFall);
             for(int i=0;i<models.Length;i++){
                 var b=i<10 || i>=14?new Batch():Timber.Model(i-10);
                 if(i>=Pollinators.Bloom && i<=Pollinators.ButterflyWing)new Pollinators(b).Model(i);
@@ -703,6 +706,10 @@ namespace ReCivil
             float specimen=(lite?15:30)*view.Zoom*precision;
             float shadowRange=lite?78:205;
             if(!SystemInfo.supportsInstancing || !view.Near(view.Focus,5300))return;
+            // One continuous seasonal value for all nearby tiles and their
+            // shadows. Reading UT directly also handles reverse time jumps.
+            if(seasonal)mat.SetFloat(LeafFall,Foliage.LeafFall(earth.GetLatitude(view.Focus),
+                Planetarium.GetUniversalTime()/(MigrationRoute.Day*MigrationRoute.Days)));
             float limit=(lite?920:1640)*(.45f+.55f*precision),tuft=(lite?32:55)*precision;
             int reach=lite?12:19;
             foreach(var a in areas) {

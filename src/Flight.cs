@@ -51,6 +51,7 @@ namespace ReCivil
         AssetBundle bundle;
         Grove grove;
         readonly RoofLightsPool roofLights=new RoofLightsPool();
+        readonly StreetLampPool streetLamps=new StreetLampPool();
         readonly TreeContacts treeContacts=new TreeContacts();
         MotorPool cars;
         WalkerPool pedestrians;
@@ -186,6 +187,7 @@ namespace ReCivil
             cloudMirror?.Dispose();mirror?.Dispose();destruction?.Dispose();
             foreach(var a in areas)a.Dispose();
             roofLights.Dispose();
+            streetLamps.Dispose();
             grove?.Dispose();if(material)Object.Destroy(material);
             pedestrians?.Dispose();cars?.Dispose();if(leaf)Object.Destroy(leaf);
             if(fleet)Object.Destroy(fleet);
@@ -458,6 +460,7 @@ namespace ReCivil
                 }
             }
             if(render && blocks)roofLights.Draw(areas,material,view,lite,DetailFraction);
+            if(render && roads)streetLamps.Draw(areas,material,view,lite,DetailFraction);
             if(render)destruction.Burns.Draw(view,light);
             // The cloud panorama and the street cube use the same tangent
             // frame even if the local cube had to stop after a device error.
@@ -740,9 +743,11 @@ namespace ReCivil
                         j.Sample++;
                     }
                     var stock=bridge.Ksc;
+                    bool instanceLamps=material && material.enableInstancing && SystemInfo.supportsInstancing;
                     if(j.Sample==total)j.Build=Task.Run(()=>{
                         if(j.G.Distant)BuildingRange.Interpolate(j.G.Heights);
-                        var d=new District(j.G);d.Build(stock.Clip(j.G,j.Input.Result));
+                        var d=new District(j.G){InstanceLamps=instanceLamps};
+                        d.Build(stock.Clip(j.G,j.Input.Result));
                         j.Pages=SiteUpload.Prepare(d);
                         return d;
                     });

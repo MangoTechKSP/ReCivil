@@ -222,6 +222,7 @@ namespace ReCivil
         public byte Climate;
         internal Lazy<TreeCoverMap> TreeCover;
         internal TreeCoverMap.Window DensityWindow;
+        internal bool MixedForest;
         public bool SparseHabitat;
         public bool Imagery=true;
         static byte[] Layer(string path,int limit,int multiple) {
@@ -237,20 +238,28 @@ namespace ReCivil
                 return data.ToArray();
             }
         }
+        // A truncated optional classification must not discard the vector
+        // roads, water, buildings or registered trees from the same district.
+        static byte[] SurfaceMask(string path,int size){
+            try{return Layer(path,size,size);}
+            catch(InvalidDataException){return null;}
+            catch(IOException){return null;}
+            catch(UnauthorizedAccessException){return null;}
+        }
         public void ReadCover(string folder){
-            Cover=Layer(Path.Combine(folder,"Cover",Id+".wc"),65536,65536);
+            Cover=SurfaceMask(Path.Combine(folder,"Cover",Id+".wc"),65536);
         }
         string deferredOrtho;
         internal byte[] DeferredRoads;
         internal void ReadRoofConstraints(bool required){
-            if(required && deferredOrtho!=null)Ortho=Layer(deferredOrtho,1048576,1048576);
+            if(required && deferredOrtho!=null)Ortho=SurfaceMask(deferredOrtho,1048576);
             deferredOrtho=null;
         }
         public void ReadLidar(string folder) {
             if(Imagery){
                 string pathOrtho=Path.Combine(folder,"Ortho",Id+".ort");
                 if(Distant)deferredOrtho=pathOrtho;
-                else Ortho=Layer(pathOrtho,1048576,1048576);
+                else Ortho=SurfaceMask(pathOrtho,1048576);
                 Vision=Layer(Path.Combine(folder,"Vision",Id+".vision"),12000000,1);
                 Lanes=Layer(Path.Combine(folder,"Ortho",Id+".lanes"),4000000,1);
             }

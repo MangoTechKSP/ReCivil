@@ -3,6 +3,20 @@ using UnityEngine;
 
 namespace ReCivil
 {
+    public sealed partial class Batch
+    {
+        // Foliage uses the otherwise unused vertex alpha as a species flag.
+        // Stamp the immutable mesh once. Atlas twigs and real blades share it.
+        internal void MarkDeciduous(int start){
+            for(int i=start;i<colours.Count;i++){
+                int style=Surface(i);
+                if(style!=25 && style!=29 && style!=31)continue;
+                var c=colours[i];
+                c.a=0;
+                colours[i]=c;
+            }
+        }
+    }
     public struct Plant
     {
         public bool Placed,Infill;
@@ -17,6 +31,19 @@ namespace ReCivil
         public Foliage(Batch b):base(b,Vector3.zero){}
         public Foliage(Batch b,Vector3 p,float size):base(b,p,(p.x*.87f+p.z*.57f)%(Mathf.PI*2)){factor=size;}
         public Foliage(Batch b,Vector3 p,float size,float degrees):base(b,p,-degrees*Mathf.Deg2Rad){factor=size;}
+        // Called only on unblocked forest or meadow. A zero class is a gap,
+        // so an explicit wood or park can still supply local evidence. Where
+        // regional cover was inferred, the final vector mask takes priority.
+        enum Habitat { None, Mapped, Estimated }
+        static Habitat TreeHabitat(Grid g,int land,float u,float v,bool forest){
+            if(g.Ortho!=null){
+                int ortho=g.Ortho[(int)(u*1024)+(int)(v*1024)*1024];
+                if(ortho!=0)return ortho==1?Habitat.Mapped:Habitat.None;
+            }
+            if(g.MixedForest)return forest?Habitat.Estimated:Habitat.None;
+            if(land==0)return Habitat.Estimated;
+            return land==10 || land==95?Habitat.Mapped:Habitat.None;
+        }
         public static void Scatter(District d) {
             var g=d.G;
             var rand=new System.Random(g.X*16384+g.Y);
@@ -44,7 +71,7 @@ namespace ReCivil
             bool full=g.Complexity==2 && !g.SparseHabitat;
             bool mapped=full && g.DensityWindow.Codes!=null && points==null && g.Ortho==null;
             var reserve=mapped?GrowthReserve(g):null;
-            float mountainTop=mapped?Wilderness.Treeline(g)-220:0;
+            float treeline=Wilderness.Treeline(g),mountainTop=mapped?treeline-220:0;
             var cliffs=mapped?CliffCells(g):null;
             int forestRoots=0;
             float spacing=g.Complexity==2?9.5f:12;
@@ -67,13 +94,12 @@ namespace ReCivil
                 if(occupied!=null && occupied[pixel])continue;
                 int species=(z&96)>>5;
                 int land=g.Cover==null?0:g.Cover[pixel];
-                if(species==0){
-                    int ortho=g.Ortho==null?0:g.Ortho[(int)(u*1024)+(int)(v*1024)*1024];
-                    if(ortho!=0?ortho!=1:g.Cover!=null && land!=10 && land!=95)continue;
-                }
-                float h=g.H(p);
-                if(h<-.4f || h>3600 || !Grade(d,p,u,v,h,land,mountainTop))continue;
                 bool forest=(z&District.Forest)!=0;
+                var habitat=species==0?TreeHabitat(g,land,u,v,forest):Habitat.Mapped;
+                if(habitat==Habitat.None)continue;
+                float h=g.H(p);
+                if(habitat==Habitat.Estimated && (h<=.5f || h>=treeline))continue;
+                if(h<-.4f || h>3600 || !Grade(d,p,u,v,h,land,mountainTop))continue;
                 // Separate density, species and growth fields so a clearing need not
                 // coincide with a change of species. One root per candidate at most.
                 float patch=Stand(g,u,v,16,0x32416f21u);
@@ -253,6 +279,7 @@ namespace ReCivil
         }
         static void FillStand(District d,uint tile,int slots,float step,float lat,bool[] occupied,bool natural,float mountainTop,bool[] reserve,ulong[] cliffs){
             var g=d.G;
+            float treeline=Wilderness.Treeline(g);
             var samples=g.DensityWindow;
             bool measured=samples.Codes!=null;
             float margin=Mathf.Min(5.1f,step*.43f);
@@ -269,8 +296,8 @@ namespace ReCivil
                 int x=(int)(u*256),y=(int)(v*256),pixel=x+256*y;
                 if(occupied!=null && occupied[pixel])continue;
                 int land=g.Cover==null?0:g.Cover[pixel];
-                int ortho=g.Ortho==null?0:g.Ortho[(int)(u*1024)+(int)(v*1024)*1024];
-                if(ortho!=0?ortho!=1:g.Cover!=null && land!=10 && land!=95)continue;
+                var habitat=TreeHabitat(g,land,u,v,true);
+                if(habitat==Habitat.None)continue;
                 if(!Spaced(tile,slots,i,j,dx,dy) ||
                    !Interior(p+Vector2.right*margin) || !Interior(p-Vector2.right*margin) ||
                    !Interior(p+Vector2.up*margin) || !Interior(p-Vector2.up*margin))continue;
@@ -289,6 +316,7 @@ namespace ReCivil
                 }
                 if(Low(pick)>=chance)continue;
                 float h=g.H(p);
+                if(habitat==Habitat.Estimated && (h<=.5f || h>=treeline))continue;
                 if(h<-.4f || h>3600 || !Grade(d,p,u,v,h,land,mountainTop))continue;
                 if(cliffs!=null && OnCliff(g,cliffs,u,v,h,land,mountainTop,pixel,reserve))continue;
                 float mix=Mathf.Clamp01(.5f+(Stand(g,u,v,32,0x4c6ba1a5u)-.5f)*1.52f);
@@ -455,24 +483,40 @@ namespace ReCivil
             for(int i=0;i<4;i++)m.Normals[k+i]=Rotate((N*.67f+shade*.58f+Vector3.up*.49f+
                 side*(i==1?.27f:i==3?-.27f:0)).normalized,yaw);
         }
+        // A short branchlet starts at the node, bends towards the light, then
+        // forks again. Use crossed, tapering slivers for the finest internodes.
+        // The wood remains visible between leaves and in the dormant crown.
+        void Twig(Vector3 a,Vector3 b,float radius,int color){
+            var d=(b-a).normalized;
+            var u=Vector3.Cross(d,Mathf.Abs(d.y)>.93f?Vector3.forward:Vector3.up).normalized;
+            var v=Vector3.Cross(u,d);
+            m.Tri(World(a-u*radius),World(a+u*radius),World(b),color,10);
+            m.Tri(World(a-v*radius),World(a+v*radius),World(b),color,10);
+        }
         void Spray(Vector3 c,Vector3 d,Vector3 w,Vector3 n,float radius,int tint,bool pine,float seed){
-            int forks=radius>.75f?3:1;
+            int forks=radius>.75f?(pine?3:2):1;
             float len=Mathf.Clamp(radius*.64f,.26f,.84f);
             for(int j=0;j<forks;j++){
                 float a=seed+j*2.39996f;
                 Vector3 lateral=w*Mathf.Cos(a)+n*Mathf.Sin(a);
                 var start=c;
-                var tip=c+len*(d*(.40f+.38f*Mathf.Sin(a*3.79f))+lateral*.86f);
+                var tip=c+len*(d*(.61f+.38f*Mathf.Sin(a*3.79f))+lateral*.72f+Vector3.up*(pine?-.23f:.18f));
                 Vector3 stem=(tip-start).normalized;
                 var edge=Vector3.Cross(stem,d).normalized;
-                float thickness=pine?.0045f:.0065f;
-                m.Tri(World(start-edge*thickness),World(start+edge*thickness),World(tip),0x685236,10);
-                for(int i=0;i<8;i++){
-                    float f=(i+.87f)/8f,theta=a+i*2.39996f;
+                Twig(start,tip,pine?.007f:.009f,0x574531);
+                int leaves=pine?7:6;
+                for(int i=0;i<leaves;i++){
+                    float f=(i+.87f)/leaves,theta=a+i*2.39996f;
                     var outDir=Vector3.Cross(edge,stem)*Mathf.Cos(theta)+edge*Mathf.Sin(theta);
                     var dir=outDir*(1-.41f*f)+stem*(.28f+.49f*f)+Vector3.up*(.18f*Mathf.Sin(theta*3.57f));
-                    float l=(pine?.235f:.267f)*(.96f+.27f*Mathf.Cos(theta*4.11f));
-                    Blade(Vector3.Lerp(start,tip,f),dir,l,theta,tint,pine);
+                    float l=(pine?.19f:.198f)*(.98f+.31f*Mathf.Cos(theta*4.11f));
+                    var bud=Vector3.Lerp(start,tip,f);
+                    if(!pine && i%3==1){
+                        var end=bud+dir*(l*.87f);
+                        Twig(bud,end,.0043f,0x493728);
+                        bud=end;
+                    }
+                    Blade(bud,dir,l,theta,tint,pine);
                 }
             }
         }
@@ -487,20 +531,24 @@ namespace ReCivil
                 var outward=(center-new Vector3(0,6.1f,0)).normalized;
                 if(hero){
                     Spray(center,d,baseSide,rise,radius,colour,id==20,phase);
-                    if(id==14 || radius<.61f)return;
+                    if(radius<.71f)return;
                 }
-                int panels=hero?3:splatIndex%3==0?2:1;
+                // The oak spends its second panel on a connecting woody spur.
+                int panels=oak?1:hero?3:splatIndex%3==0?2:1;
                 for(int j=0;j<panels;j++){
                     float phi=phase+j*1.36f;
                     var w=baseSide*Mathf.Cos(phi)+rise*Mathf.Sin(phi);
-                    var along=(d+rise*.23f*Mathf.Sin(phi*4.26f))*radius*(id==20?.97f:.79f);
-                    var across=w*transverse*1.12f;
-                    var c=center+rise*(Mathf.Sin(phi*.63f)*.14f);
-                    var bend=Vector3.Cross(d,w)*(.39f*transverse);
+                    float stretch=.99f+.12f*Mathf.Cos(phi*2.92f);
+                    var along=(d+rise*.23f*Mathf.Sin(phi*4.26f))*radius*(id==20?.97f:.88f)*stretch;
+                    var across=w*transverse*(1.23f-.14f*Mathf.Sin(phi*3.91f));
+                    // The baked junction is at the UV centre. Keep the diagonal
+                    // through it pinned to the supporting branch, even on a fold.
+                    var c=center;
+                    var bend=Vector3.Cross(d,w)*(.31f*transverse);
                     float saved=m.Seed;
                     m.Seed=splatIndex*.618034f+j*.43f;
                     int begin=m.V.Count;
-                    m.Face(World(c-along-across),World(c+along-across*.85f-bend),World(c+along+across*1.06f),World(c-along+across-bend),
+                    m.Face(World(c-along-across),World(c+along-across*.85f-bend),World(c+along+across),World(c-along+across-bend),
                         colour,id==14?29:30,2,2,-1,-1);
                     for(int k=0;k<4;k++){
                         var growth=(k==0 || k==3?-d:d)*.25f+(k<2?-w:w)*.43f;
@@ -524,10 +572,18 @@ namespace ReCivil
             var axis=(tip-basePoint).normalized;
             var x=Vector3.Cross(Mathf.Abs(axis.x)<.87f?Vector3.right:Vector3.forward,axis).normalized;
             var z=Vector3.Cross(axis,x);
+            float step=2*Mathf.PI*r0/sides;
             for(int i=0;i<sides;i++){
                 float a=i*Mathf.PI*2/sides,b=(i+1)*Mathf.PI*2/sides;
                 var u=x*Mathf.Cos(a)+z*Mathf.Sin(a);var v=x*Mathf.Cos(b)+z*Mathf.Sin(b);
-                Quad(basePoint+u*r0,basePoint+v*r0,tip+v*r1,tip+u*r1,colour,10);
+                int k=m.V.Count;
+                m.Face(World(basePoint+u*r0),World(basePoint+v*r0),World(tip+v*r1),World(tip+u*r1),
+                    colour,10,step,-1,basePoint.y,step*i);
+                if(sides<4)continue;
+                // Soften the trunk facets while keeping a suggestion of ridges.
+                var face=m.Normals[k];
+                m.Normals[k]=m.Normals[k+3]=(Rotate(u,yaw)+face*.21f).normalized;
+                m.Normals[k+1]=m.Normals[k+2]=(Rotate(v,yaw)+face*.21f).normalized;
             }
         }
         // One tapered triangle keeps each major fork visible at distance.
@@ -537,19 +593,23 @@ namespace ReCivil
             var w=(Vector3.up-d*d.y).normalized*width;
             m.Tri(World(basePt-w),World(basePt+w),World(tip),tint,10);
         }
-        bool hero;
+        bool hero,oak;
         // End shoots are anchored to actual fork tips. Individual blades only
         // exist on the nearest instances. Each blade is a tapered, veined cutout.
         void Shoot(Vector3 root,Vector3 end,float phase,bool pine){
             Vector3 d=(end-root).normalized;
-            var across=Vector3.Cross(d,Vector3.up).normalized;
+            var across=Vector3.Cross(d,Mathf.Abs(d.y)>.94f?Vector3.forward:Vector3.up).normalized;
             var normal=Vector3.Cross(across,d);
-            Stem(root,end,.024f,.006f,3,0x665139);
+            var bend=Vector3.Lerp(root,end,.54f)+(end-root).magnitude*
+                (across*(.125f*Mathf.Sin(phase*3.11f))+normal*(pine?-.13f:.09f*Mathf.Cos(phase*1.93f)));
+            Stem(root,bend,.031f,.019f,3,0x62503d);
+            Stem(bend,end,.02f,.006f,3,0x584433);
             for(int j=0;j<3;j++){
                 float a=phase+j*2.4f;
                 var lateral=across*Mathf.Cos(a)+normal*Mathf.Sin(a);
-                var p=Vector3.Lerp(root,end,.52f+.225f*j);
-                var q=p+(d*.87f+lateral*.74f+Vector3.up*(pine?-.16f:.21f))*(pine?.46f:.69f);
+                var p=j==0?Vector3.Lerp(root,bend,.63f):Vector3.Lerp(bend,end,j==1?.35f:1);
+                var q=p+(d*.87f+lateral*.74f+Vector3.up*(pine?-.16f:.34f))*
+                    ((pine?.46f:.69f)*(1+.22f*Mathf.Cos(a*3.17f)));
                 var side=Vector3.Cross(q-p,normal+Vector3.up*.45f).normalized;
                 var axis=(q-p).normalized;
                 Stem(p,q,.0095f,.002f,3,0x685334);
@@ -557,26 +617,77 @@ namespace ReCivil
                 // Keep the separately modelled tip leaves outside of the inner sprays.
                 Flock(Vector3.Lerp(p,q,.34f),axis+side*(j-1)*.43f,pine?.49f:.66f,pine?.31f:.51f,
                     pine?0x476439:j==1?0x71893a:0x587332,pine?20:14);
-                int n=pine?12:10;
+                int n=pine?10:7;
                 for(int i=0;i<n;i++){
                     float t=(i+.6f)/n,seed=phase+i*2.4f+j*3.7f;
                     var baseP=Vector3.Lerp(p,q,t);
                     float sign=(i&1)==0?1:-1;
                     var outDir=(axis*(.42f+.27f*t)+side*sign*(.71f+.23f*Mathf.Cos(seed))
                         +Vector3.up*(.39f*Mathf.Sin(seed)-.18f)).normalized;
-                    float len=(pine?.151f:.222f)*(.91f+.21f*Mathf.Cos(seed*9));
+                    float len=(pine?.127f:.174f)*(.96f+.22f*Mathf.Cos(seed*9));
+                    if(!pine && i%3==1){
+                        var twig=baseP+(axis+outDir)*(.13f+.063f*Mathf.Sin(seed*5.19f));
+                        Twig(baseP,twig,.0052f,0x53402d);
+                        baseP=twig;
+                    }
                     int c=pine?(i%2==0?0x345337:0x537641):i%3==0?0x516c30:i%3==1?0x76913b:0x3d5a28;
                     Blade(baseP,outDir,len,seed,c,pine);
                 }
+            }
+        }
+        // A chain of independent cylinders leaves a step and sometimes an
+        // open wedge at a bend. Transport one ring across each joint instead.
+        // Only the closest oak needs this sweep. The additional rings follow
+        // the old centreline so the fine shoots still meet their parent limb.
+        void Limb(Vector3[] knots,float[] radius,int sides,int bark){
+            var points=new Vector3[sides];
+            var normals=new Vector3[sides];
+            var axis=(knots[1]-knots[0]).normalized;
+            var across=Vector3.Cross(Mathf.Abs(axis.x)<.87f?Vector3.right:Vector3.forward,axis).normalized;
+            float length=0;
+            for(int i=0;i<knots.Length;i++){
+                bool last=i==knots.Length-1;
+                var before=i==0?axis:(knots[i]-knots[i-1]).normalized;
+                var after=last?before:(knots[i+1]-knots[i]).normalized;
+                axis=(before+after).normalized;
+                var other=Vector3.Cross(axis,across).normalized;
+                across=Vector3.Cross(other,axis).normalized;
+                var originPoint=World(knots[i]);
+                float delta=i==0?0:Vector3.Distance(knots[i-1],knots[i]);
+                float width=2*Mathf.PI*radius[0]/sides;
+                Vector3 prev=default,prevN=default,lower=default,lowerN=default;
+                var closing=points[0];var closingN=normals[0];
+                for(int j=0;j<=sides;j++){
+                    float angle=(j%sides)*(2*Mathf.PI/sides);
+                    var n=Rotate(across*Mathf.Cos(angle)+other*Mathf.Sin(angle),yaw);
+                    var p=originPoint+n*(radius[i]*factor);
+                    var old=j==sides?closing:points[j];
+                    var oldN=j==sides?closingN:normals[j];
+                    if(i>0 && j>0){
+                        int k=m.V.Count;
+                        m.Face(lower,old,p,prev,bark,10,width,delta,length,width*(j-1));
+                        m.Normals[k]=lowerN;m.Normals[k+1]=oldN;
+                        m.Normals[k+2]=n;m.Normals[k+3]=prevN;
+                    }
+                    if(j<sides){points[j]=p;normals[j]=n;}
+                    prev=p;prevN=n;lower=old;lowerN=oldN;
+                }
+                length+=delta;
             }
         }
         void Oak(bool close){
             const int bark=0x68533e;
             if(close){
                 var ankle=V(.085f,1.18f,-.04f);var fork=V(.52f,3.3f,.16f);
-                Stem(V(0,-.69f,0),ankle,.435f,.298f,8,bark);
-                Stem(ankle,fork,.336f,.28f,7,bark);
-                Stem(fork,V(-.19f,8.1f,-.26f),.281f,.087f,6,0x604830);
+                if(hero){
+                    var top=V(-.19f,8.1f,-.26f);
+                    Limb(new[]{V(0,-.69f,0),ankle,Vector3.Lerp(ankle,fork,.74f),fork,Vector3.Lerp(fork,top,.14f),top},
+                         new[]{.435f,.32f,.289f,.28f,.254f,.087f},9,bark);
+                }else{
+                    Stem(V(0,-.69f,0),ankle,.435f,.298f,8,bark);
+                    Stem(ankle,fork,.336f,.28f,7,bark);
+                    Stem(fork,V(-.19f,8.1f,-.26f),.281f,.087f,6,0x604830);
+                }
                 for(int j=0;j<5;j++){
                     float a=j*2.4f;
                     Stem(Polar(.76f,-.31f,a),ankle*.62f,.145f,.08f,3,0x5b4837);
@@ -597,43 +708,58 @@ namespace ReCivil
                     Flock(centre,side+Vector3.up*.19f,3.32f,2.79f,tint,25);
                     continue;
                 }
-                Stem(root,elbow,.195f,.12f,4,bark);
+                if(hero){
+                    var knee=Vector3.Lerp(root,elbow,.47f)+side*(.31f*Mathf.Sin(a*3.37f))-Vector3.up*.21f;
+                    var inBend=Vector3.Lerp(root,knee,.64f);
+                    var outBend=Vector3.Lerp(knee,elbow,.36f);
+                    Limb(new[]{root,inBend,knee*.5f+(inBend+outBend)*.25f,outBend,elbow},
+                         new[]{.2f,.17f,.158f,.145f,.117f},6,bark);
+                }else Stem(root,elbow,.195f,.12f,4,bark);
                 if(hero){
                     var inner=Vector3.Lerp(elbow,centre,.48f)+side*(.92f*Mathf.Sin(a*3.19f))+Vector3.up*.64f;
                     Shoot(elbow,inner,a+.65f,false);
                     if(j%2==1)Shoot(elbow,inner+side*.81f-Vector3.up*.49f,a-1.23f,false);
                 }
-                if(j>3)Flock((elbow+centre)*.5f,dir+Vector3.up*.61f,1.86f,1.07f,0x4a732e,14);
                 for(int s=-1;s<=1;s+=2){
                     float split=Mathf.Sin(4.71f*j+1.75f*s);
                     var tip=centre+side*(s*(.915f+.31f*split))+Vector3.up*(s*.36f+.52f*split);
-                    Stem(elbow,tip,.106f,.03f,3,bark);
+                    var joint=Vector3.Lerp(elbow,tip,.54f);
+                    if(hero){
+                        joint+=side*(.28f*split)+dir*.23f-Vector3.up*(.11f+.17f*split);
+                        var bendStart=Vector3.Lerp(elbow,joint,.68f);
+                        Limb(new[]{elbow,bendStart,joint,tip},new[]{.112f,.084f,.072f,.028f},4,bark);
+                    }else Stem(elbow,tip,.106f,.03f,3,bark);
+                    if(j>3 && s>0)Flock(joint,dir+Vector3.up*.61f,1.86f,1.07f,0x4a732e,14);
                     Flock(tip,dir+Vector3.up*.59f,1.73f,1.16f,tint,14);
                     for(int k=0;k<7;k++){
-                        float scatter=Mathf.Sin(j*5.94f+k*12.91f+s*4.57f);
+                        float scatter=Mathf.Sin(j*4.17f+k*8.94f+s*4.57f);
                         float angle=a+k*2.399963f+s*.793f+scatter*.56f;
-                        float lift=(k-3)*.39f+split*.37f;
-                        var radial=Polar(1.36f+.41f*scatter-.32f*Mathf.Abs(lift),lift,angle);
-                        var p=tip+radial;
-                        if(hero)Shoot(tip,p,angle,false);
+                        float lift=(k-2.33f)*.36f+split*.31f+scatter*.29f;
+                        var radial=Polar(1.37f+.39f*scatter-.32f*Mathf.Abs(lift),lift,angle);
+                        var node=Vector3.Lerp(joint,tip,Mathf.Clamp01(.36f+.15f*k+.21f*scatter));
+                        var p=node+radial;
+                        if(hero)Shoot(node,p,angle,false);
+                        else FarLimb(node,p,.043f,0x574333);
                         Flock(p,radial+dir*.57f+Vector3.up*(.3f+scatter*.35f),
                             (1.42f+.34f*Mathf.Sin(k*3.7f+a)),.78f+.15f*scatter,
                             k<2?0x426429:k>=4 && j>=3?0x729346:tint,14);
                     }
                 }
             }
-            if(hero){
-                var leader=V(-.19f,8.1f,-.26f);
-                for(int k=0;k<5;k++)Shoot(leader,leader+Polar(1.04f,1.93f+.17f*k,2.4f*k),k*2.41f,false);
-            }
             // Central volumes close the canopy in nadir views.
             if(!close)Flock(V(0,6.44f,.1f),Vector3.up,2.84f,3.61f,0x4b742e,25);
-            Flock(V(.51f,8.66f,.04f),V(0,1,.27f),2.36f,2.12f,0x73943a,close?14:25);
-            Flock(V(-.3f,10.09f,.46f),V(1,.17f,.18f),2.39f,1.92f,0x89ad48,close?14:25);
+            var shoulder=V(.51f,8.66f,.04f);var apex=V(-.3f,10.09f,.46f);
+            Flock(shoulder,V(0,1,.27f),2.36f,2.12f,0x73943a,close?14:25);
+            Flock(apex,V(1,.17f,.18f),2.39f,1.92f,0x89ad48,close?14:25);
             if(!close)return;
+            Stem(V(-.19f,8.1f,-.26f),shoulder,.094f,.069f,3,bark);
+            Stem(shoulder,apex,.071f,.03f,3,bark);
             for(int i=0;i<11;i++){
-                var v=Polar(1.35f+.24f*(i%4),.73f-.28f*(i%4),i*2.4f);
-                Flock(V(-.28f,10.02f,.28f)+v,v,1.51f,.74f+.085f*(i%4),i%2==0?0x80a544:0x8fb149,14);
+                var v=Polar(1.23f+.24f*(i%4),1.15f-.34f*(i%4)+.31f*Mathf.Cos(i*4.23f),i*2.4f);
+                var node=Vector3.Lerp(shoulder,apex,1-.23f*(i%4));
+                if(hero)Shoot(node,node+v,i*2.41f,false);
+                else FarLimb(node,node+v,.038f,bark);
+                Flock(node+v,v,1.51f,.74f+.085f*(i%4),i%2==0?0x80a544:0x8fb149,14);
             }
         }
         void Spruce(bool close){
@@ -653,16 +779,24 @@ namespace ReCivil
                 }
                 Flock(core,Vector3.up,1.91f,r*.81f,0x305330,20);
                 for(int i=0;i<arms;i++){
-                    float angle=i*2*Mathf.PI/arms+layer*2.39996f;
+                    float angle=i*2*Mathf.PI/arms+layer*2.39996f+.17f*Mathf.Sin(i*5.37f+layer*1.71f);
                     Vector3 dir=Polar(1,0,angle),side=Polar(1,0,angle+1.57f);
-                    float length=r*(1+.128f*Mathf.Cos(angle*3.73f));
-                    Vector3 tip=core+dir*length-Vector3.up*(.57f+.48f*Mathf.Sin(i*1.72f+layer));
-                    Stem(core,tip,.083f,.014f,3,bark);
-                    Flock((core+tip)*.5f,tip-core,r*.79f,.75f,colour,20);
+                    float length=r*(1+.174f*Mathf.Cos(angle*3.73f));
+                    var socket=core+Vector3.up*(.31f*Mathf.Sin(angle*3.51f));
+                    var tip=socket+dir*length-Vector3.up*(.67f-.77f*t+.43f*Mathf.Sin(i*1.72f+layer));
+                    var wrist=Vector3.Lerp(socket,tip,.58f);
+                    if(hero){
+                        wrist-=Vector3.up*(.14f+.11f*Mathf.Cos(angle*2.41f));
+                        Stem(socket,wrist,.083f,.047f,4,bark);
+                        Stem(wrist,tip,.051f,.014f,3,bark);
+                    }else Stem(socket,tip,.083f,.014f,3,bark);
+                    Flock(wrist,tip-socket,r*.79f,.75f,colour,20);
                     for(int s=-1;s<=1;s+=2){
-                        var twig=dir+side*s*.61f-Vector3.up*.39f;
-                        if(hero)Shoot(Vector3.Lerp(core,tip,.58f),tip+twig*.39f,angle+s*2,true);
-                        Flock(Vector3.Lerp(core,tip,.79f)+side*s*r*.159f,twig,.82f+r*.19f,.48f,colour,20);
+                        var twig=dir+side*s*.61f-Vector3.up*(.34f+.26f*Mathf.Cos(angle*2.57f+s));
+                        var bud=Vector3.Lerp(wrist,tip,.69f)+side*s*r*.159f-Vector3.up*.16f;
+                        if(hero)Shoot(wrist,bud,angle+s*2,true);
+                        else FarLimb(wrist,bud,.031f,bark);
+                        Flock(bud,twig,.82f+r*.19f,.48f,colour,20);
                     }
                 }
             }
@@ -1037,7 +1171,31 @@ namespace ReCivil
                 }
             }
         }
+        static void CheckSeasonalModels(){
+            if(LeafFall(52,0)!=1 || LeafFall(-52,.5)!=1 || LeafFall(52,.5)!=0 ||
+                LeafFall(-52,0)!=0 || LeafFall(23,0)!=0 || LeafFall(52,-1)!=LeafFall(52,1))
+                throw new InvalidOperationException("Deciduous season or hemisphere");
+            foreach(int id in new[]{0,1,5,6,8,9}){
+                var b=new Batch();
+                new Foliage(b).Model(id);
+                int max=id==5?28:id==6?32:id==8?25042:id==9?17381:675;
+                if(b.Triangles>max || b.V.Count>=65535)
+                    throw new InvalidOperationException("Tree mesh budget "+id+": "+b.Triangles);
+                int wood=0,leaves=0;
+                for(int i=0;i<b.V.Count;i++){
+                    if(!(b.V[i].sqrMagnitude<16*16 && b.Normals[i].sqrMagnitude>.99f))
+                        throw new InvalidOperationException("Tree mesh extent or normal "+id);
+                    bool bark=b.Surface(i)==10;
+                    if(bark)wood++;else leaves++;
+                    if((b.LampGain(i)==0)!=(!bark && (id==0 || id==5 || id==8)))
+                        throw new InvalidOperationException("Tree dormancy flag "+id);
+                }
+                if(wood==0 || leaves==0 || id==8 && wood<15000)
+                    throw new InvalidOperationException("Missing limbs or foliage "+id);
+            }
+        }
         public static void CheckRegionalModels(){
+            CheckSeasonalModels();
             foreach(int id in new[]{2,4,7,21,22,23,Sapling}){
                 var mesh=new Batch();
                 new Foliage(mesh).Model(id);
@@ -1150,12 +1308,33 @@ namespace ReCivil
                 }
             }
         }
+        // UT year zero follows the same January origin as the migration routes.
+        // Move the dormant interval by half a year south of the equator. The
+        // low-latitude broadleaf model doubles as a tropical evergreen.
+        internal static float LeafFall(double latitude,double years){
+            double winter=years-(latitude<0?.5:0);
+            winter-=Math.Floor(winter+.5);
+            float belt=Mathf.Clamp01(((float)Math.Abs(latitude)-26)/15);
+            float width=.124f+.071f*Mathf.Clamp01(((float)Math.Abs(latitude)-32)/28);
+            float edge=Mathf.Clamp01((width+.098f-(float)Math.Abs(winter-.025))/.098f);
+            return belt*edge*edge*(3-2*edge);
+        }
         public void Model(int id) {
+            int first=m.V.Count;
+            hero=false;oak=id==0 || id==8;splatIndex=0;
+            BuildPlant(id);
+            if(id==0 || id==5 || id==8 ||
+                id==TreeModel(1,true) || id==TreeModel(1,false) ||
+                id==TreeModel(4,true) || id==TreeModel(4,false) ||
+                id==TreeModel(6,true) || id==TreeModel(6,false) ||
+                id==TreeModel(9,true) || id==TreeModel(9,false))
+                m.MarkDeciduous(first);
+        }
+        void BuildPlant(int id) {
             if(id>=Tussock && id<=Scree){DryGround(id);return;}
             if(id==Sapling){Saplings();return;}
             if(id>=RegionalFirst && id<RegionalFirst+2*FirstCount || id>=AddedFirst && id<Sapling){
                 bool close=NearRegional(id);
-                hero=false;splatIndex=0;
                 int form=id<AddedFirst?(id-RegionalFirst)%FirstCount:FirstCount+(id-AddedFirst)%AddedCount;
                 switch(form){
                     case 0:Willow(close);break;
@@ -1177,7 +1356,6 @@ namespace ReCivil
             if(id==0 || id==5 || id==1 || id==6){
                 // In preview batches a tree's translation is already baked into its
                 // vertices. In flight the cached mesh receives its yaw by instancing.
-                splatIndex=0;
                 if(id==0 || id==5)Oak(near);else Spruce(near);
             }else if(id==2 || id==7){
                 var top=V(.8f,9,0);

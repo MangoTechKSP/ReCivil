@@ -62,7 +62,51 @@ namespace ReCivil
                 Environment.Exit(1);
             }
         }
+        static void CheckLift(){
+            foreach(float scale in new[]{.5f,1f,2f}){
+                float datum=24.8f;
+                foreach(float top in new[]{0f,12.58f,-.05f}){
+                    var source=new[]{
+                        new Vector3(-35,top,-1262),new Vector3(35,top-.49f,1262),
+                        new Vector3(-65,top-5/scale,1200),new Vector3(82,top-15/scale,1250),
+                        new Vector3(95,top-25/scale,1372),new Vector3(-95,top-25/scale,-1372)
+                    };
+                    var bounds=new Bounds(new Vector3(0,top-12.5f/scale,0),new Vector3(190,25/scale,2744));
+                    var vertices=(Vector3[])source.Clone();
+                    Verify(ExtendBase(vertices,bounds,scale),"foundation not extended");
+                    float delta=Raised(datum,scale)-datum;
+                    Verify(Math.Abs(delta*scale-3)<.00001,"wrong local lift");
+                    for(int i=0;i<vertices.Length;i++){
+                        var v=vertices[i];
+                        Verify(v.x==source[i].x && v.z==source[i].z,"footprint changed");
+                        float rise=(v.y-source[i].y+delta)*scale;
+                        if(i<3)Verify(Math.Abs(rise-3)<.00001,"distorted pavement or shoulder");
+                        if(i==3)Verify(rise>0 && rise<3,"discontinuous foundation");
+                        if(i>=4)Verify(Math.Abs(rise)<.00001,"foundation lost its original base");
+                    }
+                    Verify(Crown(vertices,top,out var crown) && crown.size.x==70 && crown.size.z==2524 &&
+                        Math.Abs(crown.min.y-top+.49f)<.00001,"irregular upper crown includes embankment");
+                    Verify(!Crown(new[]{vertices[0],vertices[4]},top,out _),"unsupported section");
+                    var repeated=(Vector3[])source.Clone();
+                    Verify(ExtendBase(repeated,bounds,scale) && repeated[4].y==vertices[4].y,"stacked extension");
+                    Verify(!ExtendBase(repeated,new Bounds(Vector3.zero,new Vector3(190,.15f,2744)),scale),
+                        "flat markings modified");
+                    Verify(!ExtendBase(repeated,new Bounds(Vector3.zero,new Vector3(1,25/scale,1)),scale),
+                        "light fixture modified");
+                }
+            }
+            var raised=Measure(0,false);
+            raised.Plane+=Lift;
+            Verify(Math.Abs(raised.Limit(0,52,1,R+18)-(R+12.28))<.00001,
+                "residual terrain intrusion above raised runway");
+            Verify(raised.Limit(0,52,1,R+11.5)==R+11.5,"terrain already clear after lift");
+            var host=typeof(PSystemSetup.SpaceCenterFacility.SpawnPoint)
+                .GetField("host",BindingFlags.Instance|BindingFlags.NonPublic);
+            Verify(host?.FieldType==typeof(PSystemSetup.SpaceCenterFacility),"KSP spawn host");
+            Console.WriteLine("PASS raised KSC surfaces, dirt profile, shoulders, grounded base and launch API");
+        }
         static void Run(){
+            CheckLift();
             foreach(float a in new[]{0f,.51f,1.240f,2.875f,-1.587f}){
                 var r=Measure(a,false);var p=Measure(a,true);
                 Verify(r.Valid && Math.Abs(2*r.HalfLength-2500)<.14 && Math.Abs(2*r.HalfWidth-70)<.04,"strip dimensions");

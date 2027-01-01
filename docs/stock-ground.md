@@ -1,6 +1,12 @@
 # Stock runway and launch pad clearance
 
-ReCivil surveys the active Space Center on full-scale Sol Earth. It clears generated roads and traffic, trees, ground cover and planted beds from the stock runway and pad. This protection also applies when optional airport scenery is hidden.
+ReCivil raises the **stock KSC runway by 3 metres** on full-scale Sol Earth, including all three upgrade levels and sites selected through KSCSwitcher. The launch pad keeps its original elevation. ReCivil clears generated roads and traffic, trees, ground cover and planted beds from the stock runway and pad. This protection also applies when optional airport scenery is hidden.
+
+## Runway height and foundations
+
+The lift follows the local vertical of the stock Runway parent. The two end spawns, lights, visible sections and wheel colliders move together. Each check uses the original local height and takes parent scale into account. Repeated checks and facility upgrades therefore retain a single 3 m offset. A launch check runs when KSP requests the runway spawn transform. ReCivil refreshes the cached coordinates from the current spawn paths.
+
+The three stock levels use deep embankment meshes. ReCivil creates temporary copies of the readable visual and collision meshes and extends their lower slopes down by up to 3 m. The original bottom stays in place. The top 5.5 m moves rigidly, preserving the uneven dirt runway and the profile of the paved surfaces. The lift adds no second wheel collider. Replacing a level releases its copies. Returning to the main menu or unloading the guard restores the original height and mesh references. An unrecognised or unreadable replacement mesh can move with the parent without receiving the foundation extension.
 
 ## When the Space Center moves
 
@@ -8,7 +14,7 @@ ReCivil uses the live PQSCity position, including sites set by KSCSwitcher. When
 
 The measurements are invalidated after a site change, a scene transition, an upgrade, damage or a repair. Look for `[ReCivil] Measured KSC` in the log. A zero dimension indicates an unresolved deck. A validated individual deck can still protect its own terrain while the horizontal exclusion uses the fallback.
 
-The height guard operates only on new terrain samples. It does not move a facility, edit a craft, change a spawn point or write into the terrain files. It uses the ordinary height callback or the optional BurstPQS batch path. Both paths use the same immutable measurement snapshot. ReCivil discards stale batch results after a location change.
+The runway moves independently of terrain sampling, including over terrain that has already loaded. A separate height guard operates on new terrain samples through the ordinary height callback or the optional BurstPQS batch path. Both paths use the same immutable measurement snapshot. ReCivil discards stale batch results after a location change. No craft or terrain files are edited.
 
 ## Implementation and evidence
 
@@ -24,7 +30,7 @@ Stock KSP 1.12.5 API checks were made against the local Assembly-CSharp. The met
 
 The KSC must be active and close to the floating origin. Body, live PQSCity and SpaceCenter position must agree. Only enabled, non-trigger, non-rigidbody mesh or box colliders in the matching stock runway or launch pad hierarchy participate. Probes call each candidate collider's own Raycast. Terrain hiding the deck cannot win a global first-hit test. Nearby vehicles, unrelated facilities and PQS terrain are outside the probe set.
 
-The runway probe finds the long axis by testing both horizontal spawn axes. It walks to the two ends, bisects each last confirmed edge and checks five cross sections for a consistent width, centre and elevation. The pad uses an eight-point ring, paired shoulder measurements and four supported corners. An open centre trench is permitted. A chamfer can lead to a smaller inscribed rectangle. No game was run here. Widths and lengths printed by tests are synthetic fixture values and must never be treated as surveyed KSC dimensions.
+The runway probe finds the long axis by testing both horizontal spawn axes. It walks to the two ends, bisects each last confirmed edge and checks five cross sections for a consistent width, centre and elevation. If the strip fails that test, the guard can use the upper 0.65 m of a recognised full-length stock collider, subject to size, orientation and spawn checks. This accommodates the uneven dirt surface. A valid runway gets protection immediately even while the pad is loading. The pad uses an eight-point ring, paired shoulder measurements and four supported corners. An open centre trench is permitted. A chamfer can lead to a smaller inscribed rectangle. Widths and lengths printed by the offline tests are synthetic fixture values.
 
 For a radial terrain direction d and deck normal u, the deck intersection radius is the measured tangent-plane height divided by dot(d,u). A flat Earth-height constant would miss about 0.49 m of tangent correction at 2.5 km. The candidate leaves a nominal 0.72 m gap, fades the correction within the last 2 m inside the measured edge, never raises terrain and rejects cuts reaching 6 m. These conservative limits are policy choices for this candidate. Samples outside both rectangles retain their original values. The measurements assume nearly level hard standing.
 
@@ -44,6 +50,6 @@ These limits refer to the inspected Mirage build. `PQSMod_MirageTerrain.cs` adds
 
 The stock PQ.Build and PQS.BuildQuad methods both skip an already-built quad. QueueForNormalUpdate does not regenerate terrain height. RebuildSphere resets an entire sphere. Existing geometry, including a queued job already past the height stage, can therefore persist until normal streaming or scene recreation. This avoids a launch-time global rebuild. A first survey can also occur after the visible quads have already been generated. Scalar height queries may temporarily differ from that old mesh. Very coarse triangles can span a narrow deck without any vertex inside it, in which case the guard deliberately leaves them alone. Sparse or unfamiliar colliders, large datum conflicts and unsupported batch versions can also leave burial unresolved.
 
-Run the [offline deck tests](https://github.com/MangoTechKSP/ReCivil/tree/v1.4.0-beta.29/tools/DeckTests) to reproduce the synthetic collider and height checks. The distribution build also runs the horizontal clearance and planting harness. These checks do not measure gameplay frame times, inspect rendered terrain or load a saved game.
+Run the [offline deck tests](https://github.com/MangoTechKSP/ReCivil/tree/v1.4.0-beta.30/tools/DeckTests) to reproduce the synthetic collider and height checks. The distribution build also runs the horizontal clearance and planting harness. These checks do not measure gameplay frame times, inspect rendered terrain or load a saved game.
 
-For in-game verification, compare newly streamed terrain at the default Cape, at a high inland site and after switching back. Check the measured dimensions, runway wheel contact, clearance at both thresholds and the 1,000–1,500 m camera blend. Repeat after upgrades and repairs. Inspect the former site for stale exclusions.
+For in-game verification, compare newly streamed terrain at the default Cape, at a high inland site and after switching back. Check the measured dimensions, wheel contact and lights at both thresholds, the foundation slopes and the 1,000–1,500 m camera blend. Repeat launches, upgrades and repairs. Confirm the runway stays 3 m above its original height and verify that the pad stays at its stock height. Inspect the former site for stale exclusions.

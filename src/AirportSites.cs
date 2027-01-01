@@ -117,7 +117,9 @@ namespace ReCivil {
                 else padIssues[pad.Id]="launch.conflict";
                 if(!owned.ContainsKey(key))rejected.Add(pad.Id);
             }
-            int batch=0;
+            // A deck fit now surveys the full width and centre gaps. Keep
+            // roughly the same number of terrain queries per frame.
+            int batch=0,limit=DeckEnabled?3:12;
             foreach(var item in starts){
                 if(revision!=LaunchSettings.Revision)yield break;
                 if(!wanted.TryGetValue(item.Key,out string signature))continue;
@@ -129,7 +131,7 @@ namespace ReCivil {
                         Register(setup,earth,item.Strip,item.Key,item.Reverse,signature,side);
                 }catch(Exception e){Debug.LogWarning("[ReCivil] Unable to register "+item.Key+": "+e.Message);}
                 if(!owned.ContainsKey(item.Key))rejected.Add(item.Strip.Code);
-                if(++batch%12==0)yield return null;
+                if(++batch%limit==0)yield return null;
             }
             }
         }

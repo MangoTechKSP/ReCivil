@@ -514,7 +514,7 @@ static class StockGroundCheck
                 Require(Math.Abs(highest-mark.Height-rise)<.001f,mark.Id+" unsupported crown light");
             }
             if(mark.Id=="SHGateway1" || mark.Id=="SHGateway2"){
-                // Check the additional light against the mirrored dome, independent of
+                // Check the additional light against the open rim, independent of
                 // the cut count used for the curve and the office lights below it.
                 int tip=4*(n-1);
                 var p=(s.Near.V[close+tip]+s.Near.V[close+tip+2])*.5f;

@@ -9,6 +9,41 @@ namespace ReCivil
     {
         internal delegate bool Probe(Vector2 offset,out double height);
 
+        internal const float Lift=3;
+
+        // Work from the original local datum, never from the last raised height.
+        internal static float Raised(float original,float units)=>original+Lift/units;
+
+        // The three stock levels have a ~25 m deep embankment. Leave the
+        // irregular dirt surface, paint and upper shoulders rigid. Stretch
+        // only the lower slope, including the shared collision mesh.
+        internal static bool ExtendBase(Vector3[] vertices,Bounds bounds,float units){
+            if(!(units>0 && bounds.size.y*units>18 && bounds.size.y*units<35 &&
+                bounds.size.x>120 && bounds.size.z>300))return false;
+            float bottom=bounds.min.y,shoulder=bounds.max.y-5.5f/units;
+            bool changed=false;
+            for(int i=0;i<vertices.Length;i++){
+                float depth=shoulder-vertices[i].y;
+                if(!(depth>0))continue;
+                vertices[i].y-=Lift/units*Math.Min(1,depth/(shoulder-bottom));
+                changed=true;
+            }
+            return changed;
+        }
+
+        // The first level's uneven dirt can break a flat ray transect. The
+        // one-piece stock collider still contains the entire running surface.
+        internal static bool Crown(Vector3[] vertices,float top,out Bounds crown){
+            var lo=new Vector3(float.MaxValue,float.MaxValue,float.MaxValue);
+            var hi=new Vector3(float.MinValue,float.MinValue,float.MinValue);
+            foreach(var p in vertices){
+                if(p.y<top-.65f)continue;
+                lo=Vector3.Min(lo,p);hi=Vector3.Max(hi,p);
+            }
+            crown=new Bounds((hi+lo)*.5f,hi-lo);
+            return crown.size.z>=2200 && crown.size.z<=2800 && crown.size.x>=60 && crown.size.x<=82;
+        }
+
         internal struct Deck
         {
             internal Vector2 Centre,Along;

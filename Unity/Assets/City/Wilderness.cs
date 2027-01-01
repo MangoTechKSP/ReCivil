@@ -101,7 +101,8 @@ namespace ReCivil {
             float step=g.Size/256;
             // Preserve the existing no-forest desert and polar climate exclusions.
             var map=line<1 && g.TreeCover!=null?g.TreeCover.Value:null;
-            var samples=map==null?default(TreeCoverMap.Window):map.ForTile(g.X,g.Y,Grid.N);
+            var samples=g.MixedForest?g.DensityWindow:
+                map==null?default(TreeCoverMap.Window):map.ForTile(g.X,g.Y,Grid.N);
             g.DensityWindow=samples;
             bool measured=samples.Codes!=null;
             for(int y=0;y<256;y++){
@@ -112,9 +113,13 @@ namespace ReCivil {
                     int i=(y<<8)+x;
                     if(h<=.5f){data[i]=80;continue;}
                     if(g.Climate==30 || h>limit+720)continue;
+                    int percent=measured?row.Percent(x):-1;
+                    // Never replace missing observations on a vector tile
+                    // with an assumed climate-wide forest density.
+                    if(g.MixedForest && percent<0)continue;
+                    if(percent==0){data[i]=30;continue;}
                     float n=Density(x0+x,y0-1-y);
                     float alpine=Mathf.Clamp01((h-limit+220)/220);
-                    int percent=measured?row.Percent(x):-1;
                     float threshold=percent<0?line:Cutoff[percent];
                     if(n>threshold+alpine && h<limit)data[i]=10;
                     else data[i]=30;
