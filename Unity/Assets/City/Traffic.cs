@@ -40,9 +40,12 @@ namespace ReCivil
             internal bool Car,Bike,One,Brooklyn;
             internal BridgeGrade Approach;
         }
+        internal Func<Vector3,bool> RoadGap;
         public readonly List<Driver> Drivers=new List<Driver>(60);
         readonly Stack<Driver> pool=new Stack<Driver>(60);
         readonly List<Edge> cars=new List<Edge>(),cycles=new List<Edge>();
+        readonly Grid.TrafficArea quiet;
+        bool Excluded(Vector3 p)=>quiet!=null && quiet.Contains(new Vector2(p.x,p.z),4);
         readonly Grid grid;
         readonly System.Random random;
         readonly float half,side;
@@ -85,6 +88,9 @@ namespace ReCivil
             grid=g;half=g.Size*.5f;
             random=new System.Random(g.X*16384+g.Y);
             side=LeftHandTraffic(g.Lat,g.Lon)?-1:1;
+            quiet=Grid.TrafficArea.Snapshot(g,data);
+            var cuts=quiet==null?null:new List<Vector2>(8);
+            var crossings=quiet==null?null:new List<float>(8);
             var nodes=new Dictionary<long,Node>();
             foreach(var f in data) {
                 if(f.Layer!="transportation" || f.Level<0 || f.Bridge=="tunnel" || f.Sub=="steps")continue;
@@ -110,14 +116,26 @@ namespace ReCivil
                 foreach(var path in f.Paths)for(int j=1;j<path.Count;j++){
                     Vector2 p=path[j-1],q=path[j];
                     if(!Clip(ref p,ref q))continue;
-                    bool deck=g.NearBridge && BrooklynLane(g,f,p,q);
-                    Node a=At(nodes,p,deck?101:grade),b=At(nodes,q,deck?101:grade);
-                    if(a==b)continue;
-                    float elevation=deck?BrooklynLift(g,f,p,q):lift;
-                    float speed=deck && car?13.4f:limit;
-                    var approach=deck?null:f.Grade(path,j);
-                    if(f.Oneway>=0)Connect(a,b,width,elevation,speed,car,bike,f.Oneway!=0,deck,approach);
-                    if(f.Oneway<=0)Connect(b,a,width,elevation,speed,car,bike,f.Oneway!=0,deck,approach);
+                    void Route(Vector2 start,Vector2 end){
+                        if((start-end).sqrMagnitude<.08f)return;
+                        bool deck=g.NearBridge && BrooklynLane(g,f,start,end);
+                        Node a=At(nodes,start,deck?101:grade),b=At(nodes,end,deck?101:grade);
+                        if(a==b)return;
+                        float elevation=deck?BrooklynLift(g,f,start,end):lift;
+                        float speed=deck && car?13.4f:limit;
+                        var approach=deck?null:f.Grade(path,j);
+                        if(f.Oneway>=0)Connect(a,b,width,elevation,speed,car,bike,f.Oneway!=0,deck,approach);
+                        if(f.Oneway<=0)Connect(b,a,width,elevation,speed,car,bike,f.Oneway!=0,deck,approach);
+                    }
+                    if(quiet==null){Route(p,q);continue;}
+                    quiet.Cuts(p,q,width*.5f+5,cuts,crossings);
+                    float next=0;
+                    foreach(var cut in cuts){
+                        if(cut.x>next)Route(Vector2.Lerp(p,q,next),Vector2.Lerp(p,q,cut.x));
+                        next=Mathf.Max(next,cut.y);
+                        if(next>=1)break;
+                    }
+                    if(next<1)Route(Vector2.Lerp(p,q,next),q);
                 }
             }
         }
@@ -289,7 +307,9 @@ namespace ReCivil
                 if(e.Brooklyn && !bike && Vector2.Dot(e.Dir,bridgeAxis)>0)d.Lane=d.Serial%3-1;
                 d.On=e;d.From=null;d.To=Turn(e,bike);
                 d.Travel=d.Steer=d.Lean=0;d.Along=along;d.Speed=d.Desired=Cruise(d)*.75f;
-                Pose(d);Drivers.Add(d);return true;
+                Pose(d);
+                if(Excluded(d.Position) || RoadGap!=null && RoadGap(d.Position)){pool.Push(d);continue;}
+                Drivers.Add(d);return true;
             }
             return false;
         }
@@ -330,7 +350,12 @@ namespace ReCivil
             d.Desired=target;
         }
         public void Step(float dt,Vector3 localEye) {
-            if(dt<=0 || float.IsNaN(dt))return;
+            if(dt<=0 || float.IsNaN(dt)){
+                // Paused frames still submit retained driver poses.
+                if(quiet!=null)for(int i=Drivers.Count-1;i>=0;i--)
+                    if(Excluded(Drivers[i].Position))RecycleImpact(i);
+                return;
+            }
             dt=Mathf.Min(.15f,dt);
             clock-=dt;
             if(clock<=0) {
@@ -348,7 +373,7 @@ namespace ReCivil
             for(int i=Drivers.Count-1;i>=0;i--) {
                 var d=Drivers[i];bool bike=d.Kind==4;
                 if(d.Fallen){
-                    if((d.Position-localEye).sqrMagnitude>(bike?625*625:1300*1300) || !AdvanceImpact(d,dt))
+                    if((d.Position-localEye).sqrMagnitude>(bike?625*625:1300*1300) || !AdvanceImpact(d,dt) || Excluded(d.Position))
                         RecycleImpact(i);
                     continue;
                 }
@@ -362,6 +387,7 @@ namespace ReCivil
                 }
                 Vector2 previous=d.Tangent;
                 Pose(d);
+                if(Excluded(d.Position) || RoadGap!=null && RoadGap(d.Position)){Drivers.RemoveAt(i);pool.Push(d);continue;}
                 Vector2 next=d.Tangent;
                 float yawRate=Mathf.Atan2(previous.y*next.x-previous.x*next.y,Vector2.Dot(previous,next))/dt;
                 float steering=Mathf.Atan2(yawRate*(bike?1.07f:2.66f),Mathf.Max(.8f,d.Speed))*Mathf.Rad2Deg;

@@ -22,7 +22,7 @@ namespace ReCivil {
         public static bool Front(Lot lot,Vector3 p,float reach,out Vector3 hit){
             if(lot.Shell!=null)return lot.Shell.Closest(p,reach,out hit);
             hit=p;
-            float y=Mathf.Clamp(p.y,Mathf.Max(lot.Base,lot.Floor),lot.Top);
+            float y=Mathf.Clamp(p.y,lot.Floor,lot.Top);
             float best=reach*reach-(y-p.y)*(y-p.y);
             if(best<=0)return false;
             bool found=false;

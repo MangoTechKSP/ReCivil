@@ -58,7 +58,7 @@ namespace ReCivil {
         const bool lite=false,roads=true,blocks=true;
         const float DetailFraction=1,nightLight=.5f;
         const int modelDetail=100;
-        bool active=true,solidBuildings,damage=true;
+        bool active=true,solidBuildings;
         int stops;
         void Reflect(bool draw,float light){if(draw)throw new Exception("Map reflection");++stops;}
         static void Check(bool ok,string name){if(!ok)throw new Exception(name);}
@@ -76,7 +76,6 @@ namespace ReCivil {
             solidBuildings=true;
             for(int i=0;i<60;i++)MapFrame();
             foreach(var a in areas)Check(a.Rebases==(a==pad?60:0),"Platform and damage mode");
-            damage=false;
             var owner=areas[1];
             var terminal=new Area{IsFacility=true};
             for(int i=0;i<45;i++)solids.live.Add(i,new BuildingSurface{Owner=owner});

@@ -18,7 +18,7 @@ namespace ReCivil
         }
 
         // Include the rider and side mirrors (0.936 + 0.211 / 2 metres).
-        static Vector3 BodySize(int kind){
+        internal static Vector3 BodySize(int kind){
             switch(kind){
                 case 4:return new Vector3(.30f,.86f,.93f);
                 case 1:return new Vector3(1.045f,.83f,2.16f);
@@ -81,26 +81,31 @@ namespace ReCivil
                 Quaternion inv=Quaternion.Inverse(q);
                 Vector3 drift=roadVelocity*dt;
                 if(!Touches(inv*(start-centre+drift),inv*(path-drift),halfSize,radius))continue;
-                bool bike=d.Kind==4;
-                float gain=bike?.82f:d.Kind==14 || d.Kind==15?.34f:.49f;
-                float kick=Mathf.Min(bike?20:25,relative.magnitude*gain);
-                Vector3 impulse=relative.normalized*kick;
-                Vector3 local=inv*impulse;
-                float side=Mathf.Abs(local.x)>.1f?Mathf.Sign(local.x):(d.Serial%2==0?1:-1);
-                Vector3 motion=Vector3.ClampMagnitude(roadVelocity*.65f+impulse,28);
-                motion.y=Mathf.Clamp((bike?.55f:.27f)+kick*.29f+impulse.y*.32f,.2f,bike?6:7);
-                d.Hit=new Impact{
-                    Active=true,Centre=centre,Half=halfSize,Initial=q,Velocity=motion,
-                    Roll=-side*(kick>14?450:90)-d.Lean,
-                    Pitch=Mathf.Clamp(local.z*3,-40,40),
-                    Yaw=side*(12+kick*3)*(d.Serial%3==0?-1:1),
-                    Duration=kick>14?1.42f:bike?.48f:.78f
-                };
-                // Freeze wheel and crank phase. Preserve the rendered lean in q.
-                d.Rotation=q;d.Speed=d.Desired=d.Lean=0;
+                Topple(d,relative,halfSize,q,centre,roadVelocity);
                 count++;
             }
             return count;
+        }
+
+        internal static void Topple(Driver d,Vector3 relative,Vector3 halfSize,Quaternion q,Vector3 centre,Vector3 roadVelocity){
+            var inv=new Quaternion(-q.x,-q.y,-q.z,q.w);
+            bool bike=d.Kind==4;
+            float gain=bike?.82f:d.Kind==14 || d.Kind==15?.34f:.49f;
+            float kick=Mathf.Min(bike?20:25,relative.magnitude*gain);
+            Vector3 impulse=relative.normalized*kick;
+            Vector3 local=inv*impulse;
+            float side=Mathf.Abs(local.x)>.1f?Mathf.Sign(local.x):(d.Serial%2==0?1:-1);
+            Vector3 motion=Vector3.ClampMagnitude(roadVelocity*.65f+impulse,28);
+            motion.y=Mathf.Clamp((bike?.55f:.27f)+kick*.29f+impulse.y*.32f,.2f,bike?6:7);
+            d.Hit=new Impact{
+                Active=true,Centre=centre,Half=halfSize,Initial=q,Velocity=motion,
+                Roll=-side*(kick>14?450:90)-d.Lean,
+                Pitch=Mathf.Clamp(local.z*3,-40,40),
+                Yaw=side*(12+kick*3)*(d.Serial%3==0?-1:1),
+                Duration=kick>14?1.42f:bike?.48f:.78f
+            };
+            // Freeze wheel and crank phase. Preserve the rendered lean in q.
+            d.Rotation=q;d.Speed=d.Desired=d.Lean=0;
         }
 
         float ImpactFloor(Edge e,Vector3 position){

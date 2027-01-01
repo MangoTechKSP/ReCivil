@@ -18,6 +18,24 @@ namespace ReCivil.MapTests {
         public sealed class Material {}
         sealed class MeshRenderer {}
         sealed class MeshFilter {}
+        // Geometry is checked by AirfieldTests. Track which plan is
+        // registered before the first visible mesh in map view.
+        struct TaxiPlan {
+            public readonly int Count;
+            public TaxiPlan(float length,float width,int side,bool apron,bool lit,float along=0){
+                Count=side==0?0:apron?4:3;
+            }
+        }
+        struct Vector2 {
+            public readonly float x,y;
+            public Vector2(float x,float y){this.x=x;this.y=y;}
+            public static Vector2 operator *(Vector2 a,float b)=>new Vector2(a.x*b,a.y*b);
+            public static Vector2 operator +(Vector2 a,Vector2 b)=>new Vector2(a.x+b.x,a.y+b.y);
+            public static Vector2 operator -(Vector2 a,Vector2 b)=>new Vector2(a.x-b.x,a.y-b.y);
+        }
+        static Vector2 Course(Runway r)=>new Vector2(0,1);
+        static bool Intersects(VegetationBridge.Site site,double lat,double lon,Vector2 a,Vector2 b,float width)=>false;
+        readonly Dictionary<Runway,int> parallel=new Dictionary<Runway,int>();
         struct Vector3 {
             public readonly float z;
             public Vector3(float x,float y,float z){this.z=z;}
@@ -61,6 +79,9 @@ namespace ReCivil.MapTests {
             public float LowOffset=0,HighOffset=0;
             public bool Concrete=false;
             public bool Primary=>true;
+            public bool Lit=>true;
+            public float ApronAlong=>0;
+            public double Lon=>12;
             public float Width=45;
             public double Length=3000;
             public double Lat;
@@ -91,6 +112,7 @@ namespace ReCivil.MapTests {
         bool FitApproach(Strip item,CelestialBody body)=>throw new InvalidOperationException("Unexpected terrain read");
         sealed class Strip {
             public ApproachGround Ground=>null;
+            public TaxiPlan Plan;
             public Runway Row;
             public GameObject Root;
             public BoxCollider Deck;
@@ -100,6 +122,9 @@ namespace ReCivil.MapTests {
             public Strip Contact=>this;
             public bool Registered=true;
             public bool Busy=>false;
+            public void Wheels(object state,bool enabled,bool active){
+                Deck.enabled=enabled;Taxi(enabled && active);
+            }
             public void Taxi(bool enabled){TaxiCalls++;TaxiOn=enabled;}
             public void Rebase(CelestialBody earth){Rebases++;}
             public void Release(){Released=true;}
@@ -112,6 +137,7 @@ namespace ReCivil.MapTests {
         VegetationBridge.Site stock;
         float scan;
         double lastLat,lastLon;
+        object damage=>null;
         bool parked,terminalsHidden,inactive;
         int models,datums;
         static bool Conflicts(VegetationBridge.Site site,Runway row)=>false;
@@ -145,6 +171,7 @@ namespace ReCivil.MapTests {
             Strip Current(Runway r,bool hidden,bool deck){
                 Require(live.Count==1 && live[0].Row==r && !live[0].Released,"wrong live runway");
                 var s=live[0];
+                Require(s.Plan.Count==4,"missing apron plan");
                 Require(s.MapHidden==hidden && s.Deck.enabled==deck && s.TaxiOn==deck,"visibility or contact mismatch");
                 return s;
             }

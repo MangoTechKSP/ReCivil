@@ -8,6 +8,7 @@ Shader "ReCivil/City"
         [HideInInspector] _PlazaQuarter ("Harbour clock",Float)=0
         _Night ("Night",Range(0,1))=0
         [NoScaleOffset] _Missing ("Damaged houses",2D)="black"{}
+        [HideInInspector] _RoadRows ("Road mask rows",Float)=256
         _HasDamage ("Damage enabled",Float)=0
         _Intensity ("Light gain",Range(0,4))=1
         _Curtain ("Curtain wall",2D)="white"{}
@@ -44,6 +45,7 @@ Shader "ReCivil/City"
         half _Night,_Intensity;
         float _PlazaQuarter;
         float4 _TaipeiGlow;
+        float _RoadRows;
         float _HasDamage;
         sampler2D _Missing;
         UNITY_DECLARE_TEX2D(_Curtain);
@@ -211,6 +213,15 @@ Shader "ReCivil/City"
             if(_HasDamage>.5){
                 float key=_HasDamage>1.5?v.texcoord2.x:v.texcoord1.y;
                 float2 lookup=(float2(fmod(key,256),floor(key/256))+.5)/256;
+                if(_HasDamage>2.5){
+                    lookup.y*=256/_RoadRows;
+                    // The second key references the lamp which baked this vertex.
+                    float lamp=v.texcoord2.y;
+                    if(lamp>.5){
+                        float2 uv=(float2(fmod(lamp,256),floor(lamp/256))+.5)/float2(256,_RoadRows);
+                        if(tex2Dlod(_Missing,float4(uv,0,0)).r>.5)o.tint.a=0;
+                    }
+                }
                 if(tex2Dlod(_Missing,float4(lookup,0,0)).r>.5)v.vertex.xyz=0;
             }
             if(v.texcoord1.x>10.5 && v.texcoord1.x<13.5) {
@@ -285,7 +296,7 @@ Shader "ReCivil/City"
             // Vertex alpha is the local power circuit on lit building
             // surfaces. Sky reflection always uses the actual time of day.
             float night=_Night*_Intensity;
-            if((kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || (kind>=47 && kind<=54))
+            if((kind>=1 && kind<=5) || kind==9 || kind==25 || (kind>=28 && kind<=32) || kind==44 || (kind>=47 && kind<=54))
                 night*=i.tint.a;
             UNITY_BRANCH if(kind==58){
                 float r2=dot(i.local.xy,i.local.xy);
@@ -325,6 +336,12 @@ Shader "ReCivil/City"
                 float2 q=i.local.xz;
                 float2 wide=float2(.024*q.x+.003*q.y,.011*q.y-.007*q.x);
                 float2 fine=float2(.35*q.x-.16*q.y,.16*q.x+.35*q.y);
+                // Reuse the filtered material sampler at aggregate scale.
+                // A wide tile here would repeat full rooftop outlines on asphalt.
+                if(kind==59){
+                    wide=float2(.79*q.x+.42*q.y,.67*q.y-.51*q.x);
+                    fine=float2(1.46*q.x-.57*q.y,.33*q.x+1.58*q.y);
+                }
                 half2 grain=half2(ATLAS(_Roof,wide).r,ATLAS(_Roof,fine).r);
                 #ifdef UNITY_COLORSPACE_GAMMA
                     grain-=.473;
@@ -335,6 +352,7 @@ Shader "ReCivil/City"
                 if(kind==59){
                     // Continuous asphalt aggregate. Preserve the same local
                     // texture across wheel deposits and unmarked pavement.
+                    tone=.62*tone+.084*(driftNoise(q*float2(.15,.23))-.5);
                     o.Smoothness=.19+.12*grain.x;
                 }else if(kind!=56){
                     // Nominal transverse saw cuts. Integrate over each pixel
@@ -599,7 +617,7 @@ Shader "ReCivil/City"
                 float phase=frac(_Time.y*2.-i.coords.w);
                 float pulse=1.-smoothstep(.055,.1,phase);
                 o.Albedo=base*.065;
-                o.Emission=base*pulse*(3.3+1.45*night);
+                o.Emission=base*pulse*(3.3+1.45*night)*i.tint.a;
                 o.Smoothness=.21;
                 return;
             }

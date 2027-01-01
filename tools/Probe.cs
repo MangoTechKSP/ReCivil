@@ -232,6 +232,33 @@ class Probe {
         var fieldType=plugin.GetType("ReCivil.Airfields",true);
         using(var fields=(IDisposable)Activator.CreateInstance(fieldType,new object[]{args[2]})){
             var terminals=(IDictionary)fieldType.GetField("terminals",flags).GetValue(fields);
+            fieldType.GetMethod("LoadTerminalArt",flags).Invoke(fields,new object[]{args[2]});
+            var parallel=(IDictionary)fieldType.GetField("parallel",flags).GetValue(fields);
+            var taxiPlan=plugin.GetType("ReCivil.TaxiPlan",true);
+            int mirrored=0,returns=0;
+            foreach(DictionaryEntry pair in parallel){
+                object lane=pair.Key;
+                int direction=(int)pair.Value;
+                if(terminals.Contains(lane) || (bool)runway.GetField("Primary",flags).GetValue(lane) || Math.Abs(direction)!=1)
+                    throw new Exception("Taxiway ownership");
+                if(direction<0)mirrored++;
+                float length=(float)(double)runway.GetField("Length").GetValue(lane);
+                float width=(float)runway.GetField("Width").GetValue(lane);
+                var plan=Activator.CreateInstance(taxiPlan,new object[]{length,width,direction,false,true,0f});
+                if((int)taxiPlan.GetProperty("Count").GetValue(plan,null)!=3)throw new Exception("Unexpected secondary apron");
+                for(int n=0;n<3;n++){
+                    object[] box={n,0f,0f,0f,0f};
+                    taxiPlan.GetMethod("Rectangle").Invoke(plan,box);
+                    double x=direction*(float)box[1],z=(float)box[2],half=(float)box[3]*.5,extent=(float)box[4]*.5;
+                    if(half<=0 || extent<=0 || Math.Abs(Math.Abs(z)+extent-(length*.5-40))>.001 ||
+                            (n==0 && (x!=105 || half!=12 || z!=0)) ||
+                            (n>0 && (Math.Abs(x-half-width*.5)>.001 || Math.Abs(x+half-93)>.001 || Math.Sign(z)!=(n==1?-1:1))))
+                        throw new Exception("Secondary runway support gap");
+                    if(n>0)returns++;
+                }
+            }
+            if(parallel.Count!=401 || mirrored!=47 || returns!=802)throw new Exception("Secondary lane coverage");
+            Console.WriteLine("PASS 401 additional parallel taxiways, 47 mirrored, 802 returns");
             var primaryFor=fieldType.GetMethod("PrimaryFor",flags);
             int reversed=0;
             var apronRows=new List<string>();

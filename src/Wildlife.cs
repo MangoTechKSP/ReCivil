@@ -492,32 +492,31 @@ namespace ReCivil {
             }
         }
 
-        static bool Strike(Animal animal,Vessel vessel,Matrix4x4 local,Vector3 movement){
-            Body(animal,out var centre,out var body);
-            var rotation=Quaternion.Inverse(Quaternion.LookRotation(animal.Forward,Vector3.up));
-            var relative=Matrix4x4.Rotate(rotation)*local;
+        static bool Strike(Animal animal,Vessel vessel,Matrix4x4 local){
+            Body(animal,out var centre,out var half);
+            var rotation=Quaternion.LookRotation(animal.Forward,Vector3.up);
+            var core=vessel.rootPart?vessel.rootPart.rb:null;
+            var speed=(Vector3)vessel.srf_velocity;
+            float dt=Mathf.Min(Time.fixedDeltaTime,.1f);
             foreach(var part in vessel.parts){
-                if(!part || !part.collider || !part.collider.enabled || part.collider.isTrigger)continue;
-                var bounds=part.collider.bounds;
-                var size=bounds.extents;
-                var half=body;
-                for(int i=0;i<3;i++)
-                    half[i]+=Mathf.Abs(relative[i,0])*size.x+Mathf.Abs(relative[i,1])*size.y+Mathf.Abs(relative[i,2])*size.z;
-                var start=rotation*(local.MultiplyPoint3x4(bounds.center)-centre-movement*.4f);
-                var path=rotation*movement;
-                var target=new Bounds(Vector3.zero,2*half);
-                if(target.Contains(start) || (target.IntersectRay(new Ray(start,path),out float t) && t<=path.magnitude))return true;
+                if(!part || !part.transform || !part.collider || !part.collider.enabled || part.collider.isTrigger)continue;
+                var body=ActorPart.From(part,local,speed,core,(Vector3)vessel.CoM,dt);
+                if(body.Velocity.sqrMagnitude>=9 && body.Hits(centre,rotation,half,Vector3.zero))return true;
             }
             return false;
         }
         public void Sweep(List<Area> areas,CelestialBody earth){
             if(herds.Count==0 || FlightGlobals.VesselsLoaded==null)return;
-            foreach(var v in FlightGlobals.VesselsLoaded){
+            var loaded=FlightGlobals.VesselsLoaded;
+            var main=FlightGlobals.ActiveVessel;
+            for(int k=-1;k<loaded.Count;k++){
+                var v=k<0?main:loaded[k];
+                if(k>=0 && v==main)continue;
                 if(!v || !v.loaded || v.packed || v.mainBody!=earth || v.heightFromTerrain>120)continue;
                 Vector3 delta=(Vector3)v.srf_velocity*Mathf.Min(Time.fixedDeltaTime,.1f);
                 float reach=v.vesselSize.magnitude+delta.magnitude+3;
                 foreach(var area in areas){
-                    if(!herds.TryGetValue(area,out var herd) || herd.Count==0)continue;
+                    if(!area.Root || !area.Root.activeInHierarchy || !herds.TryGetValue(area,out var herd) || herd.Count==0)continue;
                     var local=area.Root.transform.worldToLocalMatrix;
                     var centre=local.MultiplyPoint3x4((Vector3)v.CoM);
                     var travel=local.MultiplyVector(delta);
@@ -533,12 +532,8 @@ namespace ReCivil {
                             peer.Warn(centre,Mathf.Infinity,2.6f);
                         }
                         float extent=a.Kind==Elephant?reach+1:reach;
-                        if(v.isEVA || v.srfSpeed<3 || (a.Feet-centre).sqrMagnitude>extent*extent)continue;
-                        if(!Strike(a,v,local,travel))continue;
-                        a.Side=Vector3.Dot(travel,Vector3.Cross(Vector3.up,a.Forward))>0?-1:1;
-                        a.Dead=true;
-                        if(a.Key<0)a.RestingTile=Tile(area.G);
-                        fallen[a.Key]=a;
+                        if(v.isEVA || (a.Feet-centre).sqrMagnitude>extent*extent)continue;
+                        if(Strike(a,v,local))MarkResident(area,a,travel);
                     }
                 }
             }

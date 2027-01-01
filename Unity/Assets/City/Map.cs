@@ -68,6 +68,113 @@ namespace ReCivil
             }
         }
         public List<Clearance> Clearances;
+        // Vehicle routing has its own reservations. Never feed these into
+        // road art, street lighting, pedestrian paths or terrain clearing.
+        internal sealed class TrafficArea {
+            internal readonly TrafficArea Next;
+            readonly Clearance box;
+            readonly Vector2[][] rings;
+            readonly Vector2 lo,hi;
+            internal TrafficArea(TrafficArea next,Clearance bounds){
+                Next=next;box=bounds;
+                var d=new Vector2(Mathf.Abs(box.Along.x)*box.HalfLength+Mathf.Abs(box.Right.x)*box.HalfWidth,
+                                  Mathf.Abs(box.Along.y)*box.HalfLength+Mathf.Abs(box.Right.y)*box.HalfWidth);
+                lo=box.Centre-d;hi=box.Centre+d;
+            }
+            TrafficArea(TrafficArea next,List<List<Vector2>> paths){
+                Next=next;
+                rings=new Vector2[paths.Count][];
+                lo=Vector2.one*float.PositiveInfinity;hi=Vector2.one*float.NegativeInfinity;
+                for(int j=0;j<paths.Count;j++){
+                    var ring=rings[j]=paths[j].ToArray();
+                    foreach(var p in ring){lo=Vector2.Min(lo,p);hi=Vector2.Max(hi,p);}
+                }
+            }
+            internal static TrafficArea Snapshot(Grid g,List<Feature> data){
+                // Read a single immutable head. Do not retain a mutable feature,
+                // live site, active airport set, or any catalogue scratch list.
+                var result=g.trafficArea;
+                foreach(var f in data)if((f.Class=="aerodrome" || f.Class=="apron" || f.Class=="runway" || f.Class=="taxiway") && f.Type==3 && f.Paths.Count>0)
+                    result=new TrafficArea(result,f.Paths);
+                return result;
+            }
+            bool Near(Vector2 a,Vector2 b,float m){
+                return Mathf.Max(a.x,b.x)>=lo.x-m && Mathf.Min(a.x,b.x)<=hi.x+m &&
+                       Mathf.Max(a.y,b.y)>=lo.y-m && Mathf.Min(a.y,b.y)<=hi.y+m;
+            }
+            bool Inside(Vector2 p,float m){
+                if(!Near(p,p,m))return false;
+                if(rings==null)return box.Contains(p,m);
+                bool inside=false;
+                foreach(var ring in rings){
+                    if(ring.Length<3)continue;
+                    var a=ring[ring.Length-1];
+                    foreach(var b in ring){
+                        if((b.y>p.y)!=(a.y>p.y) && p.x<(a.x-b.x)*(p.y-b.y)/(a.y-b.y)+b.x)inside=!inside;
+                        if(m>0){
+                            var d=b-a;
+                            var q=a+d*Mathf.Clamp01(Vector2.Dot(p-a,d)/Mathf.Max(.000001f,d.sqrMagnitude));
+                            if((p-q).sqrMagnitude<=m*m)return true;
+                        }
+                        a=b;
+                    }
+                }
+                return inside;
+            }
+            internal bool Contains(Vector2 p,float m){
+                for(var z=this;z!=null;z=z.Next)if(z.Inside(p,m))return true;
+                return false;
+            }
+            internal bool Crosses(Vector2 a,Vector2 b,float m){
+                for(var z=this;z!=null;z=z.Next)
+                    if(z.Near(a,b,m) && z.rings==null && z.box.Cut(a,b,m,out _,out _))return true;
+                return false;
+            }
+            static double Cross(Vector2 a,Vector2 b)=>a.x*(double)b.y-a.y*(double)b.x;
+            // Return the excluded parameter intervals on the ORIGINAL line.
+            // This retains the approach grade, direction and exterior stubs.
+            internal void Cuts(Vector2 a,Vector2 b,float m,List<Vector2> cuts,List<float> crossings){
+                cuts.Clear();
+                for(var z=this;z!=null;z=z.Next){
+                    if(!z.Near(a,b,m))continue;
+                    if(z.rings==null){
+                        if(z.box.Cut(a,b,m,out float start,out float end))cuts.Add(new Vector2(start,end));
+                        continue;
+                    }
+                    var d=b-a;
+                    float extra=m/Mathf.Max(.001f,d.magnitude);
+                    crossings.Clear();crossings.Add(0);crossings.Add(1);
+                    foreach(var ring in z.rings){
+                        if(ring.Length<3)continue;
+                        var u=ring[ring.Length-1];
+                        foreach(var v in ring){
+                            var side=v-u;
+                            double k=Cross(d,side);
+                            if(Math.Abs(k)>1e-9){
+                                double t=Cross(u-a,side)/k, s=Cross(u-a,d)/k;
+                                if(t>0 && t<1 && s>=0 && s<=1)crossings.Add((float)t);
+                            }
+                            u=v;
+                        }
+                    }
+                    crossings.Sort();
+                    for(int j=1;j<crossings.Count;j++){
+                        float u=crossings[j-1],v=crossings[j];
+                        if(v>u && z.Inside(a+d*((u+v)*.5f),0))
+                            cuts.Add(new Vector2(Mathf.Max(0,u-extra),Mathf.Min(1,v+extra)));
+                    }
+                }
+                if(cuts.Count>1)cuts.Sort((x,y)=>x.x.CompareTo(y.x));
+            }
+        }
+        TrafficArea trafficArea;
+        public void ExcludeTraffic(Clearance zone){
+            if(Distant || !(zone.HalfLength>.01f && zone.HalfWidth>0))return;
+            var reach=Vector2.one*(Size*.5f+24);
+            if(zone.Overlaps(-reach,reach))trafficArea=new TrafficArea(trafficArea,zone);
+        }
+        public bool TrafficExcluded(Vector2 point,float margin=0)=>trafficArea!=null && trafficArea.Contains(point,margin);
+        public bool TrafficExcluded(Vector2 a,Vector2 b,float margin)=>trafficArea!=null && trafficArea.Crosses(a,b,margin);
         // Stock flight surfaces and dedicated apron and pad geometry clip traffic.
         public List<Clearance> RouteExclusions;
         // Read survey polygons only on the tile worker, after the transport

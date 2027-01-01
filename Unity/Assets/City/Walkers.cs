@@ -10,7 +10,7 @@ namespace ReCivil
         public Quaternion Rotation;
         public bool Down,Resting;
         internal float Distance,Speed,Travel,Scale,Age,Pitch,Spin,Roll;
-        internal int Route,Sign,Shirt;
+        internal int Route,Sign,Shirt,Occupant;
         internal Quaternion Facing;
     }
 
@@ -28,6 +28,7 @@ namespace ReCivil
         readonly List<Walk> routes=new List<Walk>();
         readonly Stack<Walker> spare=new Stack<Walker>();
         public HashSet<int> Destroyed;
+        internal System.Func<Vector3,bool> RoadGap;
         public readonly List<Walker> People=new List<Walker>();
         int cursor;
         float delay;
@@ -96,11 +97,13 @@ namespace ReCivil
                 if(Mathf.Abs(point.x-focus.x)>Spawn || Mathf.Abs(point.y-focus.z)>Spawn)continue;
                 float scale=.92f+.15f*(float)rand.NextDouble();
                 Vector3 centre=Hip(point,scale);
+                if(RoadGap!=null && RoadGap(centre-Vector3.up*.8f))continue;
                 if((centre-focus).sqrMagnitude>Spawn*Spawn)continue;
                 bool busy=false;
                 foreach(var other in People)if(other.Route==id || (other.Position-centre).sqrMagnitude<16){busy=true;break;}
                 if(busy)continue;
                 var p=spare.Count==0?new Walker():spare.Pop();
+                p.Occupant=unchecked(p.Occupant+1);
                 p.Route=id;p.Speed=1.08f+(float)rand.NextDouble()*.61f;
                 p.Distance=t;p.Sign=rand.Next(2)*2-1;p.Position=centre;
                 p.Scale=scale;p.Shirt=rand.Next(4);
@@ -165,6 +168,7 @@ namespace ReCivil
             dt=Mathf.Min(.2f,dt);
             for(int i=People.Count-1;i>=0;i--){
                 Walker p=People[i];
+                if(!p.Down && RoadGap!=null && RoadGap(p.Position-Vector3.up*.8f)){People.RemoveAt(i);spare.Push(p);continue;}
                 if((focus-p.Position).sqrMagnitude>Despawn*Despawn || (p.Down && (p.Age+=dt)>14)){
                     People.RemoveAt(i);spare.Push(p);continue;
                 }
@@ -190,8 +194,21 @@ namespace ReCivil
             }
             return false;
         }
+        internal static void Topple(Walker p,Vector3 velocity){
+            Vector3 dir=new Vector3(velocity.x,0,velocity.z);
+            dir=dir.sqrMagnitude>.01f?dir.normalized:p.Rotation*Vector3.forward;
+            float speed=Mathf.Clamp(velocity.magnitude*.48f,1.4f,10);
+            p.Down=true;p.Age=p.Pitch=p.Roll=0;
+            // A standing walker only turns about the vertical axis.
+            float yaw=.5f*Mathf.Atan2(dir.x,dir.z);
+            p.Facing=new Quaternion(0,Mathf.Sin(yaw),0,Mathf.Cos(yaw));
+            p.Spin=130+speed*25;
+            p.Velocity=dir*speed+Vector3.up*(.6f+.29f*speed);
+        }
         public int Sweep(Vector3 start,Vector3 end,float radius,Vector3 velocity){
-            if(People.Count==0 || !(radius>=0) || !(velocity.sqrMagnitude>=1))return 0;
+            if(People.Count==0 || !(radius>=0 && radius<float.PositiveInfinity) ||
+               !(velocity.sqrMagnitude>=1 && velocity.sqrMagnitude<float.PositiveInfinity) ||
+               !(start.sqrMagnitude<float.PositiveInfinity && end.sqrMagnitude<float.PositiveInfinity))return 0;
             var pad=new Vector3(radius+.26f,radius+1,radius+.26f);
             var min=Vector3.Min(start,end)-pad;var max=Vector3.Max(start,end)+pad;
             int hits=0;
@@ -199,13 +216,7 @@ namespace ReCivil
                 Vector3 at=p.Position;
                 if(p.Down || at.x<min.x || at.x>max.x || at.z<min.z || at.z>max.z || at.y<min.y || at.y>max.y)continue;
                 if(!Hit(start-at,end-at,.68f*p.Scale,radius+.235f*p.Scale))continue;
-                Vector3 dir=new Vector3(velocity.x,0,velocity.z);
-                dir=dir.sqrMagnitude>.01f?dir.normalized:p.Rotation*Vector3.forward;
-                float speed=Mathf.Clamp(velocity.magnitude*.48f,1.4f,10);
-                p.Down=true;p.Age=p.Pitch=p.Roll=0;
-                p.Facing=Quaternion.LookRotation(dir);
-                p.Spin=130+speed*25;
-                p.Velocity=dir*speed+Vector3.up*(.6f+.29f*speed);
+                Topple(p,velocity);
                 hits++;
             }
             return hits;

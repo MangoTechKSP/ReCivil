@@ -1,5 +1,7 @@
 # Airport catalog
 
+See [Taxiways and vehicle exclusions](taxiways.md) for lane coverage, guidance lights and field checks.
+
 ## Launch sites
 
 Use the skyline button in flight, the Space Center, the Tracking Station or the SPH/VAB editor. In flight, open **Launch sites**. The ReCam position shortcut also reaches this page via **Position**. The two columns have independent filters. The left column manages airports and the right column manages individual rocket pads.
@@ -107,7 +109,7 @@ See the [Shuttle Landing Facility](shuttle-landing.md) and [Vandenberg](vandenbe
 * The damage pass assigns each triangle to a section before reserving storage. This avoids growing and copying triangle lists as the buildings load. In a local cold allocation check on the same models, the Doha pass fell from 65.7 to 22.4 MB and Miami's main terminal fell from 31.9 to 11.3 MB. These figures exclude the source mesh, Unity buffers and textures.
 * The ground sampler uses independent offsets for widely separated halls, groups connected bridges with their owners and accounts for planetary curvature. Some detached buildings, including the Vancouver South Terminal and Seattle tower, have their own terrain anchor. Elevated road connections use the same deck reference on both sides of a tile boundary. On steep terrain an 8 cm minimum road clearance can leave a step between the approach road and the terminal deck.
 * Terminal glass uses local ceiling strips behind the outer frame. At oblique angles or great distance the shader filters the pattern toward its average area. Power changes affect the interior lighting independently of the sky reflection.
-* The damage system groups structural faces by location and retains separate sections for a hall and a distant satellite. Swept impacts can break a section. Runway markings, the approach lights and low pavement are excluded from the structural mask. The opt-in runway and taxiway surfaces remain the intended places to roll an aircraft.
+* The damage system groups structural faces by location and retains separate sections for a hall and a distant satellite. Swept impacts can break a section. Pavement damage follows the local deck section. Markings and approach lights can lose power or disappear with their owner. The opt-in runway and taxiway surfaces remain the intended places to roll an aircraft.
 
 ## Precision approach path indicators
 
@@ -124,7 +126,7 @@ ReCivil uses an optical centre 0.72 m above its simulated flat deck. It places t
 - [Hong Kong AIP, VHHH AD 2.13–2.14](https://www.ais.gov.hk/eaip_20261126/2026-11-26-000000/html/eAIP/VH-AD-2-VHHH-en-US.html) gives displaced thresholds, angles, sides and minimum eye heights over the threshold. The model derives the six stations from those heights and the lower on-slope boundary. The 25R slope is 3.1°. Only 07C uses a single left bank.
 - Other lighted ends get an illustrative left-hand four-box array at 3°, set back by 21% of usable pavement up to 328 m. Unlighted ends receive no default array. A known installation can be independent of the runway edge lighting flag.
 
-The [import script](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.27/tools/approach_lights.py) pins the FAA input hash. The runtime file is offline. Lateral station spacing, mounting height, beam width, angular blending, eye position and ground profiles are approximations. This is game scenery. It is unsuitable for real navigation or validating obstacle clearance.
+The [import script](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.28/tools/approach_lights.py) pins the FAA input hash. The runtime file is offline. Lateral station spacing, mounting height, beam width, angular blending, eye position and ground profiles are approximations. This is game scenery. It is unsuitable for real navigation or validating obstacle clearance.
 
 ## Shanghai and Hong Kong Terminal 1
 

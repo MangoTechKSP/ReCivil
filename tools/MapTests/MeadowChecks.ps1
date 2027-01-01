@@ -11,7 +11,7 @@ $models=Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../../Unity/Asse
 $fan=[regex]::Matches($models,'(?ms)^ +\}else if\(id==3 \|\| id==LightGrass\)\{(.*?)(?=^ +\}else if\(id==14\))')
 if($fan.Count -ne 1){throw 'Expected one grass model branch'}
 $code=$code.Replace('/* FAN_MESH */',$fan[0].Groups[1].Value)
-$mix=[regex]::Matches($source,'(?m)^        static uint Mix\(uint x\).*')
+$mix=[regex]::Matches($source,'(?m)^        internal static uint Mix\(uint x\).*')
 if($mix.Count -ne 1){throw 'Expected one meadow hash'}
 $code=$code.Replace('/* MIX_METHOD */',$mix[0].Value)
 $infill=[regex]::Matches($source,'(?ms)^ +float infill=.*?^                \}[ \t]*\r?$')

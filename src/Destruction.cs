@@ -103,6 +103,8 @@ namespace ReCivil {
             a.Fragments.Add(mesh);return o;
         }
         void Generate(Area a,Lot l,Hit h,bool play,bool lite){
+            // A terminal hit carried into a replacement still belongs to Flush.
+            if(!play && h.Pending==a)return;
             if(a.Destroyed.Contains(l.Stamp))return;
             h.Health.Commit();
             h.PaneChanged=false;
@@ -118,7 +120,7 @@ namespace ReCivil {
             if(sim.Total)a.Destroyed.Add(l.Stamp);
             if(CollapseReach.Emits(play,sim.Total,h.Secondary))ScheduleFall(a,l,h.Velocity);
             if(play && Disturbance!=null)Disturbance(a.Root.transform.TransformPoint(h.Point),sim.Total);
-            var parent=pane?paneRoot:a.Mark(l.Id);
+            var parent=pane?paneRoot:a.Mark(l.Id,!play);
             MeshRevision=unchecked(MeshRevision+1);
             var anim=new Animation{Area=a,Stamp=l.Stamp,Sim=sim};
             if(!play || moving.Count>=(lite?6:12)){
@@ -144,6 +146,7 @@ namespace ReCivil {
         }
         public void Attach(Area a){
             AreaRevision=unchecked(AreaRevision+1);
+            RestoreRoads(a);
             Burns.Attach(a);
             if(!changed.TryGetValue(a.DamageKey,out var hits))return;
             // Preserve housing order even when several lots share a stamp.
@@ -153,9 +156,37 @@ namespace ReCivil {
                 hit.Fit(StructureHealth.Capacity(l));
                 if(hit.Health.Drawn>0 || hit.Needs(hit.Capacity))Generate(a,l,hit,false,hit.Quality==0);
             }
+            // Each mask spans the entire tile. Publish once after restoring its lots.
+            a.PublishDamage();
+        }
+        // A live district replacement is not an unload. Keep undelivered
+        // impacts and the original due times without replaying any wave.
+        internal void Handoff(Area old,Area next){
+            if((pending.Count==0 && falls.Count==0) || old.DamageKey!=next.DamageKey)return;
+            Dictionary<int,Lot> targets=null;
+            void Watch(int stamp){
+                if(targets==null)targets=new Dictionary<int,Lot>();
+                targets[stamp]=null;
+            }
+            foreach(var h in pending)if(h.Pending==old && h.Health.Spent>=h.Capacity)Watch(h.Stamp);
+            foreach(var wave in falls)if(wave.Area==old)Watch(wave.Source.Stamp);
+            if(targets==null)return;
+            foreach(var lot in next.Housing.All)
+                if(targets.TryGetValue(lot.Stamp,out var found) && found==null)targets[lot.Stamp]=lot;
+            foreach(var h in pending){
+                if(h.Pending!=old || h.Health.Spent<h.Capacity)continue;
+                var target=targets[h.Stamp];if(target==null)continue;
+                h.Pending=next;h.Building=target;
+            }
+            for(int i=0;i<falls.Count;i++){
+                var wave=falls[i];if(wave.Area!=old)continue;
+                var target=targets[wave.Source.Stamp];if(target==null)continue;
+                wave.Area=next;wave.Source=target;falls[i]=wave;
+            }
         }
         public void Detach(Area a){
             AreaRevision=unchecked(AreaRevision+1);
+            roadDirty.Remove(a);
             DropFalls(a);Burns.Detach(a);
             for(int i=pending.Count-1;i>=0;i--)if(pending[i].Pending==a)Dequeue(i);
             for(int i=moving.Count-1;i>=0;i--)if(moving[i].Area==a){
@@ -163,6 +194,7 @@ namespace ReCivil {
             }
         }
         public void Reset(List<Area> areas){
+            roadDirty.Clear();roadHistory.Clear();
             Burns.Clear();pending.Clear();changed.Clear();falls.Clear();Total=0;Maximum=Remaining=0;Target=null;regionTime.Clear();fireTime=0;
             foreach(var a in areas){Detach(a);a.Repair();}
             foreach(var a in facilities){Detach(a);a.Repair();}
@@ -191,10 +223,11 @@ namespace ReCivil {
         bool Probe(Area area,Matrix4x4 local,Vector3 centre,Vector3 delta,Vector3 speed,float energy,bool lite,Guid craft){
             var a=local.MultiplyPoint3x4(centre);
             float edge=area.Housing.Reach+delta.magnitude;
-            if(Mathf.Abs(a.x)>edge || Mathf.Abs(a.z)>edge)return false;
+            if(area.Housing.All.Count==0 || Mathf.Abs(a.x)>edge || Mathf.Abs(a.z)>edge)
+                return RoadImpact(area,local,centre,delta,speed,energy);
             var b=a+local.MultiplyVector(delta);
             var lot=area.Housing.First(a,b,area.Destroyed,out float f,Ordinary);
-            if(lot==null)return false;
+            if(lot==null)return RoadImpact(area,local,centre,delta,speed,energy);
             return Strike(area,lot,Vector3.Lerp(a,b,f),local.MultiplyVector(speed),energy,lite,false,craft);
         }
         void Dequeue(int i){
@@ -213,6 +246,7 @@ namespace ReCivil {
         // Accrue every hit immediately. Replacing meshes is expensive, so merge
         // bursts and service terminal hits first, within a per-render-frame cap.
         public void Flush(bool lite){
+            FlushRoads();
             AdvanceFalls(lite);
             int budget=lite?1:3;
             for(int phase=0;phase<2 && budget>0;phase++){
@@ -242,14 +276,17 @@ namespace ReCivil {
         }
         public bool Strike(Area area,Lot lot,Vector3 point,Vector3 velocity,float energy,bool lite,bool directDamage=false,Guid craft=default(Guid),bool secondary=false){
             if(!(energy>0 && energy<float.PositiveInfinity) || area.Destroyed.Contains(lot.Stamp))return false;
+            if(!directDamage && RoutineDeckPass(area,lot,velocity))return false;
             var response=default(StructureHealth.Impact);
             if(!directDamage){
                 response=StructureHealth.Resolve(lot,point,velocity,energy);
                 if(!response.Valid || !(response.Damage>0))return false;
                 energy=response.Damage;
             }
-            var hit=Record(area,lot);
             float hp=StructureHealth.Capacity(lot);
+            energy=ContactOptions.StructuralWork(energy,hp);
+            if(!(energy>0))return false;
+            var hit=Record(area,lot);
             hit.Fit(hp);
             if(!directDamage){
                 if(hit.Contacts==null)hit.Contacts=new Dictionary<Guid,StructureHealth.ContactBurst>();
@@ -326,10 +363,10 @@ namespace ReCivil {
                 Vector3 span=speed*Math.Min(.1f,Time.fixedDeltaTime);
                 for(int ai=0;ai<AreaCount;ai++){
                     var area=At(ai);
-                    if(!area.Root || !area.Root.activeInHierarchy || area.Housing.All.Count==0)continue;
+                    if(!area.Root || !area.Root.activeInHierarchy || area.Housing.All.Count==0 && (!RoadsEnabled || area.RoadIndex==null))continue;
                     var local=area.Root.transform.worldToLocalMatrix;
                     var p=local.MultiplyPoint3x4(centre);
-                    float edge=area.Housing.Reach+span.magnitude+100;
+                    float edge=Mathf.Max(area.Housing.Reach,RoadsEnabled && area.RoadIndex!=null?area.G.Size*.5f+18:0)+span.magnitude+100;
                     if(Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.z))>edge)continue;
                     bool found=Probe(area,local,centre-span*.3f,span*1.4f,speed,energy,lite,v.id);
                     // Probe separate part centres so a wing or detached component can initiate a strike.

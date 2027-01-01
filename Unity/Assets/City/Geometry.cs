@@ -63,7 +63,7 @@ namespace ReCivil
 
         public bool Powered(int vertex){
             int kind=Surface(vertex);
-            return kind==BeaconStyle || (kind>=1 && kind<=5) || kind==25 || (kind>=28 && kind<=32) || kind==44 || kind==46 || (kind>=47 && kind<=54);
+            return kind==BeaconStyle || (kind>=1 && kind<=5) || kind==9 || kind==25 || (kind>=28 && kind<=32) || kind==44 || kind==46 || (kind>=47 && kind<=54);
         }
         // Vertical blue-glass panels form the terminal interior. Keep roof
         // glazing, trusses, paving and borrowed materials on their usual pass.

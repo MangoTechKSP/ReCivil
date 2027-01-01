@@ -2,13 +2,13 @@ namespace ReCivil {
     // IMGUI allocates controls on Layout. A mouse event must finish drawing
     // exactly the page that owned the click, including its window dimensions.
     internal sealed class PanelRoute {
-        internal const int Count=8;
+        internal const int Count=9;
         internal int Page {get;private set;}
         internal bool Languages {get;private set;}
         internal bool Coordinates {get;private set;}
         internal bool UsesDirectory=>!Languages && (Page==7 || Page==6 && !Coordinates);
         internal int Width=>Page>=6 && !Languages?894:618;
-        internal int Height=>(Page==6 || Page==7) && !Languages?772:542;
+        internal int Height=>Page>=6 && !Languages?772:542;
         int target=-1;
         bool overlay,pendingCoordinates;
         string locale;

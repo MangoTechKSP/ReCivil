@@ -598,6 +598,8 @@ public static class CityBuild
         TerminalUploadCheck.Run();
         WalkerCheck.Run();
         VehicleImpactCheck.Run();
+        ReCivil.QuietTrafficChecks.Run();
+        Debug.Log("PASS traffic exclusions, road crossings, paused vehicles and polygon holes");
         if(checksOnly)VehicleImpactCheck.Render();
         StructureCheck.Run();
         LightFootprintCheck.Run();

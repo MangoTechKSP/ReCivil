@@ -171,8 +171,9 @@ namespace ReCivil
         }
         void Hide(){hidden=true;LeaveLaunchSites();}
         void Unhide(){hidden=false;}
-        void OnDisable(){siteValidation.Cancel();LeaveLaunchSites();starbase.ReleaseSupport();ClosePosition();RangeLock(false);cityLights?.Clear();if(destruction!=null)destruction.Burns.Enabled=false;}
+        void OnDisable(){solids.Clear();treeContacts.ClearSolids();siteValidation.Cancel();LeaveLaunchSites();starbase.ReleaseSupport();ClosePosition();RangeLock(false);cityLights?.Clear();if(destruction!=null)destruction.Burns.Enabled=false;}
         void OnDestroy() {
+            treeContacts.ClearSolids();
             ClearJobs();
             armory?.Dispose();
             PositionApi.Unbind(this);
@@ -192,7 +193,7 @@ namespace ReCivil
             if(bundle)bundle.Unload(true);
         }
         void Remove(int i) {
-            Area a=areas[i];resident.Remove(Key(a.G));areas.RemoveAt(i);if(a.HasPlatform)platforms.Remove(a);solids.Detach(a);destruction.Detach(a);a.Dispose();
+            Area a=areas[i];resident.Remove(Key(a.G));areas.RemoveAt(i);if(a.HasPlatform)platforms.Remove(a);treeContacts.Detach(a);solids.Detach(a);destruction.Detach(a);a.Dispose();
         }
         Destruction destruction;
         readonly GreatWallScene wall=new GreatWallScene();
@@ -248,6 +249,7 @@ namespace ReCivil
         }
         readonly BuildingContacts solids=new BuildingContacts();
         void FixedUpdate(){
+            UpdateTreeSolids();
             if(!FlightDriver.Pause && starbase.SupportRequested){
                 try{starbase.Physics(earth,transfer.Busy);}
                 catch(Exception ex){
@@ -255,7 +257,8 @@ namespace ReCivil
                     Debug.LogWarning("[ReCivil] Rail support released: "+ex.Message);
                 }
             }
-            if(transfer.Busy){
+            bool relocating=transfer.Busy;
+            if(relocating){
                 // Do not use the departure district or its swept contacts at the destination.
                 bool placing=!transfer.Landing;
                 if(placing && solids.Count>0)solids.Clear();
@@ -268,24 +271,26 @@ namespace ReCivil
             }
             if(FlightDriver.Pause)return;
             destruction.Quality=damageQuality;
-            // Destruction is a one-way sweep. Real contact impulses would reach KSP
-            // (and possibly break a wing) before OnCollisionEnter could remove a wall.
-            if(damage || !solidBuildings){
+            // Native contact is a separate, explicit choice. The visual
+            // damage sweep stays active even with physical response enabled.
+            solids.Damage=damage && !mapSleeping && !MapView.MapIsEnabled && !relocating;
+            if(!solidBuildings){
                 if(solids.Count>0)solids.Clear();
             }else{
                 try{solids.Tick(destruction,FlightGlobals.ActiveVessel,blocks,lite,mapSleeping || MapView.MapIsEnabled?earth:null);}
                 catch(Exception ex){
-                    solids.Clear();solidBuildings=false;lastError=ex.Message;
+                    StoreContacts(ContactOptions.Flags & ~ContactOptions.Buildings);lastError=ex.Message;
                     Debug.LogError("[ReCivil] Building contacts disabled: "+ex);
                 }
             }
             // On return the first LateUpdate must restore district frames before any sweep.
-            if(mapSleeping || MapView.MapIsEnabled)return;
-            if(mode>0 || savedSites.Count>0 || previewSite!=null)treeContacts.Sweep(areas,earth,bridge.Ksc,lite,mode==0,geology);
-            if(animals)wildlife.Sweep(areas,earth);
-            if(roads && traffic && !transfer.Busy)roadContacts.Sweep(areas,earth,walk,lite);
-            if(!damage)return;
-            destruction.Ordinary=blocks;
+            // The final relocation step can clear Busy before the old velocity
+            // has expired. Exclude that whole step from every damage sweep.
+            if(mapSleeping || MapView.MapIsEnabled || relocating || !damage)return;
+            if(FloraVisible)treeContacts.Sweep(areas,earth,bridge.Ksc,lite,mode==0,geology);
+            if(animals){wildlife.Sweep(areas,earth);flyways?.SweepBirds(earth);}
+            if(roads && traffic)roadContacts.Sweep(areas,earth,walk,lite);
+            destruction.Ordinary=blocks;destruction.RoadsEnabled=roads;
             try{destruction.Sweep(areas,earth,lite);}
             catch(Exception ex){damage=false;lastError=ex.Message;Debug.LogError("[ReCivil] Damage paused: "+ex);}
         }
@@ -313,8 +318,9 @@ namespace ReCivil
             TickSiteEditor();
             var v=FlightGlobals.ActiveVessel;
             bool flight=show && v && v.mainBody==earth && earth.pqsController && FlightGlobals.ready;
-            bool contacts=solidBuildings && !damage;
+            bool contacts=solidBuildings;
             if((!map || contacts || airDeck) && bridge.Tick(earth,show && FlightGlobals.ready))Reload();
+            if(map || !flight || !ContactOptions.SolidTrees)treeContacts.ClearSolids();
             if(!map && mapSleeping)refresh=0;
             bool focused=flight && lens.Aiming && direct && !MapView.MapIsEnabled;
             destruction.Burns.Enabled=flight && damage && !map && !mapSleeping;
@@ -402,6 +408,7 @@ namespace ReCivil
         void LateUpdate() {
             if(!material)return;
             bool map=MapView.MapIsEnabled;
+            if(map && !mapSleeping)flyways?.ClearBirds();
             SyncPanelLayout(map);
             if(map){MapFrame();return;}
             bool waking=mapSleeping;
@@ -463,7 +470,7 @@ namespace ReCivil
             if(render && animals){
                 wildlife.Draw(areas,view,lite,FlightDriver.Pause?0:Time.deltaTime,light,bridge.Ksc,earth);
                 flyways?.Draw(earth,view,lite,flightLat,flightLon,v);
-            }
+            }else flyways?.ClearBirds();
             if(render && (mode>0 || savedSites.Count>0 || previewSite!=null))grove.Draw(areas,view,lite,lightDirection,bridge.Ksc,earth,mode==0,DetailFraction,insects,geology);
         }
         Grid Candidate(int x,int y,bool far=false){
@@ -481,6 +488,7 @@ namespace ReCivil
             Gardens.Collect(grid,airVisible && fields!=null);
             fields?.Protect(grid,airVisible?null:enabledAirports);
             Starbase.Reserve(grid,starbaseVab);
+            SpaceportScene.ProtectTraffic(grid);
             if(!padFault)SpaceportScene.Protect(grid,enabledPads,airVisible);
             if(!wallFault)wall.Protect(grid);
             return grid;
@@ -705,10 +713,11 @@ namespace ReCivil
                     try {
                         Area a=new Area(result,material,glass,earth,j.Pages);
                         if(j.Replace!=null){
+                            destruction.Handoff(j.Replace,a);
                             Remove(areas.IndexOf(j.Replace));
                             refresh=0;
                         }
-                        areas.Add(a);if(a.HasPlatform)platforms.Add(a);resident[Key(a.G)]=a;destruction.Attach(a);
+                        areas.Add(a);if(a.HasPlatform)platforms.Add(a);resident[Key(a.G)]=a;destruction.Attach(a);treeContacts.Restore(a);
                         if(!string.IsNullOrEmpty(j.Build.Result.SiteError))siteNote=j.Build.Result.SiteError;
                         Debug.Log("[ReCivil] "+a.G.Id+" buildings="+a.Buildings+" roads="+a.Routes+" landmarks="+a.Landmarks+" trees="+a.Canopy.Count);
                     } catch(Exception e){Failed(j,e);}

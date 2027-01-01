@@ -8,7 +8,7 @@ namespace ReCivil
     // vertex alpha stores the street-level illumination beneath each fixture.
     public sealed class StreetLights : Form
     {
-        const int MaxLamps = 480;
+        internal const int MaxLamps = 480;
         const float CellWidth = 22;
         const float Separation = 18;
         readonly District district;
@@ -32,10 +32,15 @@ namespace ReCivil
         {
             int vertices = district.Roads.V.Count;
             if (vertices == 0) return 0;
+            var spans = district.RoadIndex = new RoadSpans(district.G, district.Roads);
             var lights = new StreetLights(district);
             lights.Place(features);
-            for (int i = 0; i < vertices; i++)
-                district.Roads.SetLamp(i, lights.Gain(district.Roads.V[i]));
+            spans.Bind(district.Roads);
+            for (int i = 0; i < vertices; i++) {
+                byte gain=lights.Gain(district.Roads.V[i],out int emitter);
+                district.Roads.SetLamp(i,gain);
+                if(gain>0)district.Roads.RoadEmitter(i,spans.LampId(emitter));
+            }
             return lights.count;
         }
 
@@ -47,8 +52,9 @@ namespace ReCivil
         }
 
         // The same small spatial index serves junction spacing and light falloff.
-        float Closest(Vector2 point, float ground, bool checkHeight)
+        float Closest(Vector2 point, float ground, bool checkHeight, out int emitter)
         {
+            emitter=-1;
             float best = Separation * Separation;
             int centre = Cell(point.x, point.y);
             for (int row = centre - stride; row <= centre + stride; row += stride)
@@ -58,15 +64,17 @@ namespace ReCivil
                         Vector3 p = heads[k];
                         if (checkHeight && Mathf.Abs(p.y - ground) > 3) continue;
                         float dx = p.x - point.x, dz = p.z - point.y;
-                        best = Mathf.Min(best, dx * dx + dz * dz);
+                        float d=dx*dx+dz*dz;
+                        if(d<best){best=d;emitter=k;}
                     }
             return best;
         }
 
-        byte Gain(Vector3 vertex)
+        byte Gain(Vector3 vertex, out int emitter)
         {
+            emitter=-1;
             if (count == 0) return 0;
-            float distance2 = Closest(new Vector2(vertex.x, vertex.z), vertex.y, true);
+            float distance2 = Closest(new Vector2(vertex.x, vertex.z), vertex.y, true, out emitter);
             float weight = Mathf.Max(0, 1 - distance2 / (16 * 16));
             return (byte)(255 * weight * weight);
         }
@@ -133,7 +141,7 @@ namespace ReCivil
             if (Mathf.Abs(ground - district.G.H(centre)) > 1.8f) return false;
             float arm = width >= 10 ? 2.8f : 1.9f;
             Vector2 light = foot - outward * arm;
-            if (Closest(light, ground, false) < Separation * Separation) return false;
+            if (Closest(light, ground, false, out _) < Separation * Separation) return false;
 
             int cell = Cell(light.x, light.y);
             heads[count] = Batch.P(light, ground);
@@ -141,6 +149,7 @@ namespace ReCivil
             cells[cell] = ++count;
             district.Circle(foot, 1.4f, District.Block);
 
+            int first=district.Roads.V.Count;
             origin = Batch.P(foot, ground);
             yaw = Mathf.Atan2(-outward.y, -outward.x);
             float h = width >= 10 ? 9.2f : 6.7f;
@@ -158,6 +167,8 @@ namespace ReCivil
             Vector3 end = V(arm + .61f, h - .215f, 0);
             Quad(rim[1], rim[0], start, end, glow, 5);
             Quad(rim[3], rim[2], end, start, glow, 5);
+            district.RoadIndex.Lamp(first,district.Roads.V.Count,origin,
+                Batch.P(light,ground+h-.09f),Batch.P(centre,district.G.H(centre)+.35f));
             return true;
         }
     }

@@ -4,8 +4,8 @@ using UnityEngine;
 
 namespace ReCivil {
     // The broad phase visits only cells near loaded craft. Collider bounds
-    // are cached once per physics step, never per tree. No PhysX tree bodies.
-    internal sealed class TreeContacts {
+    // are cached once per physics step, never per tree. Solid trunks are opt-in.
+    internal sealed partial class TreeContacts {
         struct Path {public Vector3 A,B,Half;}
         readonly List<Path> paths=new List<Path>(64);
         bool failed;
@@ -49,6 +49,7 @@ namespace ReCivil {
                     var delta=(Vector3)v.srf_velocity*Mathf.Min(Time.fixedDeltaTime,.1f);
                     float extent=Mathf.Min(range,v.vesselSize.magnitude+delta.magnitude+6);
                     foreach(var a in areas){
+                        if(!Ready(a))continue;
                         var local=a.Root.transform.worldToLocalMatrix;
                         var centre=local.MultiplyPoint3x4(position);
                         if(Mathf.Max(Mathf.Abs(centre.x),Mathf.Abs(centre.z))>a.G.Size*.5f+extent)continue;
@@ -58,6 +59,7 @@ namespace ReCivil {
                         var direction=local.MultiplyVector(delta);
                         bool prepared=false;
                         var exclusions=new SurfaceExclusions(a.G,geology);
+                        if(!ContactOptions.StrongTrees || v.srfSpeed>=9)
                         foreach(var cell in a.Canopy.Groups){
                             if(cell.Bounds.SqrDistance(centre)>(extent+34)*(extent+34))continue;
                             foreach(var tree in cell.Items){
@@ -73,15 +75,18 @@ namespace ReCivil {
                                     Vector3 push=Vector3.ProjectOnPlane(direction,Vector3.up);
                                     if(push.sqrMagnitude<.00001f)push=Vector3.ProjectOnPlane(tree.Centre-path.A,Vector3.up);
                                     if(push.sqrMagnitude<.00001f)push=tree.Local.MultiplyVector(Vector3.forward);
-                                    var p=new Vector2(tree.Centre.x,tree.Centre.z);
-                                    float length=Mathf.Max(1,tree.Local.m11*8);
-                                    var end=p+new Vector2(push.x,push.z).normalized*length;
-                                    float slope=Mathf.Atan2(a.G.H(end)-a.G.H(p),length)*Mathf.Rad2Deg;
-                                    if(cell.Broken==null)cell.Broken=new Dictionary<Vector3,Timber>();
-                                    cell.Broken.Add(tree.Centre,Timber.Snap(tree,Time.time,push,slope));
+                                    BreakTree(a,cell,tree,push);
                                     break;
                                 }
                             }
+                        }
+                        if(placedOnly || v.srfSpeed<.25 || v.heightFromTerrain>extent+3)continue;
+                        if(!prepared)Gather(v,local,direction,centre);
+                        var filter=new Filter(a,earth,site,false,geology);
+                        foreach(var path in paths){
+                            float floor=Mathf.Min(path.A.y,path.B.y)-path.Half.y;
+                            if(floor>a.G.H(Ground(path.A))+3+path.Half.magnitude+delta.magnitude)continue;
+                            GroundSweep(a,path,filter,lite,false,0);
                         }
                     }
                 }

@@ -5,56 +5,56 @@ Sites	地标	Sites	地標	名所	Объекты	Lugares	Sites	Orte	Luoghi	Locais
 Avoid buildings	建筑避让	Avoid buildings	建築避讓	建物回避	Обход зданий	Evitar edificios	Éviter le bâti	Gebäude meiden	Evita edifici	Evitar prédios
 Urban areas	城区接管	Urban areas	城區接管	市街地	Городские зоны	Zonas urbanas	Zones urbaines	Stadtgebiete	Aree urbane	Áreas urbanas
 All areas	全区接管	All areas	全區接管	全域	Все зоны	Todas las zonas	Toutes les zones	Alle Gebiete	Tutte le aree	Todas as áreas
- tiles    	 块    	 tiles    	 塊    	 区画    	 уч.    	 teselas    	 tuiles    	 Kacheln    	 riquadri    	 blocos    
- loading    	 加载中    	 loading    	 載入中    	 読込中    	 загр.    	 cargando    	 en cours    	 laden    	 in corso    	 carregando    
+ tiles    	 块    	 tiles    	 塊    	 区画    	 уч.    	 teselas    	 tuiles    	 Kacheln    	 riquadri    	 blocos
+ loading    	 加载中    	 loading    	 載入中    	 読込中    	 загр.    	 cargando    	 en cours    	 laden    	 in corso    	 carregando
  buildings	 栋	 buildings	 棟	 棟	 зданий	 edificios	 bâtiments	 Gebäude	 edifici	 prédios
 Toolbar button	工具栏按钮	Toolbar button	工具列按鈕	ツールバーボタン	Кнопка на панели инструментов	Botón en la barra de herramientas	Bouton de la barre d’outils	Schaltfläche in der Symbolleiste	Pulsante sulla barra degli strumenti	Botão na barra de ferramentas
 Realign terrain	重新贴地	Realign terrain	重新貼地	接地し直す	К рельефу	Ajustar al suelo	Recaler au sol	Bodenabgleich	Allinea al suolo	Ajustar ao solo
 Save & close	保存并关闭	Save & close	儲存並關閉	保存して閉じる	Сохранить и закрыть	Guardar y cerrar	Enregistrer et fermer	Speichern & schließen	Salva e chiudi	Salvar e fechar
-Landmarks 	地标 	Landmarks 	地標 	名所 	Объекты 	Lugares 	Sites 	Orte 	Luoghi 	Locais 
-    Road segments 	    路段 	    Road segments 	    路段 	    道路区間 	    Участки дорог 	    Tramos 	    Tronçons 	    Abschnitte 	    Tratti 	    Trechos 
-    From images 	    影像补楼 	    From images 	    影像補樓 	    画像補完 	    По фото 	    Por imagen 	    Par image 	    Aus Bildern 	    Da foto 	    Por imagem 
-Survey 	市政测高 	Survey 	市政測高 	市の測量 	Замеры 	Medición 	Mesurés 	Vermessen 	Rilievi 	Medição 
-    LiDAR 	    激光雷达 	    LiDAR 	    光達 	    LiDAR 	    Лидар 	    LiDAR 	    LiDAR 	    LiDAR 	    LiDAR 	    LiDAR 
-    Estimated 	    估高 	    Estimated 	    估高 	    推定 	    Оценка 	    Estimados 	    Estimés 	    Geschätzt 	    Stime 	    Estimados 
+Landmarks 	地标 	Landmarks 	地標 	名所 	Объекты 	Lugares 	Sites 	Orte 	Luoghi 	Locais
+    Road segments 	    路段 	    Road segments 	    路段 	    道路区間 	    Участки дорог 	    Tramos 	    Tronçons 	    Abschnitte 	    Tratti 	    Trechos
+    From images 	    影像补楼 	    From images 	    影像補樓 	    画像補完 	    По фото 	    Por imagen 	    Par image 	    Aus Bildern 	    Da foto 	    Por imagem
+Survey 	市政测高 	Survey 	市政測高 	市の測量 	Замеры 	Medición 	Mesurés 	Vermessen 	Rilievi 	Medição
+    LiDAR 	    激光雷达 	    LiDAR 	    光達 	    LiDAR 	    Лидар 	    LiDAR 	    LiDAR 	    LiDAR 	    LiDAR 	    LiDAR
+    Estimated 	    估高 	    Estimated 	    估高 	    推定 	    Оценка 	    Estimados 	    Estimés 	    Geschätzt 	    Stime 	    Estimados
 Enable	启用	Enable	啟用	有効	Вкл.	Activar	Activer	Aktivieren	Attiva	Ativar
 Ordinary buildings	普通建筑	Ordinary buildings	一般建築	一般建築	Обычные здания	Edificios comunes	Bâtiments ordinaires	Normale Gebäude	Edifici comuni	Edifícios comuns
 Roads	道路	Roads	道路	道路	Дороги	Vías	Routes	Straßen	Strade	Vias
 Traffic	动态交通	Traffic	動態交通	交通	Движение	Tráfico	Trafic	Verkehr	Traffico	Trânsito
-Cars 	汽车 	Cars 	汽車 	車 	Авто 	Coches 	Autos 	Autos 	Auto 	Carros 
-    Bikes 	    自行车 	    Bikes 	    自行車 	    自転車 	    Велосипеды 	    Bicis 	    Vélos 	    Räder 	    Bici 	    Bikes 
-    Batches 	    批次 	    Batches 	    批次 	    バッチ 	    Пакеты 	    Lotes 	    Lots 	    Batches 	    Lotti 	    Lotes 
+Cars 	汽车 	Cars 	汽車 	車 	Авто 	Coches 	Autos 	Autos 	Auto 	Carros
+    Bikes 	    自行车 	    Bikes 	    自行車 	    自転車 	    Велосипеды 	    Bicis 	    Vélos 	    Räder 	    Bici 	    Bikes
+    Batches 	    批次 	    Batches 	    批次 	    バッチ 	    Пакеты 	    Lotes 	    Lots 	    Batches 	    Lotti 	    Lotes
 Performance mode	性能优先	Performance mode	效能優先	軽量モード	Быстрый режим	Modo rápido	Mode rapide	Leistungsmodus	Prestazioni	Modo leve
-Plants & traffic 	草木及车辆 	Plants & traffic 	草木及車輛 	草木と車両 	Растения и авто 	Flora y tráfico 	Flore et trafic 	Pflanzen & Verkehr 	Flora e traffico 	Flora e trânsito 
+Plants & traffic 	草木及车辆 	Plants & traffic 	草木及車輛 	草木と車両 	Растения и авто 	Flora y tráfico 	Flore et trafic 	Pflanzen & Verkehr 	Flora e traffico 	Flora e trânsito
  triangles	 三角面	 triangles	 三角面	 三角形	 треуг.	 triángulos	 triangles	 Dreiecke	 triangoli	 triângulos
-Follow ReCam   	跟随 ReCam 镜头   	Follow ReCam   	跟隨 ReCam 鏡頭   	ReCam追従   	За ReCam   	Seguir ReCam   	Suivre ReCam   	ReCam folgen   	Segui ReCam   	Seguir ReCam   
-Target 	目标 	Target 	目標 	目標 	Цель 	Objetivo 	Cible 	Ziel 	Meta 	Alvo 
+Follow ReCam   	跟随 ReCam 镜头   	Follow ReCam   	跟隨 ReCam 鏡頭   	ReCam追従   	За ReCam   	Seguir ReCam   	Suivre ReCam   	ReCam folgen   	Segui ReCam   	Seguir ReCam
+Target 	目标 	Target 	目標 	目標 	Цель 	Objetivo 	Cible 	Ziel 	Meta 	Alvo
 Near vessel	载具周边	Near vessel	載具周邊	機体周辺	У аппарата	Cerca de la nave	Près du véhicule	Am Fahrzeug	Presso il veicolo	Perto da nave
     Detail ×	    细节 ×	    Detail ×	    細節 ×	    詳細度 ×	    Детали ×	    Detalle ×	    Détail ×	    Details ×	    Dettagli ×	    Detalhe ×
 Impact damage	建筑受撞破坏	Impact damage	建築受撞破壞	衝突破壊	Разрушения	Daños por choque	Dégâts d’impact	Aufprallschäden	Danni da urto	Danos por impacto
 Repair all	修复全部	Repair all	修復全部	全修復	Восстановить всё	Reparar todo	Tout réparer	Alle reparieren	Ripara tutto	Reparar tudo
 NYC Twin Towers · Replace the modern WTC complex	纽约旧世贸双塔   ·   替换现代世贸园区	NYC Twin Towers · Replace the modern WTC complex	紐約舊世貿雙塔   ·   替換現代世貿園區	ニューヨーク旧ツインタワーに切り替える（現代のWTC地区を置換）	Башни-близнецы вместо современного комплекса ВТЦ	Torres Gemelas en lugar del complejo actual del WTC	Tours jumelles à la place du complexe actuel du WTC	Zwillingstürme statt des modernen WTC-Komplexes	Torri Gemelle al posto del complesso attuale del WTC	Torres Gêmeas no lugar do complexo atual do WTC
 OSMRoads detected. Alt+O hides its buildings and roads if duplicated.	检测到 OSMRoads，重影时可用 Alt+O 关闭其楼和路。	OSMRoads detected. Alt+O hides its buildings and roads if duplicated.	檢測到 OSMRoads，重影時可用 Alt+O 關閉其樓和路。	OSMRoads検出。重複時はAlt+Oで建物と道路を非表示。	OSMRoads обнаружен. Alt+O скроет дубли зданий и дорог.	OSMRoads detectado. Alt+O oculta sus edificios y vías duplicados.	OSMRoads détecté. Alt+O masque ses bâtiments et routes en double.	OSMRoads erkannt. Alt+O blendet doppelte Häuser und Straßen aus.	OSMRoads attivo. Alt+O nasconde edifici e strade doppi.	OSMRoads detectado. Alt+O oculta prédios e vias duplicados.
-Parallax terrain · GPU filters 	Parallax 地形保留     GPU 过滤 	Parallax terrain · GPU filters 	Parallax 地形保留     GPU 過濾 	Parallax地形維持 · GPU処理 	Рельеф Parallax · Фильтры GPU 	Terreno Parallax · Filtros GPU 	Terrain Parallax · Filtres GPU 	Parallax-Gelände · GPU-Filter 	Terreno Parallax · Filtri GPU 	Terreno Parallax · Filtros GPU 
-   Pending 	   待刷新 	   Pending 	   待更新 	   更新待ち 	   В очереди 	   Pendientes 	   En attente 	   Offen 	   In attesa 	   Pendentes 
+Parallax terrain · GPU filters 	Parallax 地形保留     GPU 过滤 	Parallax terrain · GPU filters 	Parallax 地形保留     GPU 過濾 	Parallax地形維持 · GPU処理 	Рельеф Parallax · Фильтры GPU 	Terreno Parallax · Filtros GPU 	Terrain Parallax · Filtres GPU 	Parallax-Gelände · GPU-Filter 	Terreno Parallax · Filtri GPU 	Terreno Parallax · Filtros GPU
+   Pending 	   待刷新 	   Pending 	   待更新 	   更新待ち 	   В очереди 	   Pendientes 	   En attente 	   Offen 	   In attesa 	   Pendentes
 No Parallax scatter · Override off	未接入 Parallax 散布 · 接管关闭	No Parallax scatter · Override off	未接入 Parallax 散布 · 接管關閉	Parallax散布なし · 置換無効	Нет объектов Parallax · Замена выкл.	Sin dispersión Parallax · Sustitución inactiva	Pas de dispersion Parallax · Remplacement inactif	Kein Parallax-Streugut · Ersatz aus	Nessuna dispersione Parallax · Sostituzione off	Sem dispersão Parallax · Substituição inativa
 Keep native plants clear of buildings and roads.	保留原生植被，避开楼体和道路。	Keep native plants clear of buildings and roads.	保留原生植被，避開樓體和道路。	既存の植生を建物と道路から除外。	Не размещать растения на зданиях и дорогах.	Vegetación original fuera de edificios y vías.	Végétation d’origine hors bâtiments et routes.	Originalpflanzen außerhalb von Häusern und Straßen.	Flora originale fuori da edifici e strade.	Vegetação original fora dos prédios e vias.
 Replace vegetation in mapped towns, woods and grasslands.	接管已标记的城区、林地及草地。	Replace vegetation in mapped towns, woods and grasslands.	接管已標記的城區、林地及草地。	指定市街地・森林・草地の植生を置換。	Замена в отмеченных городах, лесах и лугах.	Sustituir la flora en zonas urbanas, bosques y prados marcados.	Remplacer la flore des villes, bois et prés délimités.	Bewuchs in markierten Städten, Wäldern und Wiesen ersetzen.	Sostituisci la flora in città, boschi e prati mappati.	Substituir a flora em cidades, matas e campos mapeados.
 Replace plants and small rocks in loaded tiles.	接管已加载地块内的草木和小石头。	Replace plants and small rocks in loaded tiles.	接管已載入地塊內的草木和小石頭。	読込済み区画の草木と小石を置換。	Заменять растения и камешки на загруженных участках.	Sustituir flora y piedras en áreas cargadas.	Remplacer plantes et cailloux des tuiles chargées.	Pflanzen und Kies in geladenen Kacheln ersetzen.	Sostituisci piante e sassi nelle aree caricate.	Substituir plantas e pedras nos blocos carregados.
-Trees 	树 	Trees 	樹 	樹木 	Деревья 	Árboles 	Arbres 	Bäume 	Alberi 	Árvores 
-    Near 	    近景 	    Near 	    近景 	    近景 	    Вблизи 	    Cerca 	    Proches 	    Nah 	    Vicini 	    Perto 
-    Grass & rocks 	    草石 	    Grass & rocks 	    草石 	    草と石 	    Трава и камни 	    Hierba y roca 	    Herbe et pierres 	    Gras & Steine 	    Erba e sassi 	    Grama e pedras 
-Waterfalls & mist ·   	瀑布和水雾   ·   	Waterfalls & mist ·   	瀑布和水霧   ·   	滝と水煙 ·   	Водопады и брызги ·   	Cascadas y niebla ·   	Cascades et brume ·   	Wasserfälle & Gischt ·   	Cascate e nebbia ·   	Cachoeiras e névoa ·   
+Trees 	树 	Trees 	樹 	樹木 	Деревья 	Árboles 	Arbres 	Bäume 	Alberi 	Árvores
+    Near 	    近景 	    Near 	    近景 	    近景 	    Вблизи 	    Cerca 	    Proches 	    Nah 	    Vicini 	    Perto
+    Grass & rocks 	    草石 	    Grass & rocks 	    草石 	    草と石 	    Трава и камни 	    Hierba y roca 	    Herbe et pierres 	    Gras & Steine 	    Erba e sassi 	    Grama e pedras
+Waterfalls & mist ·   	瀑布和水雾   ·   	Waterfalls & mist ·   	瀑布和水霧   ·   	滝と水煙 ·   	Водопады и брызги ·   	Cascadas y niebla ·   	Cascades et brume ·   	Wasserfälle & Gischt ·   	Cascate e nebbia ·   	Cachoeiras e névoa ·
 Nearby reflections	近景街区反射	Nearby reflections	近景街區反射	近景の反射	Отражения вблизи	Reflejos cercanos	Reflets proches	Nahe Reflexionen	Riflessi vicini	Reflexos próximos
    · Paused in performance mode	   ·   性能模式下暂停	   · Paused in performance mode	   ·   效能模式下暫停	   · 軽量モード中は停止	   · В быстром режиме выкл.	   · Pausa en modo rápido	   · En pause en mode rapide	   · Im Leistungsmodus aus	   · Pausa in modalità prestazioni	   · Pausa no modo leve
 Sky captured	已采集天空	Sky captured	已擷取天空	空を取得済み	Небо снято	Cielo capturado	Ciel capturé	Himmel erfasst	Cielo acquisito	Céu capturado
  · ReAtmo on	 · ReAtmo 已启用	 · ReAtmo on	 · ReAtmo 已啟用	 · ReAtmo有効	 · ReAtmo вкл.	 · ReAtmo activo	 · ReAtmo actif	 · ReAtmo an	 · ReAtmo attivo	 · ReAtmo ativo
 Sky uses environment map	天空使用环境贴图	Sky uses environment map	天空使用環境貼圖	空は環境マップを使用	Небо по карте окружения	Cielo con mapa de entorno	Ciel par carte d’environnement	Himmel aus Umgebungstextur	Cielo da mappa ambientale	Céu via mapa de ambiente
-Lights  	夜灯  	Lights  	夜燈  	夜灯  	Свет  	Luz  	Feux  	Licht  	Luci  	Luz  
+Lights  	夜灯  	Lights  	夜燈  	夜灯  	Свет  	Luz  	Feux  	Licht  	Luci  	Luz
 Enter a whole number ≥ 0. Limit unchanged.	请输入非负整数。原设置未改变。	Enter a whole number ≥ 0. Limit unchanged.	請輸入非負整數。原設定未改變。	0以上の整数を入力。設定は未変更。	Введите целое число ≥ 0. Лимит прежний.	Introduce un entero ≥ 0. Sin cambios.	Entier ≥ 0 requis. Limite inchangée.	Ganze Zahl ≥ 0 eingeben. Limit unverändert.	Inserisci un intero ≥ 0. Nessuna modifica.	Digite um inteiro ≥ 0. Limite inalterado.
 Saved. Unlimited.	已保存，不限容量。	Saved. Unlimited.	已儲存，不限容量。	保存済み。無制限。	Сохранено без лимита.	Guardado sin límite.	Enregistré sans limite.	Unbegrenzt gespeichert.	Salvato senza limiti.	Salvo sem limite.
-Saved 	已保存 	Saved 	已儲存 	保存済み 	Сохранено 	Guardado 	Enregistré 	Gespeichert 	Salvato 	Salvo 
-Cache 	缓存 	Cache 	快取 	キャッシュ 	Кэш 	Caché 	Cache 	Cache 	Cache 	Cache 
+Saved 	已保存 	Saved 	已儲存 	保存済み 	Сохранено 	Guardado 	Enregistré 	Gespeichert 	Salvato 	Salvo
+Cache 	缓存 	Cache 	快取 	キャッシュ 	Кэш 	Caché 	Cache 	Cache 	Cache 	Cache
 Unlimited	不限	Unlimited	不限	無制限	Без лимита	Sin límite	Illimité	Unbegrenzt	Illimitata	Sem limite
 MiB cap	容量 MiB	MiB cap	容量 MiB	上限 MiB	МиБ	Tope MiB	Max MiB	MiB max.	Max MiB	Máx. MiB
 Apply	应用	Apply	套用	適用	Принять	Aplicar	Appliquer	Anwenden	Applica	Aplicar
@@ -65,17 +65,17 @@ Cache 3×3	缓存 3×3	Cache 3×3	快取 3×3	保存 3×3	Кэш 3×3	Caché 3×
 Cache 5×5	缓存 5×5	Cache 5×5	快取 5×5	保存 5×5	Кэш 5×5	Caché 5×5	Cache 5×5	Cache 5×5	Cache 5×5	Cache 5×5
 Streaming off. Using local data only.	已禁止串流，仅使用本地数据。	Streaming off. Using local data only.	已禁止串流，僅使用本機資料。	ストリーミングはオフです。ローカルデータのみ使用します。	Загрузка отключена. Только локальные данные.	Descarga desactivada. Solo datos locales.	Chargement en ligne désactivé. Données locales uniquement.	Streaming aus. Nur lokale Daten.	Streaming disattivato. Solo dati locali.	Streaming desativado. Somente dados locais.
 Stop prefetch	停止预缓存	Stop prefetch	停止預快取	先読み停止	Остановить загрузку	Detener precarga	Arrêter le préchargement	Vorladen stoppen	Ferma precaricamento	Parar pré-carga
-Copy latitude   	复制纬度   	Copy latitude   	複製緯度   	緯度をコピー   	Копировать широту   	Copiar latitud   	Copier latitude   	Breite kopieren   	Copia latitudine   	Copiar latitude   
-Copy longitude   	复制经度   	Copy longitude   	複製經度   	経度をコピー   	Копировать долготу   	Copiar longitud   	Copier longitude   	Länge kopieren   	Copia longitudine   	Copiar longitude   
+Copy latitude   	复制纬度   	Copy latitude   	複製緯度   	緯度をコピー   	Копировать широту   	Copiar latitud   	Copier latitude   	Breite kopieren   	Copia latitudine   	Copiar latitude
+Copy longitude   	复制经度   	Copy longitude   	複製經度   	経度をコピー   	Копировать долготу   	Copiar longitud   	Copier longitude   	Länge kopieren   	Copia longitudine   	Copiar longitude
 Twin Towers off. Enable under City.	双塔未启用。可在城市页开启。	Twin Towers off. Enable under City.	雙塔未啟用。可在城市頁開啟。	ツインタワーは無効。都市で有効化できます。	Башни-близнецы выключены. Включите в разделе «Город».	Torres Gemelas desactivadas. Actívalas en Ciudad.	Tours jumelles désactivées. Activez-les dans Ville.	Zwillingstürme aus. Unter Stadt aktivieren.	Torri Gemelle disattivate. Attivale in Città.	Torres Gêmeas desativadas. Ative em Cidade.
 Twin Towers mode active.	当前为旧世贸双塔模式。	Twin Towers mode active.	目前為舊世貿雙塔模式。	ツインタワーモード有効。	Включены башни-близнецы.	Torres Gemelas activadas.	Tours jumelles activées.	Zwillingstürme aktiv.	Torri Gemelle attive.	Torres Gêmeas ativas.
-Waterfall ·   	瀑布   ·   	Waterfall ·   	瀑布   ·   	滝 ·   	Водопад ·   	Cascada ·   	Cascade ·   	Wasserfall ·   	Cascata ·   	Cachoeira ·   
+Waterfall ·   	瀑布   ·   	Waterfall ·   	瀑布   ·   	滝 ·   	Водопад ·   	Cascada ·   	Cascade ·   	Wasserfall ·   	Cascata ·   	Cachoeira ·
 Disabled	已关闭	Disabled	已關閉	無効	Выкл.	Inactivo	Inactif	Aus	Disattivato	Desativado
 Buildings	建筑	Buildings	建築	建物	Здания	Edificios	Bâtiments	Gebäude	Edifici	Prédios
 Waterfalls	瀑布	Waterfalls	瀑布	滝	Водопады	Cascadas	Cascades	Wasserfälle	Cascate	Cachoeiras
 Filter	筛选	Filter	篩選	絞込	Поиск	Filtro	Filtre	Filter	Filtro	Filtro
 Clear	清除	Clear	清除	消去	Сброс	Borrar	Effacer	Löschen	Pulisci	Limpar
-Load visible terrain first ·   	按镜头画面优先加载地面   ·   	Load visible terrain first ·   	按鏡頭畫面優先載入地面   ·   	視野内の地表を優先 ·   	Сначала рельеф в кадре ·   	Priorizar terreno visible ·   	Priorité au terrain visible ·   	Sichtbares Gelände zuerst ·   	Prima il terreno visibile ·   	Priorizar terreno visível ·   
+Load visible terrain first ·   	按镜头画面优先加载地面   ·   	Load visible terrain first ·   	按鏡頭畫面優先載入地面   ·   	視野内の地表を優先 ·   	Сначала рельеф в кадре ·   	Priorizar terreno visible ·   	Priorité au terrain visible ·   	Sichtbares Gelände zuerst ·   	Prima il terreno visibile ·   	Priorizar terreno visível ·
 Off	关闭	Off	關閉	オフ	Выкл.	No	Non	Aus	Off	Não
 Add buildings and plants from local imagery	从本地影像识别数据补充楼体和植被	Add buildings and plants from local imagery	從本機影像辨識資料補充樓體和植被	ローカル画像から建物と植生を補完	Добавлять здания и растения по локальным снимкам	Añadir edificios y flora de imágenes locales	Ajouter bâtiments et plantes des images locales	Gebäude und Pflanzen aus lokalen Bildern ergänzen	Aggiungi edifici e piante da immagini locali	Adicionar prédios e plantas de imagens locais
 Waiting for Sol Earth	等待 Sol 地球	Waiting for Sol Earth	等待 Sol 地球	Solの地球待ち	Ожидание Земли Sol	Esperando Tierra de Sol	En attente de la Terre Sol	Warte auf Sol-Erde	Attesa Terra di Sol	Aguardando Terra de Sol
@@ -322,3 +322,14 @@ browse.strips	查看跑道	View runways	查看跑道	滑走路を見る	Взлё
 browse.padDetails	查看发射台	View pad	查看發射台	発射台を見る	Стартовый стол	Ver plataforma	Voir le pas de tir	Startrampe	Vedi rampa	Ver plataforma
 browse.mount	定位到发射台上空	View above pad	定位到發射台上空	発射台上空へ	Над площадкой	Sobre la plataforma	Au-dessus du pas de tir	Über der Rampe	Sopra la rampa	Sobre a plataforma
 browse.vab	VAB 发射起点	VAB launch start	VAB 發射起點	VAB 発射地点	Старт VAB	Salida del VAB	Départ du VAB	VAB-Startort	Partenza VAB	Partida do VAB
+contact.title	碰撞与耐久	Collisions and durability	碰撞與耐久	衝突と耐久性	Столкновения и прочность	Colisiones y durabilidad	Collisions et durabilité	Kollisionen und Haltbarkeit	Collisioni e durata	Colisões e durabilidade
+contact.solid	实体碰撞	Solid obstacles	實體碰撞	物理衝突	Твёрдые препятствия	Obstáculos sólidos	Obstacles solides	Feste Hindernisse	Ostacoli solidi	Obstáculos sólidos
+contact.tough	抗撞强度	Impact resistance	抗撞強度	耐衝撃性	Ударопрочность	Resistencia a impactos	Résistance aux chocs	Stoßfestigkeit	Resistenza agli urti	Resistência a impactos
+contact.structures	建筑与设施	Buildings and facilities	建築與設施	建物と施設	Здания и сооружения	Edificios e instalaciones	Bâtiments et installations	Gebäude und Anlagen	Edifici e strutture	Prédios e instalações
+contact.trunks	树干	Tree trunks	樹幹	木の幹	Стволы деревьев	Troncos de árboles	Troncs d’arbres	Baumstämme	Tronchi d’albero	Troncos de árvores
+contact.vehicles	道路车辆	Road vehicles	道路車輛	道路上の車両	Дорожный транспорт	Vehículos de carretera	Véhicules routiers	Straßenfahrzeuge	Veicoli stradali	Veículos rodoviários
+contact.roads	道路与街道设施	Roads and street furniture	道路與街道設施	道路と街路設備	Дороги и уличное оборудование	Vías y mobiliario urbano	Routes et mobilier urbain	Straßen und Stadtmobiliar	Strade e arredo urbano	Vias e mobiliário urbano
+contact.risk	撞上附近的实体障碍物可能损坏载具。跑道和发射平台仍照常支撑载具。	Nearby solid objects can damage your craft. Runways and launch platforms keep their existing support.	撞上附近的實體障礙物可能損壞載具。跑道和發射平台仍照常支撐載具。	近くの障害物に衝突すると機体が損傷することがあります。滑走路と発射台は従来どおり機体を支えます。	Столкновение с препятствием может повредить аппарат. Полосы и стартовые площадки по-прежнему служат опорой.	Chocar con un obstáculo cercano puede dañar tu nave. Las pistas y plataformas de lanzamiento siguen ofreciendo el mismo apoyo.	Un obstacle proche peut endommager votre véhicule. Les pistes et les pas de tir continuent de le soutenir.	Ein Aufprall auf feste Hindernisse kann das Fahrzeug beschädigen. Startbahnen und Startplattformen tragen es wie bisher.	L’urto con un ostacolo vicino può danneggiare il veicolo. Piste e piattaforme di lancio continuano a sostenerlo.	Bater em obstáculos próximos pode danificar o veículo. Pistas e plataformas de lançamento continuam dando o mesmo suporte.
+contact.resist	勾选一类物体可使其抵御轻微撞击。猛烈撞击仍可能造成损坏。	Tick a group to resist light impacts. Stronger hits can still cause damage.	勾選一類物體可使其抵禦輕微撞擊。猛烈撞擊仍可能造成損壞。	選択した種類の物体は軽い衝撃に耐えます。強い衝撃では損傷することがあります。	Отмеченные группы выдерживают слабые удары. Сильные удары всё ещё могут нанести урон.	Marca un grupo para que resista golpes leves. Los golpes fuertes aún pueden causar daños.	Cochez un groupe pour qu’il résiste aux chocs légers. Les chocs violents peuvent encore causer des dégâts.	Markierte Gruppen halten leichten Stößen stand. Starke Stöße können weiterhin Schäden verursachen.	Seleziona un gruppo per renderlo resistente agli urti lievi. Gli urti forti possono ancora causare danni.	Marque um grupo para que ele resista a impactos leves. Impactos fortes ainda podem causar danos.
+contact.reset	恢复易损模式	Restore easy damage	恢復易損模式	壊れやすい設定に戻す	Вернуть низкую прочность	Restaurar modo frágil	Rétablir le mode fragile	Geringe Festigkeit wiederherstellen	Ripristina modalità fragile	Restaurar modo frágil
+contact.default	可选碰撞和额外抗撞强度默认均关闭。	All optional collisions and extra resistance are off by default.	可選碰撞和額外抗撞強度預設皆關閉。	初期設定では追加の衝突判定と耐衝撃性の強化はすべてオフです。	По умолчанию дополнительные столкновения и усиление прочности отключены.	Las colisiones opcionales y la resistencia adicional están desactivadas por defecto.	Les collisions facultatives et la résistance accrue sont désactivées par défaut.	Optionale Kollisionen und erhöhte Stoßfestigkeit sind standardmäßig aus.	Le collisioni opzionali e la resistenza extra sono disattivate per impostazione predefinita.	As colisões opcionais e a resistência extra ficam desativadas por padrão.

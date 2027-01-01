@@ -40,8 +40,16 @@ namespace ReCivil
             }
             static double RunwayDelta(double value)=>value-360*Math.Floor((value+180)/360);
             public void Protect(Grid grid){
-                if(!Measured)return;
+                if(!Enabled)return;
                 var p=grid.Local(Latitude,Longitude);
+                if(!Measured){
+                    grid.ExcludeTraffic(new Grid.Clearance(p-Vector2.up*Radius,p+Vector2.up*Radius,Radius*2));
+                    return;
+                }
+                grid.ExcludeTraffic(Runway.Offset(p,90));
+                grid.ExcludeTraffic(Pad.Offset(p,110));
+                var a=p+Pad.Centre;var b=p+Runway.Centre;
+                if((b-a).sqrMagnitude>1)grid.ExcludeTraffic(new Grid.Clearance(a,b,320));
                 var tile=Vector2.one*(grid.Size*.5f+50);
                 Reserve(grid,Runway.Offset(p,0),tile);
                 Reserve(grid,Pad.Offset(p,0),tile);

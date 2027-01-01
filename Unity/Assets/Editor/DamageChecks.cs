@@ -9,7 +9,32 @@ public static class DamageChecks {
     static void Check(bool value,string message){
         if(!value)throw new InvalidOperationException("Damage: "+message);
     }
+    static void Attachments(){
+        var housing=new Housing(220);
+        var ring=new List<Vector2>{new Vector2(1,1),new Vector2(1,8),new Vector2(8,8),new Vector2(8,1)};
+        int id=housing.Add(new List<List<Vector2>>{ring},ring[0],ring[2],-2,10,0,49,0,0,1);
+        var lot=housing.All[id-1];
+        int plain=District.SolidSurface(lot).Triangles;
+        var details=new Batch{Seed=id};
+        // The canopy crosses a grid boundary. The plant is entirely above
+        // the old lot bounds. Empty space between them must remain open.
+        details.Face(new Vector3(-2,3,2),new Vector3(-2,3,6),new Vector3(1,3,6),new Vector3(1,3,2),0);
+        details.Face(new Vector3(3,10,2),new Vector3(3,10,6),new Vector3(3,13,6),new Vector3(3,13,2),0);
+        housing.IndexDetails(details);
+        Vector3 a=new Vector3(-1,4,4),b=a+Vector3.down*2;
+        Vector3 c=new Vector3(2,12,4),d=c+Vector3.right*2;
+        Check(housing.First(a,b,null,out var t)==lot && Mathf.Abs(t-.5f)<.001f &&
+              housing.First(c,d,null,out t)==lot && Mathf.Abs(t-.5f)<.001f &&
+              housing.First(c,d,new HashSet<int>{lot.Stamp},out _)==null &&
+              housing.First(a+Vector3.up*2,b+Vector3.up*2,null,out _)==null &&
+              housing.First(a,b,null,out _,false)==null,"fixture hits and exclusions");
+        Check(lot.ContactTop==13 && lot.Top==10 && District.SolidSurface(lot).Triangles==plain+4 &&
+              StructureHealth.Exposure(lot,a,2,out var hit)>.49f &&
+              StructureHealth.Resolve(lot,hit,Vector3.down*20,100).Alignment>.99f,
+              "fixture solid surface, blast and normal");
+    }
     public static void Basic(){
+        Attachments();
         var mesh=new Batch();
         mesh.Tri(new Vector3(-6,0,-4),new Vector3(6,0,-4),new Vector3(0,0,6),0xffffff);
         var near=new Housing(2500);
@@ -55,6 +80,22 @@ public static class DamageChecks {
               !target.InRange(new Vector3(5,273.01f,3),250,out _) &&
               near.ProximitySite.InRange(Vector3.up*250,250,out _) &&
               !near.ProximitySite.InRange(Vector3.up*250.01f,250,out _),"regional range");
+        // Ground differs by six metres between opposite corners. The
+        // facade is physically present below the high terrain sample.
+        target.Base=6;
+        var downhill=new Vector3(1,1,5);
+        var lowerWall=new Vector3(3,1,5);
+        Check(target.Sweep(downhill,new Vector3(5,1,5),out var entry) &&
+              Mathf.Abs(entry-.5f)<.0001f &&
+              StructureHealth.Resolve(target,lowerWall,Vector3.right*20,100).Alignment>.99f &&
+              StructureHealth.Exposure(target,downhill,4,out var lowerHit)>.49f &&
+              (lowerHit-lowerWall).sqrMagnitude<.0001f &&
+              target.InRange(downhill,2,out _),"downhill frontage");
+        target.Floor=4;
+        Check(!target.Sweep(downhill,new Vector3(5,1,5),out _) &&
+              !target.InRange(downhill,2,out _) &&
+              StructureHealth.Exposure(target,downhill,3,out _)==0,
+              "open space beneath elevated wing");
         var burst=new StructureHealth.ContactBurst();
         Check(burst.Increment(1,11)==11 && burst.Increment(1.02f,8)==0 &&
             burst.Increment(1.06f,110)==99 && burst.Increment(1.14f,110)==0 &&

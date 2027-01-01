@@ -191,7 +191,7 @@ static class DamageReview {
     // A reflective cladding style alone can pass the geometry and contact
     // tests but stay black at night. Check occupied, mapped facade area in
     // both generated meshes, including a full window bank in each quadrant.
-    static void CheckOffices(string id,Batch b,int lod){
+    static void CheckOffices(string id,Batch b,int lod,Batch panes){
         switch(id){
             case "SHITCB":case "SHITCA":case "SHITCAndaz":case "SHITCMall":
             case "SHOneITC":case "SHTwoITC":case "Glories":case "Shanghai":
@@ -216,6 +216,15 @@ static class DamageReview {
         if(id=="101"||id=="Shard"||id=="ICC"||id=="PingAn"||id=="Willis"||id=="Merdeka"){
             float top=id=="101"?508:id=="ICC"?484:id=="Willis"?527:
                       id=="Merdeka"?678.9f:id=="PingAn"?599.1f:309.6f;
+            if(id=="Shard"){
+                // The glazing ends at the architectural tip. A separate
+                // weather cap projects above the light on the top blade.
+                var glassStyle=(System.Collections.Generic.List<Vector2>)typeof(Batch).GetField("paramsUV",flags).GetValue(panes);
+                float tip=Enumerable.Range(0,panes.V.Count).Where(v=>(int)glassStyle[v].x==18)
+                    .Select(v=>panes.V[v].y).DefaultIfEmpty(0).Max();
+                if(Math.Abs(tip-top)>.003f)throw new Exception("Shard glazing height "+tip+" LOD "+lod);
+                top+=.316f;
+            }
             if(!Landmark.HasDistanceVariant(Landmark.All.First(m=>m.Id==id)) ||
                Math.Abs(b.V.Max(point=>point.y)-top)>.03f)throw new Exception(id+" wrong crown height or missing distance model");
         }
@@ -475,7 +484,7 @@ static class DamageReview {
                 if(lod==1 && far.Triangles==0)continue;
                 var source=lod==0?near:far;
                 CheckHarbour(mark.Id,source,lod);
-                CheckOffices(mark.Id,source,lod);
+                CheckOffices(mark.Id,source,lod,lod==0?glass:source);
                 var shell=new LandmarkShell(mark.Id,source,far,lod==0?glass:distantGlass);
                 var housing=new Housing(2500);housing.AddLandmark(shell,0);
                 var lot=housing.All[0];float hp=StructureHealth.Capacity(lot);

@@ -33,6 +33,7 @@ namespace ReCivil {
                 var a=origin+RotateWorks(bearing,new Vector2(centre,piece.South-3));
                 var b=origin+RotateWorks(bearing,new Vector2(centre,piece.North+3));
                 var zone=new Grid.Clearance(a,b,piece.East-piece.West+6);
+                grid.ExcludeTraffic(zone.Offset(Vector2.zero,45));
                 if(!zone.Overlaps(-half,half))continue;
                 grid.Clearances.Add(zone);
                 grid.RouteExclusions.Add(zone);
@@ -53,12 +54,14 @@ namespace ReCivil {
         bool fullSteel;
         readonly FacilitySurface towerFace=new FacilitySurface(),hoistFace=new FacilitySurface(),
             portFace=new FacilitySurface(),starboardFace=new FacilitySurface(),
-            serviceFace=new FacilitySurface(),plateFace=new FacilitySurface();
+            serviceFace=new FacilitySurface(),plateFace=new FacilitySurface(),
+            cableFace=new FacilitySurface(),pulleyFace=new FacilitySurface();
         bool TowerDown=>towerFace.LostSupport(new Vector3(0,143,-31));
-        bool HoistDown=>hoistFace.Collapsed || portFace.Collapsed || starboardFace.Collapsed;
+        bool HoistDown=>hoistFace.Collapsed || portFace.Collapsed || starboardFace.Collapsed || cableFace.Collapsed || pulleyFace.Collapsed;
         bool ServiceDown=>serviceFace.Collapsed || plateFace.Collapsed;
         bool Offline=>TowerDown || HoistDown || ServiceDown;
         void ClearMechanisms(){
+            cableFace.Dispose();pulleyFace.Dispose();
             plateFace.Dispose();serviceFace.Dispose();starboardFace.Dispose();portFace.Dispose();
             hoistFace.Dispose();towerFace.Dispose();towerGrade=null;fullSteel=false;
         }
@@ -97,7 +100,7 @@ namespace ReCivil {
         }
         bool CheckHardware(){
             bool standing=!TowerDown;
-            Visible(lift,standing);Visible(pulleys,standing);Visible(cables,standing && !hoistFace.Collapsed);
+            Visible(lift,standing);Visible(pulleys,standing);Visible(cables,standing && !hoistFace.Collapsed && !pulleyFace.Collapsed);
             Visible(left,!hoistFace.Collapsed);Visible(right,!hoistFace.Collapsed);
             Visible(disconnect,standing);Visible(shoe,!serviceFace.Collapsed);
             if(!Offline)return true;
@@ -106,6 +109,9 @@ namespace ReCivil {
             return false;
         }
         void FollowDeck(){
+            // Inverse of the free-span scale, so debris settles at the
+            // same world ground as the unscaled carriage components.
+            cableFace.SetFloor(-(height+4)/Mathf.Max(1,141-height));
             hoistFace.SetFloor(-height);
             portFace.SetFloor(-height);starboardFace.SetFloor(-height);
         }
