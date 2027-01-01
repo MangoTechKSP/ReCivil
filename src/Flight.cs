@@ -166,7 +166,7 @@ namespace ReCivil
                 }
                 StartToolbar();
                 PositionApi.Bind(this);
-                armory=new ArmoryBridge(ArmoryActive,ArmoryTrace,ArmoryBlast);
+                armory=new ArmoryBridge(ArmoryActive,ArmoryTrace,ArmoryBlast,ArmoryNuclearBlast);
                 Debug.Log("[ReCivil] Sol Earth ready | Alt+Y | OSMRoads="+osm+" | network="+online+" | mode="+mode);
             } catch(Exception e) {Debug.LogError("[ReCivil] Could not start: "+e);enabled=false;}
         }

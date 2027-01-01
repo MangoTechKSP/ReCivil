@@ -44,6 +44,22 @@ namespace BDArmory.Settings {
 }
 namespace BDArmory.FX {
     public enum Source {Rocket,Other}
+    public sealed class NukeFX {
+        public Vector3 Position{get;set;}
+        public float thermalRadius{get;set;}=750;
+        public float yield{get;set;}=.05f;
+        public bool isEMP=true;
+        public int Calls,Pulses;
+        bool fired;
+        public void Reset(){fired=false;}
+        public void Tick(bool delayed){
+            if(delayed || fired)return;
+            fired=true;CalculateBlastEvents();
+            if(isEMP)Pulses++;
+        }
+        // No stock collider or event list entry is required.
+        [MethodImpl(MethodImplOptions.NoInlining)] void CalculateBlastEvents(){Calls++;}
+    }
     public sealed class ExplosionFx {
         public Source ExplosionSource{get;set;}
         public Vector3 Position{get;set;}
@@ -96,15 +112,35 @@ namespace BDArmory.Weapons {
 static class Check {
     static void Require(bool ok,string reason){if(!ok)throw new Exception(reason);}
     static void Main(){
-        int rays=0,blasts=0;bool active=true;
+        int rays=0,blasts=0,nuclear=0;bool active=true;
+        float at=0,range=0,scale=0;
         float dmg=0,end=0,blast=0;
         var gun=new BDArmory.Bullets.PooledBullet();
         var rocket=new BDArmory.Bullets.PooledRocket();
         var light=new BDArmory.Weapons.ModuleWeapon();
         var fx=new BDArmory.FX.ExplosionFx();
+        var nuke=new BDArmory.FX.NukeFX();
+        void Fire(){nuke.Reset();nuke.Tick(false);}
         using(var bridge=new ArmoryBridge(()=>active,(a,b,v,h)=>{rays++;dmg=h;end=b.x;return true;},
-            (p,r,h)=>{blast=h;blasts++;})){
+            (p,r,h)=>{blast=h;blasts++;},(p,r,s)=>{nuclear++;at=p.x;range=r;scale=s;})){
             Require(bridge.Available,"hooks");
+            nuke.Tick(true);
+            Require(nuclear==0,"delay");
+            nuke.Position=new Vector3(-72);
+            nuke.Tick(false);nuke.Tick(false);
+            Require(nuclear==1 && at==-72 && range==750 && scale==1 && blasts==0 &&
+                nuke.Calls==1 && nuke.Pulses==1,"one rebased blast with additional EMP");
+            nuke.isEMP=false;nuke.Position=new Vector3(39);nuke.thermalRadius=120;
+            Settings.DMG_MULTIPLIER=25;Settings.BUILDING_DMG_MULTIPLIER=2;Fire();
+            Require(nuclear==2 && range==120 && at==39 && scale==.5f,"pool reuse and difficulty");
+            Settings.DMG_MULTIPLIER=0;Fire();Settings.DMG_MULTIPLIER=100;
+            Settings.BUILDING_DMG_MULTIPLIER=0;Fire();Settings.BUILDING_DMG_MULTIPLIER=1;
+            active=false;Fire();active=true;
+            Settings.PAINTBALL_MODE=true;Fire();Settings.PAINTBALL_MODE=false;
+            nuke.yield=0;Fire();nuke.yield=float.NaN;Fire();nuke.yield=1;
+            nuke.thermalRadius=float.PositiveInfinity;Fire();nuke.thermalRadius=-1;Fire();nuke.thermalRadius=100;
+            nuke.Position=new Vector3(float.NaN);Fire();nuke.Position=default;
+            Require(nuclear==2 && nuke.Calls==11 && nuke.Pulses==1,"invalid or suppressed blasts");
             gun.OnEnable();
             Require(!gun.CheckBulletCollisions(.02f) && !gun.CheckBulletCollisions(.02f) && gun.Calls==3,"result preservation");
             Require(rays==1 && Math.Abs(dmg-77.5f)<.001f && end==20,"one hit per pooled round");
@@ -127,7 +163,8 @@ static class Check {
             light.electroLaser=true;light.LaserBeam("demo");Require(rays==6,"EMP excluded");
         }
         gun.OnEnable();gun.CheckBulletCollisions(.02f);fx.Run();
-        Require(blasts==1 && rays==6 && fx.Calls==6,"clean unpatch");
+        Fire();
+        Require(nuclear==2 && nuke.Calls==12 && blasts==1 && rays==6 && fx.Calls==6,"clean unpatch");
         Console.WriteLine("Armory adapter checks passed");
     }
 }

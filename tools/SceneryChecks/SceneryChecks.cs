@@ -24,6 +24,7 @@ namespace ReCivil {
             Console.WriteLine("PASS swept actor contact, resistance and serial protection");
             LodContacts.Check();
             Console.WriteLine("PASS near and distant power, glazing, missing contacts and collapse");
+            Destruction.CheckArmory();
             ForestChecks.Run(data);
         }
     }

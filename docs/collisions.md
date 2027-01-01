@@ -4,6 +4,16 @@ Open the ReCivil flight window from the game toolbar or the ReCam shortcut and s
 
 For a forgiving flight, leave everything off. A glancing pass can damage scenery without turning a wall into a physical obstacle. **Restore easy damage** clears all six options in one action. It leaves the master damage setting, existing damage and flight support settings alone. Use **Repair all** to reset damage.
 
+## BDArmory Plus
+
+ReCivil observes ordinary explosions and nuclear detonations separately. Neither requires solid building colliders. Enable **Impact damage** and **BDArmory building damage** in flight. Both default to on. Paintball mode, zero global damage or zero building damage in BDArmory suppress the effect. Map view, pause, relocation and warp above 4× suspend the adapter.
+
+Only active, loaded scenery participates. Disabling ordinary buildings leaves registered facilities and landmarks eligible. Nuclear damage uses BDArmory's reported game radius and the distance to the nearest modeled surface, including roofs and glazing. Close hits can collapse a tower. Hits near the edge may leave a breach. Building resistance still applies. EMP and visual effects do not create additional hits.
+
+Damage is recorded immediately. ReCivil replaces up to three building meshes per frame, or one in the lighter mode. A dense district may take time to settle. **Repair all** clears flight damage, including ground-cover clearings.
+
+The expected connection line in KSP.log is `[ReCivil] BDArmory connected: nuclear explosions`. A missing or incompatible NukeFX interface leaves other supported channels available. Third-party effects that bypass both `NukeFX` and `ExplosionFx` are outside this integration.
+
 ## Solid obstacles
 
 Choose buildings and facilities, tree trunks, both or neither. An enabled solid obstacle can stop or damage your craft. Keep clear of walls and trunks while changing these settings. Existing runway, apron, platform and tower support have separate controls. Changing these switches does not enable a departure site.

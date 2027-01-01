@@ -77,7 +77,7 @@ namespace ReCivil {
         }
         readonly Material city;
         readonly Shader dust;
-        readonly FireWeather fireWeather=new FireWeather();
+        readonly FireWeather fireWeather;
         public int Quality {get;set;}=2;
         public bool Ordinary {get;set;}=true;
         public int Total{get;private set;}
@@ -88,6 +88,7 @@ namespace ReCivil {
         public Action<Vector3,bool> Disturbance;
         public readonly BurnSites Burns;
         public Destruction(Shader shader,Material shared,CelestialBody earth,List<Area> areas){
+            fireWeather=new FireWeather();
             cities=areas;Burns=new BurnSites(earth,areas,shader);
             // The flight owns this material. Damage masks are per renderer on
             // the intact tile. Sharing its material keeps the moving shell and

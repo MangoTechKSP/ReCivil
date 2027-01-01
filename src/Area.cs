@@ -59,6 +59,7 @@ namespace ReCivil
         public readonly byte[] Flags;
         public readonly List<Gardens.Sprig> Understory;
         internal HashSet<Vector2> CutRoots;
+        internal TreeContacts.Clearings Cleared;
         internal sealed class Burn {
             internal Scorch Pattern;
             internal int Seed;
@@ -96,7 +97,8 @@ namespace ReCivil
         readonly Bounds facilityEnvelope;
         int facilityMaskRevision;
         internal bool Solid=true;
-        internal string DamageKey=>facilityKey??G.Id;
+        string damageKey;
+        internal string DamageKey=>facilityKey??(damageKey??(damageKey=G.Id));
         internal Area(string key,GameObject root,Housing housing,MeshRenderer[] parts=null){
             facilityParts=parts;
             Root=root;G=Apron;Housing=housing;facilityKey="facility/"+key;
@@ -780,6 +782,7 @@ namespace ReCivil
                         if(sq>=radius*radius || nearKsc && site.Excludes(ksc,point,3) || exclusions.Hides(point))continue;
                         if(!view.Contains(world.MultiplyPoint3x4(point),2))continue;
                         if(a.CutRoots!=null && a.CutRoots.Contains(new Vector2(point.x,point.z)))continue;
+                        if(a.Cleared!=null && a.Cleared.Contains(point))continue;
                         if(a.Burns!=null && a.CharAt(new Vector2(point.x,point.z),Time.time)>.35f)continue;
                         float scale=item.Scale*Mathf.Clamp01((radius-Mathf.Sqrt(sq))*.08f);
                         int id=item.Model;
@@ -830,6 +833,7 @@ namespace ReCivil
                     float h=cell.Height;
                     if(h<=0)continue;
                     var point=Batch.P(p,h-.055f);
+                    if(a.Cleared!=null && a.Cleared.Contains(point))continue;
                     if(nearKsc && site.Excludes(ksc,point,3))continue;
                     float d=(cam-point).sqrMagnitude;if(d>tuft*tuft || exclusions.Hides(point) || !view.Contains(world.MultiplyPoint3x4(point),3))continue;
                     float fade=Mathf.Clamp01((tuft-Mathf.Sqrt(d))/14);
@@ -879,6 +883,7 @@ namespace ReCivil
                         float h=cell.Height;
                         if(h<=0 || h>1850)continue;
                         var point=Batch.P(p,h-.055f);
+                        if(a.Cleared!=null && a.Cleared.Contains(point))continue;
                         // A low pass sees more of the lawn than an eye at
                         // ground level. Keep the vertical cutoff within the
                         // primary 55/32 m range, including at reduced detail.

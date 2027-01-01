@@ -35,10 +35,37 @@ namespace ReCivil {
     }
 
     internal sealed partial class TreeContacts {
+        // A large event can cover millions of potential grass samples. Keep
+        // its sphere in tile space and test only roots actually visited by
+        // rendering or contact queries. Heights matter on steep terrain.
+        internal sealed class Clearings {
+            struct Sphere {
+                internal Vector3 Centre;
+                internal float Radius;
+            }
+            readonly List<Sphere> cuts=new List<Sphere>();
+            internal void Add(Vector3 centre,float radius){
+                for(int i=cuts.Count-1;i>=0;i--){
+                    var old=cuts[i];
+                    float gap=(centre-old.Centre).magnitude;
+                    if(gap+radius<=old.Radius)return;
+                    if(gap+old.Radius<=radius)cuts.RemoveAt(i);
+                }
+                cuts.Add(new Sphere{Centre=centre,Radius=radius});
+            }
+            internal bool Contains(Vector3 root){
+                for(int i=cuts.Count-1;i>=0;i--){
+                    var s=cuts[i];
+                    if((root-s.Centre).sqrMagnitude<=s.Radius*s.Radius)return true;
+                }
+                return false;
+            }
+        }
         // Detached tiles retain coordinates and value types only. Key by XY in the
         // local horizontal frame, never by a transient cache index or world height.
         sealed class Page {
             public HashSet<Vector2> Cut;
+            public Clearings Cleared;
             public readonly Dictionary<Vector2,Timber> Wild=new Dictionary<Vector2,Timber>();
             public readonly Dictionary<Vector2,Timber> Placed=new Dictionary<Vector2,Timber>();
         }
@@ -51,9 +78,10 @@ namespace ReCivil {
             if(a.G.Distant || a.Canopy==null)return;
             int key=Key(a.G);
             pages.TryGetValue(key,out var page);
-            if(a.CutRoots!=null){
+            if(a.CutRoots!=null || a.Cleared!=null){
                 if(page==null)pages[key]=page=new Page();
                 page.Cut=a.CutRoots;
+                page.Cleared=a.Cleared;
             }
             foreach(var group in a.Canopy.Groups){
                 if(group.Broken==null)continue;
@@ -65,6 +93,7 @@ namespace ReCivil {
         public void Restore(Area a){
             if(a.G.Distant || a.Canopy==null || !pages.TryGetValue(Key(a.G),out var page))return;
             a.CutRoots=page.Cut;
+            a.Cleared=page.Cleared;
             if(page.Placed.Count+page.Wild.Count==0)return;
             foreach(var group in a.Canopy.Groups)foreach(var t in group.Items){
                 if(!(t.Placed?page.Placed:page.Wild).TryGetValue(Ground(t.Centre),out var snap))continue;
@@ -74,7 +103,7 @@ namespace ReCivil {
         }
         public void Repair(List<Area> areas){
             pages.Clear();candidate=default;ClearSolids();
-            foreach(var a in areas)a.CutRoots=null;
+            foreach(var a in areas){a.CutRoots=null;a.Cleared=null;}
             Reset(areas);
         }
 
@@ -304,7 +333,12 @@ namespace ReCivil {
                         BreakTree(a,cell,tree,axis);
                     }
                 }
-                if(!placed)GroundSweep(a,path,filter,lite,false,radius);
+                if(placed)continue;
+                if(radius<100)GroundSweep(a,path,filter,lite,false,radius);
+                else{
+                    if(a.Cleared==null)a.Cleared=new Clearings();
+                    a.Cleared.Add(p,radius);
+                }
             }
         }
         void TryRoot(Area a,Path path,Filter filter,Vector3 p,int id,float scale,bool query,float radius){
@@ -313,7 +347,7 @@ namespace ReCivil {
                 Mathf.Min(path.A.z,path.B.z)-path.Half.z>p.z+scale ||
                 Mathf.Max(path.A.z,path.B.z)+path.Half.z<p.z-scale || !filter.Low(p))return;
             var key=Ground(p);
-            if(a.CutRoots!=null && a.CutRoots.Contains(key))return;
+            if(a.CutRoots!=null && a.CutRoots.Contains(key) || a.Cleared!=null && a.Cleared.Contains(p))return;
             bool grass=id==3 || id==Foliage.LightGrass;
             float width=scale*(grass?.87f:id==Foliage.Sapling?.53f:.45f);
             float y=scale*(grass?.33f:id==Foliage.Sapling?1.03f:.48f);

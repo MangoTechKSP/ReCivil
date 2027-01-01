@@ -2,6 +2,12 @@
 
 The headless suite checks generated geometry, local motion, collisions, data loading and packaging. Use a disposable save on a GPU-equipped computer for the following checks. The coordinates describe simulated locations. They are unsuitable for navigation.
 
+## Optional BDArmory Plus integration
+
+Check KSP.log for the nuclear explosions connection. In a disposable flight, keep solid collisions off, enable both damage controls and load a district with ordinary buildings and a landmark. Trigger one delayed NukeFX event and check that the count stays unchanged during the delay, then increases once per affected building. Check that adjacent tiles and landmark roofs respond. Allow the mesh queue to drain. Switch detail levels, leave the district and return. Confirm that damage survives without a second blast. Use **Repair all** and verify the buildings and ground cover return.
+
+Repeat with paintball mode on, with each damage control disabled in turn and with a zero building multiplier. Confirm no blast damage in each case. Restore normal settings and check a conventional explosion separately.
+
 ## Airports
 
 On a backed-up save, choose a small plane and test a terminal on each side of a runway. Compare the selected apron with the offline diagram. Confirm that the plane faces the taxiway. Taxi slowly across the seam to the parallel strip, turn at both exits and cross onto the runway. Check for wheel snags and terrain clipping. Inspect one turn with a remote camera and check map transitions. With the craft clear of the deck, turn off taxiway contact and revisit the Space Center. A saved apron departure should disappear. Choose a runway end and check that it returns. Confirm that unselected and third-party sites are unchanged.

@@ -17,13 +17,14 @@ namespace ReCivil {
         readonly Dictionary<object,Vector3> stops=new Dictionary<object,Vector3>();
         readonly Func<bool> enabled;
         readonly Func<Vector3,Vector3,Vector3,float,bool> ray;
-        readonly Action<Vector3,float,float> blast;
+        readonly Action<Vector3,float,float> blast,nuclear;
         Harmony harmony;
         bool fault;
         public bool Available=>installed.Count!=0 && !fault;
         Func<object,bool> paint,fx,pulse,ripple,heat,emp;
         Func<object,float> global,building,kinetic,power,range,modifier,laser;
-        Func<object,Vector3> centre;
+        Func<object,Vector3> centre,nuclearCentre;
+        Func<object,float> nuclearRange,nuclearYield;
         Func<object,RaycastHit> hit;
         Func<object,int> barrel,source;
         Func<object,LineRenderer[]> beams;
@@ -49,8 +50,9 @@ namespace ReCivil {
             var access=Expression.MakeMemberAccess(shared?null:Expression.Convert(param,type),member);
             return Expression.Lambda<Func<object,T>>(Expression.Convert(access,typeof(T)),param).Compile();
         }
-        public ArmoryBridge(Func<bool> active,Func<Vector3,Vector3,Vector3,float,bool> direct,Action<Vector3,float,float> explosion){
-            enabled=active;ray=direct;blast=explosion;
+        public ArmoryBridge(Func<bool> active,Func<Vector3,Vector3,Vector3,float,bool> direct,
+                            Action<Vector3,float,float> explosion,Action<Vector3,float,float> detonation){
+            enabled=active;ray=direct;blast=explosion;nuclear=detonation;
             foreach(var assembly in AppDomain.CurrentDomain.GetAssemblies()){
                 if(assembly.IsDynamic || assembly.GetName().Name!="BDArmory")continue;
                 try{Connect(assembly);}
@@ -99,6 +101,15 @@ namespace ReCivil {
                 }
                 Patch(type,"CalculateBlastEvents",null,nameof(AfterBlast));
             });
+            // NukeFX is a separate pool. The blast pass runs once after the
+            // delay and origin shift, even when no stock collider was hit.
+            Channel("nuclear explosions",()=>{
+                var type=a.GetType("BDArmory.FX.NukeFX",true);
+                nuclearCentre=Read<Vector3>(type,"Position");
+                nuclearRange=Read<float>(type,"thermalRadius");
+                nuclearYield=Read<float>(type,"yield");
+                Patch(type,"CalculateBlastEvents",null,nameof(AfterNuclearBlast));
+            });
             Channel("bullets",()=>{
                 var type=a.GetType("BDArmory.Bullets.PooledBullet",true);
                 var info=a.GetType("BDArmory.Bullets.BulletHit",true);
@@ -146,6 +157,19 @@ namespace ReCivil {
                 if(b.source!=null && b.blastFactors.TryGetValue(b.source(__instance),out var factor))scale*=factor(null);
                 float hp=b.power(__instance)*scale*b.modifier(__instance)*160;
                 if(hp>0 && hp<float.PositiveInfinity)b.blast(b.centre(__instance),b.range(__instance),hp);
+            }catch(Exception e){b.Fail(e);}
+        }
+        static void AfterNuclearBlast(object __instance){
+            var b=live;if(b==null)return;
+            try{
+                float scale=b.Scale();
+                if(!(scale>0 && scale<float.PositiveInfinity))return;
+                float radius=b.nuclearRange(__instance),power=b.nuclearYield(__instance);
+                var p=b.nuclearCentre(__instance);
+                if(!(radius>0 && radius*radius<float.PositiveInfinity && power>0 && power<float.PositiveInfinity &&
+                    p.sqrMagnitude<float.PositiveInfinity))return;
+                // isEMP requests an additional pulse. It does not cancel the blast.
+                b.nuclear(p,radius,scale);
             }catch(Exception e){b.Fail(e);}
         }
         struct Shot {
