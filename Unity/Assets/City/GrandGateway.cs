@@ -182,79 +182,138 @@ namespace ReCivil {
                 }
                 Head();
             }
-            // A blue plant screen faces the plaza. A separate translucent sail
-            // behind it rises towards the centreline of the twin composition.
+            // The two round lanterns rise towards each other. The highest
+            // point is inside the circular plan, not on the perimeter.
             void Head(){
                 var along=T(.70710678f,0,.70710678f);
                 var face=T(.70710678f,0,-.70710678f);
-                int n=far?16:32;
-                var front=new Vector3[n+1];var back=new Vector3[n+1];
-                for(int j=0;j<=n;j++){
-                    float a=Pi*j/n;
-                    var d=along*(15.59f*Mathf.Cos(a)-.85f);
-                    front[j]=d+face*(-4.8f+3.1f*Mathf.Sin(a));
-                    back[j]=d+face*(-4.8f-7.37f*Mathf.Sin(a));
-                }
-
-                float Rise(int j){
-                    float f=.5f+.5f*Mathf.Cos(Pi*j/n);
-                    return 234.6f+27.4f*Mathf.Sqrt(f*(2-f));
-                }
-                // Both sail skins meet at the same high tip at either detail level.
-                // Keep this aperture on the tower circuit, above the office roof lights.
-                m.ObstructionHead(World(Y(front[0],Rise(0)+.16f)));
-                for(int k=0;k<n;k++){
-                    var a=Y(front[k],Rise(k));var b=Y(front[k+1],Rise(k+1));
-                    var c=Y(back[k+1],Rise(k+1));var d=Y(back[k],Rise(k));
-                    void Cap(Vector3 x,Vector3 y,Vector3 z){
-                        if(Vector3.Cross(y-x,z-x).y<0)m.Tri(World(x),World(z),World(y),0x99a9a9,41);
-                        else m.Tri(World(x),World(y),World(z),0x99a9a9,41);
-                    }
-                    if(k+1<n)Cap(a,b,c);
-                    if(k>0)Cap(a,c,d);
-                }
-                for(int side=0;side<2;side++)for(int j=0;j<n;j++){
-                    var a=side==0?front[j]:back[j];var b=side==0?front[j+1]:back[j+1];
-                    float l=Rise(j),r=Rise(j+1);
-                    if((side==0)==mirror){var swap=a;a=b;b=swap;float h=l;l=r;r=h;}
-                    var t=(b-a).normalized;
-                    var normal=Vector3.Cross(t,U);
-                    int gain=side==0?(far?122:178):(far?110:156);
-                    // The separate lamp bank is brighter towards the inside
-                    // of the sail. Its light still follows the tower circuit.
-                    int first=m.V.Count;
-                    Glow(Y(a,225),Y(b,225),Y(b,r),Y(a,l),0xffde80,gain);
-                    int lowerGain=Mathf.RoundToInt(gain*.73f),upper=Mathf.RoundToInt(gain*1.06f);
-                    m.SetLamp(first,(byte)lowerGain);m.SetLamp(first+1,(byte)lowerGain);
-                    m.SetLamp(first+2,(byte)upper);m.SetLamp(first+3,(byte)upper);
-                    if(far){
-                        var x=normal*.07f;
-                        var p=Y(a+x,225);var q=Y(a+x+t*.15f,225);
-                        Quad(p,q,Y(q,l-.11f),Y(p,l-.11f),Frame,41);
-                        continue;
-                    }
-                    var delta=normal*.082f;
-                    Pane(Y(a+delta,225),Y(b+delta,225),Y(b+delta,r),Y(a+delta,l),0x90acb6);
-                    Beam(Y(a+delta,225),Y(a+delta,l-.08f),.062f,Frame,41,3);
-                    Beam(Y(a+delta,l-.08f),Y(b+delta,r-.08f),.078f,0x82959a,41,3);
-                    for(float y=227.2f;y<Mathf.Min(l,r)-.21f;y+=2.4f)
-                        Quad(Y(a+delta,y),Y(b+delta,y),Y(b+delta,y+.091f),Y(a+delta,y+.091f),Frame,41);
-                }
-                var lower=new Vector3[n];
+                var centre=along*(-.92f)-face*5.08f;
+                const float baseY=224.9f, radius=12.58f, spring=245.36f, lift=16.4f;
+                const float cosine=.866025404f;
+                int n=far?24:48, courses=far?6:12;
+                // Tilting the spring line and rounding the section separately
+                // gives a steep low shoulder and a convex end-on silhouette.
+                // Both meshes sample the true crest at 30 degrees of latitude.
+                var directions=new Vector3[n];
                 for(int i=0;i<n;i++){
-                    float t=2*Pi*i/n;
-                    lower[mirror?n-i-1:i]=along*(11.4f*Mathf.Cos(t))+face*(5.1f+6.66f*Mathf.Sin(t));
+                    float a=(mirror?-2:2)*Pi*i/n;
+                    directions[i]=along*Mathf.Cos(a)+face*Mathf.Sin(a);
                 }
-                Zone(lower,224.9f,237.15f,1,0x526e82,18);
-                Flat(Level(lower,237.15f),0x677984);
-                Zone(lower,237.15f,237.57f,1,0x8297a5,41);
+                Vector3 Dome(int i,int j){
+                    if(j==courses)return Y(centre,spring+.5f*lift);
+                    float angle=.5f*Pi*j/courses;
+                    var radial=directions[i]*Mathf.Cos(angle);
+                    float slope=cosine*Vector3.Dot(radial,along)+.5f*Mathf.Sin(angle);
+                    return Y(centre+radial*radius,spring+lift*slope);
+                }
+                var datum=Y(centre,spring);
+                Vector3 Liner(Vector3 p)=>datum+(p-datum)*.986f;
+                var rim=new Vector3[n];
+                var foot=new Vector3[n];
+                for(int i=0;i<n;i++){
+                    rim[i]=Dome(i,0);
+                    foot[i]=Y(rim[i],baseY);
+                }
+                // The warm diffusing screen sits behind a continuous clear
+                // weather skin. Style 30 keeps its blue-grey daylight finish
+                // and carries the disconnectable night circuit at both LODs.
+                const int screen=0x56869a, pane=0x9bbdca, rib=0x476371;
+                int power=far?184:232;
+                for(int i=0;i<n;i++){
+                    int k=(i+1)%n;
+                    var a=foot[i];var b=foot[k];var c=rim[k];var d=rim[i];
+                    var x=Liner(d);var z=Liner(c);
+                    int start=m.V.Count;
+                    Quad(Y(x,baseY),Y(z,baseY),z,x,screen,30);
+                    Lamp(start,power);
+                    m.SetLamp(start,(byte)(power*3/4));
+                    m.SetLamp(start+1,(byte)(power*3/4));
+                    if(!far && clear!=null)Pane(a,b,c,d,pane);
+                    // Posts meet a closed transfer ring on the office slab.
+                    // Shape the top and bottom collars right through the cavity.
+                    Quad(a,b,b+U*.35f,a+U*.35f,Frame,41);
+                    Quad(a+U*.35f,b+U*.35f,Y(z,baseY+.35f),Y(x,baseY+.35f),Alu,41);
+                    Quad(d,c,z,x,rib,41);
+                    Beam(a,d,far?.104f:.083f,rib,41,far?3:4);
+                    Beam(d,c,.096f,Frame,41,4);
+                    if(!far){
+                        // Trim the last transom to the inclined spring line.
+                        for(float h=227.35f;h<Mathf.Max(c.y,d.y)-.15f;h+=2.36f){
+                            float u=0,v=1,level=h+.13f;
+                            if(d.y<level)u=(level-d.y)/(c.y-d.y);
+                            if(c.y<level)v=(level-d.y)/(c.y-d.y);
+                            if(v-u<.04f)continue;
+                            var p=Y(Vector3.Lerp(a,b,u),h);
+                            var q=Y(Vector3.Lerp(a,b,v),h);
+                            var bias=(directions[i]+directions[k])*.012f;
+                            Quad(p+bias,q+bias,q+bias+U*.085f,p+bias+U*.085f,rib,41);
+                            if(h+1.15f<Mathf.Min(c.y,d.y))
+                                Glow(p-bias*3+U*.09f,q-bias*3+U*.09f,q-bias*3+U*.24f,p-bias*3+U*.24f,0xffcc65,161);
+                        }
+                    }
+                }
+                // Latitude rings share their edges with the cylindrical wall.
+                // The final band closes with real triangles at a single pole.
+                var previous=rim;
+                var next=new Vector3[n];
+                for(int row=1;row<=courses;row++){
+                    for(int i=0;i<n;i++)next[i]=Dome(i,row);
+                    for(int i=0;i<n;i++){
+                        int k=(i+1)%n;
+                        var a=previous[i];var b=previous[k];var c=next[k];var d=next[i];
+                        int start=m.V.Count;
+                        if(row==courses){
+                            m.Tri(World(Liner(a)),World(Liner(b)),World(Liner(d)),screen,30);
+                            if(!far && clear!=null)clear.Tri(World(a),World(b),World(d),pane,18);
+                        }else{
+                            Quad(Liner(a),Liner(b),Liner(c),Liner(d),screen,30);
+                            if(!far && clear!=null)Pane(a,b,c,d,pane);
+                        }
+                        Lamp(start,power);
+                        if(!far && row<courses)Beam(d,c,.047f,rib,41,3);
+                        if(i%(far || row<=courses-3?2:4)==0)
+                            Beam(a,d,far?.072f:.056f,Alu,41,3);
+                    }
+                    var swap=previous;previous=next;next=swap;
+                }
+                var high=Dome(0,courses/3);
+                // A short lantern socket closes the gap to the outer purlin.
+                // The centre of the socket cap keeps the 262 m model datum.
+                Drum(8,.28f,.17f,261.38f,262,0x6b4841,41,high.x,high.z);
+                m.ObstructionHead(World(Y(high,262.16f)));
+
+                // Curved blue mechanical wing. Its rear wall follows the
+                // round lantern with an inspection gap all the way round.
+                int spans=far?12:24;
+                const float inner=13.08f,outer=20.25f,deck=237.15f;
+                Vector3 Branch(int i,float r){
+                    float a=(mirror?1:-1)*(.257f*Pi)*(i*2f/spans-1);
+                    return centre+(face*Mathf.Cos(a)+along*Mathf.Sin(a))*r;
+                }
+                for(int i=0;i<spans;i++){
+                    var a=Branch(i,outer);var b=Branch(i+1,outer);
+                    var c=Branch(i+1,inner);var d=Branch(i,inner);
+                    void Wall(Vector3 p,Vector3 q){
+                        Quad(Y(p,baseY),Y(q,baseY),Y(q,deck),Y(p,deck),0x456a85,18);
+                        Quad(Y(p,deck),Y(q,deck),Y(q,deck+.34f),Y(p,deck+.34f),SteelBlue,41);
+                        if(!far)Beam(Y(p,baseY),Y(p,deck+.34f),.058f,Alu,41,3);
+                    }
+                    Wall(a,b);Wall(c,d);
+                    if(i==0)Wall(d,a);
+                    if(i+1==spans)Wall(b,c);
+                    Quad(Y(a,deck),Y(b,deck),Y(c,deck),Y(d,deck),0x64757e,41);
+                    if(!far)for(int j=1;j<=4;j++){
+                        var u=Y(a+(a-centre)*.002f,baseY+2.42f*j);
+                        var v=Y(b+(b-centre)*.002f,u.y);
+                        Quad(u,v,v+U*.079f,u+U*.079f,Frame,41);
+                    }
+                }
                 if(far)return;
-                for(int j=0;j<n;j++)Beam(Y(lower[j],224.95f),Y(lower[j],237.57f),.069f,Alu,41,3);
                 for(int j=0;j<4;j++){
-                    var p=along*((j-1.5f)*4.1f)+face*5.1f;
-                    Drum(12,1.65f,1.65f,237.15f,237.66f,Frame,41,p.x,p.z);
-                    Drum(12,1.34f,1.34f,237.66f,237.75f,DarkBlue,41,p.x,p.z);
-                    for(int i=-3;i<=3;i++)Beam(Y(p+along*.29f*i-face*.92f,237.8f),Y(p+along*.29f*i+face*.92f,237.8f),.052f,Alu,41,3);
+                    var p=Branch(3+6*j,16.65f);
+                    Drum(12,1.65f,1.65f,deck,deck+.51f,Frame,41,p.x,p.z);
+                    Drum(12,1.34f,1.34f,deck+.51f,deck+.60f,DarkBlue,41,p.x,p.z);
+                    for(int i=-3;i<=3;i++)Beam(Y(p+along*.29f*i-face*.92f,deck+.65f),Y(p+along*.29f*i+face*.92f,deck+.65f),.052f,Alu,41,3);
                 }
             }
 

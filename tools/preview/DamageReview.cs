@@ -15,6 +15,48 @@ static class DamageReview {
         };
         try{Run(args[1],args.Skip(2).ToArray());return 0;}catch(Exception e){Console.WriteLine(e);return 1;}
     }
+    // Measure the actual openings in a face-on projection. Intersect triangle
+    // edges at the requested height so even a single panel across the void fails.
+    static void CheckShanghaiCrown(string id,Batch b,int lod){
+        if(id=="SWFC"){
+            float HalfWidth(float height){
+                float nearest=50;
+                for(int i=0;i<b.Triangles;i++){
+                    float lo=50,hi=-50;
+                    for(int j=0;j<3;j++){
+                        var a=b.V[b.Index(3*i+j)];
+                        var c=b.V[b.Index(3*i+(j+1)%3)];
+                        if((a.y<height)==(c.y<height))continue;
+                        var hit=a+(c-a)*((height-a.y)/(c.y-a.y));
+                        float x=hit.x*.64278761f+hit.z*.76604444f;
+                        lo=Math.Min(lo,x);hi=Math.Max(hi,x);
+                    }
+                    if(lo<=hi)nearest=Math.Min(nearest,Math.Max(0,Math.Max(lo,-hi)));
+                }
+                return nearest;
+            }
+            float under=HalfWidth(433),above=HalfWidth(444.5f),upper=HalfWidth(471);
+            if(under<22.6f || under>23.3f || above<24.45f || above>25.1f ||
+               upper<29.05f || upper>29.55f || HalfWidth(438.25f)>.01f || HalfWidth(472.5f)>.01f)
+                throw new Exception("SWFC reveal, walkway or soffit LOD "+lod+" "+under+" "+above+" "+upper);
+            Console.WriteLine("PASS SWFC clear span LOD "+lod+" "+(above*2)+" to "+(upper*2));
+        }
+        if(id!="SHGateway1" && id!="SHGateway2")return;
+        // The illuminated inner cylinder runs up to an inclined dome. The
+        // foot must have a complete circular plan at both viewing distances.
+        var ring=Enumerable.Range(0,b.V.Count).Where(i=>b.Tint(i)==0x56869a &&
+            Math.Abs(b.V[i].y-224.9f)<.005f).Select(i=>b.V[i]).Distinct().ToArray();
+        if(ring.Length<24)throw new Exception(id+" incomplete drum LOD "+lod+" "+ring.Length);
+        Vector3 centre=Vector3.zero;
+        foreach(var p in ring)centre+=p;
+        centre/=ring.Length;
+        foreach(var p in ring)if(Math.Abs((p-centre).magnitude-12.4f)>.09f)
+            throw new Exception(id+" crown out of round LOD "+lod);
+        var pole=centre+Vector3.up*(253.445f-centre.y);
+        if(!b.V.Any(p=>(p-pole).sqrMagnitude<.015f))
+            throw new Exception(id+" open dome LOD "+lod);
+        Console.WriteLine("PASS "+id+" round crown LOD "+lod);
+    }
     static void CheckPaneHistory(){
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
         var field=typeof(LandmarkShell).GetField("Broken",flags);
@@ -484,6 +526,7 @@ static class DamageReview {
                 if(lod==1 && far.Triangles==0)continue;
                 var source=lod==0?near:far;
                 CheckHarbour(mark.Id,source,lod);
+                CheckShanghaiCrown(mark.Id,source,lod);
                 CheckOffices(mark.Id,source,lod,lod==0?glass:source);
                 var shell=new LandmarkShell(mark.Id,source,far,lod==0?glass:distantGlass);
                 var housing=new Housing(2500);housing.AddLandmark(shell,0);

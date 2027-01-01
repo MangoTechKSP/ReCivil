@@ -2,6 +2,14 @@
 
 The checks below combine original mesh exports, the CPU rasterizer, three privately supplied architectural references and the elevation records described in [Geology](geology.md). The source photographs are not packaged. CPU sheets show vertex colors and geometry with fixed lighting. They do not reproduce material reflections, atmospheric scattering, transparency or in-flight detail switching.
 
+## Shanghai crown profiles
+
+Grand Gateway 66 uses a circular drum on each tower. The two curved roofs lean toward one another. The [plaza view](https://www.hysan.com.hk/app/uploads/2020/08/GRAND-GATEWAY-mobile.jpg) and a [night view](https://www.shanghai-vision.com/uploadfiles/2018/04/20180410170037037.jpg) informed the drum, the lower blue equipment wing and the difference in height between the two edges. The curvature and equipment layouts are approximate.
+
+For the [Shanghai World Financial Center](https://www.kpf.com/project/shanghai-world-financial-center), compare the front opening against the [transverse section](https://e1.nmcdn.io/assets/kpf2024/wp-content/uploads/imported-files/Shanghai-World-Financial-Center_P2R-1440x1613.webp). Scale the opening against the full crown in the same projection. The target clear width above the recessed bridge is about 60% of the crown, widening to about 71% at the top. These are estimates from the drawing. The [observation gallery](https://www.swfc-shanghai.com/pdf/swfc_project_brochure_cn.pdf#page=6) has its own 55 m span.
+
+The damage review intersects the projected mesh at five heights in both detail levels. The test measures the aperture including its trim, checks the solid bridge and upper span, and verifies that daylight still passes below the bridge. The two other roofs have checks for roundness and the dome centre. Inspect the mirrored crowns from both end views and compare night lighting before and after a local impact.
+
 ## Independent city and stadium checks
 
 [First 72 catalog models](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta/Checks/ReCivil-Field-Review.png) · [Rio de Janeiro near and distant geometry](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta/Checks/ReCivil-Rio.png)

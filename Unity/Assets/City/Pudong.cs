@@ -261,21 +261,39 @@ namespace ReCivil
             }
         }
 
-        // SWFC. The Sky Walk at 439 m is a narrow glazed bridge recessed
-        // from the front planes. The opaque 55 m high-level span carries the
-        // separate 474 m observation gallery. All four reveals are modelled.
+        // Estimates from the transverse section in KPF's SWFC project drawings.
+        // The 55 m gallery is set inside the wider lintel. Use one continuous
+        // slope for the two jambs and the ends of the recessed bridge.
+        // Allow for 0.7 m of projecting trim and lighting on either side.
+        const float PortalSill=431.1f,PortalSoffit=471.75f;
+        static float PortalHalf(float y) {
+            return Mathf.Lerp(23.25f,30.10f,(y-PortalSill)/(PortalSoffit-PortalSill));
+        }
         void FPortal() {
-            const float low=431.1f,high=471.75f;
+            const float low=PortalSill,high=PortalSoffit;
             const int trim=0xced9dc;
-            PdSkin(FSection(423),FSection(low),0x4b6a81,4,true);
+            var belt=FSection(423);var ledge=FSection(low);
+            PdSkin(belt,ledge,0x4b6a81,4,true);
+            for(int i=0;i<6;i++){
+                bool edge=i==0 || i==3;
+                if(!far || !edge)Beam(belt[i],ledge[i],edge?.45f:.59f,edge?PdSilver:trim,edge?0:5,4);
+            }
+            if(!far){
+                // Standing seams on the horizontal sill under the bridge.
+                float z=FDepth(low)-.18f;
+                for(int i=-11;i<=11;i++){
+                    var p=V(i*1.96f,low+.012f,-z);
+                    Beam(p,p+Vector3.forward*(2*z),.042f,0x647681,0,3);
+                }
+            }
             PdRail(FSection(low),.43f,trim,5);
             for(int side=-1;side<=1;side+=2){
-                var baseR=FShoulder(side,low,15.95f);
+                var baseR=FShoulder(side,low,PortalHalf(low));
                 int steps=far?1:6;
                 for(int k=1;k<=steps;k++){
                     float u=(float)k/steps;
                     float h=Mathf.Lerp(low,high,u);
-                    var top=FShoulder(side,h,Mathf.Lerp(15.95f,27.5f,u));
+                    var top=FShoulder(side,h,PortalHalf(h));
                     for(int j=0;j<5;j++){
                         int next=(j+1)%5;
                         bool inner=j==4;
@@ -305,20 +323,38 @@ namespace ReCivil
                 }
             }
             // Inset 97th-floor sky walk. A strip of daylight remains below it.
-            Box(37,6.6f,437.8f,439,0x4b6374);
-            Box(40,6.4f,443.4f,443.84f,0x86a5b8,18);
+            const float floor=439,ceiling=443.4f;
+            float sill=PortalHalf(floor),lintel=PortalHalf(ceiling);
+            Box(2*sill,6.6f,437.8f,floor,0x4b6374);
+            Box(2*PortalHalf(443.84f),6.5f,ceiling,443.84f,0x86a5b8,18);
             for(int s=-1;s<=1;s+=2){
-                var p=V(-18.7f*s,439,s*3.18f);var q=V(18.7f*s,439,s*3.18f);
-                GlassQuad(p,q,q+Vector3.up*4.4f,p+Vector3.up*4.4f,0x84adbf);
+                var p=V(-sill*s,floor,s*3.18f);var q=V(sill*s,floor,s*3.18f);
+                var r=V(lintel*s,ceiling,s*3.18f);var t=V(-lintel*s,ceiling,s*3.18f);
+                GlassQuad(p,q,r,t,0x84adbf);
                 Beam(p,q,.16f,0x99e1fd,5,3);
-                if(!far)for(int j=-10;j<=10;j++){
-                    var a=V(1.73f*j,439,s*3.21f);
-                    Beam(a,a+Vector3.up*4.4f,.085f,trim,0,3);
+                if(far)continue;
+                // Maintain the original mullion pitch as the span increases.
+                for(int j=-14;j<=14;j++){
+                    var a=V(1.7f*j,floor,s*3.21f);
+                    Beam(a,a+Vector3.up*(ceiling-floor),.085f,trim,0,3);
                 }
+                Beam(t,r,.11f,trim,0,3);
+                var handrail=V(0,1.12f,-.32f*s);
+                Beam(p+handrail,q+handrail,.052f,trim,0,4);
+                for(int j=-7;j<=7;j++){
+                    var foot=V(j*3.4f,floor,s*2.86f);
+                    Beam(foot,foot+Vector3.up*1.12f,.041f,trim,0,3);
+                    var lamp=V(j*3.4f-1.22f,ceiling-.08f,s*2.63f);
+                    Beam(lamp,lamp+Vector3.right*2.44f,.055f,0xe4f3ff,5,3);
+                }
+                Beam(p,t,.10f,trim,0,3);
+                Beam(q,r,.10f,trim,0,3);
             }
             // Deep underside with a glass viewing strip, a recessed room and double skin.
             var bottom=FSection(high);var gallery=FSection(474);
             PdSkin(bottom,gallery,0x557687,18);
+            // The soffit is viewed from below.
+            System.Array.Reverse(bottom);
             PdRoof(bottom,0x536975);
             PdRail(bottom,.4f,0x91d3ec,5);
             var head=FSection(478.7f);
@@ -334,6 +370,12 @@ namespace ReCivil
                     GlassQuad(a,b,c,d,0x8db1c4);
                     var back=Vector3.forward*(3.9f*s);
                     Quad(a-back,b-back,c-back,d-back,0x304959,4,474);
+                    // Fold both ends, floor and ceiling back to the inner skin
+                    // so oblique views through the glazing cannot see the sky.
+                    Quad(a,a-back,d-back,d,0x495d69,18);
+                    Quad(b,c,c-back,b-back,0x495d69,18);
+                    Quad(a,b,b-back,a-back,0x798794,18);
+                    Quad(d,d-back,c-back,c,0x657786,18);
                     for(int n=0;n<=32;n++){
                         float t=n/32f;
                         Beam(Vector3.Lerp(a,b,t),Vector3.Lerp(d,c,t),n%4==0?.12f:.061f,trim,0,3);
