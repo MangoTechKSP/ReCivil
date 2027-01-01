@@ -47,7 +47,7 @@ def verify(version):
                    prefix + "Plugins/ReCivil.dll": ROOT / "bin/Release/net472/ReCivil.dll"}
         if any(name not in files for name in aliases):
             raise ValueError("Missing executable plugin or README")
-        if sum(n.endswith(".rcz") for n in files) != 734 or sum(n.endswith(".rcm") for n in files) < 926:
+        if sum(n.endswith(".rcz") for n in files) != 776 or sum(n.endswith(".rcm") for n in files) < 1420:
             raise ValueError("Tile or model inventory is incomplete")
         for name in files:
             data = source.read(name)

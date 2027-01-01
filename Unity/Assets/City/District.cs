@@ -762,7 +762,7 @@ namespace ReCivil
         // Use the same local plans as the facades. Keep this list on the
         // district build so a reused grid cannot accumulate extra masks.
         internal List<Feature> ClearFrontages(List<Feature> source){
-            List<RoadFloor> frontages=null;
+            List<RoadFloor> frontages=null,walkways=null,footbridges=null;
             foreach(var mark in localMarks){
                 RoadFloor floor;
                 var s=mark as SurveyMark ?? Landmark.MetroStreet(mark);
@@ -771,13 +771,26 @@ namespace ReCivil
                 }else if(DubaiSite(mark)){
                     var boundary=DubaiRing(mark);
                     floor=new RoadFloor(G.Local(mark.Lat,mark.Lon),boundary.Plan,boundary.Cap);
+                }else if(mark is HelsinkiSite site){
+                    var p=G.Local(site.Lat,site.Lon);
+                    var bridge=site.Footbridge(p);
+                    if(bridge!=null){
+                        if(footbridges==null)footbridges=new List<RoadFloor>();
+                        footbridges.Add(bridge);
+                    }
+                    floor=site.Frontage(p,out bool pathsOnly);
+                    if(pathsOnly){
+                        if(walkways==null)walkways=new List<RoadFloor>();
+                        walkways.Add(floor);
+                        continue;
+                    }
                 }else if(NorthITCPlot(mark)){
                     floor=Landmark.NorthFrontage(mark,G.Local(mark.Lat,mark.Lon));
                 }else continue;
                 if(frontages==null)frontages=new List<RoadFloor>();
                 frontages.Add(floor);
             }
-            return PlacedSite.TrimRoads(G,source,frontages);
+            return PlacedSite.TrimRoads(G,source,frontages,walkways,footbridges);
         }
         public void Build(List<Feature> data) {
             if(G.Climate!=0)Wilderness.Cover(G);
@@ -866,15 +879,16 @@ namespace ReCivil
                 if((int)Grid.TileX(l.Lon)==G.X && (int)Grid.TileY(l.Lat)==G.Y) {
                     Vector3 anchor=P(p,SiteGround(l,p));
                     var part=prepared[index];
+                    bool extend=l!=Landmark.Brooklyn && !(l is HelsinkiSite site && site.Waterline);
                     if(l==Classic.Towers[0])Classic.BuildPlaza(this,anchor);
                     if(!G.Distant || part.Far.Triangles==0){
                         if(l==Classic.Towers[0] || l==Classic.Towers[1])Classic.Tower(part.Near,anchor,l,false);
                         else if(!Batch.LoadModel(G.ModelDirectory,l,anchor,part))
                             new Landmark(part.Near,anchor,l,false,part.Glass).Build();
                         else LoadedModels++;
-                        if(l!=Landmark.Brooklyn)Footings(part.Near,anchor.y);
+                        if(extend)Footings(part.Near,anchor.y);
                     }
-                    if(l!=Landmark.Brooklyn)Footings(part.Far,anchor.y);
+                    if(extend)Footings(part.Far,anchor.y);
                     Register(part,l.Id,anchor.y);
                     var lens=TowerLights(part,l,anchor.y);
                     if(lens.HasValue && !G.Distant && G.Complexity>=2)

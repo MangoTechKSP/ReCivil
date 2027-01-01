@@ -1369,3 +1369,53 @@ OSM58741857,"Dudley House",-26.19326273,28.04357317,48,2600,0,40
 OSM58849198,"Gautrain Parking",-26.19479372,28.04214016,19,3322,0,30
 OSM416141248,"Rennie House",-26.19047889,28.03726246,69,5070,0,110
 OSM759858680,"Kine Centre",-26.20456686,28.04630209,128,3178,0,30
+HELStation,"Helsinki Central Station",60.1717733,24.9413574,48.5,12984,48,2406
+HELAteneum,"Ateneum Art Museum",60.1700251,24.9440713,27,8244,4,2262
+HELTheatre,"Finnish National Theatre",60.1724651,24.9438325,35.5,6632,24,1822
+HELAmos,"Lasipalatsi and Amos Rex Courtyard",60.1702335,24.9364938,24,4255,140,1147
+HELStockmann,"Stockmann Department Store",60.1682332,24.9419577,39,19920,188,3240
+HELSwedish,"Swedish Theatre",60.1673758,24.9435412,18.5,1494,0,622
+HELTorni,"Hotel Torni",60.1677929,24.9386564,69.5,3630,4,632
+HELStudent,"Old Student House",60.1691004,24.9407888,19,9128,0,2918
+HELOodi,"Oodi Central Library",60.1736751,24.9379453,24,8420,128,1652
+HELFinlandia,"Finlandia Hall",60.175794,24.93356,24,5183,4,525
+HELParliament,"Parliament House",60.17257,24.933108,36,9636,56,1722
+HELMusic,"Helsinki Music Centre",60.173763,24.934996,26,3581,10,253
+HELMuseum,"National Museum of Finland",60.174942,24.931512,58,3547,6,733
+HELKiasma,"Kiasma Museum of Contemporary Art",60.172053,24.936625,24,6080,4,236
+HELOpera,"Finnish National Opera",60.181547,24.929685,38,3094,4,636
+HELStadium,"Helsinki Olympic Stadium",60.186994,24.927248,72,8474,8,828
+HELBolt,"Bolt Arena",60.187701,24.92263,24,7082,8,970
+HELWinter,"Helsinki Winter Garden",60.186154,24.931689,12,4147,50,846
+HELCathedral,"Helsinki Cathedral",60.1703786,24.9521801,71,55886,84,5850
+HELUspenski,"Uspenski Cathedral",60.1684587,24.9599623,51,20494,18,5336
+HELKallio,"Kallio Church",60.1842532,24.9493467,64,10010,56,1496
+HELStJohn,"St John's Church",60.1618181,24.9449945,74.22,21138,66,4312
+HELRock,"Temppeliaukio Church",60.1730003,24.9251989,13.6,14846,364,1058
+HELKamppi,"Kamppi Chapel",60.1694418,24.9359225,11.5,26208,158,878
+HELOldChurch,"Helsinki Old Church",60.1664118,24.9392851,27,6270,48,1482
+HELGerman,"German Church",60.1633143,24.9520216,42,9622,26,1628
+HELEsplanadi,"Esplanade Park and Runeberg Monument",60.16748,24.9476,16,26982,0,3913
+HELSibelius,"Sibelius Park and Sibelius Monument",60.18203,24.91342,15,26792,0,2129
+HELKaivopuisto,"Kaivopuisto Park and Ursa Observatory",60.155495,24.95543,12,8207,0,1748
+HELKaisaniemi,"Kaisaniemi Botanic Garden",60.17515,24.94602,17,43169,1056,4756
+HELAlppi,"Alppipuisto Park",60.19024,24.93645,17,18575,0,3622
+HELSeurasaari,"Seurasaari Footbridge and Kiosks",60.18695,24.88452,13,31337,0,8655
+HELHesperia,"Hesperia Park",60.17792,24.93098,16,17855,0,2572
+HELSenate,"Senate Square and Alexander II Monument",60.1695118,24.9522713,10.75,24535,0,3959
+HELGovernment,"Government Palace",60.1695725,24.9547148,31.2,23480,1522,4188
+HELUniversity,"University of Helsinki Main Building",60.1694598,24.9501211,23,21244,1364,3938
+HELLibrary,"National Library of Finland",60.1703367,24.9502653,23.5,12350,326,2526
+HELEstates,"House of the Estates",60.1712332,24.9542062,22.5,22129,430,3057
+HELBank,"Bank of Finland",60.1711903,24.9526154,19.8,11279,166,2347
+HELSederholm,"Sederholm House",60.1689669,24.9538085,15.5,4173,70,483
+HELCityHall,"Helsinki City Hall",60.1683512,24.9528609,23.5,16607,902,3321
+HELPalace,"Presidential Palace",60.1684296,24.9563113,25.5,18957,808,4605
+HELMarket,"Market Square and Empress Stone",60.16766,24.95444,12.4,16622,0,2864
+HELOldMarket,"Old Market Hall",60.1661613,24.9527822,13.7,9670,32,1072
+HELSkyWheel,"SkyWheel Helsinki",60.16673,24.95945,40,11030,476,3264
+HELAllas,"Allas Sea Pool",60.16703,24.95785,10.6,8920,26,1426
+HELLoyly,"Loyly",60.1521191,24.9304653,8.8,3900,4,766
+HELOlympia,"Olympia Terminal",60.16078,24.958815,16.1,4111,4,1134
+HELSuomenlinna,"Suomenlinna Church and Lighthouse",60.147859,24.986368,41.8,6858,24,1185
+HELKingsGate,"King's Gate and Ramparts",60.1396,24.98995,10.8,4216,0,792

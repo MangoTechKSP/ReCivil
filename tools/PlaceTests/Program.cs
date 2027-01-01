@@ -168,10 +168,52 @@ static class Program
         LinkedSite("Hong Kong","One International Finance Centre",22.28511111,114.15695270,"OSM148554945","One IFC");
         LinkedSite("New York","One Manhattan West",40.75273056,-73.99768284,"OSM636861359","1 Manhattan West");
         LinkedSite("New York","Two Manhattan West",40.75204345,-73.99809355,"OSM413056165","2 Manhattan West");
+        // Helsinki is an existing town outside the first sixteen featured cities.
+        var helsinki=book.All.Single(p=>p.Category==DestinationCategory.Cities && p.Region=="FI" && p.Name=="Helsinki");
+        var helsinkiSites=book.All.Where(p=>p.City==helsinki).ToList();
+        Check(helsinki.Landmarks==50 && helsinkiSites.Count==50,"Helsinki city links");
+        Check(helsinkiSites.Select(p=>p.CoordinatesText).Distinct().Count()==50,"Helsinki anchors");
+        foreach(string text in new[]{"Helsinki","Helsingfors","赫尔辛基","赫爾辛基","ヘルシンキ","Хельсинки"}){
+            book.Search(text,hits);
+            Check(hits.First()==helsinki && hits.Count(p=>p.City==helsinki)==50,"Helsinki group "+text);
+        }
+        foreach(var row in helsinkiSites){
+            Check(row.Region=="FI" && row.Category==DestinationCategory.Buildings,row.Name+" category");
+            foreach(string label in "en-us zh-cn zh-tw ja ru es-es fr-fr de it-it pt-br fi sv".Split(' ').Select(row.Display).Distinct()){
+                Check(!string.IsNullOrWhiteSpace(label) && row.Has("\n"+Place.Normalize(label)+"\n"),row.Name+" label "+label);
+            }
+        }
+        void Helsinki(string id,params string[] queries)
+        {
+            book.Search(id,hits);
+            Check(hits.Count>0 && hits[0].City==helsinki && hits[0].Has("\n"+Place.Normalize(id)+"\n"),id);
+            var row=hits[0];
+            foreach(string text in queries){
+                book.Search(text,hits);
+                Check(hits.Count>0 && hits[0]==row,"Helsinki "+id+" first for "+text);
+            }
+        }
+        Helsinki("HELCathedral","Helsingin tuomiokirkko","Helsingfors domkyrka","白教堂","ヘルシンキ大聖堂");
+        Helsinki("HELUspenski","Успенский собор в Хельсинки","Uspenskijkatedralen","红教堂");
+        Helsinki("HELRock","Rock Church","Tempelplatsens kyrka","赫尔辛基 岩石教堂");
+        Helsinki("HELEstates","Saatytalo","Ständerhuset");
+        Helsinki("HELSenate","Senaatintori","Senatstorget","亚历山大二世雕像");
+        Helsinki("HELStation","Helsingin päärautatieasema","Helsingfors centralstation","赫爾辛基中央車站");
+        Helsinki("HELOodi","Oodi","Centrumbiblioteket Ode","Helsingfors 图书馆 颂歌");
+        Helsinki("HELMarket","Kauppatori","Kejsarinnans sten");
+        Helsinki("HELOldMarket","Vanha kauppahalli","Gamla saluhallen");
+        Helsinki("HELLoyly","Loyly","Löyly","Löyly Sauna");
+        Helsinki("HELSuomenlinna","Sveaborgs kyrka","芬兰堡灯塔");
+        Helsinki("HELKingsGate","Kuninkaanportti","King's Gate","Kungsporten");
+        Helsinki("HELStadium","Helsingin olympiastadion","赫尔辛基奥林匹克体育场");
+        Helsinki("HELBolt","Sonera Stadium","Toolon jalkapallostadion");
+        Helsinki("HELSibelius","Passio Musicae","西貝流士紀念碑");
+        Helsinki("HELKaivopuisto","Brunnsparken","Ursa Observatory");
+        Helsinki("HELSeurasaari","Bron till Fölisön","Seurasaaren silta");
         book.Search("",hits);
-        Check(hits.Count==854+1206,"offline catalog size");
+        Check(hits.Count==854+1256,"offline catalog size");
         Check(hits.Count(p=>p.Category==DestinationCategory.Cities)==854,"town rows");
-        Check(hits.Count(p=>p.Category==DestinationCategory.Buildings)==1206,"all sight rows");
+        Check(hits.Count(p=>p.Category==DestinationCategory.Buildings)==1256,"all sight rows");
         using(var data=typeof(PlaceBook).Assembly.GetManifestResourceStream("ReCivil.Places.gz"))
             Console.WriteLine("PASS {0} checks, {1} places, {2} bytes",checks,hits.Count,data.Length);
     }

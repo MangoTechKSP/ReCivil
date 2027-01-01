@@ -23,10 +23,10 @@ $changed=Get-ChildItem -LiteralPath "$root\Unity\Assets" -Recurse -File |
     Where-Object { $_.Extension -in '.cs','.shader','.compute','.cginc','.png' -and $_.Name -ne 'FleetTest.cs' -and $_.LastWriteTimeUtc -gt $bundle.LastWriteTimeUtc }
 if($changed){throw "Rebuild the Unity bundle for $($changed.Name)"}
 $tiles=@(Get-ChildItem -LiteralPath "$mod\PluginData\Atlas" -Filter *.rcz -File)
-if($tiles.Count -lt 734){throw 'Incomplete atlas'}
+if($tiles.Count -lt 776){throw 'Incomplete atlas'}
 $models=@(Get-ChildItem -LiteralPath "$mod\PluginData\Models" -Filter *.rcm -File)
 $landmarks=Import-Csv -LiteralPath "$root\Checks\landmarks.csv"
-if($models.Count -ne $landmarks.Count -or $models.Count -lt 926){throw 'Rebuild the complete landmark inventory with the Unity checks.'}
+if($models.Count -ne $landmarks.Count -or $models.Count -lt 1420){throw 'Rebuild the complete landmark inventory with the Unity checks.'}
 & dotnet build "$root\ReCivil.csproj" -c Release --nologo "-p:KspRoot=$KspRoot"
 if($LASTEXITCODE){throw 'Compile failed'}
 New-Item -ItemType Directory -Path "$mod\Plugins" -Force |Out-Null

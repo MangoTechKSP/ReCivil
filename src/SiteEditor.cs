@@ -19,6 +19,8 @@ namespace ReCivil {
         float siteRadius=55,siteScale=1,siteAngle;
         bool groundPick,siteLevel,libraryOpen,siteReadError,siteStarted;
         int libraryPage;
+        static readonly Mark[] libraryModels=Landmark.All.Concat(Classic.Towers).ToArray();
+        readonly LandmarkFilter libraryFilter=new LandmarkFilter();
         static readonly string[] GeneralAssets={"","oak","pine","palm"};
         static readonly string[] AssetKeys={"Clear only","Broadleaf tree","Pine","Palm"};
 
@@ -195,7 +197,7 @@ namespace ReCivil {
             if(id=="obj")return "OBJ";
             int index=Array.IndexOf(GeneralAssets,id);
             if(index>=0)return Texts.T(AssetKeys[index]);
-            var mark=Landmark.All.Concat(Classic.Towers).FirstOrDefault(m=>m.Id==id);
+            var mark=libraryModels.FirstOrDefault(m=>m.Id==id);
             return mark==null?id:LocalName(mark);
         }
         void AssetLibrary(){
@@ -205,10 +207,10 @@ namespace ReCivil {
             if(search!=assetFilter){assetFilter=search;libraryPage=0;}
             if(GUILayout.Button(Texts.T("Clear"),GUILayout.Width(86))){assetFilter="";libraryPage=0;}
             GUILayout.EndHorizontal();
-            var choices=Landmark.All.Concat(Classic.Towers).Where(m=>
-                LocalName(m).IndexOf(assetFilter,StringComparison.OrdinalIgnoreCase)>=0 ||
-                m.Id.IndexOf(assetFilter,StringComparison.OrdinalIgnoreCase)>=0).ToArray();
-            int pages=Math.Max(1,(choices.Length+7)/8);
+            if(Event.current.type==EventType.Layout && libraryFilter.Refresh(libraryModels,assetFilter,
+                DestinationCategory.Buildings))libraryPage=0;
+            var choices=libraryFilter.Matches;
+            int pages=Math.Max(1,(choices.Count+7)/8);
             libraryPage=Math.Min(libraryPage,pages-1);
             var slice=choices.Skip(libraryPage*8).Take(8).ToArray();
             if(slice.Length>0){

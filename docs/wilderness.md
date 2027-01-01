@@ -27,7 +27,7 @@ The loaded rock face, escarpment, hot spring and geyser have local exclusion are
 
 ## Offline canopy density
 
-Unmapped rural districts use a 5.47 MiB tree-cover index from [Global Map PTC v1](https://www.gsi.go.jp/common/000184510.met). The observations date to 2003. Each cell summarizes nine source pixels over 90 arcseconds, about 2.8 km north to south. A percentage determines the share of clustered forest before terrain and land-use exclusions. Individual trees and woodland boundaries are procedural. The 734 local WorldCover masks have priority.
+Unmapped rural districts use a 5.47 MiB tree-cover index from [Global Map PTC v1](https://www.gsi.go.jp/common/000184510.met). The observations date to 2003. Each cell summarizes nine source pixels over 90 arcseconds, about 2.8 km north to south. A percentage determines the share of clustered forest before terrain and land-use exclusions. Individual trees and woodland boundaries are procedural. The 776 local WorldCover masks have priority.
 
 The first eligible tile loads the compressed index on a worker. Up to eight expanded 7,200-byte pages are cached. Each tile samples a three-by-three neighborhood across the date line if necessary. Water, bare land and missing observations are separate values. Missing or damaged data fall back to climate alone. See [credits and modifications](Canopy-sources.txt).
 
