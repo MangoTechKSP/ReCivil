@@ -56,7 +56,7 @@ public static class CityBuild
     static void ValidateLandmarks() {
         var folder=Path.Combine(data,"Models");
         Directory.CreateDirectory(folder);
-        Require(Landmark.All.Length>=926,"Landmark inventory");
+        Require(Landmark.All.Length>=1420,"Landmark inventory");
         var inventory=new string[Landmark.All.Length+1];
         inventory[0]="id,name,latitude,longitude,height,near,transparent,far";
         var stadiums=new[]{"BeijingNest","Wembley","Allianz","Bernabeu","Maracana"};

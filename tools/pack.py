@@ -119,6 +119,9 @@ if __name__ == '__main__':
         x,y = map(int,xy(lon,lat))
         jobs.update((i,j, (i,j) in [(4825,6156),(4824,6156),(4824,6161),(4825,6161),(4824,6157),(4825,6157),(4824,6158),(4823,6160),(4824,6160)])
             for i in range(x-r,x+r+1) for j in range(y-r,y+r+1))
+    if not a.center:
+        # Include the waterfront and islands on either side of central Helsinki.
+        jobs.update((x,y,False) for x in range(9324,9330) for y in range(4739,4746))
     if a.missing:jobs={j for j in jobs if not (out/f'{j[0]}-{j[1]}.rcz').exists()}
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         for f in concurrent.futures.as_completed([pool.submit(build,j) for j in sorted(jobs,key=lambda j:not j[2])]):

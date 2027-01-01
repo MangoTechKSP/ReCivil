@@ -1,10 +1,12 @@
 # Offline places and transfers
 
-ReCivil.dll embeds 854 settlements in 202 country codes and 26 languages plus 1,193 landmarks (1,116 in 16 metropolitan areas and 77 independent). All landmarks have English and both Chinese scripts.
+ReCivil.dll embeds 854 settlements in 202 country codes and 26 languages plus 1,256 landmarks (1,177 in 17 metropolitan groups, one each in Barcelona and Milan, and 77 independent). All landmarks have English and both Chinese scripts.
 
 ## Search and move
 
 Mix languages and abbreviations offline. NYC ESB finds Empire State Building. Expand cities for landmarks.
+
+Search Helsinki or Helsingfors to see all 50 Helsinki sites. Try Rock Church, Ständerhuset, Löyly, Oodi or Sibeliusmonumentet. The two Suomenlinna destinations are the church and lighthouse, and the King’s Gate ramparts.
 
 Beijing has 79 destinations and 24 models. Forbidden City selects the three halls. Search individual gates, towers or Inner Court. Legacy China World Trade Center Tower III selects A.
 
@@ -36,7 +38,7 @@ python tools/Places/build.py
 python tools/Places/Sights/catalog.py build Checks/landmarks.csv
 ```
 
-Use --check or --source PATH for local Natural Earth GeoJSON. Sights uses selection.txt, models.txt, other.txt, chinese.txt and cached Wikidata revisions. Review changes.
+Use --check or --source PATH for local Natural Earth GeoJSON. Sights uses selection.txt, models.txt, other.txt, chinese.txt, helsinki.tsv and cached Wikidata revisions. Review changes.
 
 Run .NET Framework 4.7.2 tests for DMS, multilingual search, city links and counts.
 

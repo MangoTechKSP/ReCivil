@@ -205,6 +205,43 @@ ALIASES={
 }
 def mapping(file):
     return dict(t.split(' ',1) for t in (BASE/file).read_text(encoding='utf8').splitlines())
+def helsinki_rows(table, models, ui_names):
+    """Model-only entries. Keep repeated translations tagged for Place.Display."""
+    import csv
+    import re
+
+    with table.open(encoding="utf-8-sig", newline="") as stream:
+        items = list(csv.DictReader(stream, delimiter="\t"))
+    if len(items) != 50 or len({row["id"] for row in items}) != 50:
+        raise ValueError("Expected 50 distinct Helsinki IDs")
+    for row in items:
+        key = row["id"]
+        if not re.fullmatch("HEL[A-Za-z]+", key) or key not in models or key not in ui_names:
+            raise ValueError("Missing Helsinki model or translation for " + key)
+        model, names = models[key], ui_names[key]
+        lat, lon = model["latitude"], model["longitude"]
+        synonyms = row["aliases"].split("|")
+        text = [model["name"], *names.values(), row["fi"], row["sv"], *synonyms]
+        if (len(names) != 10 or any(not v or v.strip() != v or re.search(r"[\t\r\n=]", v) for v in text)
+                or not all(re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", v) for v in (lat, lon))
+                or not (60 < float(lat) < 61 and 24 < float(lon) < 26)):
+            raise ValueError("Invalid Helsinki record " + key)
+        fields = [lat, lon, "FI", names["en"]]
+        fields.extend(tag + "=" + label for tag, label in names.items() if tag != "en")
+        fields.extend(("fi=" + row["fi"], "sv=" + row["sv"]))
+        seen = {*names.values(), row["fi"], row["sv"]}
+        # A prefix is already searchable. Keep "Parliament House" exact for Sydney.
+        title = model["name"]
+        if names["en"].startswith(title + " "):
+            seen.add(title)
+        for value in (key, title, *synonyms):
+            if value not in seen:
+                fields.append("=" + value)
+                seen.add(value)
+        fields.append("@=Helsinki")
+        yield key, fields
+
+
 def build():
     import csv
     from opencc import OpenCC
@@ -310,6 +347,18 @@ def build():
     # in-game index. The independent city list is deliberately a subset.
     linked=set(modelids.values())|{id for group in LOCAL_MODELS.values() for id in group}
     linked.update(row[0] for row in others)
+    # The Helsinki and Moscow cathedrals share their Finnish and Swedish names.
+    # Keep Helsinki first for these local spellings, retaining both results.
+    pos=next(i for i,s in enumerate(out) if s.endswith('\t@=Moscow'))
+    helsinki=[]
+    for model,fields in helsinki_rows(BASE/'helsinki.tsv',models,ui_names):
+        xy=float(fields[0]),float(fields[1])
+        if model in linked or xy in coords:raise ValueError("Duplicate Helsinki sight "+model)
+        coords.add(xy)
+        used.add(model)
+        linked.add(model)
+        helsinki.append('\t'.join(fields))
+    out[pos:pos]=helsinki
     assert used==linked,(linked-used,used-linked)
     path=BASE.parent.parent.parent/'src'/'Places'/'Sights.tsv'
     path.parent.mkdir(exist_ok=True)

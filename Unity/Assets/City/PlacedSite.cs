@@ -93,10 +93,11 @@ namespace ReCivil
         }
 
         public static List<Feature> ClearRoads(Grid g,List<Feature> data)=>TrimRoads(g,data,null);
-        internal static List<Feature> TrimRoads(Grid g,List<Feature> data,List<RoadFloor> frontages)
+        internal static List<Feature> TrimRoads(Grid g,List<Feature> data,List<RoadFloor> frontages,
+            List<RoadFloor> walkways=null,List<RoadFloor> footbridges=null)
         {
             if ((g.Sites == null || g.Sites.Length == 0) && g.RouteExclusions==null &&
-                g.FloorSources==null && g.BridgeSources==null && frontages==null) return data;
+                g.FloorSources==null && g.BridgeSources==null && frontages==null && walkways==null && footbridges==null) return data;
             List<RoadFloor> floors=null,bridges=null;
             var result = new List<Feature>(data.Count);
             foreach (var f in data)
@@ -132,6 +133,12 @@ namespace ReCivil
                 }
                 if(paths.Count>0 && frontages!=null && f.Level==0 && f.Bridge!="bridge" && f.Bridge!="tunnel")
                     paths=RoadFloor.Trim(paths,frontages,margin);
+                if(paths.Count>0 && f.Class=="path" && f.Level>=0 && f.Bridge!="tunnel"){
+                    if(footbridges!=null && f.Bridge=="bridge" && f.Level<=1)
+                        paths=RoadFloor.Trim(paths,footbridges,margin);
+                    if(walkways!=null && f.Level==0 && f.Bridge!="bridge")
+                        paths=RoadFloor.Trim(paths,walkways,margin);
+                }
                 if (g.Sites!=null) foreach (var site in g.Sites)
                 {
                     if (site == null || !(site.Radius > 0)) continue;

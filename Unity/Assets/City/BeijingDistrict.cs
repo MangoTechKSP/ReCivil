@@ -13,6 +13,7 @@ namespace ReCivil {
         static readonly Vector2 northPalace=new Vector2(-.038388f,.999263f);
 
         float SiteGround(Mark l,Vector2 p){
+            if(l is HelsinkiSite site)return site.Ground(G,p);
             // The Fifth Avenue plaza and the office colonnade meet at a shared sill.
             if(l.Id=="NYGM")return G.H(G.Local(40.763842559,-73.972964062));
             if(l==Landmark.Brooklyn || l==SingaporeBay.Dome || l==SingaporeBay.Crystal)return 0;

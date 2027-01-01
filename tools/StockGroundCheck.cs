@@ -20,7 +20,7 @@ static class StockGroundCheck
             }
             return null;
         };
-        try { Verify(); CheckFrontages(); CheckDecks(); CheckApproachGrades(); CheckGrading(); CheckStarbase(); CheckFlightLine(); CheckGardens(); CheckForests(); CheckObstructionLights(); }
+        try { Verify(); CheckHelsinki(); CheckFrontages(); CheckDecks(); CheckApproachGrades(); CheckGrading(); CheckStarbase(); CheckFlightLine(); CheckGardens(); CheckForests(); CheckObstructionLights(); }
         catch(Exception ex){
             Console.Error.WriteLine("Ground clearance failed. "+ex.GetBaseException().ToString());
             Environment.ExitCode=1;
@@ -651,6 +651,125 @@ static class StockGroundCheck
             }
         }
         Console.WriteLine("PASS obstruction lights, concave roof, lot key, power and thirty-two landmarks and shared housing teardown");
+    }
+    static void CheckHelsinki(){
+        var clip=typeof(District).GetMethod("ClearFrontages",BindingFlags.Instance|BindingFlags.NonPublic);
+        var ground=typeof(District).GetMethod("SiteGround",BindingFlags.Instance|BindingFlags.NonPublic);
+        var sites=new Dictionary<string,Mark>();
+        foreach(var m in Landmark.All){
+            if(m.Lat<60.13 || m.Lat>60.21 || m.Lon<24.87 || m.Lon>25.01 || !m.Id.StartsWith("HEL",StringComparison.Ordinal))continue;
+            sites.Add(m.Id,m);
+            Require(Landmark.HasDistanceVariant(m) && m.HalfSize.x>0 && m.HalfSize.y>0,"Helsinki bounds "+m.Id);
+            Require(m.Contains(Vector2.zero) && !m.Contains(new Vector2(m.Radius+1,0)),"Helsinki footprint "+m.Id);
+            var grid=new Grid((int)Grid.TileX(m.Lon),(int)Grid.TileY(m.Lat));
+            Require(grid.X>=9324 && grid.X<=9329 && grid.Y>=4739 && grid.Y<=4745,"Helsinki coverage "+m.Id);
+        }
+        Require(sites.Count==50,"Helsinki registry "+sites.Count);
+        int features=0;
+        for(int x=9324;x<=9329;x++)for(int y=4739;y<=4745;y++){
+            var tile=new Grid(x,y);
+            tile.ReadCover(pluginData);
+            Require(tile.Cover!=null && tile.Cover.Length==65536,"Helsinki cover "+tile.Id);
+            var data=File.ReadAllBytes(Path.Combine(pluginData,"Atlas",tile.Id+".rcz"));
+            features+=ReCivil.Map.Read(data,tile).Count;
+            tile.Distant=true;
+            ReCivil.Map.Read(data,tile);
+        }
+        Require(features>0,"Empty Helsinki atlas");
+        float square=float.NaN,cathedral=float.NaN;
+        foreach(var m in sites.Values){
+            var g=new Grid((int)Grid.TileX(m.Lon),(int)Grid.TileY(m.Lat)){Distant=true};
+            for(int i=0;i<g.Heights.Length;i++)g.Heights[i]=5+(float)(i/(Grid.Steps+1))*.12f;
+            var d=new District(g);
+            var centre=g.Local(m.Lat,m.Lon);
+            float level=(float)ground.Invoke(d,new object[]{m,centre});
+            if(m.Id=="HELCathedral")cathedral=level;
+            else if(m.Id=="HELSenate")square=level;
+            else if(m.Id=="HELSeurasaari" || m.Id=="HELAllas" || m.Id=="HELKingsGate")Require(level==0,"Water edge "+m.Id);
+            else if(m.Id=="HELLoyly")Require(level==2,"Loyly deck");
+            else Require(level==g.H(centre),"Helsinki terrain "+m.Id);
+            Vector2 east=new Vector2(Mathf.Cos(m.Angle),Mathf.Sin(m.Angle));
+            Vector2 north=new Vector2(-east.y,east.x);
+            var a=centre-east;var b=centre+east;
+            var path=Line("path",a,b);path.Bridge="";path.Level=0;
+            var over=Line("minor",a,b);over.Level=1;
+            var below=Line("service",a,b);below.Bridge="tunnel";below.Level=-1;
+            var lines=new List<Feature>{path,over,below};
+            var result=(List<Feature>)clip.Invoke(d,new object[]{lines});
+            Require(result.Count==2 && result[0]==over && result[1]==below,"Helsinki floor "+m.Id);
+
+            if(m.Id=="HELSeurasaari" || m.Id=="HELAlppi" || m.Id=="HELKingsGate"){
+                var at=centre;
+                if(m.Id=="HELSeurasaari")at+=east*6.11f;
+                if(m.Id=="HELAlppi")at+=north*12.55f-east*26.45f;
+                var timber=Line("path",at-east,at+east);timber.Level=1;
+                var upper=Line("path",at-east,at+east);
+                var road=Line("service",at-east,at+east);road.Level=1;
+                var bridges=new List<Feature>{timber,upper,road};
+                result=(List<Feature>)clip.Invoke(d,new object[]{bridges});
+                Require(result.Count==2 && result[0]==upper && result[1]==road,"Footbridge "+m.Id);
+            }
+
+            // Short local probes on the public side of each exclusion.
+            Vector2 offset;
+            switch(m.Id){
+                case "HELMarket":offset=east*47+north*7;break;
+                case "HELStockmann":offset=-east*22-north*30;break;
+                case "HELStation":offset=east*57+north*80;break;
+                case "HELOlympia":offset=north*21;break;
+                case "HELCathedral":offset=north*48;break;
+                case "HELSeurasaari":offset=east*7+north*139;break;
+                default:continue;
+            }
+            var driveway=Line("service",offset+a,offset+b);driveway.Level=0;driveway.Bridge="";
+            result=(List<Feature>)clip.Invoke(d,new object[]{new List<Feature>{driveway}});
+            Require(result.Count==1 && result[0]==driveway,"Lost through street "+m.Id);
+        }
+        Require(square==cathedral && square>5,"Cathedral steps do not meet Senate Square");
+        var surface=typeof(Batch).GetMethod("Surface",BindingFlags.NonPublic|BindingFlags.Instance);
+        foreach(string id in new[]{"HELCathedral","HELSenate","HELStation","HELUspenski","HELKallio",
+                                    "HELStJohn","HELUniversity","HELGovernment","HELLibrary","HELMarket","HELAllas",
+                                    "HELSeurasaari","HELEsplanadi","HELSkyWheel","HELOldMarket"}){
+            var entry=sites[id];
+            var local=new Batch();var panes=new Batch();
+            new Landmark(local,Vector3.zero,entry,false,panes).Build();
+            var placed=new District.Structure();
+            var at=new Vector3(116,39,251);
+            var folder=Path.Combine(pluginData,"Models");
+            Require(Batch.LoadModel(folder,entry,at,placed),id+" installed mesh missing");
+            Require(placed.Near.V.Count==local.V.Count,id+" packing changed vertex count");
+            // Require byte-exact storage when both sides use the same runtime.
+            // Mono and the CLR can round a gain differently after rotating the
+            // source normal. Check that independently of the codec round trip.
+            var copy=new District.Structure();
+            Require(Batch.DecodeModel(Batch.EncodeModel(entry,local,panes),entry,at,copy),id+" local model decode");
+            Require(copy.Near.V.Count==local.V.Count,id+" local vertex count");
+            for(int v=0;v<local.V.Count;v++){
+                int gain=local.LampGain(v),packed=placed.Near.LampGain(v);
+                Require(copy.Near.LampGain(v)==gain,id+" local dimmer at "+v);
+                Require(local.Powered(v)==placed.Near.Powered(v),id+" changed circuit at "+v);
+                if(gain==packed)continue;
+                Require(gain>0 && packed>0 && gain<255 && packed<255 && Math.Abs(gain-packed)==1 &&
+                    (int)surface.Invoke(local,new object[]{v})==31 && (int)surface.Invoke(placed.Near,new object[]{v})==31 &&
+                    (local.V[v]+at-placed.Near.V[v]).sqrMagnitude<1e-8f,id+" changed dimmer at "+v);
+            }
+            var far=new Batch();
+            new Landmark(far,at,entry,true).Build();
+            foreach(var mesh in new[]{placed.Near,far}){
+                int lit=0;int lo=255,hi=0;
+                for(int i=0;i<mesh.V.Count;i++){
+                    if(!mesh.Powered(i))continue;
+                    if((int)surface.Invoke(mesh,new object[]{i})==31 && mesh.LampGain(i)>0){
+                        lit++;
+                        int light=mesh.LampGain(i);lo=Math.Min(lo,light);hi=Math.Max(hi,light);
+                    }
+                }
+                if(id=="HELEsplanadi" || id=="HELSkyWheel" || id=="HELMarket")
+                    Require(hi-lo>35,id+" uniform pavement light");
+                Require(lit>0,id+" missing architectural light");
+            }
+        }
+        Console.WriteLine("PASS Helsinki 50 lots, 42 offline tile pairs, plaza, harbour, public streets and footbridge levels.");
     }
     static void CheckFrontages(){
         var clip=typeof(District).GetMethod("ClearFrontages",BindingFlags.Instance|BindingFlags.NonPublic);

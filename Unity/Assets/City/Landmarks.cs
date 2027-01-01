@@ -16,6 +16,7 @@ namespace ReCivil
         // Local half extents preserve adjacent parcels along narrow streets.
         public Vector2 HalfSize {
             get {
+                if(this is HelsinkiSite site)return site.Size;
                 switch(Id){
                     case "BOC":return new Vector2(35.45f,30.72f);
                     case "MilanDuomo":return new Vector2(80,46.8f);
@@ -63,7 +64,7 @@ namespace ReCivil
     {
         public static readonly Mark[] All;
         public static bool HasDistanceVariant(Mark mark) {
-            return mark is SurveyMark || SingaporeBay.Owns(mark) || Array.IndexOf(IndependentSites,mark)>=0 || mark.Id=="Apple" || mark.Id=="Shanghai" || mark.Id=="JinMao" || mark.Id=="Shard" || mark.Id=="101" || mark.Id=="Burj" || mark.Id=="Sail" || mark.Id=="BOC" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
+            return mark is SurveyMark || mark is HelsinkiSite || SingaporeBay.Owns(mark) || Array.IndexOf(IndependentSites,mark)>=0 || mark.Id=="Apple" || mark.Id=="Shanghai" || mark.Id=="JinMao" || mark.Id=="Shard" || mark.Id=="101" || mark.Id=="Burj" || mark.Id=="Sail" || mark.Id=="BOC" || Array.IndexOf(EuropeSet,mark)>=0 || Array.IndexOf(AsiaSet,mark)>=0
                 || mark.Id=="PingAn" || mark.Id=="Willis" || mark.Id=="Merdeka" || mark.Id=="Lotte"
                 || Array.IndexOf(AmericasSet,mark)>=0 || Array.IndexOf(GulfSet,mark)>=0
                 || Array.IndexOf(AncientSet,mark)>=0 || Array.IndexOf(OrientSet,mark)>=0 || Array.IndexOf(PacificSet,mark)>=0
@@ -97,6 +98,12 @@ namespace ReCivil
             sites.AddRange(LondonParisSet);sites.AddRange(AsiaHarborsSet);sites.AddRange(CityCoresSet);sites.AddRange(ChinaCitiesSet);
             sites.AddRange(IndependentSites);
             SurveyData.Register(sites);
+            sites.AddRange(HelsinkiCentreSet);
+            sites.AddRange(HelsinkiCivicSet);
+            sites.AddRange(HelsinkiFaithSet);
+            sites.AddRange(HelsinkiParksSet);
+            sites.AddRange(HelsinkiSenateSet);
+            sites.AddRange(HelsinkiWaterSet);
             All=sites.ToArray();
             foreach(var mark in All){
                 int x=(int)Grid.TileX(mark.Lon),y=(int)Grid.TileY(mark.Lat);
@@ -253,6 +260,15 @@ namespace ReCivil
             if(l is SurveyMark survey){SurveyBuilding(survey);return;}
             if(TradeModel(m,origin,l,far) || MidtownModel(m,origin,l,far) || HarborModel(m,origin,l,far,glass))return;
             m.Seed=(int)(l.Lat*1000);
+            if(l is HelsinkiSite){
+                int start=m.V.Count;
+                if(BuildHelsinkiCentre() || BuildHelsinkiCivic() || BuildHelsinkiFaith()
+                   || BuildHelsinkiParks() || BuildHelsinkiSenate() || BuildHelsinkiWater()){
+                    m.HelsinkiLighting(l.Id,origin,l.Angle,start);
+                    return;
+                }
+                throw new InvalidOperationException("Missing Helsinki model "+l.Id);
+            }
             if(BuildEurope() || BuildAsia() || BuildAmericas() || BuildGulf() || BuildAncient() || BuildOrient() || BuildPacific()
                || BuildNYModern() || BuildNYCulture() || BuildBeijingAxis() || BuildBeijingPalace()
                || BuildBeijingCBD() || BuildBeijingNorth() || BuildLondonParis() || BuildAsiaHarbors() || BuildCityCores() || BuildChinaCities())return;

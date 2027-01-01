@@ -1,9 +1,53 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Threading.Tasks;
 using System.Linq;
 using UnityEngine;
 
 namespace ReCivil {
+    // The two panels each retain their own query and the original model order.
+    // Poll the asynchronous index only during Layout, never between UI passes.
+    internal sealed class LandmarkFilter {
+        readonly List<Place> hits=new List<Place>();
+        readonly HashSet<string> ids=new HashSet<string>(StringComparer.Ordinal);
+        internal readonly List<Mark> Matches=new List<Mark>();
+        Mark[] group;
+        string query,language;
+        DestinationCategory category;
+        Task<DestinationIndex> pending;
+
+        internal bool Refresh(Mark[] source,string text,DestinationCategory kind){
+            text=text??"";
+            if(group!=source || query!=text || language!=Texts.Language || category!=kind){
+                group=source;query=text;language=Texts.Language;category=kind;
+                pending=string.IsNullOrWhiteSpace(text)?null:DestinationIndex.Read();
+            }else if(pending==null || !pending.IsCompleted)return false;
+
+            Matches.Clear();
+            ids.Clear();
+            if(pending!=null && pending.IsCompleted){
+                if(pending.Status==TaskStatus.RanToCompletion){
+                    // Buildings and Nature omit airports, pads and their launch actions.
+                    pending.Result.Browse(category,text,hits);
+                    foreach(var row in hits)if(row.ModelReference)ids.Add(row.DestinationId);
+                    hits.Clear();
+                }
+                pending=null;
+            }
+            if(string.IsNullOrWhiteSpace(text))Matches.AddRange(source);
+            else foreach(var mark in source){
+                // Keep literal names, survey cities and IDs available during startup.
+                if(ids.Contains(mark.Id) || mark.Id.IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0 ||
+                   mark.Name.IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0 ||
+                   Texts.Name(mark.Id,mark.Name).IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0 ||
+                   mark is SurveyMark survey && survey.City.IndexOf(text,StringComparison.OrdinalIgnoreCase)>=0)
+                    Matches.Add(mark);
+            }
+            return true;
+        }
+    }
+
     public sealed partial class Flight {
         string languageChoice;
         readonly PanelRoute navigation=new PanelRoute();
@@ -86,9 +130,7 @@ namespace ReCivil {
         string input,quotaNote="",filter="";
         int modelDetail=100,guideStart;
         float DetailFraction=>modelDetail*.01f;
-        string lastGuideFilter,guideLanguage;
-        Mark[] lastGuideGroup;
-        readonly System.Collections.Generic.List<Mark> matches=new System.Collections.Generic.List<Mark>();
+        readonly LandmarkFilter guideFilter=new LandmarkFilter();
         const int GuidePage=16;
         int group;
         Mark picked=Landmark.All[0];
@@ -389,16 +431,9 @@ namespace ReCivil {
             GUILayout.BeginHorizontal();GUILayout.Label(Texts.T("Filter"),GUILayout.Width(75));filter=GUILayout.TextField(filter);
             if(GUILayout.Button(Texts.T("Clear"),GUILayout.Width(88)))filter="";GUILayout.EndHorizontal();
             var listing=group==0?lens.Targets:waterSites;
-            if(lastGuideGroup!=listing || filter!=lastGuideFilter || guideLanguage!=Texts.Language){
-                lastGuideGroup=listing;lastGuideFilter=filter;guideLanguage=Texts.Language;
-                matches.Clear();guideStart=0;
-                foreach(var l in listing){
-                    if(filter!="" && LocalName(l).IndexOf(filter,StringComparison.OrdinalIgnoreCase)<0 &&
-                       l.Name.IndexOf(filter,StringComparison.OrdinalIgnoreCase)<0 && l.Id.IndexOf(filter,StringComparison.OrdinalIgnoreCase)<0 &&
-                       (!(l is SurveyMark survey) || survey.City.IndexOf(filter,StringComparison.OrdinalIgnoreCase)<0))continue;
-                    matches.Add(l);
-                }
-            }
+            if(Event.current.type==EventType.Layout && guideFilter.Refresh(listing,filter,
+                group==0?DestinationCategory.Buildings:DestinationCategory.Nature))guideStart=0;
+            var matches=guideFilter.Matches;
             GUILayout.BeginHorizontal();
             if(GUILayout.Button("<",GUILayout.Width(60)))guideStart=Math.Max(0,guideStart-GuidePage);
             GUILayout.Label((matches.Count==0?0:guideStart+1)+" – "+Math.Min(guideStart+GuidePage,matches.Count)+"  /  "+matches.Count);
