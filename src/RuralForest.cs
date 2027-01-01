@@ -4,8 +4,8 @@ using System.IO;
 using System.Threading.Tasks;
 
 namespace ReCivil {
-    // Only for otherwise unclassified, nonempty near tiles outside migration routes.
-    // Keep every vector feature so District still masks trails and water normally.
+    // Add background only where the vector tile can account for every feature.
+    // Keep the original list so District still masks roads, woodland and water.
     internal static class RuralForest {
         internal static bool Background(Grid g,List<Feature> map){
             if(g.Distant || g.Cover!=null || g.Ortho!=null || g.TreePoints!=null || g.Lidar!=null ||
@@ -18,8 +18,13 @@ namespace ReCivil {
                    f.Level!=0 || f.Bridge!="" || f.Oneway!=0)return false;
                 switch(f.Layer){
                     case "transportation":
-                        if(f.Type!=2 || (f.Class!="path" && f.Class!="track"))return false;
-                        if(f.Sub!="" && f.Sub!=f.Class && !(f.Class=="path" && f.Sub=="bridleway"))return false;
+                        // Only accept roads for which District.Road paints a verge.
+                        if(f.Type!=2 || District.Width(f.Class)<=0 || f.Sub=="steps")return false;
+                        break;
+                    case "landcover":
+                    case "landuse":
+                        if(f.Type!=3 || (f.Class!="wood" && f.Class!="forest" &&
+                           f.Class!="grass" && f.Class!="meadow"))return false;
                         break;
                     case "water":
                         if(f.Type!=3 || f.Sub!="" || (f.Class!="lake" && f.Class!="pond" &&
@@ -41,40 +46,33 @@ namespace ReCivil {
             return true;
         }
 
-        // The tile spans less than one reduced PTC cell. Reject any unknown or
-        // marine input, then check its interpolated extent, including the edges.
-        internal static bool Predominant(TreeCoverMap.Window window){
-            if(window.Codes==null || window.Codes.Length!=9)return false;
-            foreach(byte value in window.Codes)if(value>100)return false;
-            int sum=0;
-            for(int j=0;j<5;j++){
-                var row=window.At((j*255+2)/4);
-                for(int i=0;i<5;i++){
-                    int cover=row.Percent((i*255+2)/4);
-                    if(cover<50)return false;
-                    sum+=cover;
-                }
-            }
-            return sum>=25*70;
-        }
-
         internal static async Task TryFill(Grid g,Lazy<ClimateMap> lookup){
             try{
                 var climate=lookup.Value;
                 byte zone=climate?.Zone(g.X,g.Y)??0;
                 if(zone==0 || zone>=29 || Wilderness.Arid(zone))return;
                 var canopy=climate.TreeCover.Value;
-                if(canopy==null || !Predominant(canopy.ForTile(g.X,g.Y,Grid.N)))return;
+                if(canopy==null)return;
+                var window=canopy.ForTile(g.X,g.Y,Grid.N);
+                if(window.Codes==null)return;
                 var book=await PlaceBook.Offline.Value.ConfigureAwait(false);
-                if(book==null || book.All.Count==0 || !Habitats.Rural(g,book))return;
-                g.TreeCover=climate.TreeCover;
-                g.Climate=zone;
+                Attach(g,book,zone,window);
             }
             // Optional local data must never invalidate a successful vector read.
             catch(IOException){}
             catch(InvalidDataException){}
             catch(UnauthorizedAccessException){}
             catch(ArgumentException){}
+        }
+
+        // A road or a protected-area outline tells us nothing about density.
+        // Let the local percentage drive the same clustered field on either
+        // side of a tile boundary, even in sparse forest or near the coast.
+        internal static void Attach(Grid g,PlaceBook book,byte zone,TreeCoverMap.Window window){
+            if(book==null || book.All.Count==0 || !Habitats.Rural(g,book))return;
+            g.MixedForest=true;
+            g.DensityWindow=window;
+            g.Climate=zone;
         }
     }
 }

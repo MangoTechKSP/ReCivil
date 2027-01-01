@@ -17,7 +17,7 @@ static class DamageReview {
     }
     // Measure the actual openings in a face-on projection. Intersect triangle
     // edges at the requested height so even a single panel across the void fails.
-    static void CheckShanghaiCrown(string id,Batch b,int lod){
+    static void CheckShanghaiCrown(string id,Batch b,int lod,LandmarkShell shell){
         if(id=="SWFC"){
             float HalfWidth(float height){
                 float nearest=50;
@@ -36,13 +36,23 @@ static class DamageReview {
                 return nearest;
             }
             float under=HalfWidth(433),above=HalfWidth(444.5f),upper=HalfWidth(471);
-            if(under<22.6f || under>23.3f || above<24.45f || above>25.1f ||
+            if(under>.01f || above<24.45f || above>25.1f ||
                upper<29.05f || upper>29.55f || HalfWidth(438.25f)>.01f || HalfWidth(472.5f)>.01f)
                 throw new Exception("SWFC reveal, walkway or soffit LOD "+lod+" "+under+" "+above+" "+upper);
+            var across=new Vector3(.64278761f,0,.76604444f);
+            var normal=new Vector3(-across.z,0,across.x);
+            for(int j=-4;j<=4;j++){
+                for(int n=0;n<4;n++){
+                    float h=n==0?432.35f:n==1?437.32f:n==2?440.23f:453.7f;
+                    var p=across*(5.1f*j+.11f)+Vector3.up*h;
+                    if(shell.Sweep(p-normal*25,p+normal*25,out _)!=(n<3))
+                        throw new Exception("SWFC blocked opening or missing contact at "+h+" LOD "+lod);
+                }
+            }
             Console.WriteLine("PASS SWFC clear span LOD "+lod+" "+(above*2)+" to "+(upper*2));
         }
         if(id!="SHGateway1" && id!="SHGateway2")return;
-        // The illuminated inner cylinder runs up to an inclined dome. The
+        // The illuminated outer cylinder has an open sloping rim. The
         // foot must have a complete circular plan at both viewing distances.
         var ring=Enumerable.Range(0,b.V.Count).Where(i=>b.Tint(i)==0x56869a &&
             Math.Abs(b.V[i].y-224.9f)<.005f).Select(i=>b.V[i]).Distinct().ToArray();
@@ -52,9 +62,21 @@ static class DamageReview {
         centre/=ring.Length;
         foreach(var p in ring)if(Math.Abs((p-centre).magnitude-12.4f)>.09f)
             throw new Exception(id+" crown out of round LOD "+lod);
-        var pole=centre+Vector3.up*(253.445f-centre.y);
-        if(!b.V.Any(p=>(p-pole).sqrMagnitude<.015f))
-            throw new Exception(id+" open dome LOD "+lod);
+        // Probe the rendered panels, glass and collision triangles together.
+        // Every overhead ray must clear the well and stop at the office roof.
+        for(int i=0;i<=24;i++){
+            float a=(i+.37f)*Mathf.PI/12;
+            var p=centre+new Vector3(Mathf.Cos(a),0,Mathf.Sin(a))*(i==24?0:10.7f);
+            var start=p+Vector3.up*45;
+            if(!shell.Sweep(start,p-Vector3.up*2,out float t) || Math.Abs(t*47-45)>.08f)
+                throw new Exception(id+" capped or missing crown floor "+i+" LOD "+lod+" t="+t);
+        }
+        var inward=new Vector3(.50753836f,0,.86162916f)*(id=="SHGateway1"?-13:13);
+        var low=centre+Vector3.up*3;
+        var high=centre+Vector3.up*22;
+        if(!shell.Sweep(low,low-inward,out _) || !shell.Sweep(high,high+inward,out _) ||
+            shell.Sweep(high,high-inward,out _))
+            throw new Exception(id+" misplaced inner lining or reversed slope LOD "+lod);
         Console.WriteLine("PASS "+id+" round crown LOD "+lod);
     }
     static void CheckPaneHistory(){
@@ -526,9 +548,9 @@ static class DamageReview {
                 if(lod==1 && far.Triangles==0)continue;
                 var source=lod==0?near:far;
                 CheckHarbour(mark.Id,source,lod);
-                CheckShanghaiCrown(mark.Id,source,lod);
                 CheckOffices(mark.Id,source,lod,lod==0?glass:source);
                 var shell=new LandmarkShell(mark.Id,source,far,lod==0?glass:distantGlass);
+                CheckShanghaiCrown(mark.Id,source,lod,shell);
                 var housing=new Housing(2500);housing.AddLandmark(shell,0);
                 var lot=housing.All[0];float hp=StructureHealth.Capacity(lot);
                 DamageChecks.Contact(mark.Id+" lod "+lod,housing,lot,source.Triangles==0?glass:source);

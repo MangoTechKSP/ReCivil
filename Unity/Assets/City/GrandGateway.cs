@@ -182,105 +182,102 @@ namespace ReCivil {
                 }
                 Head();
             }
-            // The two round lanterns rise towards each other. The highest
-            // point is inside the circular plan, not on the perimeter.
+            // The two open lanterns rise towards each other. Cut both sides
+            // of each cylindrical wall with the same inclined plane.
             void Head(){
                 var along=T(.70710678f,0,.70710678f);
                 var face=T(.70710678f,0,-.70710678f);
                 var centre=along*(-.92f)-face*5.08f;
-                const float baseY=224.9f, radius=12.58f, spring=245.36f, lift=16.4f;
-                const float cosine=.866025404f;
-                int n=far?24:48, courses=far?6:12;
-                // Tilting the spring line and rounding the section separately
-                // gives a steep low shoulder and a convex end-on silhouette.
-                // Both meshes sample the true crest at 30 degrees of latitude.
+                const float baseY=224.9f,radius=12.58f,diffuser=12.4f,inside=11.94f;
+                const float low=238.4f,high=261.76f,trim=.31f;
+                const int screen=0x56869a,pane=0x9bbdca,rib=0x476371;
+                var drop=U*trim;
+                int n=far?24:48;
                 var directions=new Vector3[n];
                 for(int i=0;i<n;i++){
                     float a=(mirror?-2:2)*Pi*i/n;
                     directions[i]=along*Mathf.Cos(a)+face*Mathf.Sin(a);
                 }
-                Vector3 Dome(int i,int j){
-                    if(j==courses)return Y(centre,spring+.5f*lift);
-                    float angle=.5f*Pi*j/courses;
-                    var radial=directions[i]*Mathf.Cos(angle);
-                    float slope=cosine*Vector3.Dot(radial,along)+.5f*Mathf.Sin(angle);
-                    return Y(centre+radial*radius,spring+lift*slope);
+                Vector3 Lip(int i,float r){
+                    var p=directions[i]*r;
+                    return Y(centre+p,Mathf.Lerp(low,high,.5f+.5f*Vector3.Dot(p,along)/radius));
                 }
-                var datum=Y(centre,spring);
-                Vector3 Liner(Vector3 p)=>datum+(p-datum)*.986f;
-                var rim=new Vector3[n];
-                var foot=new Vector3[n];
-                for(int i=0;i<n;i++){
-                    rim[i]=Dome(i,0);
-                    foot[i]=Y(rim[i],baseY);
+                // Use real elevations on both edges of a trapezoid so the
+                // horizontal joints line up where neighbouring panels meet.
+                void Panel(Vector3 left,Vector3 right,bool inward){
+                    int first=m.V.Count;
+                    Quad(Y(left,baseY),Y(right,baseY),right,left,inward?0x142732:screen,30);
+                    m.SetFacadeUV(first+2,m.FacadeUV(first+1).x,right.y-baseY);
+                    int power=far?184:232;
+                    Lamp(first,inward?94:power);
+                    if(inward){
+                        m.SetTint(first+2,0x456472);
+                        m.SetTint(first+3,0x456472);
+                    }
+                    byte foot=(byte)(inward?12:power*3/4);
+                    m.SetLamp(first,foot);m.SetLamp(first+1,foot);
                 }
-                // The warm diffusing screen sits behind a continuous clear
-                // weather skin. Style 30 keeps its blue-grey daylight finish
-                // and carries the disconnectable night circuit at both LODs.
-                const int screen=0x56869a, pane=0x9bbdca, rib=0x476371;
-                int power=far?184:232;
                 for(int i=0;i<n;i++){
                     int k=(i+1)%n;
-                    var a=foot[i];var b=foot[k];var c=rim[k];var d=rim[i];
-                    var x=Liner(d);var z=Liner(c);
-                    int start=m.V.Count;
-                    Quad(Y(x,baseY),Y(z,baseY),z,x,screen,30);
-                    Lamp(start,power);
-                    m.SetLamp(start,(byte)(power*3/4));
-                    m.SetLamp(start+1,(byte)(power*3/4));
-                    if(!far && clear!=null)Pane(a,b,c,d,pane);
-                    // Posts meet a closed transfer ring on the office slab.
-                    // Shape the top and bottom collars right through the cavity.
+                    var d=Lip(i,radius);var c=Lip(k,radius);
+                    var a=Y(d,baseY);var b=Y(c,baseY);
+                    var x=Lip(i,diffuser);var z=Lip(k,diffuser);
+                    var u=Lip(i,inside);var v=Lip(k,inside);
+                    Panel(x-drop,z-drop,false);
+                    Panel(v-drop,u-drop,true);
+                    if(!far && clear!=null)Pane(a+U*.35f,b+U*.35f,c-drop,d-drop,pane);
+
+                    // A narrow folded metal coping returns to the dark lining.
+                    // Only the wall thickness is bridged, even on the far mesh.
+                    Quad(d,c,v,u,Alu,41);
+                    Quad(d-drop,c-drop,c,d,Frame,41);
+                    Quad(v-drop,u-drop,u,v,Frame,41);
+                    Quad(d-drop,x-drop,z-drop,c-drop,DarkBlue,41);
                     Quad(a,b,b+U*.35f,a+U*.35f,Frame,41);
                     Quad(a+U*.35f,b+U*.35f,Y(z,baseY+.35f),Y(x,baseY+.35f),Alu,41);
-                    Quad(d,c,z,x,rib,41);
-                    Beam(a,d,far?.104f:.083f,rib,41,far?3:4);
-                    Beam(d,c,.096f,Frame,41,4);
-                    if(!far){
-                        // Trim the last transom to the inclined spring line.
-                        for(float h=227.35f;h<Mathf.Max(c.y,d.y)-.15f;h+=2.36f){
-                            float u=0,v=1,level=h+.13f;
-                            if(d.y<level)u=(level-d.y)/(c.y-d.y);
-                            if(c.y<level)v=(level-d.y)/(c.y-d.y);
-                            if(v-u<.04f)continue;
-                            var p=Y(Vector3.Lerp(a,b,u),h);
-                            var q=Y(Vector3.Lerp(a,b,v),h);
-                            var bias=(directions[i]+directions[k])*.012f;
-                            Quad(p+bias,q+bias,q+bias+U*.085f,p+bias+U*.085f,rib,41);
-                            if(h+1.15f<Mathf.Min(c.y,d.y))
-                                Glow(p-bias*3+U*.09f,q-bias*3+U*.09f,q-bias*3+U*.24f,p-bias*3+U*.24f,0xffcc65,161);
+                    Beam(a,d-drop,far?.104f:.083f,rib,41,far?3:4);
+
+                    // The shadowed curb meets the existing office roof. Leave
+                    // the floor and air above it completely clear of infill.
+                    var p=Y(u-directions[i]*.54f,baseY);
+                    var q=Y(v-directions[k]*.54f,baseY);
+                    Quad(q,p,Y(u,baseY+.44f),Y(v,baseY+.44f),0x223641,41);
+                    var r=u-directions[i]*.075f;
+                    var s=v-directions[k]*.075f;
+                    Glow(s-U*.72f,r-U*.72f,r-U*.54f,s-U*.54f,GoldLight,130);
+                    if(far || i%2==0){
+                        Beam(Y(r,baseY+.22f),r-drop,.128f,Frame,41,4);
+                        if(!far){
+                            // The braces are chords between adjacent inner
+                            // posts, confined to the perimeter of the well.
+                            var t=Lip((i+2)%n,inside-.075f);
+                            int row=i/2;
+                            for(float y=baseY+.56f;y+5.12f<Mathf.Min(r.y,t.y)-.8f;y+=5.12f){
+                                bool up=row++%2==0;
+                                Beam(Y(up?r:t,y),Y(up?t:r,y+5.12f),.068f,SteelBlue,41,3);
+                            }
                         }
                     }
-                }
-                // Latitude rings share their edges with the cylindrical wall.
-                // The final band closes with real triangles at a single pole.
-                var previous=rim;
-                var next=new Vector3[n];
-                for(int row=1;row<=courses;row++){
-                    for(int i=0;i<n;i++)next[i]=Dome(i,row);
-                    for(int i=0;i<n;i++){
-                        int k=(i+1)%n;
-                        var a=previous[i];var b=previous[k];var c=next[k];var d=next[i];
-                        int start=m.V.Count;
-                        if(row==courses){
-                            m.Tri(World(Liner(a)),World(Liner(b)),World(Liner(d)),screen,30);
-                            if(!far && clear!=null)clear.Tri(World(a),World(b),World(d),pane,18);
-                        }else{
-                            Quad(Liner(a),Liner(b),Liner(c),Liner(d),screen,30);
-                            if(!far && clear!=null)Pane(a,b,c,d,pane);
-                        }
-                        Lamp(start,power);
-                        if(!far && row<courses)Beam(d,c,.047f,rib,41,3);
-                        if(i%(far || row<=courses-3?2:4)==0)
-                            Beam(a,d,far?.072f:.056f,Alu,41,3);
+                    if(far)continue;
+                    // Clip each level transom to the lower edge of the coping.
+                    var bias=(directions[i]+directions[k])*.012f;
+                    for(float h=baseY+2.52f;h<Mathf.Max(c.y,d.y)-trim-.1f;h+=2.56f){
+                        float from=0,to=1,level=h+trim+.1f;
+                        if(d.y<level)from=(level-d.y)/(c.y-d.y);
+                        if(c.y<level)to=(level-d.y)/(c.y-d.y);
+                        if(to-from<.04f)continue;
+                        var left=Y(Vector3.Lerp(a,b,from),h);
+                        var right=Y(Vector3.Lerp(a,b,to),h);
+                        Quad(left+bias,right+bias,right+bias+U*.085f,left+bias+U*.085f,rib,41);
+                        if(h+.6f<Mathf.Min(c.y,d.y))
+                            Glow(left-bias*3+U*.09f,right-bias*3+U*.09f,right-bias*3+U*.24f,left-bias*3+U*.24f,0xffcc65,161);
                     }
-                    var swap=previous;previous=next;next=swap;
                 }
-                var high=Dome(0,courses/3);
-                // A short lantern socket closes the gap to the outer purlin.
-                // The centre of the socket cap keeps the 262 m model datum.
-                Drum(8,.28f,.17f,261.38f,262,0x6b4841,41,high.x,high.z);
-                m.ObstructionHead(World(Y(high,262.16f)));
+                // Seat the socket on the high edge of the rim. Both meshes
+                // include this exact azimuth and the same 262 m cap centre.
+                var seat=Lip(0,diffuser);
+                Drum(8,.19f,.14f,seat.y-.25f,262,0x6b4841,41,seat.x,seat.z);
+                m.ObstructionHead(World(Y(seat,262.16f)));
 
                 // Curved blue mechanical wing. Its rear wall follows the
                 // round lantern with an inspection gap all the way round.

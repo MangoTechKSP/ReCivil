@@ -14,16 +14,19 @@ $methods = foreach ($name in 'Tick','Dispose') {
     if ($hits.Count -ne 1) { throw "Expected one Airfields.$name method, found $($hits.Count)" }
     $hits[0].Value
 }
-$code = $fixture.Replace('/* AIRFIELDS_METHODS */', ($methods -join [Environment]::NewLine))
+$extensions = [regex]::Match($source, '(?ms)^        static void Extensions\(.*?^        \}').Value
+$survey = [regex]::Match($source, '(?ms)^        sealed class DeckSurvey \{.*?(?=^        float nextSurvey;)').Value
+$code = $fixture.Replace('/* AIRFIELDS_METHODS */', ($methods -join [Environment]::NewLine) + "`n$extensions`n$survey")
 Add-Type -TypeDefinition $code -CompilerOptions '/define:AIRFIELDS_OFFLINE'
 [ReCivil.MapTests.AirfieldsChecks]::Run()
 
 # Runway registration and flight previews share the production projection.
 $sites = Get-Content -Raw -LiteralPath "$PSScriptRoot/../../src/AirportSites.cs"
 $starts = Get-Content -Raw -LiteralPath "$PSScriptRoot/RunwayStartChecks.cs"
-foreach ($name in 'Register','Datum','Departure') {
+$starts = $starts.Replace('/* EXTENSIONS */', $extensions)
+foreach ($name in 'Register','Datum','Departure','DepartureDatum') {
     $body = if ($name -eq 'Register') { $sites } else { $source }
-    $hits = [regex]::Matches($body, "(?ms)^        (?:internal static Runway\.Profile|(?:static )?void) $name\(.*?^        \}")
+    $hits = [regex]::Matches($body, "(?ms)^        (?:internal (?:static )?Runway\.Profile|(?:static )?void) $name\(.*?^        \}")
     if ($hits.Count -ne 1) { throw "Expected one $name method" }
     $starts = $starts.Replace("/* $($name.ToUpperInvariant()) */", $hits[0].Value)
 }

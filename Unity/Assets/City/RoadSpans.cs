@@ -19,6 +19,7 @@ namespace ReCivil {
         readonly float half;
         float padding=1,low=float.PositiveInfinity,high=float.NegativeInfinity;
         int firstLamp;
+        internal int InstancedCount;
         internal byte[] Missing;
         internal int Count=>spans.Count-1;
         internal int Rows=>Math.Max(256,1+(Count>>8));
@@ -48,12 +49,24 @@ namespace ReCivil {
             low=Mathf.Min(low,p.y-.5f);high=Mathf.Max(high,p.y+.5f);
         }
         internal int LampId(int lamp)=>lamp<0?0:firstLamp+lamp;
+        // Read the original replay anchors. The arm and the finial can
+        // change shape without invalidating a saved street damage record.
+        internal bool LampPose(int lamp,out Vector3 foot,out Vector3 arm,out bool broad){
+            int id=LampId(lamp);
+            var s=spans[id];
+            foot=s.A+Vector3.up*.55f;
+            arm=s.C-foot;
+            broad=arm.y>8;
+            arm.y=0;
+            return !Broken(id);
+        }
         internal void Lamp(int start,int end,Vector3 foot,Vector3 head,Vector3 road){
             // The pole and arm are hit separately from the pavement but their
             // ownership follows the road directly beneath this installation.
             Trace(road+Vector3.up*1.5f,road-Vector3.up*1.5f,out _,out int owner,0,true);
             Add(new Span{A=foot-Vector3.up*.55f,B=new Vector3(foot.x,head.y-.55f,foot.z),C=head,D=head+(head-foot).normalized*.1f,
                 Lamp=true,First=start,End=end,Owner=owner});
+            high=Mathf.Max(high,head.y+.9f);
         }
         internal void Bind(Batch batch){
             for(int i=1;i<spans.Count;i++){
@@ -150,12 +163,49 @@ namespace ReCivil {
                     var s=spans[i];float t;
                     if(s.Lamp){
                         if(onlyDeck)continue;
-                        t=Mathf.Min(Capsule(a,d,s.A,s.B,.112f),Capsule(a,d,s.B,s.C,.10f));
-                        t=Mathf.Min(t,Capsule(a,d,s.C,s.D,.38f));
+                        t=LampQuery(a,d,s,false,out _);
                     }else t=Mathf.Min(Triangle(a,d,s.A,s.B,s.C,dt),Triangle(a,d,s.A,s.C,s.D,dt));
                     if(t<fraction){fraction=t;id=i;}
                 }
             return id!=0;
+        }
+        // Use one proxy for a swept part and a blast. Even the short tail,
+        // curved shoulder and projecting end of the lens are contactable.
+        static float LampQuery(Vector3 a,Vector3 d,Span s,bool nearest,out Vector3 contact){
+            float t=2,closest=float.PositiveInfinity;
+            Vector3 point=default;
+            void Segment(Vector3 from,Vector3 to,float radius){
+                if(!nearest){
+                    t=Mathf.Min(t,Capsule(a,d,from,to,radius));
+                    return;
+                }
+                var axis=Nearest(a,from,to);
+                var offset=a-axis;
+                float distance=offset.magnitude;
+                float gap=Mathf.Max(0,distance-radius);
+                if(gap>=closest)return;
+                closest=gap;
+                point=gap==0?a:axis+offset*(radius/distance);
+            }
+            bool broad=s.C.y-s.A.y>8;
+            float rise=StreetLantern.Rise(broad),lens=StreetLantern.HalfHead(broad);
+            var direction=new Vector3(s.C.x-s.B.x,0,s.C.z-s.B.z).normalized;
+            var head=s.C+Vector3.up*.09f;
+            var joint=new Vector3(s.B.x,head.y-rise,s.B.z);
+            Segment(s.A,joint+Vector3.up*.84f,.119f);
+            if(!nearest && Mathf.Max(a.y,a.y+d.y)<joint.y-.135f){contact=default;return t;}
+            var neck=head-direction*lens;
+            var run=neck-joint-Vector3.up*rise;
+            var p=joint-direction*StreetLantern.Tail(broad);
+            for(int i=0;i<=4;i++){
+                float u=i*.25f;
+                var q=joint+run*(.083f+.917f*u)+Vector3.up*(rise*StreetLantern.ArmY(u));
+                Segment(p,q,.072f);
+                p=q;
+            }
+            Segment(neck,head+direction*lens,.16f);
+            contact=point;
+            return t;
         }
         static Vector3 Closest(Vector3 p,Vector3 a,Vector3 b,Vector3 c){
             var ab=b-a;var ac=c-a;var ap=p-a;
@@ -169,8 +219,9 @@ namespace ReCivil {
         }
         Vector3 Touch(int i,Vector3 p){
             var s=spans[i];
-            var left=s.Lamp?Nearest(p,s.A,s.B):Closest(p,s.A,s.B,s.C);
-            var right=s.Lamp?Nearest(p,s.B,s.C):Closest(p,s.A,s.C,s.D);
+            if(s.Lamp){LampQuery(p,Vector3.zero,s,true,out var point);return point;}
+            var left=Closest(p,s.A,s.B,s.C);
+            var right=Closest(p,s.A,s.C,s.D);
             return (left-p).sqrMagnitude<(right-p).sqrMagnitude?left:right;
         }
         internal void Nearby(Vector3 p,float radius,List<int> result){

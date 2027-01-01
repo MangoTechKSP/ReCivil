@@ -5,6 +5,7 @@ Shader "ReCivil/Foliage"
         [HideInInspector] _RCChart ("Local weather",2D)="black"{}
         [HideInInspector] _RCSheet ("Global snow",2D)="black"{}
         [HideInInspector] _LeafTone ("Leaf warmth",Float)=0
+        [HideInInspector] _LeafFall ("Deciduous leaf loss",Range(0,1))=0
         _Meadow ("Meadow blades",2D)="white"{}
         _Twigs ("Shoot coverage",2D)="white"{}
         _Tree ("Canopy",2D)="white"{}
@@ -25,10 +26,10 @@ Shader "ReCivil/Foliage"
         UNITY_INSTANCING_BUFFER_START(Stand)
             UNITY_DEFINE_INSTANCED_PROP(float, _LeafTone)
         UNITY_INSTANCING_BUFFER_END(Stand)
-        half _Night;
+        half _Night, _LeafFall;
         struct Input {
             float4 plant;
-            half2 powder;
+            half3 powder;
             half3 tint;
             float3 viewDir;
             float4 screenPos;
@@ -39,6 +40,14 @@ Shader "ReCivil/Foliage"
             float seed=v.texcoord1.y;
             o.plant=float4(v.texcoord.xy,id,seed);
             o.tint=v.color.rgb;
+            // Vertex alpha flags deciduous leaves, including the near shoots
+            // and their distant equivalents. Phase is constant across a leaf
+            // and is shared by the main pass and the shadow caster.
+            if(v.color.a<.5){
+                half offset=frac(abs(seed)*.7173);
+                o.powder.z=saturate(_LeafFall*3-2*offset);
+                o.tint=lerp(o.tint,half3(.63,.35,.115),.46*(1-abs(o.powder.z*2-1)));
+            }
             if(id==14 || id==20 || id==21 || id==25 || id==26 || id==29 || id==30 || id==31){
                 half warmth=UNITY_ACCESS_INSTANCED_PROP(Stand,_LeafTone);
                 o.tint*=1+warmth*half3(.174,.077,-.069);
@@ -105,7 +114,7 @@ Shader "ReCivil/Foliage"
                 crown=.28+.72*tip;
             }else if(id==29 || id==30){
                 float t=sin(seed*2.21+_Time.y*1.36);
-                v.vertex.x+=.039*t*(.66+.34*v.texcoord.x);
+                v.vertex.x+=.039*t*v.texcoord.x;
                 v.vertex.z+=.026*sin(2.13*_Time.y+seed*4.12)*v.texcoord.y;
             }else if(id==31){
                 float flutter=sin(seed*3.13+_Time.y*3.6);
@@ -121,7 +130,7 @@ Shader "ReCivil/Foliage"
             }
             if(id==32 || id==10 || id==14 || id==20 || id==21 || id==25 || id==26 || id==29 || id==30 || id==31){
                 half2 weather=surfaceWeather(v.vertex.xyz);
-                o.powder=half2(weather.x,saturate(v.normal.y)*crown);
+                o.powder.xy=half2(weather.x,saturate(v.normal.y)*crown);
                 // Preserve the species palette. Cloud-filtered daylight loses
                 // a little warmth, with less variation on sheltered branches.
                 half shade=weather.y*(1-saturate(_Night))*(.62+.38*o.powder.y);
@@ -175,6 +184,9 @@ Shader "ReCivil/Foliage"
                 float motif=saturate(.14*leaf.a+green*.91+.22*(rough-.5));
                 // Keep the projected axis but let shoots, not an ellipse, define the silhouette.
                 float alpha=saturate(density*(2.72+.89*motif))*(1-smoothstep(.79,.985,edge));
+                // At distance the narrowest wood vanishes in the atlas mips.
+                // Keep a sparse, brown branch silhouette on the same kernels.
+                alpha*=1-i.powder.z*(.54+.27*tips.g);
                 float2 pix=floor(i.screenPos.xy*_ScreenParams.xy/max(.00001,i.screenPos.w));
                 float dither=grain(pix+floor(tile*39));
                 #if defined(UNITY_PASS_SHADOWCASTER)
@@ -187,6 +199,7 @@ Shader "ReCivil/Foliage"
                 c=lerp(c,dot(c,half3(.23,.67,.10)).xxx,.21);
                 c*=needle?half3(.94,.99,1.04):half3(.87,.91,.98);
                 c*=lerp(half3(.76,.56,.45),half3(1,1,1),saturate(1-density+tips.g));
+                c=lerp(c,half3(.245,.198,.157)*(.62+.57*tips.r),i.powder.z);
                 // Thin, backlit leaves transmit a restrained yellow-green tint.
                 float3 sun=normalize(_WorldSpaceLightPos0.xyz+float3(0,.0001,0));
                 half trans=pow(saturate(dot(-normalize(i.viewDir),sun)),4);
@@ -199,15 +212,19 @@ Shader "ReCivil/Foliage"
                 float t=grain(floor(uv*1024));
                 float border=1-smoothstep(.81,.995,max(abs(p.x),abs(p.y)));
                 float cutoff=lerp(.308,.139,smoothstep(.009,.094,max(fwidth(p.x),fwidth(p.y))));
-                clip(tip.a*border-cutoff-.27*(t-.5));
+                // Green distinguishes leaf pixels from the fine woody veins
+                // already present in the atlas. Retain the veins in winter.
+                clip(tip.a*(1-i.powder.z*tip.g)*border-cutoff-.27*(t-.5));
                 float vein=tip.r*1.12+tip.b*.095;
                 c*=lerp(.33,.87,saturate(vein))*(.83+.21*frac(seed*32.2)+.11*t);
                 c=lerp(c,dot(c,half3(.27,.65,.08)).xxx,.19);
                 c*=lerp(half3(.62,.43,.39),half3(.94,.94,1),tip.g);
+                c=lerp(c,half3(.24,.185,.145),i.powder.z);
                 float3 sun=normalize(_WorldSpaceLightPos0.xyz+float3(0,.0001,0));
                 half glow=pow(saturate(dot(-normalize(i.viewDir),sun)),5);
                 o.Emission=c*(1-_Night)*(.055+.235*glow)*half3(1.02,1,.58);
             }else if(id==31){
+                clip(.5-i.powder.z);
                 float seed=i.plant.w;
                 float stem=(p.x+p.y)*.5;
                 float u=abs(p.x-p.y);

@@ -13,17 +13,18 @@ namespace ReCivil {
                 }
                 return null;
             };
-            try{Run();return 0;}
+            try{Run(args[2]);return 0;}
             catch(Exception e){Console.WriteLine(e);return 1;}
         }
         [MethodImpl(MethodImplOptions.NoInlining)]
-        static void Run(){
+        static void Run(string data){
             RoadChecks.Run();
             Console.WriteLine("PASS bridge deck, lower road, path, lamp ownership, replay and repair");
             ActorImpactChecks.Run();
             Console.WriteLine("PASS swept actor contact, resistance and serial protection");
             LodContacts.Check();
             Console.WriteLine("PASS near and distant power, glazing, missing contacts and collapse");
+            ForestChecks.Run(data);
         }
     }
 }

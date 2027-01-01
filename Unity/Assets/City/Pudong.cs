@@ -263,33 +263,38 @@ namespace ReCivil
 
         // Estimates from the transverse section in KPF's SWFC project drawings.
         // The 55 m gallery is set inside the wider lintel. Use one continuous
-        // slope for the two jambs and the ends of the recessed bridge.
-        // Allow for 0.7 m of projecting trim and lighting on either side.
-        const float PortalSill=431.1f,PortalSoffit=471.75f;
+        // slope for both jambs. The lower gallery sits in the shoulder of
+        // the tower. Its service terraces continue beneath the whole gallery.
+        const float PortalSill=438.35f,PortalSoffit=471.75f;
         static float PortalHalf(float y) {
-            return Mathf.Lerp(23.25f,30.10f,(y-PortalSill)/(PortalSoffit-PortalSill));
+            return Mathf.Lerp(24.47f,30.10f,(y-PortalSill)/(PortalSoffit-PortalSill));
         }
         void FPortal() {
             const float low=PortalSill,high=PortalSoffit;
             const int trim=0xced9dc;
             var belt=FSection(423);var ledge=FSection(low);
-            PdSkin(belt,ledge,0x4b6a81,4,true);
+            var plant=FSection(431.1f);
+            PdSkin(belt,plant,0x4b6a81,4);
+            PdSkin(plant,ledge,0x466478,3,true);
+            PdRail(plant,.12f,0x667e8b);
             for(int i=0;i<6;i++){
                 bool edge=i==0 || i==3;
-                if(!far || !edge)Beam(belt[i],ledge[i],edge?.45f:.59f,edge?PdSilver:trim,edge?0:5,4);
+                if(far && edge)continue;
+                Beam(belt[i],plant[i],edge?.45f:.55f,edge?PdSilver:trim,edge?0:5,4);
+                Beam(plant[i],ledge[i],edge?.45f:.55f,edge?PdSilver:trim,edge?0:5,4);
             }
             if(!far){
-                // Standing seams on the horizontal sill under the bridge.
+                // Drainage joints and edge flashings on the two narrow terraces.
                 float z=FDepth(low)-.18f;
                 for(int i=-11;i<=11;i++){
                     var p=V(i*1.96f,low+.012f,-z);
                     Beam(p,p+Vector3.forward*(2*z),.042f,0x647681,0,3);
                 }
             }
-            PdRail(FSection(low),.43f,trim,5);
+            PdRail(ledge,.20f,0x6d889b,18);
             for(int side=-1;side<=1;side+=2){
                 var baseR=FShoulder(side,low,PortalHalf(low));
-                int steps=far?1:6;
+                int steps=far?1:8;
                 for(int k=1;k<=steps;k++){
                     float u=(float)k/steps;
                     float h=Mathf.Lerp(low,high,u);
@@ -305,8 +310,10 @@ namespace ReCivil
                         else Beam(baseR[j],top[j],.35f,PdSilver,0,3);
                     }
                     if(!far) {
-                        for(int j=1;j<5;j++) {
-                            float f=j/5f;
+                        Beam(top[0],top[4],.092f,trim,0,3);
+                        Beam((baseR[0]+top[0])*.5f,(baseR[4]+top[4])*.5f,.046f,0x79949e,0,3);
+                        for(int j=1;j<9;j++) {
+                            float f=j/9f;
                             var a=Vector3.Lerp(baseR[0],baseR[4],f);
                             var b=Vector3.Lerp(top[0],top[4],f);
                             Beam(a,b,.12f,0xa8b6bb,0,3);
@@ -322,11 +329,26 @@ namespace ReCivil
                     baseR=top;
                 }
             }
-            // Inset 97th-floor sky walk. A strip of daylight remains below it.
+            // The 97th-floor floorplate bears directly on the full-width
+            // sill. Its glazed lantern is recessed from both curtain walls.
             const float floor=439,ceiling=443.4f;
             float sill=PortalHalf(floor),lintel=PortalHalf(ceiling);
-            Box(2*sill,6.6f,437.8f,floor,0x4b6374);
-            Box(2*PortalHalf(443.84f),6.5f,ceiling,443.84f,0x86a5b8,18);
+            Box(2*sill,6.6f,low-.08f,floor,0x334855);
+            if(far)Box(2*lintel,6.5f,ceiling,ceiling+.31f,0x86a5b8,18);
+            else {
+                // Three glazed tracks and two fixed rails across the sliding roof.
+                for(int bay=-1;bay<=1;bay++){
+                    float z=bay*2.12f,y=ceiling+.14f-(bay==0?0:.09f);
+                    Quad(V(-lintel,y,z-1.06f),V(-lintel,y,z+1.06f),
+                         V(lintel,y,z+1.06f),V(lintel,y,z-1.06f),0x9ebecd,18);
+                }
+                for(int i=-3;i<=3;i+=2)
+                    Beam(V(-lintel,ceiling+.125f,i*1.06f),V(lintel,ceiling+.125f,i*1.06f),.117f,trim,0,4);
+                for(int i=-14;i<=14;i++){
+                    float x=1.7f*i;
+                    Beam(V(x,ceiling+.15f,-3.23f),V(x,ceiling+.15f,3.23f),.093f,0x465865,0,4);
+                }
+            }
             for(int s=-1;s<=1;s+=2){
                 var p=V(-sill*s,floor,s*3.18f);var q=V(sill*s,floor,s*3.18f);
                 var r=V(lintel*s,ceiling,s*3.18f);var t=V(-lintel*s,ceiling,s*3.18f);
@@ -338,7 +360,11 @@ namespace ReCivil
                     var a=V(1.7f*j,floor,s*3.21f);
                     Beam(a,a+Vector3.up*(ceiling-floor),.085f,trim,0,3);
                 }
-                Beam(t,r,.11f,trim,0,3);
+                Beam(t,r,.135f,trim,0,4);
+                for(int i=1;i<=2;i++){
+                    float h=i==1?.29f:.51f;
+                    Beam(Vector3.Lerp(p,t,h),Vector3.Lerp(q,r,h),.063f,0x425663,0,3);
+                }
                 var handrail=V(0,1.12f,-.32f*s);
                 Beam(p+handrail,q+handrail,.052f,trim,0,4);
                 for(int j=-7;j<=7;j++){
@@ -382,14 +408,17 @@ namespace ReCivil
                     }
                     Beam(a,b,.205f,0x7bc0f1,5,3);
                     Beam(d,c,.285f,PdSilver,0,3);
+                    if(s==1)for(int n=-2;n<=2;n++){
+                        float z=n*2.03f;
+                        Beam(V(-27.5f,high-.09f,z),V(27.5f,high-.09f,z),.103f,0x374a58,0,4);
+                    }
                     if(s==1)for(int n=-12;n<=12;n++){
                         var start=V(n*2.19f,high-.07f,-5.9f);
                         Beam(start,start+Vector3.forward*11.8f,.097f,Steel,0,3);
                     }
                 }
             }else PdSkin(gallery,head,0x304a64,9);
-            // The terminal facets pinch into a narrow slanted silver cap. Braced
-            // bays and mechanical louvres replace generic office windows here.
+            // Continuous glazed cap above the darker observation strip.
             var truss=FSection(487.7f);
             var ridge=FSection(491.75f);
             PdSkin(head,truss,0x42617a,18);
@@ -414,17 +443,17 @@ namespace ReCivil
             }
             for(int s=-1;s<=1;s+=2){
                 int a=s==1?1:4,b=a+1;
-                for(int i=0;i<=16;i++) {
-                    float t=i/16f;
+                for(int i=1;i<40;i++) {
+                    float t=i/40f;
                     var p=Vector3.Lerp(head[a],head[b],t);
                     var q=Vector3.Lerp(truss[a],truss[b],t);
-                    Beam(p,q,.12f,PdSilver,0,3);
-                    if(i<16)Beam(p,Vector3.Lerp(truss[a],truss[b],(i+(i%2==0?1:-1))/16f),.12f,0x86a7b6,0,3);
+                    var r=Vector3.Lerp(ridge[a],ridge[b],t);
+                    Beam(p,q,.067f,0x344f61,0,3);
+                    Beam(q,r,.067f,0x344f61,0,3);
                 }
-                for(int k=0;k<3;k++){
-                    float h=481.8f+k*1.1f;
-                    var x=FSection(h);
-                    Beam(x[a],x[b],.142f,0x516a76,0,3);
+                for(int k=1;k<=3;k++){
+                    float t=k*.25f;
+                    Beam(Vector3.Lerp(head[a],truss[a],t),Vector3.Lerp(head[b],truss[b],t),.07f,0x516a76,0,3);
                 }
                 Box(58,.63f,491.72f,491.96f,0x637784,0,0,s*.97f);
             }

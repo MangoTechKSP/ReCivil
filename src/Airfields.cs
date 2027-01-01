@@ -53,10 +53,11 @@ namespace ReCivil {
             internal readonly FacilitySurface Contact=new FacilitySurface();
             internal Runway Row;
             internal Runway.Profile Alt;
+            internal readonly DeckSurvey Survey=new DeckSurvey();
             internal ApproachGround Ground;
             internal GameObject Root;
             internal Mesh Mesh;
-            internal bool Detail,Reversed,Mapped,MapHidden;
+            internal bool Detail,Reversed,Mapped,MapHidden,RefreshGround;
             internal TaxiPlan Plan;
             internal BoxCollider Deck;
             BoxCollider[] taxi;
@@ -553,6 +554,14 @@ namespace ReCivil {
             }
             return true;
         }
+        // Only 07C/25C has wheel support beyond both survey ends.
+        static void Extensions(Runway r,out float low,out float high){
+            low=high=0;
+            if(r.Code!="VHHH" || (r.Low!="07C" && r.Low!="25C") || r.Width!=60 ||
+               AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,r.Width,r.LowOffset,r.HighOffset,r.Concrete)!=AirfieldArt.Layout.HongKong)return;
+            low=AirfieldArt.HongKongPad(r.Low,r.LowOffset);
+            high=AirfieldArt.HongKongPad(r.High,r.HighOffset);
+        }
         internal static Runway.Profile Datum(CelestialBody body,Runway r){
             var samples=new double[13];
             for(int i=0;i<samples.Length;i++){
@@ -563,30 +572,133 @@ namespace ReCivil {
             if(r.Code=="KSEA" && AirfieldArt.LayoutFor(r.Code,r.Low,r.High,(float)r.Length,r.Width,
                 r.LowOffset,r.HighOffset,r.Concrete)==AirfieldArt.Layout.Seattle)
                 rise=AirfieldArt.SeattleRise(r.Low);
-            var profile=r.Fit(body.Radius,samples,rise);
+            var basis=r.Fit(body.Radius,samples,rise);
+            var profile=basis;
+            // Registration, flight preview and the first collider must agree.
+            // Fill the gaps along the centre and check both pavement edges,
+            // leaving the measured grade independent of any lateral relief.
+            void Probe(double x,double z){
+                r.DeckPoint(body.Radius,basis,x,z,out double lat,out double lon);
+                r.ClearTerrain(body.Radius,ref profile,lat,lon,body.TerrainAltitude(lat,lon,true));
+            }
+            void Edges(double z){Probe(-r.Width*.5,z);Probe(r.Width*.5,z);}
+            double step=r.Length/12;
+            for(int i=-6;i<=6;i++){
+                Edges(i*step);
+                if(i<6)Probe(0,(i+.5)*step);
+            }
+            // Displaced thresholds put the two wheel starts between stations.
+            for(int i=0;i<2;i++){
+                r.Spawn(i!=0,out double lat,out double lon);
+                r.ClearTerrain(body.Radius,ref profile,lat,lon,body.TerrainAltitude(lat,lon,true));
+            }
+            Extensions(r,out float low,out float high);
+            if(low>0){double z=-r.Length*.5-low;Edges(z);Probe(0,z);}
+            if(high>0){double z=r.Length*.5+high;Edges(z);Probe(0,z);}
             if(rise==0)return profile;
-            // A coarse DEM can miss the west embankment or clip a deck
-            // edge between samples. Check both edges around the highest
-            // interior residual only, with six bounded extra calls at fit.
+            // Retain the closer Seattle taps around the interior crest.
             double gap=double.NegativeInfinity;
             int crest=1;
             for(int i=1;i<12;i++){
                 r.At(i/12.0,out double lat,out double lon);
-                double d=samples[i]-r.DeckAltitude(body.Radius,profile,lat,lon);
+                double d=samples[i]-r.DeckAltitude(body.Radius,basis,lat,lon);
                 if(d>gap){gap=d;crest=i;}
             }
-            // All three surveyed KSEA axes run true north to south.
-            double dx=r.Width*.5/(111195*Math.Cos(r.Lat*Math.PI/180));
-            for(int j=-1;j<=1;j++){
-                r.At(crest/12.0+j*32/r.Length,out double lat,out double lon);
-                for(int side=-1;side<=1;side+=2){
-                    double x=lon+side*dx;
-                    double h=body.TerrainAltitude(lat,x,true);
-                    double lift=h+.24-r.DeckAltitude(body.Radius,profile,lat,x);
-                    if(lift>0 && lift<8)profile.Height+=lift;
-                }
-            }
+            Edges((crest-6)*step-32);Edges((crest-6)*step+32);
             return profile;
+        }
+        internal Runway.Profile DepartureDatum(CelestialBody body,Runway r){
+            // The departure directory owns a separate catalogue of rows.
+            foreach(var strip in live)
+                if(strip.Row.Code==r.Code && strip.Row.Low==r.Low && strip.Row.High==r.High)return strip.Alt;
+            return Datum(body,r);
+        }
+        // PQS may stream a different triangle mesh after the analytic survey.
+        // Recheck the actual wheel rectangle, including any rollout extensions.
+        sealed class DeckSurvey {
+            internal float Next;
+            int row;
+            float peak;
+            Vector3 station;
+            bool warned;
+            static float Lift(CelestialBody body,Vector3 point,Vector3 up,RaycastHit[] hits){
+                const float above=64;
+                int count=Physics.RaycastNonAlloc(point+up*above,-up,hits,above+1,1<<15,QueryTriggerInteraction.Ignore);
+                float lift=0;
+                for(int i=0;i<count;i++){
+                    // Layer 15 also carries our own pavement, vehicles and buildings.
+                    var hit=hits[i];
+                    if(!(hit.collider is MeshCollider mesh) || !mesh || mesh.attachedRigidbody)continue;
+                    var quad=mesh.GetComponentInParent<PQ>();
+                    if(quad && quad.sphereRoot==body.pqsController && quad.meshCollider==mesh)
+                        lift=Math.Max(lift,above-hit.distance+(float)Runway.Clearance);
+                }
+                return lift;
+            }
+            static bool Occupied(CelestialBody body,Strip item,float lift){
+                bool Near(Vessel v){
+                    if(!v || v.mainBody!=body)return false;
+                    var p=item.Root.transform.InverseTransformPoint((Vector3)v.CoMD);
+                    // Include the parallel taxiway, apron and Shuttle parking.
+                    return Math.Abs(p.x)<500 && Math.Abs(p.z-item.Deck.center.z)<item.Deck.size.z*.5+150 &&
+                        p.y>=-60 && p.y<lift+60;
+                }
+                if(Near(FlightGlobals.ActiveVessel))return true;
+                var loaded=FlightGlobals.VesselsLoaded;
+                if(loaded!=null)foreach(var v in loaded)if(Near(v))return true;
+                return false;
+            }
+            internal void Advance(CelestialBody body,Strip item,bool physical,RaycastHit[] hits){
+                float length=item.Deck.size.z;
+                int last=(int)Math.Ceiling(length/60);
+                var root=item.Root.transform;
+                // Translate along the midpoint normal, even for a pitched strip.
+                Vector3 up=body.GetSurfaceNVector(item.Row.Lat,item.Row.Lon);
+                if(row<=last){
+                    int stop=Math.Min(last+1,row+4);
+                    for(;row<stop;row++){
+                        float z=item.Deck.center.z+length*((float)row/last-.5f);
+                        for(int i=-1;i<=1;i++){
+                            var p=new Vector3(i*item.Row.Width*.5f,0,z);
+                            float lift=Lift(body,root.TransformPoint(p),up,hits);
+                            if(lift>peak){peak=lift;station=p;}
+                        }
+                    }
+                    return;
+                }
+                row=0;Next=Time.unscaledTime+2;
+                float required=peak;peak=0;
+                // Confirm the crest in a later floating-origin frame. Leave
+                // small numerical noise alone and never lower a live surface.
+                if(required<.04f)return;
+                required=Math.Min(required,Lift(body,root.TransformPoint(station),up,hits));
+                if(required<.04f)return;
+                if(physical && Occupied(body,item,required)){
+                    if(!warned)Debug.LogWarning("[ReCivil] "+item.Row.Code+" "+item.Row.Low+
+                        " terrain correction deferred while the wheel deck is occupied.");
+                    warned=true;return;
+                }
+                item.Alt.Height+=required;
+                item.Rebase(body);
+                if(item.Ground!=null){item.Ground=null;item.RefreshGround=true;}
+                Debug.Log("[ReCivil] "+item.Row.Code+" "+item.Row.Low+" raised to clear live terrain by "+
+                    required.ToString("F2",System.Globalization.CultureInfo.InvariantCulture)+" m.");
+            }
+        }
+        readonly RaycastHit[] terrainHits=new RaycastHit[16];
+        float nextDeckCheck;
+        int deckCursor;
+        void ReconcileTerrain(CelestialBody body,double lat,double lon,bool physical){
+            if(Time.unscaledTime<nextDeckCheck || (TimeWarp.CurrentRate>1f && TimeWarp.WarpMode==TimeWarp.Modes.HIGH))return;
+            nextDeckCheck=Time.unscaledTime+.04f;
+            for(int i=0;i<live.Count;i++){
+                if(deckCursor>=live.Count)deckCursor=0;
+                var item=live[deckCursor++];
+                double range=item.Deck.size.z*.5+3500;
+                if(Time.unscaledTime<item.Survey.Next || item.Row.Range2(lat,lon)>range*range || item.Busy)continue;
+                item.Survey.Advance(body,item,physical,terrainHits);
+                break;
+            }
         }
         float nextSurvey;
         bool FitApproach(Strip item,CelestialBody body){
@@ -643,7 +755,7 @@ namespace ReCivil {
                 item.Concourse.GetComponent<MeshRenderer>().sharedMaterial=material;
                 item.Contact.Bind(damage,key,item.Concourse,sections);
             }else if(item.Concourse)item.Concourse.SetActive(false);
-            item.Detail=detail;
+            item.Detail=detail;item.RefreshGround=false;
         }
         public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces,bool taxi,VegetationBridge.Site ksc,float precision=1,bool render=true,bool contacts=false){
             if(!active){if(!inactive)Dispose();return;}
@@ -720,16 +832,9 @@ namespace ReCivil {
                     if(!render)built=true;
                     item.Root.layer=15;
                     item.Deck=item.Root.AddComponent<BoxCollider>();
-                    float span=(float)r.Length,centre=0;
-                    // Only 07C/25C has rollout pavement beyond both survey ends.
                     // Match the painted edges in the model frame, even before the first mesh.
-                    if(r.Code=="VHHH" && (r.Low=="07C" || r.Low=="25C") && r.Width==60 &&
-                       AirfieldArt.LayoutFor(r.Code,r.Low,r.High,span,r.Width,r.LowOffset,r.HighOffset,r.Concrete)==AirfieldArt.Layout.HongKong){
-                        float a=AirfieldArt.HongKongPad(r.Low,r.LowOffset);
-                        float b=AirfieldArt.HongKongPad(r.High,r.HighOffset);
-                        span+=a+b;
-                        centre=(b-a)*(item.Reversed?-.5f:.5f);
-                    }
+                    Extensions(r,out float a,out float b);
+                    float span=(float)r.Length+(a+b),centre=(b-a)*(item.Reversed?-.5f:.5f);
                     item.Deck.size=new Vector3(r.Width,.45f,span);
                     item.Deck.center=new Vector3(0,-.225f,centre);
                 }
@@ -739,10 +844,9 @@ namespace ReCivil {
                     bool detail=d<cutoff*cutoff;
                     if(!detail && r.Code=="ZSPD" && terminals.ContainsKey(r))
                         detail=PudongRange2(r,lat,lon)<cutoff*cutoff;
-                    // The first model is immediate. Only replace it once on
-                    // completion, and only if a buried station needs lifting.
+                    // A live deck correction also invalidates approach heights.
                     bool fit=item.Ground!=null && !item.Ground.Ready && FitApproach(item,earth);
-                    if(fit || !item.Mesh || item.Detail!=detail || item.Mapped && !surveyed.Mapped(r.Code)){
+                    if(fit || !item.Mesh || item.RefreshGround || item.Detail!=detail || item.Mapped && !surveyed.Mapped(r.Code)){
                         Model(item,material,detail);built=true;
                     }
                 }
@@ -750,6 +854,7 @@ namespace ReCivil {
                 item.Wheels(damage,surfaces,taxi && (item.Plan.Count!=0 || r.Code=="KTTS"));
                 item.Rebase(earth);
             }
+            if(!built)ReconcileTerrain(earth,lat,lon,surfaces);
             if(updateTerminals)surveyed?.Tick(earth,material,built,render);
         }
         public void Dispose(){
@@ -801,7 +906,8 @@ namespace ReCivil {
             else{r.Spawn(reverse,out lat,out lon);bearing=r.Bearing(reverse);}
             double height=18;
             if(airVisible && airDeck){
-                double deck=r.DeckAltitude(earth.Radius,Airfields.Datum(earth,r),lat,lon);
+                var plane=fields?.DepartureDatum(earth,r)??Airfields.Datum(earth,r);
+                double deck=r.DeckAltitude(earth.Radius,plane,lat,lon);
                 height+=Math.Max(0,deck-Math.Max(0,earth.TerrainAltitude(lat,lon,true)));
             }
             OpenDeparture(lat,lon,bearing,height,true);

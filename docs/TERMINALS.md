@@ -59,7 +59,7 @@ python tools/build_terminal_index.py --check
 dotnet run --project tools/AirfieldTests -c Release
 ```
 
-The managed test builds both levels of detail for every mapped airport. It verifies the [list of 48 priority airports](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.29/Checks/airport-priorities.tsv) and checks the identities of replaced map features. To regenerate the runtime file after updating the input tables, run the index builder without the check flag.
+The managed test builds both levels of detail for every mapped airport. It verifies the [list of 48 priority airports](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.30/Checks/airport-priorities.tsv) and checks the identities of replaced map features. To regenerate the runtime file after updating the input tables, run the index builder without the check flag.
 
 ### Recreate the source tables
 

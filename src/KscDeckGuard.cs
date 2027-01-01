@@ -61,6 +61,7 @@ namespace ReCivil
         }
 
         void Awake(){
+            instance=this;
             DontDestroyOnLoad(gameObject);
             GameEvents.onLevelWasLoaded.Add(Loaded);
             GameEvents.OnKSCFacilityUpgrading.Add(Changed);
@@ -70,6 +71,7 @@ namespace ReCivil
             GameEvents.OnKSCStructureRepaired.Add(Damaged);
         }
         void OnDestroy(){
+            if(instance==this)instance=null;
             GameEvents.onLevelWasLoaded.Remove(Loaded);
             GameEvents.OnKSCFacilityUpgrading.Remove(Changed);
             GameEvents.OnKSCFacilityUpgraded.Remove(Changed);
@@ -78,12 +80,17 @@ namespace ReCivil
             GameEvents.OnKSCStructureRepaired.Remove(Damaged);
             ResetSurvey();
             if(hooks!=null)hooks.UnpatchAll(Owner);
+            ReleaseRunway();
         }
         void Loaded(GameScenes scene){
             if(scene==GameScenes.MAINMENU){
+                ReleaseRunway();
                 ResetSurvey();earth=null;city=null;supported=false;
             }
             tries=0;next=nextPartial=0;
+            // FlightDriver can request a spawn before the first polling tick.
+            if(scene==GameScenes.SPACECENTER || scene==GameScenes.FLIGHT || scene==GameScenes.EDITOR)
+                Refresh(scene);
         }
         static void Changed(UpgradeableFacility facility,int level)=>ResetSurvey();
         static void Damaged(DestructibleBuilding building)=>ResetSurvey();
@@ -91,6 +98,10 @@ namespace ReCivil
 
         void Install(){
             hooks=new Harmony(Owner);
+            try{
+                var spawn=AccessTools.Method(typeof(PSystemSetup.SpaceCenterFacility.SpawnPoint),"GetSpawnPointTransform");
+                if(spawn!=null)hooks.Patch(spawn,prefix:new HarmonyMethod(typeof(KscDeckGuard),nameof(BeforeSpawn)));
+            }catch(Exception ex){Debug.LogWarning("[ReCivil] KSC runway spawn notification unavailable. "+ex.Message);}
             try{
                 var switcher=AccessTools.TypeByName("regexKSP.KSCSwitcher");
                 var move=switcher==null?null:AccessTools.Method(switcher,"SetSite",new[]{typeof(ConfigNode)});
@@ -116,9 +127,14 @@ namespace ReCivil
         void Update(){
             if(Time.unscaledTime<next && seen==revision)return;
             next=Time.unscaledTime+.55f;
-            if(seen!=revision){seen=revision;tries=missingChecks=0;nextLookup=0;}
             var scene=HighLogic.LoadedScene;
-            if(scene!=GameScenes.SPACECENTER && scene!=GameScenes.FLIGHT && scene!=GameScenes.TRACKSTATION)return;
+            if(scene!=GameScenes.SPACECENTER && scene!=GameScenes.FLIGHT &&
+                scene!=GameScenes.TRACKSTATION && scene!=GameScenes.EDITOR)return;
+            Refresh(scene);
+        }
+
+        void Refresh(GameScenes scene){
+            if(seen!=revision){seen=revision;tries=missingChecks=0;nextLookup=0;}
             try{
                 if(!earth){
                     if(FlightGlobals.Bodies==null || GameDatabase.Instance==null)return;
@@ -145,6 +161,8 @@ namespace ReCivil
                     return;
                 }
                 missingChecks=0;nextLookup=0;
+                PrepareRunway();
+                if(scene==GameScenes.EDITOR)return;
                 var old=current;
                 if(old!=null){
                     if(!old.Matches(earth,city)){ResetSurvey();return;}
@@ -159,7 +177,7 @@ namespace ReCivil
                 if((SpaceCenter.Instance.transform.position-city.transform.position).sqrMagnitude>25)return;
                 if(old!=null){Measure();return;}
                 if(tries>=5){next=Time.unscaledTime+12;tries=0;return;}
-                if(tries++==0)return;
+                tries++;
                 Measure();
             }catch(Exception ex){
                 current=null;next=Time.unscaledTime+30;
@@ -188,9 +206,10 @@ namespace ReCivil
             var pad=MeasureDeck(false,plane,localUp,localEast,localNorth);
             if(!runway.Valid && !pad.Valid)return;
             if(runway.Valid && pad.Valid && (runway.Centre-pad.Centre).sqrMagnitude<100*100)return;
-            if(tries<5 && (!runway.Valid || !pad.Valid))return;
+            // Protect a valid runway immediately even while the pad loads.
+            if(tries<5 && !runway.Valid)return;
             var data=new Survey(runway,pad,up,east,north,earth.Radius);
-            nextPartial=Time.unscaledTime+20;
+            nextPartial=Time.unscaledTime+(pad.Valid?20:2);
             current=new Snapshot(earth,city,data);
             Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
                 "[ReCivil] Measured KSC {0:F6},{1:F6} runway {2:F1} x {3:F1} m, pad {4:F1} x {5:F1} m",
@@ -256,7 +275,26 @@ namespace ReCivil
                 return h>double.NegativeInfinity;
             }
             double at=plane+Dot(relative,up);
-            return runway?KscDeckMath.Runway(Sample,origin,heading,at):KscDeckMath.Pad(Sample,origin,heading,at);
+            if(!runway)return KscDeckMath.Pad(Sample,origin,heading,at);
+            var strip=KscDeckMath.Runway(Sample,origin,heading,at);
+            if(strip.Valid)return strip;
+            foreach(var solid in solids){
+                if(!(solid.Collider is MeshCollider mesh) || !mesh.sharedMesh ||
+                    !mesh.sharedMesh.isReadable || mesh.sharedMesh.bounds.size.z<2200 ||
+                    (mesh.name!="runway_lev1_v2" && mesh.name!="runway_collider"))continue;
+                var tr=mesh.transform;
+                if(Dot(tr.up,up)<.99999 ||
+                    !Crown(mesh.sharedMesh.vertices,mesh.sharedMesh.bounds.max.y,out var crown))continue;
+                var point=tr.InverseTransformPoint(start);
+                if(Math.Abs(point.x-crown.center.x)>10 || Math.Abs(point.z-crown.center.z)>crown.extents.z ||
+                    Math.Abs(point.y-crown.max.y)>2)continue;
+                var centre=tr.TransformPoint(new Vector3(crown.center.x,crown.min.y,crown.center.z))-city.transform.position;
+                var along=Horizontal(tr.TransformVector(Vector3.forward*crown.extents.z));
+                var across=Horizontal(tr.TransformVector(Vector3.right*crown.extents.x));
+                return new Deck{Centre=Horizontal(centre),Along=along.normalized,HalfLength=along.magnitude,
+                    HalfWidth=across.magnitude,Plane=plane+Dot(centre,up)};
+            }
+            return default;
         }
     }
 }

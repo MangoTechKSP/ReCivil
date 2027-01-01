@@ -219,7 +219,10 @@ Shader "ReCivil/City"
                     float lamp=v.texcoord2.y;
                     if(lamp>.5){
                         float2 uv=(float2(fmod(lamp,256),floor(lamp/256))+.5)/float2(256,_RoadRows);
-                        if(tex2Dlod(_Missing,float4(uv,0,0)).r>.5)o.tint.a=0;
+                        if(tex2Dlod(_Missing,float4(uv,0,0)).r>.5){
+                            v.color.a=0;
+                            o.tint.a=0;
+                        }
                     }
                 }
                 if(tex2Dlod(_Missing,float4(lookup,0,0)).r>.5)v.vertex.xyz=0;

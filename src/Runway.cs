@@ -148,6 +148,7 @@ namespace ReCivil {
             public double Height,Slope;
             public Profile(double height,double slope=0){Height=height;Slope=slope;}
         }
+        internal const double Clearance=.24;
         internal static bool ValidTerrain(double height)=>height>=-12000 && height<20000;
         public Profile Fit(double radius,double[] terrain,double publishedRise=0){
             if(terrain==null || terrain.Length<2 || !(radius>0))throw new ArgumentException("Runway samples");
@@ -161,7 +162,7 @@ namespace ReCivil {
             if(Code!="KVBG" && !seattle){
                 double flat=0;
                 for(int i=0;i<=last;i++)flat=Math.Max(flat,terrain[i]);
-                return new Profile(flat+.24);
+                return new Profile(flat+Clearance);
             }
             // Vandenberg rises by about 40 metres. Fit to the installed
             // terrain, preserving the sign of the climb in either orientation.
@@ -174,7 +175,22 @@ namespace ReCivil {
                 double h=(radius+Math.Max(0,terrain[i]))*Projection(lat,lon,slope)-radius;
                 height=Math.Max(height,h);
             }
-            return new Profile(height+.24,slope);
+            return new Profile(height+Clearance,slope);
+        }
+        // Invert the same pitched tangent frame used by Strip.Rebase. The
+        // along and across distances are local metres before terminal reversal.
+        internal void DeckPoint(double radius,Profile plane,double x,double z,out double lat,out double lon){
+            double along=z/Math.Sqrt(1+plane.Slope*plane.Slope);
+            double h=Heading*Rad,phi=Lat*Rad,r=radius+plane.Height+along*plane.Slope;
+            double e=along*Math.Sin(h)+x*Math.Cos(h),n=along*Math.Cos(h)-x*Math.Sin(h);
+            double a=r*Math.Cos(phi)-n*Math.Sin(phi),b=r*Math.Sin(phi)+n*Math.Cos(phi);
+            lat=Math.Atan2(b,Math.Sqrt(a*a+e*e))/Rad;
+            lon=Delta(Lon+Math.Atan2(e,a)/Rad);
+        }
+        internal void ClearTerrain(double radius,ref Profile plane,double lat,double lon,double terrain){
+            if(!ValidTerrain(terrain))return;
+            double height=(radius+Math.Max(0,terrain))*Projection(lat,lon,plane.Slope)-radius;
+            plane.Height=Math.Max(plane.Height,height+Clearance);
         }
         double Projection(double lat,double lon,double slope){
             double d=Delta(lon-Lon)*Rad,phi=lat*Rad,refLat=Lat*Rad,h=Heading*Rad;

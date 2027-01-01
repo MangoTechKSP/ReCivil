@@ -20,7 +20,7 @@ $exe=Join-Path $OutputDirectory 'Verify.exe'
 $refs=@("$fw\mscorlib.dll","$fw\System.dll","$fw\System.Core.dll","$fw\Facades\netstandard.dll","$managed\Assembly-CSharp.dll","$managed\Assembly-CSharp-firstpass.dll","$managed\UnityEngine.dll","$ksp\GameData\000_Harmony\0Harmony.dll")
 $refs+=(Get-ChildItem -Path "$managed\UnityEngine.*Module.dll").FullName
 $arguments=$refs|ForEach-Object{"/reference:$_"}
-$src='KscDeckMath.cs','KscDeckGuard.cs','KscDeckBurst.cs' | ForEach-Object {Join-Path $GuardRoot $_}
+$src='KscDeckMath.cs','KscDeckGuard.cs','KscDeckBurst.cs','KscDeckLift.cs' | ForEach-Object {Join-Path $GuardRoot $_}
 $map=Get-Content -Raw -LiteralPath (Join-Path $ProjectRoot 'Unity\Assets\City\Map.cs')
 # Exercise the complete production struct, including optional constructor fields.
 $start=$map.IndexOf('public struct Clearance', [StringComparison]::Ordinal)

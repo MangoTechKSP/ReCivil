@@ -83,6 +83,8 @@ namespace ReCivil {
             // The towers' architectural heights include unoccupied crowns.
             if(landmark){
                 if(lot.Shell.Name=="SWFC")top=Mathf.Min(top,floor+375);
+                if(lot.Shell.Name=="SHGateway1" || lot.Shell.Name=="SHGateway2")
+                    top=Mathf.Min(top,floor+224.9f);
                 if(lot.Shell.Name=="OldNorth")top=Mathf.Min(top,floor+416);
             }
             if(top-floor<48)return;

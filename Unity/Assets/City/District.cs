@@ -16,6 +16,7 @@ namespace ReCivil
         bool imageParcels,streamedParcels;
         public readonly Grid G;
         internal RoadSpans RoadIndex;
+        internal bool InstanceLamps;
         public readonly Batch Buildings=new Batch(),Roads=new Batch(),Details=new Batch(),Icons=new Batch();
         public readonly Batch Pads=new Batch();
         public string SiteError;
@@ -98,7 +99,7 @@ namespace ReCivil
             for(int w=start+1;w<end;w++)plane[w]=uint.MaxValue;
             plane[end]|=right;
         }
-        void Span(int row,float a,float b,byte bits) {
+        void Span(int row,float a,float b,byte bits,bool openGround=false) {
             int l=Math.Max(0,(int)((a+half)*scale)),r=Math.Min(Pixels-1,(int)((b+half)*scale));
             if(Mask==null){
                 if(l>r)return;
@@ -108,7 +109,10 @@ namespace ReCivil
                 else if(bits==Forest || bits==Verge)MarkSpan(ref vergeBits,first,last);
                 return;
             }
-            for(int x=l;x<=r;x++)Mask[row*Pixels+x]|=bits;
+            if(openGround){
+                // Remove only the inferred canopy. Retain every safety mask.
+                for(int k=row*Pixels+l,end=row*Pixels+r;k<=end;k++)Mask[k]=(byte)((Mask[k]&~Forest)|bits);
+            }else for(int x=l;x<=r;x++)Mask[row*Pixels+x]|=bits;
         }
         internal void Circle(Vector2 p,float rad,byte bits) {
             if(G.Distant && !imageParcels)return;
@@ -127,7 +131,7 @@ namespace ReCivil
             }
         }
         // Even-odd scan conversion. The same rings form both the roof and the scatter mask.
-        void Fill(List<List<Vector2>> paths,byte bits,float roof=0,int colour=0) {
+        void Fill(List<List<Vector2>> paths,byte bits,float roof=0,int colour=0,bool openGround=false) {
             bool rasterize=!G.Distant || bits==Urban || imageParcels;
             // A rotated rectangular footprint would otherwise be sliced into
             // three strips. Preserve concave outlines and courtyards exactly.
@@ -155,7 +159,7 @@ namespace ReCivil
                 }
                 if(active.Count==0 && k==edges.Count)break;
                 hits.Sort();
-                for(int j=1;j<hits.Count;j+=2)Span(i,hits[j-1],hits[j],bits);
+                for(int j=1;j<hits.Count;j+=2)Span(i,hits[j-1],hits[j],bits,openGround);
             }
             if(colour==0)return;
             Roof(edges,Buildings,roof,colour);
@@ -834,9 +838,11 @@ namespace ReCivil
                 } else if(f.Layer=="transportation")Road(f);
                 else if(f.Layer=="water")Fill(f.Paths,Water);
                 else if(f.Class=="wood" || f.Class=="forest")Fill(f.Paths,Forest);
-                else if(f.Class=="grass" || f.Class=="park" || f.Class=="garden" || f.Class=="meadow" || f.Class=="village_green")Fill(f.Paths,Meadow);
+                else if(f.Class=="grass" || f.Class=="meadow")Fill(f.Paths,Meadow,openGround:G.MixedForest);
+                else if(f.Class=="park" || f.Class=="garden" || f.Class=="village_green")Fill(f.Paths,Meadow);
                 else if(f.Class=="residential" || f.Class=="commercial" || f.Class=="industrial" || f.Class=="retail")Fill(f.Paths,Urban);
-                else if(f.Class=="runway" || f.Class=="aerodrome" || f.Class=="pitch" || f.Class=="parking")Fill(f.Paths,Block);
+                else if(f.Class=="runway" || f.Class=="aerodrome" || f.Class=="apron" || f.Class=="taxiway" ||
+                        f.Class=="pitch" || f.Class=="parking")Fill(f.Paths,Block);
             }
             if(G.Clearances!=null)foreach(var zone in G.Clearances)
                 Fill(new List<List<Vector2>>{zone.Ring()},Block);

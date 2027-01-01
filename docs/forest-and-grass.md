@@ -1,5 +1,15 @@
 # Forests and meadow detail
 
+## Trees without local imagery
+
+Registered trees and explicit planting rules keep their own placement. For procedural trees, a classified orthophoto pixel has priority, followed by the local WorldCover cell. A zero in either mask means the next source can be used. A missing or unreadable optional mask no longer discards the district's vector features. Mapped woods and parks can supply trees in gaps. Both the main and short-range passes check elevation, slope, water, roads and reserved ground.
+
+With wilderness enabled, a rural tile containing only supported roads, water, park boundaries, woods or grassland can also use the [offline canopy index](wilderness.md). A low percentage now produces scattered stands instead of rejecting the whole tile below a 70% average. The same regional samples and continuous density field apply across the road. A mapped wood can remain wooded where the regional estimate is low. Mapped grass and meadows stay open. Town buffers, survey reservations, built parcels and unrecognised features prevent this broad fill. Completely unmapped rural tiles retain the climate fallback.
+
+The index summarises historical cover over several kilometres. It cannot locate individual trunks or identify recently cleared parcels. No additional download or per-frame map lookup is required. The tile worker reuses the sampled neighbourhood with the existing page cache and candidate limits.
+
+Run `pwsh -File tools/SceneryChecks/SceneryChecks.ps1` for the CPU checks. A level test tile with the same woodland strip, road, river, meadow and runway reservation produced 3,246, 10,747 and 35,576 stems at synthetic background cover levels of 0%, 23% and 89%. These counts include the mapped woodland and illustrate model behaviour only.
+
 ## Wind moving across a meadow
 
 Grass bends in the same direction across neighbouring patches. An integer number of cycles per tile preserves wave phase at the edges. The shader compensates for each tuft's rotation. Both the ten-fan and twenty-fan meshes use one float per instance in the existing vegetation property buffer. Planted garden fans share the same buffer with wild grass.
