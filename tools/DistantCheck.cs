@@ -22,6 +22,9 @@ namespace ReCivil {
         }
     }
     static class TreeContacts {
+        internal sealed class Clearings {
+            internal bool Contains(Vector3 root)=>false;
+        }
         public static float Range(bool lite)=>lite?45:85;
     }
 

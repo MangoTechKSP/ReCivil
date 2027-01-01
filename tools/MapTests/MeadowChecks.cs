@@ -227,6 +227,7 @@ namespace ReCivil.MapTests {
         // the cache and gives a density measurement independent of lens angle.
         sealed class Parcel {
             public HashSet<Vector2> CutRoots;
+            public HashSet<Vector3> Cleared;
             public Vector2 Root;
             public byte[] Flags;
             public object Burns;
@@ -261,6 +262,10 @@ namespace ReCivil.MapTests {
             Check(Plot(g,a)==count-1 && g.Reads==reads,"Impact on cached root");
             a.CutRoots=null;
             Check(Plot(g,a)==count && g.Reads==reads,"Repair on cached root");
+            a.Cleared=new HashSet<Vector3>{Batch.P(a.Root,100-.055f)};
+            Check(Plot(g,a)==count-1 && g.Reads==reads,"Blast clearing on cached ground");
+            a.Cleared=null;
+            Check(Plot(g,a)==count && g.Reads==reads,"Repair on cached ground");
             int high=Plot(g,a,eye:24),medium=Plot(g,a,precision:.8f),low=Plot(g,a,precision:.46f);
             Check(high>count*.55f && high<count && Plot(g,a,eye:55)==0,"Aerial infill range");
             Check(count>medium && medium>low && low>80 && Plot(g,a,precision:0)==0,"Detail progression");

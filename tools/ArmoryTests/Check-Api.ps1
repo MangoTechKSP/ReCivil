@@ -30,6 +30,7 @@ try {
     Confirm-ArmoryType 'Bullets.BulletHit' @() @('RaycastHit hit')
     Confirm-ArmoryType 'Bullets.PooledRocket' @('Void OnEnable()','Boolean HitAnalysis(RaycastHit)','Boolean CheckCollisions()') ($shot+'Single rocketMass')
     Confirm-ArmoryType 'FX.ExplosionFx' @('Void CalculateBlastEvents()') @('Single Power','Vector3 Position','Single Range','Boolean isFX','Single dmgMult','ExplosionSourceType ExplosionSource')
+    Confirm-ArmoryType 'FX.NukeFX' @('Void CalculateBlastEvents()') @('Vector3 Position','Single thermalRadius','Single yield')
     Confirm-ArmoryType 'Weapons.ModuleWeapon' @('Void LaserBeam(String)') @('LineRenderer[] laserRenderers','AnimationState[] fireState','Int32 barrelIndex','Single laserDamage','Boolean pulseLaser','Boolean useRippleFire','Boolean electroLaser','Boolean HeatRay')
     Confirm-ArmoryType 'Settings.BDArmorySettings' @() @('Boolean PAINTBALL_MODE','Single DMG_MULTIPLIER','Single BUILDING_DMG_MULTIPLIER','Single BALLISTIC_DMG_FACTOR','Single EXP_DMG_MOD_BALLISTIC_NEW','Single EXP_DMG_MOD_ROCKET','Single EXP_DMG_MOD_MISSILE','Single EXP_DMG_MOD_BATTLE_DAMAGE') $true
 } finally {$library.Dispose()}
