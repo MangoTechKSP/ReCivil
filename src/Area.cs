@@ -497,11 +497,14 @@ namespace ReCivil
         }
         // One rolling window for each placement pattern. Collisions only evict
         // work, with a full source and coordinate check before every reuse.
-        const int Primary=39*39,Infill=11*11;
+        // The 25.9 m infill disk spans at most 49 staggered rows, allowing a
+        // spare row on either side when neighbouring tiles round their seams.
+        const int Primary=39*39,Rows=51,Infill=Rows*Rows;
+        const float ColumnStep=1.25f,RowStep=1.09f;
         readonly GrassCell[] meadow=new GrassCell[Primary+Infill];
         ref GrassCell Sample(Grid grid,ref long source,int x,int z,Vector2 p,bool fill){
             if(source==0)source=Surface(grid);
-            int index=fill?(x*11+z)%Infill:(x*39+z)%Primary;
+            int index=fill?(x*Rows+z)%Infill:(x*39+z)%Primary;
             if(index<0)index+=fill?Infill:Primary;
             ref var cell=ref meadow[fill?Primary+index:index];
             if(cell.Source!=source || cell.Point.x!=p.x || cell.Point.y!=p.y){
@@ -552,6 +555,10 @@ namespace ReCivil
                 scale=grid.Size*(.9999f/(1024*1.90f));
                 footprint=1.90f*scale;
             }
+            // Catch the sub-pixel edge of a rotated strip even when its
+            // rasterised mask rounds back towards the centre of the strip.
+            if(grid.Clearances!=null)foreach(var zone in grid.Clearances)
+                if(zone.Contains(p,footprint))return;
             // Flags and all camera-dependent decisions are evaluated live.
             // Reuse only an exact scale match, including the distance fade.
             if(cell.Scale==scale){
@@ -819,34 +826,45 @@ namespace ReCivil
                         scale>.6f && (id==Pollinators.Bloom || id==22 || id==23))
                         Visit(id,point,n,scale,world);
                 }
-                // Add the four-fan mesh only between nearby meadow samples at maximum detail.
-                // Anchor it to the tile grid and fade out over the outer 2.5 metres.
-                if(!lite && precision>=.999f && !Wilderness.Arid(g.Climate) && g.Climate!=29 &&
-                    Mathf.Max(Mathf.Abs(cam.x),Mathf.Abs(cam.z))<=half+11){
-                    // Infill offsets are 2.4435 to 2.8515 m with a 10 m radius.
-                    int west=Mathf.CeilToInt((cam.x-12.86f)/3),east=Mathf.FloorToInt((cam.x+7.57f)/3);
-                    int south=Mathf.CeilToInt((cam.z-12.86f)/3),north=Mathf.FloorToInt((cam.z+7.57f)/3);
+                // Offset alternate rows by half a spacing, then scatter within
+                // each cell. Stable range ranks thin the outer band gradually.
+                float infill=(lite?13.35f:25.90f)*precision;
+                if(infill>0 && !Wilderness.Arid(g.Climate) && g.Climate!=29 &&
+                    Mathf.Max(Mathf.Abs(cam.x),Mathf.Abs(cam.z))<=half+infill){
+                    int west=Mathf.FloorToInt(Mathf.Max(-half,cam.x-infill)/ColumnStep);
+                    int east=Mathf.FloorToInt(Mathf.Min(half,cam.x+infill)/ColumnStep);
+                    int south=Mathf.FloorToInt(Mathf.Max(-half,cam.z-infill)/RowStep);
+                    int north=Mathf.FloorToInt(Mathf.Min(half,cam.z+infill)/RowStep);
+                    int originX=dx0==0?0:(int)(Math.Sign(dx0)*half/ColumnStep);
+                    int originZ=dz0==0?0:(int)(Math.Sign(dz0)*half/RowStep);
                     for(int x=west;x<=east;x++)for(int z=south;z<=north;z++){
-                        uint n=Mix(unchecked((uint)(x*731523+z*374761393+g.X)^0x843b9741u));
-                        var p=new Vector2(x*3+2.6475f+((n&255)-127.5f)*.0016f,
-                                          z*3+2.6475f+(((n>>8)&255)-127.5f)*.0016f);
+                        uint n=Mix(unchecked((uint)(x*731523+z*374761393+g.X+g.Y*53087)^0x843b9741u));
+                        var p=new Vector2(x*ColumnStep+((z&1)==0?.3125f:.9375f)+((n&255)-127.5f)*.00234f,
+                                          z*RowStep+.545f+(((n>>8)&255)-127.5f)*.0025f);
                         float dx=cam.x-p.x,dz=cam.z-p.y;
-                        if(dx*dx+dz*dz>=100)continue;
+                        float range=infill*(.52f+(n>>24)*(.48f/255));
+                        if(dx*dx+dz*dz>=range*range)continue;
                         int i=(int)((p.x/g.Size+.5f)*1024),j=(int)((p.y/g.Size+.5f)*1024);
                         if(i<1 || i>1022 || j<1 || j>1022)continue;
                         int f=a.Flags[j*1024+i];
                         if((f&District.Meadow)==0 ||
                            (f&(District.Block|District.Water|District.Verge|District.Forest|District.Urban))!=0)continue;
-                        ref var cell=ref Sample(g,ref source,x-dx0,z-dz0,p,true);
+                        ref var cell=ref Sample(g,ref source,x-originX,z-originZ,p,true);
                         float h=cell.Height;
                         if(h<=0 || h>1850)continue;
                         var point=Batch.P(p,h-.055f);
-                        float d=(cam-point).sqrMagnitude;
-                        if(d>=100 || nearKsc && site.Excludes(ksc,point,3) || exclusions.Hides(point) ||
+                        // A low pass sees more of the lawn than an eye at
+                        // ground level. Keep the vertical cutoff within the
+                        // primary 55/32 m range, including at reduced detail.
+                        float dy=cam.y-point.y;
+                        float d=dx*dx+dz*dz+.235f*dy*dy;
+                        if(d>=range*range || nearKsc && site.Excludes(ksc,point,3) || exclusions.Hides(point) ||
                            !view.Contains(world.MultiplyPoint3x4(point),3))continue;
                         if(a.Burns!=null && a.CharAt(p,now)>.25f)continue;
-                        float scale=Mathf.Clamp01((10-Mathf.Sqrt(d))*.4f)*(.96f+((n>>16)&255)*.0007f);
-                        Meadow(ref cell,g,a.Flags,i,j,p,point,h,n%360,scale,world,true,fitGrass);
+                        float scale=Mathf.Clamp01((range-Mathf.Sqrt(d))*(lite?.40f:.24f))*(.99f+((n>>16)&255)*.00097f);
+                        // Only short-range patches carry the extra seed heads.
+                        // The same roots and species survive every camera move.
+                        Meadow(ref cell,g,a.Flags,i,j,p,point,h,n%360,scale,world,lite || (n>>24)>83,fitGrass);
                     }
                 }
             }

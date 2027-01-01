@@ -92,6 +92,10 @@ Shader "ReCivil/Foliage"
                 // ground direction even on rebased or rotated tiles.
                 float gust=UNITY_ACCESS_INSTANCED_PROP(Stand,_LeafTone);
                 float bits=floor(gust*(1.0/256));
+                // Vary the leaf wax with the stable tuft heading, never with
+                // the wind phase, which would paint moving stripes on slopes.
+                half dry=frac(bits*.381966);
+                o.tint*=lerp(half3(.73,.82,.94),half3(.94,.86,.90),dry);
                 float z=floor(bits*(1.0/128));
                 float2 breeze=(float2(bits-z*128,z)-63)*(1.0/63);
                 float phase=(gust-bits*256)*(6.2831853/256);
@@ -223,12 +227,13 @@ Shader "ReCivil/Foliage"
                 half4 fan=tex2D(_Meadow,p);
                 half distanceFade=smoothstep(.004,.042,max(fwidth(p.x),fwidth(p.y)));
                 clip(fan.a-lerp(.42,.29,distanceFade));
-                c*=lerp(half3(1.29,1.01,.80),half3(.87,1,.91),fan.g);
-                c*=.45+.84*fan.r;
-                c=lerp(c,half3(.74,.62,.33),.67*fan.b);
-                // Shade the lower stems so fans meet the ground more softly.
-                c*=.70+.30*smoothstep(.125,.49,frac(2*p.y));
-                o.Emission=c*(1-_Night)*(.04+.065*fan.r);
+                c*=lerp(half3(1.37,1.02,.92),half3(.79,.97,1.17),fan.g);
+                c*=.43+.85*fan.r;
+                c=lerp(c,half3(.61,.56,.34),.51*fan.b);
+                // Fade root occlusion into the mip average. A dark stripe
+                // across each entire card reads as a row from overhead.
+                c*=lerp(.76+.24*smoothstep(.08,.47,frac(2*p.y)),.91,distanceFade);
+                o.Emission=c*(1-_Night)*(.033+.05*fan.r);
             }else if(id==28){
                 float x=abs(p.x*2-1),t=p.y;
                 float edge=pow(saturate(4*t*(1-t)),.76)*(.84+.096*sin(t*37)+.035*sin(t*103));

@@ -1220,50 +1220,47 @@ namespace ReCivil
                     uv+=(m.FacadeUV(target)-uv)*t;
                     m.SetFacadeUV(i,uv.x,uv.y);
                 }
-                // Two close crowns and six outlying fans leave room for the
-                // neighbouring tufts. Even indices form the four-fan mesh.
-                Vector3 Root(int index){
-                    switch(index){
-                    case 0: return V(0.356f,-.045f,0.180f);
-                    case 1: return V(-0.251f,-.045f,0.026f);
-                    case 2: return V(0.170f,-.045f,-0.978f);
-                    case 3: return V(0.778f,-.045f,0.593f);
-                    case 4: return V(-1.254f,-.045f,-0.321f);
-                    case 5: return V(1.299f,-.045f,-0.630f);
-                    case 6: return V(-0.694f,-.045f,1.276f);
-                    default: return V(-0.336f,-.045f,-1.370f);
-                    }
-                }
-                for(int j=0;j<8;j+=id==LightGrass?2:1){
+                // A sunflower spiral spreads roots over the whole footprint.
+                // Even samples form the lighter mesh, with all four species.
+                for(int j=0;j<20;j+=id==LightGrass?2:1){
                     int cell=(j*3+j/2)%4;
-                    float angle=j*2.39996f+.15f*Mathf.Sin(j*3.74f);
-                    float azimuth=angle+1.5708f+.53f*Mathf.Sin(1.93f*j+.74f);
-                    var p=Root(j);
-                    var w=Polar(.520f+.057f*Mathf.Cos(j*1.72f),0,azimuth);
-                    float lean=j==0 || j==3 || j==6?.575f:.345f+.056f*(j%3);
-                    if(j==0 || j==1 || j==3)lean=-lean;
-                    var rise=Polar(lean,.565f+.080f*Mathf.Cos(j*1.3f),azimuth+1.5708f);
-                    int tint=j%3==0?0x82974d:j%3==1?0x81904b:0x6f873f;
+                    float angle=((j*11+4)%20)*2.39996f+.16f*Mathf.Sin(j*3.74f);
+                    float azimuth=j*1.3074f+1.192f*Mathf.Sin(3.77f*j+.62f);
+                    var p=Polar(0.302f*Mathf.Sqrt((j*11+4)%20+.5f),-.018f,angle);
+                    // Short spreading leaves fill the gaps under taller,
+                    // narrower seed heads. Bearing is independent of root position.
+                    bool shortLeaf=cell==1 || j%5==0;
+                    bool stem=!shortLeaf && cell==2;
+                    var w=Polar(0.775f*(shortLeaf?.449f:stem?.331f:.418f)+.052f*Mathf.Cos(j*1.72f),0,azimuth);
+                    float lean=(shortLeaf?.326f:stem?.088f:.16f)+0.067f*Mathf.Sin(j*2.67f);
+                    if((j*13+7)%17<8)lean=-lean;
+                    float height=1.073f*(shortLeaf?.378f:stem?.586f:.476f)+.057f*Mathf.Cos(j*1.3f);
+                    var rise=Polar(lean,height,azimuth+1.5708f);
+                    int tint=shortLeaf?0x5a7639:stem?0x8b994f:cell==0?0x78944a:0x718a42;
                     // Match the padded silhouettes in MeadowBaker, clipping
                     // empty top and sides before rasterization.
                     float high=cell==0?.824f:cell==1?.744f:.932f;
                     float left=.012f,right=cell==1?.988f:cell==3?.965f:.976f;
                     float u=(cell&1)*.5f,v=(cell>>1)*.5f;
-                    var mid=p+rise*high;
-                    // Twist the upper edge slightly so no entire fan disappears edge-on.
-                    var top=Rotate(w*(1f+.08f*high),-.493f*Mathf.Sin(j*2.13f+.68f));
+                    var mid=p+rise*high+w*(0.065f*Mathf.Sin(j*4.70f+1.2f));
+                    // Vary twist, taper and tip height across the crown so
+                    // entire fans cannot blink out at the same viewing angle.
+                    var top=Rotate(w*(1f+.076f*Mathf.Sin(j*3.85f)),-.11f*Mathf.Sin(j*2.13f+.68f));
+                    top.y=height*.039f*Mathf.Sin(j*6.81f-.4f);
                     int first=m.V.Count;
-                    m.Face(World(p+w*(2*left-1)),World(p+w*(2*right-1)),
+                    // Vary the width at the root while preserving the
+                    // separate clumps painted at the base of each fan.
+                    var baseWidth=w*(shortLeaf?.82f:stem?.89f:.87f);
+                    m.Face(World(p+baseWidth*(2*left-1)),World(p+baseWidth*(2*right-1)),
                         World(mid+top*(2*right-1)),World(mid+top*(2*left-1)),
                         tint,32,(right-left)*.5f,high*.493f,v+.0035f,u+.5f*left);
                     for(int a=0;a<4;a++){
                         var normal=Polar(.22f,a<2?.72f:.94f,azimuth+(a==1 || a==2?0:3.14159f));
                         m.Normals[first+a]=Rotate(normal.normalized,yaw);
                     }
-                    // Grove sinks the model by 55 mm. Even at 1.4x scale the
-                    // raised edge stays below its local ground plane.
-                    float lift=.063f/(rise.y*high);
-                    Inset(first+1,first+2,lift);
+                    // Retain a buried edge across the full width, even in
+                    // garden beds with a smaller ground offset.
+                    Inset(first+1,first+2,.015f/(rise.y*high));
                     // Retain extra room for the taller seed heads in quadrant two.
                     Inset(first+3,first,cell==2?.022f:.047f);
                     // Follow each atlas quadrant's tapered crown. Interpolate
@@ -1272,8 +1269,7 @@ namespace ReCivil
                     float edge=cell==0?.040f:cell==1?.025f:cell==2?.018f:.020f;
                     Inset(first+3,first+2,cap*1.78f);
                     Inset(first+2,first+3,edge*2.05f);
-                    Inset(first,first+3,.032f/(rise.y*high));
-                    Inset(first+1,first+2,.012f/(rise.y*high));
+                    Inset(first,first+3,.012f/(rise.y*high));
                 }
             }else if(id==14){
                 // Burned ground retains the short, separated black stems.

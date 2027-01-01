@@ -8,16 +8,26 @@ Search for Three ITC, Xujiahui Center Tower B, ITC T1, ITC T2, ITC Maison or And
 
 | Game ID | WGS84 latitude, longitude | Target height | Near triangles, including glass | Far triangles |
 |---|---|---:|---:|---:|
-| SHITCB | 31.195169, 121.429121 | 369.7 m | 120,632 | 6,112 |
-| SHITCA | 31.195590, 121.430173 | 220 m | 85,084 | 4,816 |
+| SHITCB | 31.195169, 121.429121 | 369.7 m | 122,864 | 7,100 |
+| SHITCA | 31.195590, 121.430173 | 220 m | 86,452 | 5,708 |
 | SHITCAndaz | 31.194832595, 121.428330006 | 76.2 m | 28,379 | 3,090 |
 | SHITCMall | 31.196397541, 121.429957998 | 56.5 m | 60,896 | 4,212 |
 
 The pair of offices shares a 25.071585° east-to-north baseline. Their centres are 110.47 m apart in the game frame. The roof edges, back faces, mullions, exposed crown grille and equipment make four distinct raised petals around each recessed service roof. The long bowed seams are separate from the horizontal ribbons. The office bases use inset entries and glazed canopies. The hotel follows the asymmetric two-wing rooflines and bronze screen, while the mall has rolled rims, terraces, projecting fins, shopfronts, elevated links, skylights and a cushion-and-rib ETFE canopy above the inner walk. The bronze screen and architectural letters are geometric. No photographic textures are distributed.
 
+### Glass and four illuminated reveals
+
+On each office, a recessed channel sweeps along each of the four faces. The near model has a 520 mm diffuser with two luminous returns in front of the metal jambs. In the distance a 720 mm diffuser keeps the path readable. The lens follows the same curve across mechanical floors. The crown has its own continuous outline. Lamp widths, colour and intensity are visual estimates.
+
+The reflected skyline follows the slope of the bowed glazing and the taper of the shaft. Adjacent glass sheets share normals even as the panel cuts move sideways. The recessed returns keep their hard folds. Room occupancy and shading vary independently of the decorative lights. Damage can interrupt either circuit.
+
+The offline model check traces the four paths from lobby to roof in both detail levels and compares both ends of each joint in the smooth glass. A horizontal cross-section through each course at 17 angles from −80° to +80° found no entirely hidden front lens. Extreme views and subpixel lights can still disappear. The checks do not simulate every camera path.
+
+The [facade supplier](https://www.asiaalumgroup.com/key-cases1/xujiahui-center-shanghai-370m.html) and [Schindler project photographs](https://group.schindler.com/en/media/references/three-itc.html) are visual references. The model does not include the photographs.
+
 ### Crown lighting
 
-The rolled perimeter now follows an ellipse sampled at angular intervals along each petal. The diffuser has a separate rear wall, cap and sill at close range. The lowest light sits 55 mm above the deck. Horizontal radial rays from each luminous triangle centre clear both crowns in the near and far meshes. A steep view from below can still hide sections behind the ribs.
+The rolled perimeter now follows an ellipse sampled at angular intervals along each petal. The diffuser has a separate rear wall, cap and sill at close range. The lowest light sits 55 mm above the deck. Small lit joints connect the rim to the projecting lenses below it. The diffuser widens across the steep edges of each petal. A horizontal ray check on the close model found that the aluminium frame hides about 0.4% of the rim area at the junctions. A steep view from below can hide more of the rim behind the ribs.
 
 Each petal pane now leans inward in proportion to its height above the sill. This keeps both triangles of a single pane on the same plane, including beside the low points of the petals. The near model has a fan service walk, isolation cabinets, a stair enclosure and pipe headers on sleepers. These details are a reconstruction. The exact service layout could not be established from street photographs.
 

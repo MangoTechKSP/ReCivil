@@ -26,6 +26,56 @@ static class StockGroundCheck
             Environment.ExitCode=1;
         }
     }
+    // Trace both edges up each of the four illuminated reveals, including
+    // mechanical floors and the joints between distant curtain sheets.
+    static void CheckOfficeArcs(string id,Batch b,bool near,Vector3 at,MethodInfo surface){
+        bool tall=id=="SHITCB";
+        float lobby=tall?13.96f:11.4f,deck=tall?353.8f:209.1f;
+        var tip=new Vector3[8];
+        int segments=0,joins=0;
+        for(int i=0;i<b.V.Count;i++){
+            if(b.Tint(i)==0x96b3c4){
+                Require(i+3<b.V.Count,id+" partial arc segment");
+                for(int j=i;j<i+4;j++)
+                    Require(b.Tint(j)==0x96b3c4 && (int)surface.Invoke(b,new object[]{j})==5 &&
+                        b.Powered(j) && b.LampGain(j)>0,id+" unpowered arc");
+                int k=(segments%4)*2;
+                if(segments<4){
+                    Require(Math.Abs(b.V[i].y-at.y-lobby)<.001f,id+" light misses lobby");
+                    for(int j=0;j<k;j+=2)Require((b.V[i]-tip[j]).sqrMagnitude>300,id+" duplicate light");
+                }else Require((b.V[i]-tip[k]).sqrMagnitude<1e-6f &&
+                    (b.V[i+1]-tip[k+1]).sqrMagnitude<1e-6f,id+" light interrupted");
+                tip[k]=b.V[i+3];tip[k+1]=b.V[i+2];
+                Require(tip[k].y>b.V[i].y && (tip[k]-tip[k+1]).sqrMagnitude>.20f,id+" narrow or inverted light");
+                segments++;i+=3;
+            }else if(b.Tint(i)==0x47728c || b.Tint(i)==0x4c7890 || b.Tint(i)==0x507992){
+                // The inset groove keeps its three hard return faces.
+                int run=near?27:13,slot=near?11:4;
+                Require(i+4*run<=b.V.Count,id+" partial office face");
+                for(int j=1;j<run;j++){
+                    if(j>=slot && j<=slot+3)continue;
+                    int a=i+j*4;
+                    Require((b.V[a-3]-b.V[a]).sqrMagnitude<1e-6f &&
+                        (b.Normals[a-3]-b.Normals[a]).sqrMagnitude<1e-9f &&
+                        (b.Normals[a-2]-b.Normals[a+3]).sqrMagnitude<1e-9f,id+" split curtain reflection");
+                    joins++;
+                }
+                i+=run*4-1;
+            }
+        }
+        Require(segments%4==0 && segments>=40 && joins>=300,id+" incomplete office");
+        foreach(var v in tip)Require(Math.Abs(v.y-at.y-deck)<.001f,id+" light misses roof");
+        // At the valley a diffuser wider than the plan chord can fold
+        // back through its own return. Check both halves, including trim.
+        for(int i=0;i<b.Triangles*3;i+=3){
+            int a=b.Index(i),c=b.Index(i+1),d=b.Index(i+2);
+            if(b.V[a].y<at.y+deck-1 && b.V[d].y<at.y+deck-1)continue;
+            var face=Vector3.Cross(b.V[c]-b.V[a],b.V[d]-b.V[a]);
+            Require(face.sqrMagnitude>1e-11f && Vector3.Dot(face,b.Normals[a])>0 &&
+                Vector3.Dot(face,b.Normals[c])>0 && Vector3.Dot(face,b.Normals[d])>0,id+" folded crown");
+        }
+        Console.WriteLine("PASS "+id+(near?" packed":" far")+" four night arcs, "+segments+" lenses, "+joins+" glass joints");
+    }
     static void CheckDamageReplay(){
         const BindingFlags flags=BindingFlags.Instance|BindingFlags.NonPublic;
         var surface=typeof(Batch).GetMethod("Surface",flags);
@@ -370,6 +420,12 @@ static class StockGroundCheck
             var at=new Vector3(74,22,-31);
             new Landmark(s.Near,at,mark,false,s.Glass).Build();
             new Landmark(s.Far,at,mark,true).Build();
+            if(mark.Id=="SHITCA" || mark.Id=="SHITCB"){
+                var stored=new District.Structure();
+                Require(Batch.LoadModel(Path.Combine(pluginData,"Models"),mark,at,stored),mark.Id+" packed glass");
+                CheckOfficeArcs(mark.Id,stored.Near,true,at,surface);
+                CheckOfficeArcs(mark.Id,s.Far,false,at,surface);
+            }
             int close=s.Near.V.Count,far=s.Far.V.Count,glass=s.Glass.V.Count;
             tower.Invoke(null,new object[]{s,mark,at.y});
             Require(s.Near.V.Count-close==n*4 && s.Far.V.Count-far==n*4 && s.Glass.V.Count==glass,mark.Id+" fixture count");

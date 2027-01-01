@@ -1,10 +1,18 @@
 # Window reveals on generated buildings
 
+## Windows after dark
+
+Distant glass preserves the lamp temperatures of neighbouring offices. The renderer combines up to four suites across two storeys, weighting their actual light output by coverage. A closed office contributes no light. A distant apartment group uses the expected brightness of its occupied windows. Once entire storeys become smaller than a pixel, each building approaches a stable average.
+
+The close views keep the previous occupancy, blinds and room geometry. Local power loss fades both the resolved and the filtered light. Daylight checks and comparisons with the lights switched off matched the previous software renders pixel for pixel.
+
+A software test with 1,600 office suites found that the colour correlation between resolved rooms and rooms eight pixels wide improved from 0.041 to 0.998. The mean difference during half-pixel motion decreased from 0.60 to 0.43 on the 0–255 scale in the distant office sample. Higher contrast increased the corresponding average across all scales from 1.44 to 1.47 for offices and from 0.94 to 1.02 for homes. These are sampling tests, not frame times.
+
 At street level, window frames now sit behind the face of the wall. Looking along the street exposes the sides of the opening. Looking down exposes the sill. At night, light from the rooms follows the window frames and leaves the surrounding brick and stone dark.
 
 ## How the material works
 
-[City.shader](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.25/Unity/Assets/City.shader) uses the existing [apartment](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.25/Unity/Assets/Materials/Apartment.png) and [classic masonry](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.25/Unity/Assets/Materials/Classic.png) sheets. Both source images measure 1,254 × 1,254 pixels. Their rows have unequal heights, and four apartment openings span two bays. The shader locates each opening in the original image and projects the view ray onto a recessed pane. The assumed depths are 14 cm for apartments and 19.5 cm for classic masonry.
+[City.shader](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.26/Unity/Assets/City.shader) uses the existing [apartment](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.26/Unity/Assets/Materials/Apartment.png) and [classic masonry](https://github.com/MangoTechKSP/ReCivil/blob/v1.4.0-beta.26/Unity/Assets/Materials/Classic.png) sheets. Both source images measure 1,254 × 1,254 pixels. Their rows have unequal heights, and four apartment openings span two bays. The shader locates each opening in the original image and projects the view ray onto a recessed pane. The assumed depths are 14 cm for apartments and 19.5 cm for classic masonry.
 
 The opening clips both reflected sky and interior light. The centre of the photographed bay determines occupancy, so adjacent parts of a double window share the same circuit. The sampled curtains and blinds modulate the brightness. The lot identifier, vertex power gain and global light intensity retain their original roles.
 
