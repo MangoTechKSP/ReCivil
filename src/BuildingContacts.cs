@@ -23,8 +23,37 @@ namespace ReCivil {
         readonly HashSet<Lot> wanted=new HashSet<Lot>();
         float next;
         public int Count=>live.Count;
+        internal bool Damage;
+        Destruction sink;
+        bool reduced;
+
+        internal void Resolve(BuildingSurface surface,Collision collision){
+            // A wing can stop at the wall before a swept part centre enters it.
+            // Feed the same burst limiter as the ordinary sweep, without
+            // applying a second force to the craft or creating a rigid body.
+            if(!Damage || sink==null || !ContactOptions.SolidBuildings || MapView.MapIsEnabled ||
+               FlightDriver.Pause || TimeWarp.CurrentRate>4 || collision.contactCount==0)return;
+            var area=surface.Owner;var lot=surface.Lot;
+            if(!area.Root || area.Destroyed.Contains(lot.Stamp))return;
+            var part=collision.collider.GetComponentInParent<Part>();
+            var v=part?part.vessel:null;
+            if(!v || !v.loaded || v.packed || v.isEVA)return;
+            Vector3 relative=collision.relativeVelocity;
+            var hit=collision.GetContact(0);
+            float normalSpeed=Mathf.Abs(Vector3.Dot(relative,hit.normal));
+            if(normalSpeed<1.5f)return;
+            var t=area.Root.transform;
+            // Unity reports the velocity relative to the receiving surface.
+            // Orient it towards the struck wall, including a reversing craft.
+            Vector3 travel=(Vector3)v.srf_velocity;
+            if(Vector3.Dot(relative,travel)<0)relative=-relative;
+            float energy=.5f*(float)v.GetTotalMass()*relative.sqrMagnitude;
+            sink.Strike(area,lot,t.InverseTransformPoint(hit.point),t.InverseTransformDirection(relative),
+                        energy,reduced,false,v.id);
+        }
         public bool Paused{get;private set;}
         public void Clear(){
+            sink=null;
             ForgetWindow();
             foreach(var face in live.Values)if(face)face.Release();
             live.Clear();candidates.Clear();nearby.Clear();wanted.Clear();next=0;
@@ -46,11 +75,12 @@ namespace ReCivil {
             candidates.Clear();nearby.Clear();wanted.Clear();next=0;
         }
         public void Tick(Destruction areas,Vessel v,bool ordinary,bool lite,CelestialBody hidden){
+            sink=areas;reduced=lite;
             Paused=!v || !v.loaded || v.packed || v.srfSpeed>50 || v.heightFromTerrain>1500;
             if(Paused){if(live.Count>0 || candidates.Count>0)Clear();return;}
             foreach(var pair in live){
                 var face=pair.Value;
-                if(!face || !face.Owner.Solid || !face.Owner.Root || !face.Owner.Root.activeInHierarchy || (!ordinary && pair.Key.Shell==null) || (face.Owner.Rubble.ContainsKey(pair.Key.Stamp) && pair.Key.Shell?.Broken==null) || face.Holes!=(pair.Key.Shell?.Broken?.Revision??0))
+                if(!face || !face.Owner.Solid || face.Owner.Destroyed.Contains(pair.Key.Stamp) || !face.Owner.Root || !face.Owner.Root.activeInHierarchy || (!ordinary && pair.Key.Shell==null) || (face.Owner.Rubble.ContainsKey(pair.Key.Stamp) && pair.Key.Shell?.Broken==null) || face.Holes!=(pair.Key.Shell?.Broken?.Revision??0))
                     remove.Add(pair.Key);
             }
             Prune();
@@ -76,7 +106,7 @@ namespace ReCivil {
                 nearby.Clear();
                 a.Housing.Nearby(p,Range,ordinary,nearby);
                 foreach(var lot in nearby){
-                    if(a.Rubble.ContainsKey(lot.Stamp) && lot.Shell?.Broken==null)continue;
+                    if(a.Destroyed.Contains(lot.Stamp) || (a.Rubble.ContainsKey(lot.Stamp) && lot.Shell?.Broken==null))continue;
                     // Modest hysteresis keeps an existing surface stable near the budget boundary.
                     candidates.Add(new Candidate{Lot=lot,Area=a,Local=p,Distance=lot.DistanceSquared(p)*(live.ContainsKey(lot)?.8f:1)});
                 }
@@ -117,7 +147,7 @@ namespace ReCivil {
                     var go=new GameObject("ReCivil building contact"){layer=15};
                     go.transform.SetParent(c.Area.Root.transform,false);
                     face=go.AddComponent<BuildingSurface>();
-                    face.Owner=c.Area;face.Lot=c.Lot;
+                    face.Owner=c.Area;face.Lot=c.Lot;face.Manager=this;
                     face.Contact=go.AddComponent<MeshCollider>();
                     live.Add(c.Lot,face);
                 }
@@ -131,16 +161,21 @@ namespace ReCivil {
         }
     }
 
-    // Solid surfaces exist only while destruction is off.
+    // Registered only by the optional solid-building mode.
     public sealed class BuildingSurface:MonoBehaviour {
         internal Area Owner;
         internal Lot Lot;
         internal int Holes;
         internal Mesh Mesh;
         internal MeshCollider Contact;
+        internal BuildingContacts Manager;
+        void OnCollisionEnter(Collision collision){
+            if(isActiveAndEnabled)Manager?.Resolve(this,collision);
+        }
         internal Vector3 Anchor;
         internal bool Partial;
         internal void Release(){
+            Manager=null;
             gameObject.SetActive(false);
             ReleaseMesh();
             Object.Destroy(gameObject);

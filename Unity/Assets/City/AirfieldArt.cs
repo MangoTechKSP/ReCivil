@@ -2,6 +2,34 @@ using UnityEngine;
 
 namespace ReCivil
 {
+    // Runway-local metres, before any 180-degree terminal-side rotation.
+    // Negative X is allowed on unrotated secondary strips. The fourth
+    // rectangle stops short of the terminal wall, at local X=235.
+    public readonly struct TaxiPlan {
+        public readonly float Length,Width,ApronZ;
+        public readonly int Side;
+        public readonly bool Apron,Lit;
+        public TaxiPlan(float length,float width,int side,bool apron,bool lit,float apronZ=0){
+            Length=length;Width=width;Side=side;Apron=apron;Lit=lit;ApronZ=apronZ;
+        }
+        public float Edge=>Width*.5f;
+        public float Spine=>Side*105;
+        public float Exit=>Length*.5f-53;
+        public int Count=>Side==0?0:Apron?4:3;
+
+        public void Rectangle(int part,out float x,out float z,out float width,out float depth){
+            if((uint)part>=(uint)Count)throw new System.ArgumentOutOfRangeException("part");
+            switch(part){
+                case 0:x=Spine;z=0;width=24;depth=Length-80;return;
+                case 1:case 2:
+                    x=Side*((Edge+93)*.5f);z=part==1?-Exit:Exit;
+                    width=93-Edge;depth=26;return;
+                default:
+                    x=Side*176;z=0;width=118;depth=(Length>=3000?8:Length>=1900?6:4)*44+32;return;
+            }
+        }
+    }
+
     // Local +Z runs from the low-numbered threshold to the high-numbered one.
     // Paint and lamps share one vertex-coloured mesh with the structures.
     public sealed partial class AirfieldArt : Form
@@ -126,7 +154,7 @@ namespace ReCivil
         internal static void BuildLayout(Batch b,float length,float width,string low,string high,
                                  bool lighted,bool primary,bool detail,string ident,
                                  float lowOffset,float highOffset,bool concrete,bool survey,
-                                 PapiGuide from,PapiGuide to,int apronZ,float arrestorRise=0)
+                                 PapiGuide from,PapiGuide to,int apronZ,float arrestorRise=0,TaxiPlan taxi=default)
         {
             var art=new AirfieldArt(b,detail);
             if(!(lowOffset>=0 && highOffset>=0 && length-lowOffset-highOffset>=400))
@@ -134,8 +162,11 @@ namespace ReCivil
             var layout=LayoutFor(ident,low,high,length,width,lowOffset,highOffset,concrete);
             from=SiteGuide(layout,low,from,lighted);
             to=SiteGuide(layout,high,to,lighted);
+            if(primary && ident!="KTTS" && taxi.Count==0)
+                taxi=new TaxiPlan(length,width,1,true,lighted,apronZ);
             if(layout==Layout.Daxing){
                 art.DaxingStrip(length,width,low,high,lighted,from,to);
+                if(taxi.Count!=0)art.TaxiPavement(taxi,ident);
                 if(primary)art.Concourse(length,width,ident,low,survey,apronZ);
                 return;
             }
@@ -217,6 +248,7 @@ namespace ReCivil
                 art.Strip(length,width,low,high,lighted,lowOffset,highOffset,concrete,ident);
                 art.Approach(length,width,lowOffset,highOffset,lighted,from,to);
             }
+            if(taxi.Count!=0)art.TaxiPavement(taxi,ident);
             if(primary)art.Concourse(length,width,ident,low,survey,apronZ);
         }
 
@@ -1394,25 +1426,8 @@ namespace ReCivil
             }
         }
 
-        void Axle(float x,float z,float radius,float track)
-        {
-            // A single dark axle drum with closed outer wheel faces.
-            int sides=6;
-            var left=new Vector3[sides];var right=new Vector3[sides];
-            for(int i=0;i<sides;i++){
-                float a=i*2*Mathf.PI/sides;
-                var offset=V(radius*Mathf.Cos(a),radius*(1+Mathf.Sin(a))-.02f,0);
-                left[i]=V(x,0,z-track/2)+offset;
-                right[i]=V(x,0,z+track/2)+offset;
-            }
-            Loft(left,right,0x252829);
-            var center=V(x,radius-.02f,z-track/2);
-            for(int i=0;i<sides;i++)m.Tri(center,left[(i+1)%sides],left[i],0x252829);
-        }
-
-        // Only occupied stands receive a final articulated bridge section,
-        // an electric service vehicle and wingtip clearance cones.
-        void OccupiedStand(float z,int accent){
+        // A connected passenger bridge and cones mark an occupied stand.
+        void OccupiedStand(float z){
             // Forward aircraft door is at (197.84, 3.72, z+1.96).
             const float angle=.494f;
             Box(11.2f,2.36f,3.68f,6.37f,0xbac4c9,0,203,z+6.1f,angle);
@@ -1422,17 +1437,7 @@ namespace ReCivil
                 var p=V(203,0,z+6.1f)+Rotate(V(i*1.74f,0,-1.19f),angle);
                 Box(1.35f,.09f,4.67f,5.83f,0x48687a,3,p.x,p.z,angle);
             }
-            float lane=z-6;
-            Axle(210,lane,.44f,2.52f);Axle(215.8f,lane,.44f,2.52f);
-            Box(8.67f,2.37f,.43f,1.34f,White,0,213,lane);
-            Box(8.72f,2.42f,1.34f,1.66f,accent,0,213,lane);
-            Box(8.62f,2.35f,1.66f,2.75f,0x314750,0,213,lane);
-            Box(8.76f,2.44f,2.75f,2.97f,White,0,213,lane);
-            Box(2.48f,1.87f,2.97f,3.23f,Steel,0,214.51f,lane);
-            for(int i=0;i<5;i++)
-                Box(.14f,2.41f,1.66f,2.75f,White,0,210.64f+i*1.45f,lane);
             for(int side=-1;side<=1;side+=2){
-                Box(.12f,.45f,.79f,1.03f,0xffe8af,5,208.64f,lane+side*.78f);
                 for(int j=0;j<2;j++){
                     float x=j==0?182:194,p=z+side*(j==0?18.6f:7.35f);
                     Box(.54f,.54f,0,.07f,0x34373b,0,x,p);
@@ -1444,26 +1449,12 @@ namespace ReCivil
 
         void RampEquipment(int gate,float z)
         {
-            // Tow tractor and coupled baggage trailer in a marked service bay.
+            // Leave the marked service bay clear for apron operations.
             float lane=z-14;
             Patch(213,lane,20,5,0x686f70,.009f);
             for(int j=-1;j<=1;j+=2)Patch(213,lane+j*2.4f,20,.15f,White,.028f);
             Patch(223,lane,.16f,4.6f,White,.028f);
             for(int j=0;j<4;j++)Patch(203.3f+j*.67f,lane,.21f,4.45f,Yellow,.025f);
-            Axle(207,lane,.36f,2);Axle(209.4f,lane,.36f,2);
-            Box(3.9f,1.77f,.39f,1.04f,Yellow,0,208.2f,lane);
-            Loft(Rect(1.8f,1.73f,1.04f,208.5f,lane),Rect(1.47f,1.7f,1.95f,208.6f,lane),0x344a57);
-            Box(1.7f,1.96f,1.95f,2.06f,White,0,208.6f,lane);
-            Box(.28f,.28f,2.06f,2.28f,0xff8a20,5,208.6f,lane);
-            Box(1.9f,.16f,.49f,.62f,Dark,0,211,lane);
-            Axle(212.4f,lane,.28f,2.1f);Axle(214.6f,lane,.28f,2.1f);
-            Box(3.4f,1.98f,.35f,.61f,Steel,0,213.5f,lane);
-            for(int k=0;k<2;k++){
-                float x=212.7f+1.6f*k;
-                Loft(Rect(1.46f,1.5f,.61f,x,lane),Rect(1.46f,1.9f,1.12f,x,lane),Steel,0,false);
-                Box(1.46f,1.9f,1.12f,2.24f,(k+gate)%2==0?0xc6cac8:0x526e84,0,x,lane);
-                Box(1.5f,1.94f,2.24f,2.3f,White,0,x,lane);
-            }
             // Stand number faces the incoming aircraft along +X.
             Patch(188,z+4.2f,6,4,0x303639,.023f);
             for(int k=0;k<7;k++){
@@ -1484,30 +1475,26 @@ namespace ReCivil
             }
         }
 
+        void TaxiPavement(TaxiPlan plan,string ident){
+            for(int i=0;i<plan.Count;i++){
+                plan.Rectangle(i,out float x,out float z,out float width,out float depth);
+                if(i==3){
+                    // The apron continues decoratively under the hall. Pudong
+                    // places its real stands separately on the surveyed side.
+                    if(ident!="ZSPD"){x+=42;width+=84;}
+                    Patch(x,z,width,depth,Concrete,-.025f);
+                }else Patch(x,z,width,depth,0x5a5c5b,i==0?-.02f:-.019f,AsphaltGrain);
+            }
+            TaxiGuidance(plan);
+        }
+
         void Concourse(float length,float width,string ident,string start,bool survey,int apronZ)
         {
             int key=0;
             foreach(char c in ident ?? string.Empty)key=(key*31+c)%997;
             int bays=length>=3000?8:length>=1900?6:4;
-            float span=bays*44,edge=width/2;
+            float span=bays*44;
             int shell=key%3==0?0xc7b49b:key%3==1?0xbccbd0:White;
-            Patch(105,0,24,length-80,0x5a5c5b,-.02f);
-            // ZSPD retains the simulation's departure pad up to the collider
-            // edge. Its real stands are on a separate decorative apron.
-            if(ident=="ZSPD")Patch(176,0,118,span+32,Concrete,-.025f);
-            else Patch(218,0,202,span+32,Concrete,-.025f);
-            Patch(105,0,.37f,length-80,Yellow);
-            for(int side=-1;side<=1;side+=2){
-                float exit=side*(length/2-53);
-                Patch((edge+93)/2,exit,93-edge,26,0x5a5c5b,-.019f);
-                Patch((edge+105)/2,exit,105-edge,.4f,Yellow,.05f);
-                if(near){
-                    Patch(edge+21,exit,.4f,22,Yellow);
-                    Patch(edge+22,exit,.4f,22,Yellow);
-                    for(int i=-5;i<=5;i++)Patch(edge+24,exit+i*2,1.8f,1,Yellow);
-                }
-            }
-
             if(ident=="ZSPD"){
                 Patch(144,0,78,.37f,Yellow,.048f);
                 Patch(157,0,.36f,6,Yellow,.059f);
@@ -1562,7 +1549,7 @@ namespace ReCivil
                 // A failed survey can activate this fallback after placement.
                 if((i==1 || (bays>=6 && i==bays-2)) && (apronZ==0 || Mathf.Abs(z-apronZ)>80)){
                     new ApronJet(m,z,(key+i)%4).Build();
-                    OccupiedStand(z,i==1?0x3e7fa3:0xd49f29);
+                    OccupiedStand(z);
                 }
                 // A telescoping bridge, support bogie and docking hood at each stand.
                 Box(16,4,4,7.7f,Steel,0,228,z+9);

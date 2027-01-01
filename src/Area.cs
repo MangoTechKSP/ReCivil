@@ -6,7 +6,7 @@ using Object=UnityEngine.Object;
 
 namespace ReCivil
 {
-    internal sealed class Area:IDisposable
+    internal sealed partial class Area:IDisposable
     {
         public readonly Grid G;
         public readonly GameObject Root;
@@ -58,6 +58,7 @@ namespace ReCivil
         public readonly int Buildings,Routes,Landmarks,Estimated,Survey,Laser;
         public readonly byte[] Flags;
         public readonly List<Gardens.Sprig> Understory;
+        internal HashSet<Vector2> CutRoots;
         internal sealed class Burn {
             internal Scorch Pattern;
             internal int Seed;
@@ -124,10 +125,15 @@ namespace ReCivil
             G=d.G;Buildings=d.Count;Routes=d.Routes;Landmarks=d.Special;Canopy=d.Canopy;Flow=d.Flow;Walkers=d.Walkers;Estimated=d.Estimated;Survey=d.Measured;
             Flags=d.Mask;Understory=d.Understory;mat=shared;Laser=d.Laser;
             Housing=d.Housing;Inferred=d.Inferred;Mounts=d.Mounts;
+            RoadIndex=d.RoadIndex;
+            if(RoadIndex!=null){
+                Flow.RoadGap=RoadIndex.Gap;
+                if(Walkers!=null)Walkers.RoadGap=RoadIndex.Gap;
+            }
             Flow.Walls=Housing;Flow.Destroyed=Destroyed;
             if(Walkers!=null)Walkers.Destroyed=Destroyed;
             foreach(var lot in Housing.All){
-                Highest=Mathf.Max(Highest,lot.Top);Lowest=Mathf.Min(Lowest,lot.Floor);
+                Highest=Mathf.Max(Highest,lot.ContactTop);Lowest=Mathf.Min(Lowest,lot.ContactFloor);
             }
             Lamps=d.Lamps;StreamedBuildings=d.StreamedBuildings;
             if(d.SiteError!=null)Debug.LogWarning("[ReCivil] "+d.SiteError);
@@ -274,7 +280,7 @@ namespace ReCivil
             part.Glass.enabled=true;
             return DamageRoot(ref landmarkRuins);
         }
-        public GameObject Mark(int id){
+        public GameObject Mark(int id,bool defer=false){
             if(structures!=null && structures.TryGetValue(id,out var part)){
                 if(part.Pierced!=null)part.Pierced.Broken=null;
                 part.Damaged=true;
@@ -292,10 +298,15 @@ namespace ReCivil
                 if(facilityParts!=null)foreach(var page in facilityParts)if(page)page.SetPropertyBlock(props);
             }
             if(facilityFilters!=null)facilityMaskRevision++;
-            hidden[id]=255;missing.LoadRawTextureData(hidden);missing.Apply(false,false);
+            hidden[id]=255;if(!defer)PublishDamage();
             return DamageRoot(ref ruins);
         }
+        internal void PublishDamage(){
+            if(!missing)return;
+            missing.LoadRawTextureData(hidden);missing.Apply(false,false);
+        }
         public void Repair(){
+            RepairRoads();
             if(facilityFilters!=null && missing)facilityMaskRevision++;
             if(boxes)boxes.SetPropertyBlock(null);if(detail)detail.SetPropertyBlock(null);
             if(facilityParts!=null)foreach(var page in facilityParts)if(page)page.SetPropertyBlock(null);
@@ -500,7 +511,7 @@ namespace ReCivil
         // The 25.9 m infill disk spans at most 49 staggered rows, allowing a
         // spare row on either side when neighbouring tiles round their seams.
         const int Primary=39*39,Rows=51,Infill=Rows*Rows;
-        const float ColumnStep=1.25f,RowStep=1.09f;
+        internal const float ColumnStep=1.25f,RowStep=1.09f;
         readonly GrassCell[] meadow=new GrassCell[Primary+Infill];
         ref GrassCell Sample(Grid grid,ref long source,int x,int z,Vector2 p,bool fill){
             if(source==0)source=Surface(grid);
@@ -524,7 +535,7 @@ namespace ReCivil
             int z=(int)(63.5f+gain*(.9486833f*local.m02+.3162278f*local.m22));
             return ((z*128+x)*256)+phase;
         }
-        static bool GrassRoom(byte[] flags,int i,int j,int span){
+        internal static bool GrassRoom(byte[] flags,int i,int j,int span){
             const int blocked=District.Block|District.Water|District.Verge;
             for(int y=j-span;y<=j+span;y++){
                 int k=y*1024+i;
@@ -610,7 +621,22 @@ namespace ReCivil
             PlantBatch(lite?Foliage.LightGrass:3,world*local,cell.Breeze);
             Grass++;
         }
-        static uint Mix(uint x) { unchecked {x=(x^(x>>16))*0x7feb352du;x=(x^(x>>15))*0x846ca68bu;return x^(x>>16);} }
+        internal static int PrimaryModel(Grid g,int f,float h,uint n,int x,int z,bool lite){
+            int id=n%41==0?4:3;
+            if(Wilderness.Arid(g.Climate)){
+                bool desert=g.Climate==4 || g.Climate==5;
+                if(n%(desert?7:3)!=0)return -1;
+                id=n%11==0 && !lite?Foliage.Thorn:desert && n%3!=0?Foliage.Scree:Foliage.Tussock;
+            }else if(g.Climate==29){
+                if(n%4!=0)return -1;
+                id=n%3==0?Foliage.Scree:24;
+            }else if(!lite && id==3){
+                uint patch=Mix(unchecked((uint)((x>>2)*53197+(z>>2)*7907+g.Y)));
+                id=Foliage.GroundCover(f,h,n,patch);
+            }
+            return id;
+        }
+        internal static uint Mix(uint x) { unchecked {x=(x^(x>>16))*0x7feb352du;x=(x^(x>>15))*0x846ca68bu;return x^(x>>16);} }
         void Queue(int id,Matrix4x4 model){
             draws[id][counts[id]++]=model;
             if(counts[id]==Limit)Flush(id);
@@ -746,6 +772,7 @@ namespace ReCivil
                         float sq=(cam-point).sqrMagnitude;
                         if(sq>=radius*radius || nearKsc && site.Excludes(ksc,point,3) || exclusions.Hides(point))continue;
                         if(!view.Contains(world.MultiplyPoint3x4(point),2))continue;
+                        if(a.CutRoots!=null && a.CutRoots.Contains(new Vector2(point.x,point.z)))continue;
                         if(a.Burns!=null && a.CharAt(new Vector2(point.x,point.z),Time.time)>.35f)continue;
                         float scale=item.Scale*Mathf.Clamp01((radius-Mathf.Sqrt(sq))*.08f);
                         int id=item.Model;
@@ -791,6 +818,7 @@ namespace ReCivil
                     if(i<1||i>1022||j<1||j>1022)continue;
                     int f=a.Flags[j*1024+i];
                     if((f&145)!=0 || (f&6)==0)continue;
+                    if(a.CutRoots!=null && a.CutRoots.Contains(p))continue;
                     ref var cell=ref Sample(g,ref source,x-dx0,z-dz0,p,false);
                     float h=cell.Height;
                     if(h<=0)continue;
@@ -798,18 +826,8 @@ namespace ReCivil
                     if(nearKsc && site.Excludes(ksc,point,3))continue;
                     float d=(cam-point).sqrMagnitude;if(d>tuft*tuft || exclusions.Hides(point) || !view.Contains(world.MultiplyPoint3x4(point),3))continue;
                     float fade=Mathf.Clamp01((tuft-Mathf.Sqrt(d))/14);
-                    int id=n%41==0?4:3;
-                    if(Wilderness.Arid(g.Climate)){
-                        bool desert=g.Climate==4 || g.Climate==5;
-                        if(n%(desert?7:3)!=0)continue;
-                        id=n%11==0 && !lite?Foliage.Thorn:desert && n%3!=0?Foliage.Scree:Foliage.Tussock;
-                    }else if(g.Climate==29){
-                        if(n%4!=0)continue;
-                        id=n%3==0?Foliage.Scree:24;
-                    }else if(!lite && id==3){
-                        uint patch=Mix(unchecked((uint)((x>>2)*53197+(z>>2)*7907+g.Y)));
-                        id=Foliage.GroundCover(f,h,n,patch);
-                    }
+                    int id=PrimaryModel(g,f,h,n,x,z,lite);
+                    if(id<0)continue;
                     if((id==3 || id==Pollinators.Bloom || id>=21 && id<=23 || id==Foliage.Tussock || id==Foliage.Thorn || id==Foliage.Sapling) && a.Burns!=null){
                         float burn=a.CharAt(p,now);
                         if(burn>.25f+.26f*((n>>16)&255)/255f)id=14;
@@ -849,6 +867,7 @@ namespace ReCivil
                         int f=a.Flags[j*1024+i];
                         if((f&District.Meadow)==0 ||
                            (f&(District.Block|District.Water|District.Verge|District.Forest|District.Urban))!=0)continue;
+                        if(a.CutRoots!=null && a.CutRoots.Contains(p))continue;
                         ref var cell=ref Sample(g,ref source,x-originX,z-originZ,p,true);
                         float h=cell.Height;
                         if(h<=0 || h>1850)continue;

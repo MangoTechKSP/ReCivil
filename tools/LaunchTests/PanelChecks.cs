@@ -53,7 +53,8 @@ namespace ReCivil {
             int count=0;
             foreach(string lang in Texts.Codes){
                 Texts.Load(root,lang);
-                foreach(string key in new[]{"City","Nature","Cache","Sites","launch.imagery","Site editor","Position","browse.title","browse.back","browse.strips","browse.padDetails","launch.title","Save & close","nature.local","cape.access","cape.extend","cape.stow","site.validating","site.busy"})
+                foreach(string key in new[]{"City","Nature","Cache","Sites","launch.imagery","Site editor","Position","browse.title","browse.back","browse.strips","browse.padDetails","launch.title","Save & close","nature.local","cape.access","cape.extend","cape.stow","site.validating","site.busy",
+                    "contact.title","contact.solid","contact.tough","contact.structures","contact.trunks","contact.vehicles","contact.roads","contact.risk","contact.resist","contact.reset","contact.default"})
                     Check(labels.TryGetValue(key,out var row) && row.Length==Texts.Codes.Length+1 &&
                         !string.IsNullOrWhiteSpace(row[1+Texts.LanguageIndex(lang)]) &&
                         Texts.T(key)==row[1+Texts.LanguageIndex(lang)],lang+" "+key);
@@ -91,7 +92,7 @@ namespace ReCivil {
                     Check(route.Coordinates && !route.Languages,"translate coordinate form");
                     route.Select(6);route.Layout(out code);
                     Check(route.UsesDirectory && !route.Coordinates,"explicit browser back");
-                    route.Select(-1);route.Select(8);
+                    route.Select(-1);route.Select(PanelRoute.Count);
                     Check(!route.Layout(out code),"invalid tab");
                     count++;
                 }

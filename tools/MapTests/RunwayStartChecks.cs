@@ -26,6 +26,11 @@ namespace ReCivil.MapTests {
         static class Airfields {
             /* DATUM */
         }
+        sealed class Closure {
+            internal bool Block;
+            internal bool Closed(Runway row,bool apron)=>Block;
+        }
+        readonly Closure fields=new Closure();
         readonly CelestialBody earth=new CelestialBody();
         static bool DeckEnabled,TaxiEnabled;
         bool airVisible=true,airDeck=true;
@@ -72,6 +77,10 @@ namespace ReCivil.MapTests {
             DeckEnabled=true;accepted=null;
             Register(null,body,crossing,"",false,"",0);
             Check(!accepted.HasValue,"elevated editor start");
+            preview.fields.Block=true;
+            preview.Departure(crossing,false);
+            Check(preview.hover==0,"failed strip offered a start");
+            preview.fields.Block=false;
             preview.Departure(crossing,false);
             Check(preview.hover==105,"07 preview over high deck");
             preview.airDeck=false;body.Calls=0;preview.Departure(crossing,false);

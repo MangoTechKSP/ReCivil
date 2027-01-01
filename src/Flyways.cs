@@ -5,7 +5,7 @@ using UnityEngine.Rendering;
 namespace ReCivil {
     // No dependence on Area lifetimes. Every draw reconstructs the formation
     // and its Earth-relative frame from universal time, including after warp.
-    internal sealed class Flyways : IDisposable {
+    internal sealed partial class Flyways : IDisposable {
         readonly Material material;
         readonly Mesh[] meshes=new Mesh[4];
         readonly Matrix4x4[][] poses=new Matrix4x4[4][];
@@ -51,8 +51,10 @@ namespace ReCivil {
         }
         static float Cycle(double time,double frequency,double offset)=>
             (float)(2*Math.PI*((time*frequency+offset)%1));
-        void Formation(Matrix4x4 frame,double time,int flock,bool close,int size,float alarm){
+        void Formation(Flyway route,Matrix4x4 frame,double time,int flock,bool close,int size,float alarm){
             for(int i=0;i<size;i++){
+                int slot=flock*16+i;
+                if(Gone(route,slot))continue;
                 float phase=Cycle(time,3.14+.021*i,flock*.131+i*.293);
                 float beat=Mathf.Sin(phase);
                 float stroke=Mathf.Max(alarm,Mathf.SmoothStep(0,1,Mathf.InverseLerp(-.48f,.25f,
@@ -60,6 +62,9 @@ namespace ReCivil {
                 Vector3 p=Flyway.Slot(i,Cycle(time,.11,flock)/.74f);
                 p.y+=.055f*beat*stroke;
                 var pose=frame*Matrix4x4.TRS(p,Quaternion.Euler(2*stroke*beat,0,0),Vector3.one);
+                activeBirds[birdCount++]=new BirdContact{Route=route,Slot=slot,
+                    Centre=pose.MultiplyPoint3x4(Vector3.zero),Basis=frame.rotation,
+                    Travel=frame.MultiplyVector(Vector3.forward*16)};
                 if(!close){Submit(Flyway.Silhouette,pose);continue;}
                 Submit(Flyway.Body,pose);
                 for(int side=-1;side<=1;side+=2){
@@ -72,7 +77,9 @@ namespace ReCivil {
             }
         }
         public void Draw(CelestialBody earth,ViewCone view,bool lite,double lat,double lon,Vessel vessel){
+            ClearBirds();
             if(!SystemInfo.supportsInstancing || !material || !earth || !earth.pqsController)return;
+            drawOrigin=earth.position;
             Array.Clear(counts,0,counts.Length);
             int budget=lite?1:2;
             double time=Planetarium.GetUniversalTime();
@@ -104,7 +111,7 @@ namespace ReCivil {
                         point+=up*(48*alarm);
                     }
                     var frame=Matrix4x4.TRS(point,Quaternion.LookRotation(heading,up),Vector3.one);
-                    Formation(frame,time,i,view.Near(point,lite?180:380),lite?9:13,alarm);
+                    Formation(route,frame,time,i,view.Near(point,lite?180:380),lite?9:13,alarm);
                     budget--;
                 }
             }
@@ -113,6 +120,7 @@ namespace ReCivil {
                     ShadowCastingMode.Off,true,15,null,LightProbeUsage.Off,null);
         }
         public void Dispose(){
+            ResetBirds();
             foreach(var mesh in meshes)if(mesh)UnityEngine.Object.Destroy(mesh);
         }
     }

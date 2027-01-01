@@ -6,6 +6,8 @@ namespace ReCivil.MapTests {
         public sealed class Lot { public int Stamp; public float Capacity=100; }
         public sealed class Area {
             public string DamageKey;
+            public int Published;
+            public void PublishDamage(){Published++;}
             public Area Housing=>this;
             public readonly List<Lot> All=new List<Lot>();
         }
@@ -16,6 +18,8 @@ namespace ReCivil.MapTests {
             public void Fit(float value){Capacity=value;}
             public bool Needs(float value)=>Quality>0 && value>0;
         }
+        int roadRestores;
+        void RestoreRoads(Area a){roadRestores++;}
         static class Burns {
             public static int Attached;
             public static void Attach(Area a){Attached++;}
@@ -58,7 +62,8 @@ namespace ReCivil.MapTests {
                 count=0;order=0;Attach(revised);
                 Check(count==expected && order==hash,"Housing order or replay count");
             }
-            Check(AreaRevision==22 && Burns.Attached==22,"Rebase hooks");
+            Check(revised.Published==20,"One publication per replay");
+            Check(AreaRevision==22 && Burns.Attached==22 && roadRestores==22,"Rebase hooks");
             changed.Clear();count=0;Attach(a);Check(count==0,"Flight-local reset");
             Console.WriteLine("PASS 4096 lots, 2048 damaged, repeated hits, independent facility, rebuilt housing, replay order and reset");
         }

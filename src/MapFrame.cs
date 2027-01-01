@@ -28,7 +28,7 @@ namespace ReCivil {
             }
             if(!active)return;
             foreach(var area in platforms)area.Rebase(earth);
-            if(solidBuildings && !damage)solids.Follow(earth);
+            if(solidBuildings)solids.Follow(earth);
         }
     }
 }

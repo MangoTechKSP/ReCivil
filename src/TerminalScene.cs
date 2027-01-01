@@ -91,6 +91,7 @@ namespace ReCivil {
         }
 
         internal TerminalScene(string folder){atlas=new TerminalAtlas(folder);}
+        internal bool TryEnvelope(string code,out Entry entry)=>atlas.Fields.TryGetValue(code,out entry);
         internal bool Mapped(string code)=>atlas.Fields.ContainsKey(code) && !failed.Contains(code);
         // Terminal canopies and elevated connectors span live traffic. Reserve
         // their volumes for the building pass only. Transport never reads
@@ -104,6 +105,22 @@ namespace ReCivil {
                 if(!box.Overlaps(-corner,corner))continue;
                 if(grid.Clearances==null)grid.Clearances=new List<Grid.Clearance>();
                 grid.Clearances.Add(box);
+            }
+        }
+        // Pure geometry, independent of the displayed terminal and of survey
+        // rendering failures. Include airside service and boarding corridors.
+        internal void ProtectTraffic(Grid grid,string code){
+            if(!atlas.Fields.TryGetValue(code,out var entry))return;
+            var anchor=grid.Local(entry.Lat,entry.Lon);
+            foreach(var distant in entry.Outlying){
+                var p=anchor+distant.Centre;
+                grid.ExcludeTraffic(new Grid.Clearance(p-Vector2.up*80,p+Vector2.up*80,160));
+            }
+            foreach(var z in entry.Zones){
+                var origin=grid.Local(z.Lat,z.Lon);
+                var axis=(z.B-z.A).normalized;
+                if(axis.sqrMagnitude<.5f)axis=Vector2.up;
+                grid.ExcludeTraffic(new Grid.Clearance(origin+z.A-axis*85,origin+z.B+axis*85,z.Width+170));
             }
         }
         internal void Protect(Grid grid,RunwayIndex index){

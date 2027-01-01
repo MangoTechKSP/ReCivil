@@ -3,9 +3,191 @@ using System.Collections.Generic;
 using UnityEngine;
 
 namespace ReCivil {
+    // Render batches contain many corners shared between neighbouring faces.
+    // Keep the original float positions once per group. 48 independent
+    // triangles need at most 144 distinct vertices, so a byte always suffices.
+    // Only the fitted lots retain the shared arrays after upload.
+    internal sealed class FixtureMesh {
+        const int Size=48;
+        struct Group {
+            internal Bounds Box;
+            internal int Vertex;
+        }
+        sealed class Streams {
+            internal readonly Group[] Groups;
+            internal readonly byte[] Corners;
+            internal Vector3[] Points;
+            internal Streams(int count,int triangles){
+                Groups=new Group[count];
+                Corners=new byte[triangles*3];
+            }
+        }
+        readonly Streams data;
+        readonly int groupStart,cornerStart,triangles;
+        internal readonly Bounds Extent;
+        FixtureMesh(Streams arrays,int group,int corner,int count,Bounds extent){
+            data=arrays;groupStart=group;cornerStart=corner;triangles=count;Extent=extent;
+        }
+
+        // Hashing only chooses the first probe. Match the actual components,
+        // never Unity's approximate Vector3 equality or a rounded position.
+        static int Slot(Vector3 p){
+            unchecked {
+                uint hash=(uint)((p.x.GetHashCode()*397^p.y.GetHashCode())*397^p.z.GetHashCode());
+                return (int)((hash^(hash>>16))*2654435769u>>24);
+            }
+        }
+        internal static void Build(List<Lot> lots,Batch batch){
+            int total=batch.Triangles;
+            if(total==0)return;
+            // Reverse links keep the original triangle order even if the
+            // builder returns to an earlier owner after an intervening run.
+            var head=new int[lots.Count];
+            var count=new int[lots.Count];
+            var next=new int[total];
+            int groups=0,valid=0;
+            for(int i=total-1;i>=0;i--){
+                int key=(int)batch.SurfaceSeed(batch.Index(i*3))-1;
+                if(key<0 || key>=lots.Count)continue;
+                next[i]=head[key];head[key]=i+1;
+                if((count[key]++ % Size)==0)groups++;
+                valid++;
+            }
+            if(valid==0)return;
+            var arrays=new Streams(groups,valid);
+            // Keep only source offsets until the exact point count is known.
+            // Scratch is shared across owners and never retained by a lot.
+            var ids=new int[valid*3];
+            var slots=new int[256];
+            var points=batch.V;
+            int vertices=0,corner=0,group=0;
+            for(int owner=0;owner<lots.Count;owner++){
+                if(count[owner]==0)continue;
+                int first=group,start=corner,triangle=head[owner]-1;
+                var extent=new Bounds();
+                for(int n=0;n<count[owner];n+=Size){
+                    int origin=vertices;
+                    int end=corner+3*Math.Min(Size,count[owner]-n);
+                    var low=points[batch.Index(triangle*3)];var high=low;
+                    while(corner<end){
+                        for(int j=0;j<3;j++){
+                            int id=batch.Index(triangle*3+j);
+                            var p=points[id];
+                            int slot=Slot(p),at;
+                            // Entries older than this group are vacant. A group
+                            // cannot fill the table even with no shared points.
+                            while((at=slots[slot]-1)>=origin){
+                                int saved=ids[at];
+                                if(saved==id)break;
+                                var q=points[saved];
+                                if(p.x==q.x && p.y==q.y && p.z==q.z)break;
+                                slot=(slot+1)&255;
+                            }
+                            if(at<origin){
+                                at=vertices++;
+                                ids[at]=id;slots[slot]=at+1;
+                                if(p.x<low.x)low.x=p.x;else if(p.x>high.x)high.x=p.x;
+                                if(p.y<low.y)low.y=p.y;else if(p.y>high.y)high.y=p.y;
+                                if(p.z<low.z)low.z=p.z;else if(p.z>high.z)high.z=p.z;
+                            }
+                            arrays.Corners[corner++]=(byte)(at-origin);
+                        }
+                        triangle=next[triangle]-1;
+                    }
+                    var box=new Bounds(low,Vector3.zero);
+                    box.Encapsulate(high);
+                    if(group==first)extent=box;
+                    else extent.Encapsulate(box);
+                    arrays.Groups[group++]=new Group{Box=box,Vertex=origin};
+                }
+                lots[owner].Fittings=new FixtureMesh(arrays,first,start,count[owner],extent);
+            }
+            var savedPoints=arrays.Points=new Vector3[vertices];
+            for(int i=0;i<vertices;i++)savedPoints[i]=points[ids[i]];
+        }
+        LandmarkShell.Face Read(int triangle,int origin){
+            int k=cornerStart+3*triangle;
+            var indices=data.Corners;
+            var p=data.Points;
+            return new LandmarkShell.Face{
+                A=p[origin+indices[k]],B=p[origin+indices[k+1]],C=p[origin+indices[k+2]]};
+        }
+        // Pattern-based foreach for District.SolidSurface. Do not materialise
+        // a face array or an iterator object when a nearby collider wakes up.
+        internal FaceReader CollisionFaces=>new FaceReader(this);
+        internal struct FaceReader {
+            readonly FixtureMesh owner;
+            int triangle;
+            internal FaceReader(FixtureMesh model){owner=model;triangle=-1;}
+            public FaceReader GetEnumerator()=>this;
+            public bool MoveNext()=>++triangle<owner.triangles;
+            public LandmarkShell.Face Current=>owner.Read(triangle,owner.data.Groups[owner.groupStart+triangle/Size].Vertex);
+        }
+        internal bool Closest(Vector3 origin,float range,out Vector3 contact)=>Closest(origin,range,out contact,out _);
+        internal bool NearestFace(Vector3 origin,float range,out Vector3 normal){
+            normal=Vector3.zero;
+            if(!Closest(origin,range,out _,out var face))return false;
+            normal=Vector3.Cross(face.B-face.A,face.C-face.A).normalized;
+            return normal.sqrMagnitude>.5f;
+        }
+        bool Closest(Vector3 origin,float range,out Vector3 contact,out LandmarkShell.Face nearest){
+            contact=origin;nearest=default;
+            float best=range*range;
+            bool found=false;
+            int group=groupStart;
+            for(int first=0;first<triangles;first+=Size){
+                var block=data.Groups[group++];
+                if(StructureHealth.Distance2(block.Box,origin)>=best)continue;
+                int end=Math.Min(triangles,first+Size);
+                for(int i=first;i<end;i++){
+                    var face=Read(i,block.Vertex);
+                    var p=LandmarkShell.Nearest(origin,face);
+                    float d=(p-origin).sqrMagnitude;
+                    if(d>=best)continue;
+                    best=d;contact=p;nearest=face;found=true;
+                }
+            }
+            return found;
+        }
+        internal bool Sweep(Vector3 a,Vector3 b,out float fraction){
+            fraction=2;
+            var segment=new Bounds(a,Vector3.zero);
+            segment.Encapsulate(b);
+            Vector3 step=b-a;
+            int group=groupStart;
+            for(int first=0;first<triangles;first+=Size){
+                var block=data.Groups[group++];
+                if(!block.Box.Intersects(segment))continue;
+                int end=Math.Min(triangles,first+Size);
+                for(int i=first;i<end;i++){
+                    var face=Read(i,block.Vertex);
+                    var ab=face.B-face.A;
+                    var ac=face.C-face.A;
+                    var p=Vector3.Cross(step,ac);
+                    float det=Vector3.Dot(ab,p);
+                    if(Mathf.Abs(det)<1e-7f)continue;
+                    var from=a-face.A;
+                    float u=Vector3.Dot(from,p)/det;
+                    if(u<0 || u>1)continue;
+                    var q=Vector3.Cross(from,ab);
+                    float v=Vector3.Dot(step,q)/det;
+                    if(v<0 || u+v>1)continue;
+                    float t=Vector3.Dot(ac,q)/det;
+                    if(t>=0 && t<=1 && t<fraction)fraction=t;
+                }
+            }
+            return fraction<=1;
+        }
+    }
+
     // Compact broad phase in the east/north tile frame. No collider per streamed house.
     public sealed class Lot {
         public LandmarkShell Shell;
+        // Ordinary roof equipment and facade attachments share the lot's
+        // damage ID, but are not part of its structural load or footprint.
+        internal FixtureMesh Fittings;
+        public float ContactTop=>Fittings==null?Top:Mathf.Max(Top,Fittings.Extent.max.y);
+        public float ContactFloor=>Fittings==null?Floor:Mathf.Min(Floor,Fittings.Extent.min.y);
         public int Id,Style,Wall,Roof,Stamp,Last;
         public float Base,Floor,Top,Area;
         internal float LoadArea;
@@ -18,13 +200,14 @@ namespace ReCivil {
             float x=p.x-Mathf.Clamp(p.x,Min.x,Max.x);
             float y=p.y-Mathf.Clamp(p.y,Floor,Top);
             float z=p.z-Mathf.Clamp(p.z,Min.y,Max.y);
-            return x*x+y*y+z*z;
+            float distance=x*x+y*y+z*z;
+            return Fittings==null?distance:Mathf.Min(distance,StructureHealth.Distance2(Fittings.Extent,p));
         }
         public bool InRange(Vector3 p,float radius,out Vector3 point){
             point=p;
             if(!(radius>=0) || DistanceSquared(p)>radius*radius)return false;
             if(Shell==null && Contains(new Vector2(p.x,p.z))){
-                point.y=Mathf.Clamp(p.y,Mathf.Max(Base,Floor),Top);
+                point.y=Mathf.Clamp(p.y,Floor,Top);
                 return (p-point).sqrMagnitude<=radius*radius;
             }
             return CollapseReach.Front(this,p,radius+.001f,out point) &&
@@ -45,8 +228,17 @@ namespace ReCivil {
         // every facade (including inner courtyards). Fast crossings do not skip thin walls.
         public bool Sweep(Vector3 from,Vector3 to,out float t){
             if(Shell!=null)return Shell.Sweep(from,to,out t);
+            bool body=BodySweep(from,to,out t);
+            if(Fittings!=null && Fittings.Sweep(from,to,out float detail) && (!body || detail<t)){
+                t=detail;return true;
+            }
+            return body;
+        }
+        bool BodySweep(Vector3 from,Vector3 to,out float t){
             t=2;
-            float bottom=Mathf.Max(Floor,Base-.25f);
+            // Base is the high terrain sample used to size the building.
+            // The downhill walls and the solid contact mesh extend to Floor.
+            float bottom=Floor;
             float y=to.y-from.y,lo=0,hi=1;
             if(Mathf.Abs(y)<.00001f) {if(from.y<bottom || from.y>Top)return false;}
             else {
@@ -159,6 +351,25 @@ namespace ReCivil {
             }
             return l.Id;
         }
+        // Index only final positions, after the plant has cleared raised wings.
+        public void IndexDetails(Batch batch){
+            if(batch.Triangles==0)return;
+            FixtureMesh.Build(All,batch);
+            foreach(var owner in All){
+                var model=owner.Fittings;
+                if(model==null)continue;
+                var lo=model.Extent.min;var hi=model.Extent.max;
+                Reach=Mathf.Max(Reach,Mathf.Max(-lo.x,Mathf.Max(-lo.z,Mathf.Max(hi.x,hi.z))));
+                int right=Cell(hi.x),north=Cell(hi.z);
+                for(int j=Cell(lo.z);j<=north;j++)for(int i=Cell(lo.x);i<=right;i++){
+                    if(i>=Cell(owner.Min.x) && i<=Cell(owner.Max.x) &&
+                       j>=Cell(owner.Min.y) && j<=Cell(owner.Max.y))continue;
+                    int k=i+j*N;
+                    if(buckets[k]==null)buckets[k]=new List<Lot>();
+                    if(!buckets[k].Contains(owner))buckets[k].Add(owner);
+                }
+            }
+        }
         public void Nearby(Vector3 local,float range,bool ordinary,List<Lot> hits){
             serial++;
             int x1=Cell(local.x+range),z1=Cell(local.z+range);
@@ -183,7 +394,12 @@ namespace ReCivil {
                 foreach(var lot in list){
                     if(lot.Last==serial || (!ordinary && lot.Shell==null))continue;
                     lot.Last=serial;
-                    if(lot.Min.x>x1 || lot.Max.x<x0 || lot.Min.y>z1 || lot.Max.y<z0 || lot.Top<y0 || lot.Floor>y1 || (gone!=null && gone.Contains(lot.Stamp)))continue;
+                    if(lot.Min.x>x1 || lot.Max.x<x0 || lot.Min.y>z1 || lot.Max.y<z0 || lot.Top<y0 || lot.Floor>y1){
+                        if(lot.Fittings==null)continue;
+                        var lo=lot.Fittings.Extent.min;var hi=lot.Fittings.Extent.max;
+                        if(lo.x>x1 || hi.x<x0 || lo.z>z1 || hi.z<z0 || hi.y<y0 || lo.y>y1)continue;
+                    }
+                    if(gone!=null && gone.Contains(lot.Stamp))continue;
                     if(lot.Sweep(a,b,out var t) && t<fraction){fraction=t;result=lot;}
                 }
             }

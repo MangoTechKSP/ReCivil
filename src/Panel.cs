@@ -61,7 +61,7 @@ namespace ReCivil {
             string language=code=="auto"?KSP.Localization.Localizer.CurrentLanguage:code;
             Texts.Load(Folder,language);
             tabs=new[]{Texts.T("City"),Texts.T("Nature"),Texts.T("Cache"),Texts.T("Sites"),Texts.T("launch.imagery"),Texts.T("Site editor"),
-                       Texts.T("browse.title"),Texts.T("launch.title")};
+                       Texts.T("browse.title"),Texts.T("launch.title"),Texts.T("contact.title")};
             qualityLabels=new[]{Texts.T("Simple"),Texts.T("Standard"),Texts.T("Maximum")};
             groups=new[]{Texts.T("Buildings"),Texts.T("Waterfalls")};
             quotaNote="";lastError="";
@@ -90,7 +90,6 @@ namespace ReCivil {
         bool walk,bdaDamage;
         bool classic,damage,waterfalls,imagery,recognise,reflections,animals,streamPaused;
         int damageQuality,complexity;
-        bool solidBuildings;
         bool satellite;
         string[] qualityLabels;
         void RefreshStreaming(){
@@ -139,7 +138,7 @@ namespace ReCivil {
             satellite=Read("satellite",1)==1;
             modelDetail=Mathf.Clamp(Read("modelDetail",100),0,100);
             complexity=2;
-            solidBuildings=Read("solidBuildings",0)==1;
+            ContactOptions.Flags=Read("contactFlags",0);
             damageQuality=Mathf.Clamp(Read("damageQuality",2),0,2);
             animals=Read("animals",1)==1;
             // Previous versions saved automatic pauses as offline. Preserve deliberate opt-outs.
@@ -153,7 +152,7 @@ namespace ReCivil {
             if(!long.TryParse(input,NumberStyles.None,Inv,out cap)){cap=8192;input="8192";}
         }
         void SavePanel(){
-            PlayerPrefs.SetInt(Preference+"solidBuildings",solidBuildings?1:0);
+            PlayerPrefs.SetInt(Preference+"contactFlags",ContactOptions.Flags);
             PlayerPrefs.SetInt(Preference+"modelDetail",modelDetail);
             PlayerPrefs.SetInt(Preference+"satellite",satellite?1:0);
             PlayerPrefs.SetInt(Preference+"damageQuality",damageQuality);
@@ -176,7 +175,7 @@ namespace ReCivil {
             GUILayout.EndHorizontal();
             if(languages)LanguagePanel();
             else{
-                int next=GUILayout.SelectionGrid(page,tabs,4,GUILayout.Height(60));
+                int next=GUILayout.SelectionGrid(page,tabs,3,GUILayout.Height(84));
                 if(next!=page){CancelSiteValidation();navigation.Select(next);}
                 scroll=GUILayout.BeginScrollView(scroll,GUILayout.ExpandHeight(true));
                 switch(page){
@@ -188,6 +187,7 @@ namespace ReCivil {
                     case 5:SitePanel();break;
                     case 6:DestinationPanel(width);break;
                     case 7:LaunchPanel();break;
+                    case 8:ContactPanel();break;
                 }
                 if(!string.IsNullOrEmpty(lastError))GUILayout.Label(lastError.Substring(0,Math.Min(lastError.Length,92)));
                 GUILayout.EndScrollView();
@@ -290,24 +290,8 @@ namespace ReCivil {
                 direct=GUILayout.Toggle(direct,Texts.T("Follow ReCam   ")+(aimed?Texts.T("Target ")+(lens.Range/1000).ToString("0.00")+" km":Texts.T("Near camera")));
                 if(aimed)GUILayout.Label(lens.Millimetres.ToString("0.#")+" mm    "+lens.Lat.ToString("F5")+"    "+lens.Lon.ToString("F5")+Texts.T("    Detail ×")+view.Zoom.ToString("0.0"));
             }
-            GUILayout.BeginHorizontal();
-            bool oldGui=GUI.enabled;
-            GUI.enabled=oldGui && !damage;
-            bool solid=GUILayout.Toggle(solidBuildings,Texts.T("Low-speed collisions"));
-            GUI.enabled=oldGui;
-            if(solid!=solidBuildings){
-                solidBuildings=solid;
-                if(!solid)solids.Clear();
-                PlayerPrefs.SetInt(Preference+"solidBuildings",solid?1:0);
-                PlayerPrefs.Save();
-            }
-            if(solidBuildings)GUILayout.Label(damage || solids.Paused?Texts.T("Physical collisions paused automatically"):Texts.T("Colliders")+"  "+solids.Count);
-            GUILayout.EndHorizontal();
-            if(damage)GUILayout.Label(Texts.T("Destructible buildings do not damage vessels. Disable destruction to enable solid collisions."));
-            else if(solidBuildings)GUILayout.Label(Texts.T("Solid surfaces near the vessel at low speed.")+"  ≤ 50 m/s");
             GUILayout.BeginHorizontal();damage=GUILayout.Toggle(damage,Texts.T("Impact damage")+"  ·  "+destruction.Total+Texts.T(" buildings"));
-            if(damage && solids.Count>0)solids.Clear();
-            if(GUILayout.Button(Texts.T("Repair all"))){destruction.Reset(areas);TreeContacts.Reset(areas);wildlife.Reset();roadContacts.Reset(areas);}GUILayout.EndHorizontal();
+            if(GUILayout.Button(Texts.T("Repair all"))){destruction.Reset(areas);treeContacts.Repair(areas);wildlife.Reset();flyways?.ResetBirds();roadContacts.Reset(areas);}GUILayout.EndHorizontal();
             if(damage){
                 GUILayout.BeginHorizontal();
                 GUILayout.Label(Texts.T("Damage realism"));

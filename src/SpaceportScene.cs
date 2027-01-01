@@ -63,7 +63,6 @@ namespace ReCivil {
             internal readonly FacilitySurface ArmContact=new FacilitySurface();
             internal Mesh Mesh,ArmMesh;
             internal GameObject Arm;
-            internal float Travel;
             internal float? Rails;
             internal GameObject Root;
             internal PadGrade Grade;
@@ -104,6 +103,27 @@ namespace ReCivil {
             }
         }
         VegetationBridge.Site previous;
+        internal static void ProtectTraffic(Grid grid){
+            if(grid.Distant)return;
+            foreach(var plot in plots){
+                if(Math.Abs(grid.Lat-plot.Lat)>.05 || Math.Abs(Runway.Delta(grid.Lon-plot.Lon))>.09)continue;
+                var centre=grid.Local(plot.Lat,plot.Lon);
+                // Include the whole yard, including gaps between pad slabs.
+                float west=0,east=0,south=0,north=0;
+                foreach(var slab in plot.Slabs){
+                    west=Mathf.Min(west,slab.West);east=Mathf.Max(east,slab.East);
+                    south=Mathf.Min(south,slab.South);north=Mathf.Max(north,slab.North);
+                }
+                float x=(east+west)*.5f;
+                float margin=plot.Pad==null?25:70;
+                grid.ExcludeTraffic(new Grid.Clearance(centre+new Vector2(x,south-margin),
+                    centre+new Vector2(x,north+margin),east-west+margin*2));
+                if(plot.Pad!=null){
+                    var p=grid.Local(plot.Pad.Lat,plot.Pad.Lon);
+                    grid.ExcludeTraffic(new Grid.Clearance(p-Vector2.up*105,p+Vector2.up*105,210));
+                }
+            }
+        }
         internal static void Protect(Grid grid,HashSet<string> launch,bool airVisible){
             var bound=Vector2.one*(grid.Size*.5f+55);
             void Reserve(Grid.Clearance rectangle){
@@ -224,10 +244,9 @@ namespace ReCivil {
                     ?PadArt.Build(plot.Pad.Family,plot.Id,far,true,-depth,job.Rails??0)
                     :plot.Build(far);
                 if(!plot.Cape)job.Grade.Foundation(batch,far);
-                // Rails are the permanent connection to a separate plot.
-                int stop=batch.Triangles;
+                // Include the launch rail hardware but retain the terrain skirt.
                 if(plot.Id=="VAFB4E" && job.Rails.HasValue)VandenbergWorks.Rails(batch,far,job.Rails.Value,depth);
-                job.Sections=new FacilitySections(batch,plot.Id,64,0,stop);
+                job.Sections=new FacilitySections(batch,plot.Id,64);
                 if(plot.Arm!=0)
                     job.Arm=new FacilitySections(PadArt.BuildCrewArm(plot.Id,far),plot.Id+"/access",64,floor:-plot.Pivot.y);
             });

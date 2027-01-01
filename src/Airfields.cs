@@ -5,7 +5,50 @@ using UnityEngine;
 using Object=UnityEngine.Object;
 
 namespace ReCivil {
+
+    internal sealed partial class Destruction {
+        // In the local deck frame, rollout and takeoff are not impacts.
+        // A downward crash or explicit blast still reaches the paved bays.
+        internal static bool RoutineDeckPass(Area area,Lot lot,Vector3 velocity){
+            return velocity.y>-7 && area.DamageKey.StartsWith("facility/deck/",StringComparison.Ordinal)
+                && (lot.Top<.4f || lot.Shell.Name.IndexOf("/0/",StringComparison.Ordinal)>=0);
+        }
+        static bool LostFacilityHit(Hit h)=>h!=null && h.Capacity>0 && h.Health.Spent>=h.Capacity;
+
+        // Reuse the flight record even when the destination is not streamed.
+        // Match Housing.AddLandmark's stable name hash, not a runtime lot id.
+        internal bool DeckFailure(string key,int lane,int station){
+            if(!changed.TryGetValue("facility/"+key,out var page))return false;
+            int stamp=131;
+            foreach(char c in key+"/"+lane+"/"+station)stamp=unchecked(stamp*31+c);
+            if(page.First.Stamp==stamp)return LostFacilityHit(page.First);
+            return page.Others!=null && page.Others.TryGetValue(stamp,out var h) && LostFacilityHit(h);
+        }
+        internal bool FacilityFailed(string key){
+            if(!changed.TryGetValue("facility/"+key,out var page))return false;
+            if(LostFacilityHit(page.First))return true;
+            if(page.Others!=null)foreach(var hit in page.Others.Values)if(LostFacilityHit(hit))return true;
+            return false;
+        }
+        internal bool PadFailed(RocketPad pad){
+            if(pad.Family!=PadFamily.Starship)return FacilityFailed(pad.Id) || FacilityFailed(pad.Id+"/access");
+            return FacilityFailed("Starbase/Tower") || FacilityFailed("Starbase/Hoist") ||
+                   FacilityFailed("Starbase/Left arm") || FacilityFailed("Starbase/Right arm") ||
+                   FacilityFailed("Starbase/Disconnect") || FacilityFailed("Starbase/Plate") ||
+                   FacilityFailed("Starbase/Crown sheaves") || FacilityFailed("Starbase/Hoist ropes");
+        }
+    }
+
     internal sealed class Airfields : IDisposable {
+        static string DeckKey(Runway r)=>"deck/"+r.Code+"/"+r.Low;
+        internal bool Closed(Runway r,bool apron){
+            if(damage==null || damage.Total==0)return false;
+            string key=DeckKey(r);
+            if(!damage.FacilityFailed(key))return false;
+            int n=Mathf.CeilToInt((float)(r.Length*.5+650)/Batch.DeckSpan);
+            for(int i=-n;i<=n;i++)if(damage.DeckFailure(key,0,i) || apron && damage.DeckFailure(key,1,i))return true;
+            return false;
+        }
         sealed class Strip {
             internal readonly FacilitySurface Contact=new FacilitySurface();
             internal Runway Row;
@@ -14,15 +57,66 @@ namespace ReCivil {
             internal GameObject Root;
             internal Mesh Mesh;
             internal bool Detail,Reversed,Mapped,MapHidden;
+            internal TaxiPlan Plan;
             internal BoxCollider Deck;
             BoxCollider[] taxi;
+            internal readonly FacilitySurface Skin=new FacilitySurface();
+            internal bool Busy=>Contact.Busy || Skin.Busy;
+            internal bool Registered=>Contact.Registered || Skin.Registered;
+            internal GameObject Concourse;
+            internal Mesh Terminal;
+            List<BoxCollider> intact;
+            bool split,taxiClosed;
+            int revision=-1;
+            internal bool Owns(Collider hit)=>Deck==hit || (intact!=null && hit is BoxCollider part && intact.Contains(part));
+
+            // On an intact strip, use the original single box. Only after a
+            // loss create boxes for the contiguous runs still carrying wheels.
+            void Recut(Destruction damage){
+                if(intact!=null)foreach(var c in intact)if(c.enabled)c.enabled=false;
+                split=taxiClosed=false;
+                if(damage==null || damage.Total==0 || !damage.FacilityFailed(DeckKey(Row)))return;
+                float start=Deck.center.z-Deck.size.z*.5f,end=start+Deck.size.z;
+                string key=DeckKey(Row);
+                int index=0;
+                void Keep(float a,float b){
+                    if(b-a<.01f)return;
+                    if(intact==null)intact=new List<BoxCollider>();
+                    if(index==intact.Count)intact.Add(Root.AddComponent<BoxCollider>());
+                    var c=intact[index++];
+                    c.size=new Vector3(Deck.size.x,Deck.size.y,b-a);
+                    c.center=new Vector3(Deck.center.x,Deck.center.y,(a+b)*.5f);
+                }
+                float next=start;
+                for(int i=Mathf.FloorToInt(start/Batch.DeckSpan);i*Batch.DeckSpan<end;i++){
+                    if(!taxiClosed && (Plan.Count!=0 || Row.Code=="KTTS"))taxiClosed=damage.DeckFailure(key,1,i);
+                    if(!damage.DeckFailure(key,0,i))continue;
+                    split=true;
+                    Keep(next,i*Batch.DeckSpan);
+                    next=(i+1)*Batch.DeckSpan;
+                }
+                if(split)Keep(next,end);
+                pieces=index;
+            }
+            int pieces;
+            internal void Wheels(Destruction damage,bool enabled,bool taxiOn){
+                int stamp=damage?.MeshRevision??0;
+                if(revision!=stamp){
+                    pieces=0;Recut(damage);revision=stamp;
+                }
+                bool whole=enabled && !split;
+                if(Deck.enabled!=whole)Deck.enabled=whole;
+                for(int i=0;i<pieces;i++)if(intact[i].enabled!=enabled)intact[i].enabled=enabled;
+                Taxi(enabled && taxiOn && !taxiClosed);
+            }
+
             internal bool IsTaxi(Collider hit){
                 if(taxi!=null)foreach(var surface in taxi)if(surface==hit)return true;
                 return false;
             }
             internal void Taxi(bool enabled){
                 if(enabled && taxi==null){
-                    taxi=new BoxCollider[Row.Code=="KTTS"?ShuttleLanding.TaxiCount:4];
+                    taxi=new BoxCollider[Row.Code=="KTTS"?ShuttleLanding.TaxiCount:Plan.Count];
                     for(int i=0;i<taxi.Length;i++){
                         if(Row.Code=="KTTS"){
                             ShuttleLanding.TaxiPart(i,(float)Row.Length,Row.Width,out var centre,out var size,out var yaw);
@@ -33,10 +127,10 @@ namespace ReCivil {
                             taxi[i]=node.AddComponent<BoxCollider>();taxi[i].size=size;
                             continue;
                         }
-                        Row.TaxiRectangle(i,out double x,out double z,out double w,out double len);
+                        Plan.Rectangle(i,out float x,out float z,out float w,out float len);
                         var c=Root.AddComponent<BoxCollider>();
-                        c.size=new Vector3((float)w,.45f,(float)len);
-                        c.center=new Vector3((float)x,-.225f,(float)z);
+                        c.size=new Vector3(w,.45f,len);
+                        c.center=new Vector3(x,-.225f,z);
                         taxi[i]=c;
                     }
                 }
@@ -52,7 +146,8 @@ namespace ReCivil {
                     Quaternion.Euler((float)(Math.Atan(Alt.Slope)*Mathf.Rad2Deg*(Reversed?1:-1)),0,0));
             }
             internal void Release(){
-                Contact.Dispose();
+                Skin.Dispose();Contact.Dispose();
+                if(Terminal)Object.Destroy(Terminal);
                 if(Root){Root.SetActive(false);Object.Destroy(Root);}
                 if(Mesh)Object.Destroy(Mesh);
             }
@@ -68,6 +163,7 @@ namespace ReCivil {
             catch(Exception e){Debug.LogWarning("[ReCivil] Visual approach table unavailable. "+e.Message);}
             try { surveyed=new TerminalScene(folder); }
             catch(Exception e){Debug.LogWarning("[ReCivil] Airport survey unavailable. "+e.Message);}
+            if(surveyed!=null)PlanParallel();
         }
         readonly List<Strip> live=new List<Strip>();
         internal Runway Surface(Collider hit,out bool taxiway){
@@ -75,7 +171,7 @@ namespace ReCivil {
             // Only live decks count. Several unrelated colliders share layer 15,
             // and the apron can be a second collider on the runway GameObject.
             foreach(var strip in live){
-                if(strip.Deck==hit)return strip.Row;
+                if(strip.Owns(hit))return strip.Row;
                 if(strip.IsTaxi(hit)){taxiway=true;return strip.Row;}
             }
             return null;
@@ -127,6 +223,39 @@ namespace ReCivil {
         internal int SurveyRadius(Runway r)=>r.Code!="KTTS" && surveyed!=null && surveyed.Mapped(r.Code) &&
             !r.ApronObstructed && terminals.ContainsKey(r)?r.ApronSurveyRadius:0;
         public void Protect(Grid g,HashSet<string> terrainStarts=null){
+            if(!g.Distant){
+                // Read nearby runway records before scenery and launch-site filters.
+                index.Query(g.Lat,g.Lon,g.Size*.72+10500,scratch);
+                foreach(var runway in scratch){
+                    var start=g.Local(runway.A,runway.B);var stop=g.Local(runway.C,runway.D);
+                    var axis=(stop-start).normalized;
+                    float half=Mathf.Clamp(runway.Width*3.5f,96,210);
+                    g.ExcludeTraffic(new Grid.Clearance(start-axis*100,stop+axis*100,half*2));
+                    var across=new Vector2(axis.y,-axis.x);
+                    if(terminals.TryGetValue(runway,out int apronSide)){
+                        var centre=(start+stop)*.5f+across*(apronSide*216);
+                        g.ExcludeTraffic(new Grid.Clearance(centre-axis*250,centre+axis*250,310));
+                    }
+                    if(runway.Primary){
+                        surveyed?.ProtectTraffic(g,runway.Code);
+                        // Sparse vectors can omit the aerodrome boundary. Keep
+                        // the common infield between parallel strips quiet,
+                        // without converting a whole city tile to no traffic.
+                        foreach(var other in scratch){
+                            if(other==runway || other.Code!=runway.Code)continue;
+                            var c=g.Local(other.A,other.B);var d=g.Local(other.C,other.D);
+                            if(Mathf.Abs(Vector2.Dot((d-c).normalized,axis))<.985f)continue;
+                            float x=Vector2.Dot(((c+d)-(start+stop))*.5f,across);
+                            float a0=Vector2.Dot(c-start,axis),a1=Vector2.Dot(d-start,axis);
+                            float lo=Mathf.Max(0,Mathf.Min(a0,a1));
+                            float hi=Mathf.Min((stop-start).magnitude,Mathf.Max(a0,a1));
+                            if(hi-lo<20 || Mathf.Abs(x)<half)continue;
+                            var mid=start+across*(x*.5f);
+                            g.ExcludeTraffic(new Grid.Clearance(mid+axis*lo,mid+axis*hi,Mathf.Abs(x)+30));
+                        }
+                    }
+                }
+            }
             // Terrain starts remain available when airport scenery is hidden.
             if(terrainStarts!=null && terrainStarts.Count==0)return;
             if(terrainStarts==null)surveyed?.Protect(g,index);
@@ -300,12 +429,21 @@ namespace ReCivil {
                     }
                     continue;
                 }
-                if(!terminals.TryGetValue(r,out int side))continue;
+                bool terminal=terminals.TryGetValue(r,out int side);
+                if(!terminal && !parallel.TryGetValue(r,out side))continue;
                 var right=new Vector2(axis.y,-axis.x)*side;
                 var centre=(a+b)*.5f+right*216;
-                Add(g,new Grid.Clearance(centre-axis*225,centre+axis*225,242),corner);
+                if(terminal)Add(g,new Grid.Clearance(centre-axis*225,centre+axis*225,242),corner);
                 Add(g,new Grid.Clearance(a+right*105,b+right*105,36),corner);
-                if(r.Code=="ZSPD"){
+                // Fill the gap between the runway and parallel reservations.
+                var plan=new TaxiPlan((float)r.Length,r.Width,1,terminal,r.Lit);
+                for(int i=1;i<=2;i++){
+                    plan.Rectangle(i,out float x,out float z,out float w,out float depth);
+                    var link=(a+b)*.5f+axis*z+right*x;
+                    var leg=right*(w*.5f);
+                    Add(g,new Grid.Clearance(link-leg,link+leg,depth+10),corner);
+                }
+                if(terminal && r.Code=="ZSPD"){
                     // The T1 survey follows 35R toward 17L independently of
                     // the simulated departure side. Exclude the gallery and
                     // stand strips separately from the shorter landside hall.
@@ -341,6 +479,68 @@ namespace ReCivil {
             if(g.RouteExclusions==null)g.RouteExclusions=new List<Grid.Clearance>();
             g.RouteExclusions.Add(zone);
         }
+        // A secondary parallel lane is an optional local turnaround. Never
+        // connect the independently graded decks of two different runways.
+        // Reserve the whole envelope, including both end links, before drawing.
+        readonly Dictionary<Runway,int> parallel=new Dictionary<Runway,int>();
+        void PlanParallel(){
+            parallel.Clear();
+            foreach(var row in Rows){
+                if(terminals.ContainsKey(row) || row.Length<400 || row.Width>100 ||
+                   row.Code=="KTTS" || row.Code=="KVBG" || row.Code=="KXMR")continue;
+                index.Query(row.Lat,row.Lon,13000,scratch);
+                int side=ClearParallel(row,1)?1:ClearParallel(row,-1)?-1:0;
+                if(side!=0)parallel.Add(row,side);
+            }
+        }
+        static Vector2 Course(Runway r){
+            double h=r.Heading*Math.PI/180;
+            return new Vector2((float)Math.Sin(h),(float)Math.Cos(h));
+        }
+        bool ClearParallel(Runway row,int side){
+            var axis=Course(row);
+            var right=new Vector2(axis.y,-axis.x)*side;
+            var reach=axis*(float)(row.Length*.5-40);
+            float edge=row.Width*.5f;
+            var mid=right*((117+edge)*.5f);
+            var route=new Grid.Clearance(mid-reach,mid+reach,117-edge+12);
+            double scale=111195*Math.Cos(row.Lat*Math.PI/180);
+            Vector2 Local(double lat,double lon)=>new Vector2((float)(Runway.Delta(lon-row.Lon)*scale),(float)((lat-row.Lat)*111195));
+            foreach(var other in scratch){
+                if(other.Primary && surveyed.TryEnvelope(other.Code,out var survey)){
+                    // Leave room for bridges beyond the RTM envelopes. No
+                    // terminal meshes, files or ground samples are needed here.
+                    foreach(var envelope in survey.Zones){
+                        var at=Local(envelope.Lat,envelope.Lon);
+                        if(route.Cut(at+envelope.A,at+envelope.B,envelope.Width*.5f+120,out _,out _))return false;
+                    }
+                    var origin=Local(survey.Lat,survey.Lon);
+                    foreach(var anchor in survey.Outlying)
+                        if(route.Contains(origin+anchor.Centre,120))return false;
+                }
+                if(other==row)continue;
+                var p=Local(other.Lat,other.Lon);
+                var up=Course(other);
+                var outboard=new Vector2(up.y,-up.x);
+                var half=up*(float)(other.Length*.5);
+                // Adjacent decks, overrun pads and previously accepted lanes.
+                var fence=half+up*300;
+                if(route.Cut(p-fence,p+fence,other.Width*.5f+25,out _,out _))return false;
+                bool terminal=terminals.TryGetValue(other,out int wing);
+                if(terminal || parallel.TryGetValue(other,out wing)){
+                    var lane=p+outboard*(105*wing);
+                    if(route.Cut(lane-half,lane+half,30,out _,out _))return false;
+                    // Don't cross either of the short links on that lane.
+                    var link=up*(float)(other.Length*.5-53);
+                    if(route.Cut(p-link,lane-link,24,out _,out _) ||
+                       route.Cut(p+link,lane+link,24,out _,out _))return false;
+                    var apron=p+outboard*(216*wing);
+                    if(terminal && route.Cut(apron-up*225,apron+up*225,142,out _,out _))return false;
+                }
+            }
+            return true;
+        }
+
         // Guard the approximate concourse envelope against other surveyed centre lines.
         bool Clear(Runway row,int side){
             double h=row.Heading*Math.PI/180;
@@ -413,19 +613,36 @@ namespace ReCivil {
             AirfieldArt.BuildLayout(art,(float)r.Length,r.Width,low,high,
                 r.Lit,terminal,detail,r.Code,
                 item.Reversed?r.HighOffset:r.LowOffset,item.Reversed?r.LowOffset:r.HighOffset,r.Concrete,item.Mapped,
-                from,to,r.ApronAlong,item.Ground?.ArrestorRise??0);
+                from,to,r.ApronAlong,item.Ground?.ArrestorRise??0,item.Plan);
             // Keep one eligibility check for every surveyed approach. A missing
             // guide is a supported result and does not touch the wheel surface.
             if(item.Ground==null)item.Ground=ApproachGround.Create(r,item.Alt,item.Reversed,art);
             item.Ground?.Apply(art);
             string key="apron/"+r.Code+"/"+r.Low;
-            var sections=art.BuildingStart<0?null:new FacilitySections(art,key,88,art.BuildingStart);
-            Mesh next=art.Upload("ReCivil "+r.Code+" "+r.Low);
+            var skin=art.FlightSurface(out var buildings);
+            var sections=buildings==null?null:new FacilitySections(buildings,key);
+            var deckKey=DeckKey(r);
+            var pavement=new FacilitySections(skin,deckKey,Batch.DeckSpan,deckWidth:r.Width,
+                start:item.Deck.center.z-item.Deck.size.z*.5f,end:item.Deck.center.z+item.Deck.size.z*.5f,taxiSide:item.Plan.Side);
+            Mesh next=skin.Upload("ReCivil "+r.Code+" "+r.Low);
             if(item.Mesh)Object.Destroy(item.Mesh);
             item.Mesh=next;
             item.Root.GetComponent<MeshFilter>().sharedMesh=next;
             item.Root.GetComponent<MeshRenderer>().sharedMaterial=material;
-            item.Contact.Bind(damage,key,item.Root,sections);
+            item.Skin.Bind(damage,deckKey,item.Root,pavement,false);
+            item.Contact.Dispose();
+            if(item.Terminal)Object.Destroy(item.Terminal);
+            if(buildings!=null){
+                if(!item.Concourse){
+                    item.Concourse=new GameObject("Airport structures",typeof(MeshFilter),typeof(MeshRenderer)){layer=15};
+                    item.Concourse.transform.SetParent(item.Root.transform,false);
+                }
+                item.Concourse.SetActive(true);
+                item.Terminal=buildings.Upload(key);
+                item.Concourse.GetComponent<MeshFilter>().sharedMesh=item.Terminal;
+                item.Concourse.GetComponent<MeshRenderer>().sharedMaterial=material;
+                item.Contact.Bind(damage,key,item.Concourse,sections);
+            }else if(item.Concourse)item.Concourse.SetActive(false);
             item.Detail=detail;
         }
         public void Tick(CelestialBody earth,Material material,double lat,double lon,bool active,bool lite,bool surfaces,bool taxi,VegetationBridge.Site ksc,float precision=1,bool render=true,bool contacts=false){
@@ -440,8 +657,7 @@ namespace ReCivil {
                 if(parked)return;
                 foreach(var item in live){
                     Area.ShowSurface(item.Root,false,ref item.MapHidden);
-                    if(item.Deck.enabled)item.Deck.enabled=false;
-                    item.Taxi(false);
+                    item.Wheels(damage,false,false);
                 }
                 parked=true;
                 return;
@@ -471,11 +687,10 @@ namespace ReCivil {
             if(!render && !surfaces){
                 foreach(var item in live){
                     Area.ShowSurface(item.Root,false,ref item.MapHidden);
-                    if(item.Deck.enabled)item.Deck.enabled=false;
-                    item.Taxi(false);
+                    item.Wheels(damage,false,false);
                     // Bare strips have no hidden work once their decks are off.
                     // Surveyed terminal roots follow the body separately.
-                    if(item.Contact.Registered)item.Rebase(earth);
+                    if(item.Registered)item.Rebase(earth);
                 }
                 surveyed?.Tick(earth,material,false,false);
                 return;
@@ -492,6 +707,15 @@ namespace ReCivil {
                     item=new Strip{Row=r,Alt=Datum(earth,r),Root=new GameObject("ReCivil "+r.Code+" "+r.Low,typeof(MeshFilter),typeof(MeshRenderer))};
                     // Colliders can be created in map view before the first visible mesh.
                     item.Reversed=terminals.TryGetValue(r,out int side) && side<0;
+                    if(side!=0){
+                        if(r.Code!="KTTS")item.Plan=new TaxiPlan((float)r.Length,r.Width,1,true,r.Lit,r.ApronAlong);
+                    }else if(parallel.TryGetValue(r,out int direction)){
+                        var axis=Course(r);
+                        var reach=axis*(float)(r.Length*.5);
+                        var off=new Vector2(axis.y,-axis.x)*(direction*60);
+                        if(!Intersects(stock,r.Lat,r.Lon,off-reach,off+reach,62))
+                            item.Plan=new TaxiPlan((float)r.Length,r.Width,direction,false,r.Lit);
+                    }
                     live.Add(item);
                     if(!render)built=true;
                     item.Root.layer=15;
@@ -509,7 +733,7 @@ namespace ReCivil {
                     item.Deck.size=new Vector3(r.Width,.45f,span);
                     item.Deck.center=new Vector3(0,-.225f,centre);
                 }
-                if(render && !built && !item.Contact.Busy){
+                if(render && !built && !item.Busy){
                     double d=r.Range2(lat,lon);
                     double cutoff=((lite?1900:4100)+(item.Detail?550:0))*(.18+.82*precision);
                     bool detail=d<cutoff*cutoff;
@@ -523,8 +747,7 @@ namespace ReCivil {
                     }
                 }
                 Area.ShowSurface(item.Root,render,ref item.MapHidden);
-                if(item.Deck.enabled!=surfaces)item.Deck.enabled=surfaces;
-                item.Taxi(surfaces && taxi && r.Primary && terminals.ContainsKey(r));
+                item.Wheels(damage,surfaces,taxi && (item.Plan.Count!=0 || r.Code=="KTTS"));
                 item.Rebase(earth);
             }
             if(updateTerminals)surveyed?.Tick(earth,material,built,render);
@@ -541,7 +764,7 @@ namespace ReCivil {
         internal bool ApronPreview(string airport,out double latitude,out double longitude,out double heading,out int radius){
             latitude=longitude=heading=0;radius=0;
             var local=fields?.PrimaryFor(airport);
-            if(local==null || local.ApronObstructed || !fields.Terminal(local,out int side))return false;
+            if(local==null || local.ApronObstructed || fields.Closed(local,true) || !fields.Terminal(local,out int side))return false;
             heading=local.ApronSpawn(side,out latitude,out longitude);
             radius=fields.SurveyRadius(local);
             return true;
@@ -572,6 +795,7 @@ namespace ReCivil {
             ShowCoordinateForm();
         }
         void Departure(Runway r,bool reverse,int apronSide=0){
+            if(fields!=null && fields.Closed(r,apronSide!=0))return;
             double lat,lon,bearing;
             if(apronSide!=0)bearing=r.ApronSpawn(apronSide,out lat,out lon);
             else{r.Spawn(reverse,out lat,out lon);bearing=r.Bearing(reverse);}

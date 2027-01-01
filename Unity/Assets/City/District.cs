@@ -15,6 +15,7 @@ namespace ReCivil
         uint[] urbanBits,blockedBits,vergeBits;
         bool imageParcels,streamedParcels;
         public readonly Grid G;
+        internal RoadSpans RoadIndex;
         public readonly Batch Buildings=new Batch(),Roads=new Batch(),Details=new Batch(),Icons=new Batch();
         public readonly Batch Pads=new Batch();
         public string SiteError;
@@ -262,6 +263,8 @@ namespace ReCivil
             }
             edges.Sort((a,c)=>a.lo.CompareTo(c.lo));
             Roof(edges,b,lot.Top,0);
+            if(lot.Fittings!=null)
+                foreach(var face in lot.Fittings.CollisionFaces)b.Tri(face.A,face.B,face.C,0);
             return b;
         }
         static float Axis(Vector2 v,int i) => i==0?v.x:i==1?-v.x:i==2?v.y:-v.y;
@@ -842,6 +845,7 @@ namespace ReCivil
             BuildParcels(data);
             SeatRoofLights();
             ClearRoofUnits();
+            Housing.IndexDetails(Details);
             heightSamples=null;
             // No scatter pass follows a distant build. Retain only the lots and geometry.
             urbanBits=blockedBits=vergeBits=null;

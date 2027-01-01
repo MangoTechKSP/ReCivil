@@ -61,7 +61,7 @@ The offline test `pwsh -File tools/MapTests/SceneParkingChecks.ps1` exercises th
 Load a large city at low altitude in external flight view. Pan the camera with the default range, then repeat with 25 km. Open the map for 30 seconds and return to the same craft. Record the transition frames separately from steady map frame times. Compare against the same save with ReCivil disabled, using matching terrain, weather, time warp and view settings.
 
 - Verify that traffic, buildings, falling debris and smoke stay hidden. Return during a collapse and check that debris resumes without a jump in simulation time.
-- Repeat with an occupied user platform, a runway deck and a taxi apron. Test low-speed building contacts with destruction off. Check the Starbase support procedure independently.
+- Repeat with an occupied user platform, a runway deck and a taxi apron. Test low-speed building contacts with destruction on and off. Enable only tree trunks and enter map view. Confirm that no tree contact remains until the flight view resumes. Check the Starbase support procedure independently.
 - Switch off destruction and enable solid buildings. Stay near a wall in map view, move to a second district and return during a collision. Confirm that only the new location takes contact and that returning to the flight camera leaves no misplaced burn marks.
 - Change vessels, go on rails and leave the low-flight region. Check that the old airport and coverage mask never appear at the new location.
 - With Mirage coverage installed, verify that the map shows the original global night lighting. Return to a stationary city, then repeat after damaging a building or moving away.

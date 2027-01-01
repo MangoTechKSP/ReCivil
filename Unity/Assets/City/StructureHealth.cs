@@ -54,12 +54,14 @@ namespace ReCivil {
             return (point-Vector3.Max(box.min,Vector3.Min(point,box.max))).sqrMagnitude;
         }
         static Vector3 ContactNormal(Lot lot,Vector3 point,Vector3 direction){
+            if(lot.Fittings!=null && lot.Fittings.NearestFace(point,.01f,out var fitting))
+                return Vector3.Dot(fitting,direction)>0?-fitting:fitting;
             if(lot.Shell!=null){
                 if(lot.Shell.NearestFace(point,.3f,out var normal))
                     return Vector3.Dot(normal,direction)>0?-normal:normal;
                 return -direction;
             }
-            float bottom=Mathf.Max(lot.Floor,lot.Base-.25f);
+            float bottom=lot.Floor;
             float d=Mathf.Min(Mathf.Abs(point.y-lot.Top),Mathf.Abs(point.y-bottom));
             float closest=d*d;
             Vector3 n=Vector3.up;
@@ -146,10 +148,19 @@ namespace ReCivil {
         public static float Exposure(Lot lot,Vector3 origin,float range,out Vector3 contact){
             contact=origin;
             if(!(range>0 && range<float.PositiveInfinity))return 0;
+            float gain=BodyExposure(lot,origin,range,out contact);
+            if(lot.Fittings!=null && lot.Fittings.Closest(origin,range*(1-gain),out var fitting)){
+                contact=fitting;
+                return Mathf.Clamp01(1-(fitting-origin).magnitude/range);
+            }
+            return gain;
+        }
+        static float BodyExposure(Lot lot,Vector3 origin,float range,out Vector3 contact){
+            contact=origin;
             if(lot.Shell!=null){
                 if(!lot.Shell.Closest(origin,range,out contact))return 0;
             }else{
-                float low=Mathf.Max(lot.Floor,lot.Base-.25f);
+                float low=lot.Floor;
                 contact.y=Mathf.Clamp(origin.y,low,lot.Top);
                 var p=new Vector2(origin.x,origin.z);
                 if(!lot.Contains(p)){

@@ -29,6 +29,10 @@ namespace ReCivil {
         }
         public static void Reserve(Grid grid,bool east){
             if(Math.Abs(grid.Lat-Lat)>.04 || Math.Abs(grid.Lon-Lon)>.05)return;
+            var eastSite=grid.Local(Lat,EastPadLongitude);
+            grid.ExcludeTraffic(new Grid.Clearance(eastSite-Vector2.up*95,eastSite+Vector2.up*95,190));
+            var main=grid.Local(Lat,Lon);
+            grid.ExcludeTraffic(new Grid.Clearance(main+new Vector2(-420,36),main+new Vector2(70,36),230));
             ReserveFacilities(grid);
             var p=grid.Local(Lat,Lon);
             ClearWorks(grid,p,PadBearing,WorksExtent("Tower"));
@@ -157,8 +161,9 @@ namespace ReCivil {
                     Steel(material,!lite && d2<1500*1500);
                     lift=Mechanism("Hoist",mast,new Steelwork().Carriage(),material,hoistFace,-height);
                     lift.localPosition=new Vector3(0,height,-21);
-                    cables=Part("Hoist ropes",mast,new Steelwork().Ropes(),material);
-                    pulleys=Part("Crown sheaves",mast,new Steelwork().Wheels(),material);
+                    cables=Mechanism("Hoist ropes",mast,new Steelwork().Ropes(),material,cableFace,
+                        -(height+4)/Mathf.Max(1,141-height));
+                    pulleys=Mechanism("Crown sheaves",mast,new Steelwork().Wheels(),material,pulleyFace,-145);
                     pulleys.localPosition=new Vector3(0,145,-22);
                     disconnect=Mechanism("Disconnect",mast,new Steelwork().Umbilical(),material,serviceFace,-102);
                     disconnect.localPosition=new Vector3(11,102,-25);
@@ -169,6 +174,7 @@ namespace ReCivil {
                     left.localRotation=Quaternion.Euler(0,-angle,0);
                     right.localRotation=Quaternion.Euler(0,angle,0);
                     left.localPosition=new Vector3(-6,0,0);right.localPosition=new Vector3(6,0,0);
+                    PoseHardware();
                 }catch{Dispose();throw;}
             }
             var up=earth.GetSurfaceNVector(Lat,Lon);
@@ -227,6 +233,9 @@ namespace ReCivil {
                 angle=Mathf.MoveTowards(angle,moving || interlock?Open:targetAngle,dt*8);
                 if(!moving || angle>25)height=Mathf.MoveTowards(height,destination,dt*3.8f);
             }
+            PoseHardware();
+        }
+        void PoseHardware(){
             disconnect.localRotation=Quaternion.Euler(0,swivel,0);
             shoe.localPosition=new Vector3(-extension,0,0);
             cables.localPosition=new Vector3(0,height+4,-21);
@@ -255,10 +264,12 @@ namespace ReCivil {
             foreach(var facility in facilities)facility.Dispose();
         }
         void ReleaseTower(){
+            bool frozen=Offline;
             ClearMechanisms();
             if(root){root.SetActive(false);Object.Destroy(root);}
-            root=null;mast=lift=left=right=cables=pulleys=disconnect=shoe=null;extension=0;
-            ResetGuidance();height=targetHeight=Park;angle=targetAngle=Open;swivel=90;
+            root=null;mast=lift=left=right=cables=pulleys=disconnect=shoe=null;
+            ResetGuidance();targetHeight=Park;targetAngle=Open;
+            if(!frozen){height=Park;angle=Open;swivel=90;extension=0;}
             foreach(var mesh in meshes)if(mesh)Object.Destroy(mesh);
             meshes.Clear();
         }

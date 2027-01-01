@@ -118,7 +118,8 @@ namespace ReCivil {
             if(item.Pad!=null){
                 var pad=item.Pad;
                 GUILayout.Label(Texts.T("browse.vab")+"   ·   "+pad.Lat.ToString("F5",Inv)+"   "+pad.Lon.ToString("F5",Inv)+"   ·   "+pad.Heading.ToString("0.#",Inv)+"°");
-                if(!transfer.Busy && GUILayout.Button(Texts.T("launch.preview")))
+                if(destruction!=null && destruction.PadFailed(pad))GUILayout.Label(Texts.T("launch.unsafe"),launchNote);
+                else if(!transfer.Busy && GUILayout.Button(Texts.T("launch.preview")))
                     OpenDeparture(pad.Lat,pad.Lon,pad.Heading,220,false);
                 return;
             }
@@ -127,7 +128,7 @@ namespace ReCivil {
             Runway primary=item.Strips[0];
             var local=fields?.PrimaryFor(item.Id);
             int side=0;
-            bool available=!primary.ApronObstructed && local!=null && fields.Terminal(local,out side) && airVisible && show && airDeck && taxiDeck;
+            bool available=!primary.ApronObstructed && local!=null && !fields.Closed(local,true) && fields.Terminal(local,out side) && airVisible && show && airDeck && taxiDeck;
             bool ramp=!primary.ApronObstructed && departureDesk.Aprons.Contains(item.Id);
             // Keep the same controls through Repaint. Require live support
             // on the displayed side before accepting a new apron action.
@@ -166,7 +167,7 @@ namespace ReCivil {
             }
             var departure=item.Resolve(selected,out bool reversed);
             if(selected==Runway.ApronChoice && !apron)GUILayout.Label(Texts.T("air.apronOff"),launchNote);
-            else if(departure==null)GUILayout.Label(Texts.T("launch.unsafe"),launchNote);
+            else if(departure==null || fields!=null && fields.Closed(departure,selected==Runway.ApronChoice))GUILayout.Label(Texts.T("launch.unsafe"),launchNote);
             else if(!transfer.Busy && GUILayout.Button(Texts.T("launch.preview")) &&
                     (selected!=Runway.ApronChoice || ready))
                 Departure(departure,reversed,selected==Runway.ApronChoice?side:0);

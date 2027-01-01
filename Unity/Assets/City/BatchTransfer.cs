@@ -152,11 +152,18 @@ namespace ReCivil {
                 return ready;
             }
 
-            public void Cancel(){
-                if(pages!=null)foreach(var target in pages)if(target){
+            // A catalogue-only airport can be disposed without ever uploading
+            // a mesh. Keep native calls out of that path in offline checks.
+            [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+            static void ReleasePages(Mesh[] pending){
+                foreach(var target in pending)if(target){
                     if(Application.isPlaying)UnityEngine.Object.Destroy(target);
                     else UnityEngine.Object.DestroyImmediate(target);
                 }
+            }
+
+            public void Cancel(){
+                if(pages!=null)ReleasePages(pages);
                 pages=null;source=null;title=null;
             }
 

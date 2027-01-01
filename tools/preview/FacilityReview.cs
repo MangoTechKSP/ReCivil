@@ -36,8 +36,9 @@ static class FacilityReview {
             int id=mesh.Section(a),style=Style(mesh,a);
             if(id!=mesh.Section(b) || id!=mesh.Section(c) || id<0 || id>n)
                 throw new Exception(name+" inconsistent mask at triangle "+t);
-            if(t<first || style==33 || style==46){
-                Check(id==0,name,"runway, inset or approach aid included in damage");
+            if(t>=first && (style==33 || style==46))Check(id>0,name,"unassigned lamp");
+            if(t<first){
+                Check(id==0,name,"structural mask leaked into wheel deck");
                 protectedFaces++;
             }
             if(id==0)continue;
@@ -133,6 +134,43 @@ static class FacilityReview {
         }
         Console.WriteLine("PASS "+count+" graded terminal sites at both distances");
     }
+    static void CheckLane(Housing index,string id,int station,float width,float z){
+        int stamp=131;
+        foreach(char c in id+"/0/"+station)stamp=unchecked(stamp*31+c);
+        var gone=new HashSet<int>{stamp};
+        for(int j=-1;j<=1;j++){
+            var point=new Vector3(j*width*.245f,0,z);
+            var a=point+Vector3.up;
+            var b=point-Vector3.up;
+            var hit=index.First(a,b,null,out _,false);
+            Check(hit!=null && hit.Stamp==stamp,id,"wrong owner at "+station+" x="+point.x+" got "+hit?.Shell.Name);
+            var residual=index.First(a,b,gone,out _,false);
+            Check(residual==null,id,"failed section still responds at "+station+" x="+point.x+" via "+residual?.Shell.Name);
+        }
+    }
+    static void Deck(Batch original,string code,float length,float width){
+        var call=typeof(Batch).GetMethod("FlightSurface",All);
+        var args=new object[]{null};
+        var surface=(Batch)call.Invoke(original,args);
+        var terminal=(Batch)args[0];
+        Check(terminal!=null && terminal.Triangles==original.Triangles-original.BuildingStart,code,"concourse split");
+        string id="deck/"+code+"/test";
+        var page=new FacilitySections(surface,id,128,deckWidth:width,start:-length*.5f,end:length*.5f);
+        var index=page.Buildings;
+        Check(index!=null && index.All.Count>0,code,"empty deck damage mask");
+        for(int i=0;i<surface.Triangles;i++){
+            int a=surface.Section(surface.Index(i*3));
+            Check(a>0 && a==surface.Section(surface.Index(i*3+1)) &&
+                a==surface.Section(surface.Index(i*3+2)),code,"unassigned deck or optical face");
+        }
+        // Remove just the targeted station, keeping all other layers live.
+        int count=Mathf.CeilToInt(length/256);
+        for(int i=-count;i<count;i++){
+            float lo=Mathf.Max(i*128,-length*.5f),hi=Mathf.Min((i+1)*128,length*.5f);
+            CheckLane(index,id,i,width,(lo+hi)*.5f);
+        }
+        Strike(code+"/fallback",terminal);
+    }
     public static void Run(string pluginData){
         var pads=Kind("RocketPad");
         var all=(IEnumerable)pads.GetField("All",All).GetValue(null);
@@ -157,8 +195,13 @@ static class FacilityReview {
                 var apron=new Batch();bool shuttle=code=="KTTS";
                 AirfieldArt.Build(apron,shuttle?4572:3800,shuttle?91.44f:60,
                     shuttle?"15":"17L",shuttle?"33":"35R",true,true,!far,code);
+                Deck(apron,code,shuttle?4572:3800,shuttle?91.44f:60);
                 Strike(code,apron,apron.BuildingStart);
             }
+            // The last 26R station overlaps the end of the surveyed wheel deck.
+            var paris=new Batch();
+            AirfieldArt.Build(paris,4204.63f,45.1f,"08L","26R",true,true,!far,"LFPG",0,600.15f);
+            Deck(paris,"LFPG",4204.63f,45.1f);
         }
         var steel=Kind("Starbase+Steelwork");
         foreach(bool close in new[]{false,true}){
@@ -171,6 +214,10 @@ static class FacilityReview {
             int supports=0;
             foreach(var lot in index.Buildings.All)if(lot.DistanceSquared(new Vector3(0,143,-31))<16)supports++;
             Check(supports==1,"Starbase","ambiguous tower interlock");
+        }
+        foreach(string piece in new[]{"Ropes","Wheels"}){
+            var mesh=(Batch)steel.GetMethod(piece,All).Invoke(Make(steel),null);
+            Strike("Starbase/"+piece,mesh,0,100,piece=="Ropes"?-1:-145);
         }
         foreach(float lift in new[]{24f,86f,132f}){
             foreach(string piece in new[]{"Carriage","Arm","Umbilical","ServicePlate"}){

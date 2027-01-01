@@ -226,12 +226,14 @@ namespace ReCivil.MapTests {
         // The test view includes the entire disk. This is the worst case for
         // the cache and gives a density measurement independent of lens angle.
         sealed class Parcel {
+            public HashSet<Vector2> CutRoots;
+            public Vector2 Root;
             public byte[] Flags;
             public object Burns;
             public float CharAt(Vector2 p,float now)=>1;
             public bool Hidden,Outside;
             public bool Excludes(Vector3 k,Vector3 p,float radius)=>true;
-            public bool Hides(Vector3 p)=>Hidden;
+            public bool Hides(Vector3 p){Root=new Vector2(p.x,p.z);return Hidden;}
             public bool Contains(Vector3 p,float radius)=>!Outside;
         }
         int Plot(Grid g,Parcel a,float eye=1.4f,float precision=1,bool lite=false,bool nearKsc=false){
@@ -255,6 +257,10 @@ namespace ReCivil.MapTests {
             Check(count>800 && count<1024 && light>count*.72f && light<count,"Full meadow infill budget");
             int reads=g.Reads,builds=Matrix4x4.Builds;
             Check(Plot(g,a)==count && reads==g.Reads && builds==Matrix4x4.Builds,"Infill cache reuse");
+            a.CutRoots=new HashSet<Vector2>{a.Root};
+            Check(Plot(g,a)==count-1 && g.Reads==reads,"Impact on cached root");
+            a.CutRoots=null;
+            Check(Plot(g,a)==count && g.Reads==reads,"Repair on cached root");
             int high=Plot(g,a,eye:24),medium=Plot(g,a,precision:.8f),low=Plot(g,a,precision:.46f);
             Check(high>count*.55f && high<count && Plot(g,a,eye:55)==0,"Aerial infill range");
             Check(count>medium && medium>low && low>80 && Plot(g,a,precision:0)==0,"Detail progression");
