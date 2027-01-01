@@ -5,13 +5,19 @@ using System.Collections.Generic;
 
 namespace ReCivil.MapTests {
     public sealed class MeadowChecks {
-        static class District { public const int Block=1,Water=16,Verge=128; }
+        static class District { public const int Block=1,Meadow=2,Forest=4,Urban=8,Water=16,Verge=128; }
+        static class Wilderness { public static bool Arid(int climate)=>climate==4; }
         static class Foliage { public const int LightGrass=50; }
         static class Mathf {
             public static int FloorToInt(float x)=>(int)Math.Floor(x);
             public static int CeilToInt(float x)=>(int)Math.Ceiling(x);
             public static float Min(float x,float y)=>Math.Min(x,y);
             public static float Max(float x,float y)=>Math.Max(x,y);
+            public static float Abs(float x)=>Math.Abs(x);
+            public static float Clamp01(float x)=>Max(0,Min(1,x));
+            public static float Sqrt(float x)=>(float)Math.Sqrt(x);
+            public static float Sin(float x)=>(float)Math.Sin(x);
+            public static float Cos(float x)=>(float)Math.Cos(x);
             public static float Lerp(float a,float b,float t)=>a+(b-a)*t;
         }
         struct Vector2 {
@@ -25,15 +31,20 @@ namespace ReCivil.MapTests {
         }
         struct Vector3 {
             public float x,y,z;
+            public float sqrMagnitude=>x*x+y*y+z*z;
+            public Vector3 normalized=>this*(1/Mathf.Sqrt(sqrMagnitude));
             public static Vector3 up=>new Vector3{y=1};
             public static Vector3 one=>new Vector3{x=1,y=1,z=1};
             public static Vector3 operator *(Vector3 a,float s)=>new Vector3{x=a.x*s,y=a.y*s,z=a.z*s};
+            public static Vector3 operator +(Vector3 a,Vector3 b)=>new Vector3{x=a.x+b.x,y=a.y+b.y,z=a.z+b.z};
+            public static Vector3 operator -(Vector3 a,Vector3 b)=>new Vector3{x=a.x-b.x,y=a.y-b.y,z=a.z-b.z};
         }
         static class Quaternion { public static float AngleAxis(float yaw,Vector3 axis)=>yaw; }
         struct Matrix4x4 {
             public float m00,m02,m20,m22,m10,m12;
             public Vector3 position;
             public static int Builds;
+            public Vector3 MultiplyPoint3x4(Vector3 p)=>p+position;
             public static Matrix4x4 TRS(Vector3 p,float yaw,Vector3 scale){
                 Builds++;
                 float s=(float)Math.Sin(yaw*Math.PI/180)*scale.x,c=(float)Math.Cos(yaw*Math.PI/180)*scale.x;
@@ -45,7 +56,12 @@ namespace ReCivil.MapTests {
         }
         sealed class Grid {
             public const int Steps=48;
-            public int X,Y;
+            public int X,Y,Climate;
+            public List<Clearance> Clearances;
+            public struct Clearance {
+                public float Edge;
+                public bool Contains(Vector2 p,float radius)=>p.x+radius>=Edge;
+            }
             public float Size=1024;
             public readonly float[] Heights=new float[(Steps+1)*(Steps+1)];
             public int Reads;
@@ -58,11 +74,71 @@ namespace ReCivil.MapTests {
                                   Mathf.Lerp(Heights[j],Heights[j+1],x-a),z-b);
             }
         }
-        int Grass,model;
+        // Run the actual model branch with the same vertex and UV order used
+        // by Batch.Face. A triangle's interior cannot exceed its corner bounds.
+        sealed class Batch {
+            public static Vector3 P(Vector2 p,float h)=>new Vector3{x=p.x,y=h,z=p.y};
+            public readonly List<Vector3> V=new List<Vector3>(),Normals=new List<Vector3>();
+            readonly List<Vector2> uv=new List<Vector2>();
+            public Vector2 FacadeUV(int i)=>uv[i];
+            public void SetFacadeUV(int i,float x,float y)=>uv[i]=new Vector2(x,y);
+            public void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,int tint,int style,float w,float h,float v,float u){
+                Check(style==32,"Grass material");
+                V.Add(a);V.Add(b);V.Add(c);V.Add(d);
+                for(int i=0;i<4;i++)Normals.Add(default);
+                uv.Add(new Vector2(u,v));uv.Add(new Vector2(u+w,v));
+                uv.Add(new Vector2(u+w,v+h));uv.Add(new Vector2(u,v+h));
+            }
+        }
+        static Batch Mesh(int id){
+            var m=new Batch();
+            const int LightGrass=Foliage.LightGrass;
+            const float yaw=0;
+            Vector3 World(Vector3 p)=>p;
+            Vector3 Polar(float r,float y,float a)=>new Vector3{x=r*Mathf.Cos(a),y=y,z=r*Mathf.Sin(a)};
+            Vector3 Rotate(Vector3 p,float a)=>new Vector3{x=p.x*Mathf.Cos(a)-p.z*Mathf.Sin(a),
+                y=p.y,z=p.x*Mathf.Sin(a)+p.z*Mathf.Cos(a)};
+            /* FAN_MESH */
+            return m;
+        }
+        static void CheckMesh(){
+            var full=Mesh(3);
+            foreach(var m in new[]{full,Mesh(Foliage.LightGrass)}){
+                int species=0;
+                bool lite=m!=full;
+                Check(m.V.Count==(lite?40:80),"Grass mesh budget");
+                for(int i=0;i<m.V.Count;i++){
+                    var p=m.V[i];var uv=m.FacadeUV(i);
+                    int cell=(int)(2*uv.x)+2*(int)(2*uv.y);
+                    species|=1<<cell;
+                    Check(uv.x>0 && uv.x<1 && uv.y>0 && uv.y<1,"Atlas bounds");
+                    Check(m.Normals[i].y>.6f,"Fan normal");
+                    if(i%4<2)Check(p.y*1.4f<.04f,"Exposed grass root");
+                    else Check(p.y>.22f,"Meadow fan collapsed");
+                    if(i%4==0){
+                        float base2=(m.V[i+1]-p).sqrMagnitude;
+                        float top2=(m.V[i+3]-m.V[i+2]).sqrMagnitude;
+                        Check(base2<.76f*.76f && base2<1.4f*top2,"Overwide blade roots");
+                    }
+                    Check(p.sqrMagnitude<1.84f*1.84f,"Mesh clearance");
+                    // Packed unit wind can overshoot by at most sqrt(2)/126.
+                    Check(Mathf.Sqrt(p.x*p.x+p.z*p.z)+.059f*1.012f<1.90f,"Grass outside clearance");
+                    int j=lite?i/4*8+i%4:i;
+                    Check(full.V[j].Equals(p) && full.FacadeUV(j).Equals(uv),"Root changed with detail");
+                }
+                Check(species==15,"Missing blade variety");
+            }
+            Console.WriteLine("PASS full and light grass geometry, wind clearance, buried roots and four atlas quadrants");
+        }
+        int Grass,model,lightCount;
         Matrix4x4 result;
         float breeze;
-        void PlantBatch(int id,Matrix4x4 m,float value){model=id;result=m;breeze=value;}
+        void PlantBatch(int id,Matrix4x4 m,float value){
+            model=id;result=m;breeze=value;
+            if(id==Foliage.LightGrass)lightCount++;
+        }
         /* MEADOW_METHODS */
+        /* MIX_METHOD */
 
         static void Check(bool ok,string reason){if(!ok)throw new Exception(reason);}
         readonly byte[] flags=new byte[1024*1024];
@@ -147,8 +223,66 @@ namespace ReCivil.MapTests {
                 }
             }
         }
+        // The test view includes the entire disk. This is the worst case for
+        // the cache and gives a density measurement independent of lens angle.
+        sealed class Parcel {
+            public byte[] Flags;
+            public object Burns;
+            public float CharAt(Vector2 p,float now)=>1;
+            public bool Hidden,Outside;
+            public bool Excludes(Vector3 k,Vector3 p,float radius)=>true;
+            public bool Hides(Vector3 p)=>Hidden;
+            public bool Contains(Vector3 p,float radius)=>!Outside;
+        }
+        int Plot(Grid g,Parcel a,float eye=1.4f,float precision=1,bool lite=false,bool nearKsc=false){
+            Grass=lightCount=0;
+            var cam=new Vector3{y=100+eye};
+            var site=a;var exclusions=a;var view=a;
+            Vector3 ksc=default;
+            Matrix4x4 world=default;
+            float now=0,half=g.Size*.5f;
+            int dx0=0,dz0=0;
+            long source=0;
+            bool fitGrass=false;
+            /* INFILL */
+            return Grass;
+        }
+        void TestInfill(){
+            var g=new Grid(37,52,100){Size=1536};
+            var a=new Parcel{Flags=flags};
+            Array.Fill(flags,(byte)District.Meadow);
+            int count=Plot(g,a),light=lightCount;
+            Check(count>800 && count<1024 && light>count*.72f && light<count,"Full meadow infill budget");
+            int reads=g.Reads,builds=Matrix4x4.Builds;
+            Check(Plot(g,a)==count && reads==g.Reads && builds==Matrix4x4.Builds,"Infill cache reuse");
+            int high=Plot(g,a,eye:24),medium=Plot(g,a,precision:.8f),low=Plot(g,a,precision:.46f);
+            Check(high>count*.55f && high<count && Plot(g,a,eye:55)==0,"Aerial infill range");
+            Check(count>medium && medium>low && low>80 && Plot(g,a,precision:0)==0,"Detail progression");
+            int liteCount=Plot(g,a,lite:true);
+            Check(liteCount>150 && liteCount<count*.35f && liteCount==lightCount,"Light meadow budget");
+            Check(Plot(g,a,nearKsc:true)==0,"Site exclusion");
+            a.Hidden=true;Check(Plot(g,a)==0,"Geology exclusion");a.Hidden=false;
+            a.Outside=true;Check(Plot(g,a)==0,"View exclusion");a.Outside=false;
+            a.Burns=a;Check(Plot(g,a)==0,"Burn exclusion");a.Burns=null;
+            foreach(int climate in new[]{4,29}){
+                g.Climate=climate;Check(Plot(g,a)==0,"Climate exclusion");
+            }
+            g.Climate=0;
+            foreach(int mask in new[]{0,District.Block,District.Water,District.Verge,District.Forest,District.Urban}){
+                Array.Fill(flags,(byte)(mask==0?0:mask|District.Meadow));
+                Check(Plot(g,a)==0,"Infill in protected district "+mask);
+            }
+            Array.Fill(flags,(byte)District.Meadow);
+            foreach(float height in new[]{0f,1851f}){
+                Array.Fill(g.Heights,height);
+                Check(Plot(g,a,eye:height-100)==0,"Elevation exclusion");
+            }
+            Array.Clear(flags,0,flags.Length);
+            Console.WriteLine($"PASS infill disk at full {count}, 80% {medium}, 46% {low}, light {liteCount}, 24 m overhead {high}, protected areas empty");
+        }
         void Test(){
             TestWind();
+            TestInfill();
             foreach(int id in new[]{3,Foliage.LightGrass,21})new GardenBatch().Test(id);
             Console.WriteLine("PASS garden and meadow wind across full and partial batches, flower control");
             var a=new Grid(11,20,120);
@@ -189,15 +323,29 @@ namespace ReCivil.MapTests {
             Compare(new Grid(11,20,70));
             Compare(new Grid(13,20,70)); // same parity, different tile and yaw
             Compare(a);Compare(a,x:39);Compare(a);Compare(a,x:-39);Compare(a);
-            Compare(a,x:11,fill:true);Compare(a,fill:true);
+            Compare(a,x:Rows,fill:true);Compare(a,fill:true);
             Compare(a,scale:0,visible:false);
+            a.Clearances=new List<Grid.Clearance>{new Grid.Clearance{Edge=1.89f}};
+            Compare(a,visible:false);
+            a.Clearances.Clear();
+            Compare(a,hit:true);
+            // Check the whole local plane, including both directions of the
+            // shear on a sloped cell seam. Very steep surfaces stay bare.
+            var hill=new Grid(93,37,100){Size=1536};
+            for(int i=0;i<hill.Heights.Length;i++)
+                hill.Heights[i]+=32*((i%49-24)*.42f+(i/49-24)*.35f);
+            Compare(hill);
+            Check(Math.Abs(result.m10-result.m00*.42f-result.m20*.35f)<.0001f &&
+                  Math.Abs(result.m12-result.m02*.42f-result.m22*.35f)<.0001f &&
+                  Math.Abs(result.position.y-99.945f)<.0001f,"Grass roots detached on a grade");
+            for(int i=0;i<hill.Heights.Length;i++)hill.Heights[i]+=32*(i%49-24);
+            Compare(hill,visible:false);
         }
         // Check every candidate in the old windows, including the two jitter
         // extremes and negative coordinates where C# casts truncate to zero.
         static void CheckWindow(Vector3 cam,float half,float tuft,int reach){
             int u=(int)(cam.x/3),v=(int)(cam.z/3);
             /* GRASS_WINDOW */
-            /* INFILL_WINDOW */
             for(int x=u-reach;x<=u+reach;x++)for(int z=v-reach;z<=v+reach;z++){
                 for(int k=0;k<4;k++){
                     float a=(k&1)==0?0:255,b=(k&2)==0?0:255;
@@ -205,11 +353,21 @@ namespace ReCivil.MapTests {
                     float dx=cam.x-px,dz=cam.z-pz;
                     if(px>=-half && pz>=-half && px<=half && pz<=half && dx*dx+dz*dz<=tuft*tuft &&
                         (x<x0 || x>x1 || z<z0 || z>z1))throw new Exception("Lost grass at tile or range boundary");
-                    if(Math.Abs(x-u)>5 || Math.Abs(z-v)>5)continue;
-                    dx=cam.x-(x*3+2.6475f+(a-127.5f)*.0016f);
-                    dz=cam.z-(z*3+2.6475f+(b-127.5f)*.0016f);
-                    if(dx*dx+dz*dz<100 && (x<west || x>east || z<south || z>north))
-                        throw new Exception("Lost near grass at range boundary");
+                }
+            }
+            bool lite=reach==12;
+            float precision=tuft/(lite?32:55);
+            /* INFILL_RADIUS */
+            /* INFILL_WINDOW */
+            Check(north-south<Rows && east-west<Rows,"Infill cache collision");
+            for(int x=west-2;x<=east+2;x++)for(int z=south-2;z<=north+2;z++){
+                if(x>=west && x<=east && z>=south && z<=north)continue;
+                for(int k=0;k<4;k++){
+                    uint n=((k&1)==0?0u:255u)|((k&2)==0?0u:65280u);
+                    /* INFILL_POINT */
+                    float dx=cam.x-p.x,dz=cam.z-p.y;
+                    if(Math.Abs(p.x)<=half && Math.Abs(p.y)<=half && dx*dx+dz*dz<infill*infill)
+                        throw new Exception("Lost near grass at tile or range boundary");
                 }
             }
         }
@@ -230,6 +388,7 @@ namespace ReCivil.MapTests {
             Console.WriteLine("PASS canopy cluster and tile edges, placed stems and 128 stable ranks");
         }
         public static void Run(){
+            CheckMesh();
             CheckCanopy();
             foreach(float half in new[]{133.2f,765.5f,1223f})
             foreach(float offset in new[]{-56.9f,-10f,-3f,-.001f,0,.001f,2.99f,9.99f,55.01f})

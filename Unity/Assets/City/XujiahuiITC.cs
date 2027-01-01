@@ -129,6 +129,20 @@ namespace ReCivil {
             void Course(float lo,float hi,float inset,float topInset,int tint,int style){
                 Skin(Wall(lo,inset),Wall(hi,topInset),tint,style,false,(int)lo);
             }
+            // Surface gradients follow the glass, independently of the moving
+            // panel cuts. Hard normals remain on the three recessed returns.
+            Vector3 PaneNormal(int k,float t,float h,int arcIndex,int arcs){
+                float up=(1.55f-.36f*Pi*Mathf.Cos(Pi*h/peak))/peak;
+                float bow=1.08f*Pi/(2*(half-corner));
+                Vector3 n;
+                if(arcIndex>=0){
+                    // Share a half-angle normal at both tangencies. The
+                    // opposite end of this arc starts the next face.
+                    float a=Mathf.Lerp(Mathf.Atan(bow)*.5f,Q-Mathf.Atan(bow)*.5f,(float)arcIndex/arcs);
+                    n=V(Mathf.Sin(a),up,Mathf.Cos(a));
+                }else n=V(-bow*Mathf.Cos(Pi*t)*(t==0?.5f:1),up,1);
+                return Rotate(Side(n.normalized,k),yaw);
+            }
             // Each occupied floor maps to one row of the lit curtain wall.
             // Measure the bays on each face, so the moving seam cannot restart
             // the interior pattern and the corners keep their own pane count.
@@ -142,6 +156,7 @@ namespace ReCivil {
                 var top=Wall(hi,near?.048f:0);
                 int side=bottom.Length/4,arc=near?7:3;
                 int straight=large?22:19,round=large?5:4;
+                int reveal=near?11:4;
                 float width=2*(half-corner);
                 for(int k=0;k<4;k++){
                     var axis=Side(Vector3.right,k);
@@ -151,10 +166,26 @@ namespace ReCivil {
                             straight*(.5f+Vector3.Dot(axis,ring[k*side+i])/width);
                         return (first+bay)*1.65f;
                     }
+                    Vector3 Normal(Vector3[] ring,int i){
+                        int index=(k*side+i)%ring.Length;
+                        var point=ring[index];
+                        float t=.5f+Vector3.Dot(axis,point)/width;
+                        // Use exactly the same value on the shared vertex.
+                        if(i==side)return PaneNormal((k+1)&3,0,point.y,-1,arc);
+                        return PaneNormal(k,i==0?0:t,point.y,i-side+arc,arc);
+                    }
+                    var low=Normal(bottom,0);var high=Normal(top,0);
                     for(int i=0;i<side;i++){
                         int j=k*side+i,next=(j+1)%bottom.Length;
                         m.CurtainFace(World(bottom[j]),World(bottom[next]),World(top[next]),World(top[j]),
                             tint,near?3:4,Column(bottom,i),Column(bottom,i+1),Column(top,i+1),Column(top,i),v0,v1);
+                        var endLow=Normal(bottom,i+1);var endHigh=Normal(top,i+1);
+                        if(i<reveal || i>=reveal+3){
+                            int v=m.Normals.Count-4;
+                            m.Normals[v]=low;m.Normals[v+1]=endLow;
+                            m.Normals[v+2]=endHigh;m.Normals[v+3]=high;
+                        }
+                        low=endLow;high=endHigh;
                     }
                 }
             }
@@ -173,11 +204,40 @@ namespace ReCivil {
                 float u=Sweep(a),v=Sweep(b),gap=.395f/(half-corner)*.5f;
                 var p=Face(k,u-gap,a,.09f);var r=Face(k,v-gap,b,.09f);
                 var q=Face(k,u+gap,a,.27f);var s=Face(k,v+gap,b,.27f);
-                Quad(p,q,s,r,0x3c596e,41);
-                if(near){
-                    Beam(q,s,.126f,Alu,41,5);
-                    Beam(p,r,.069f,Nickel,41,4);
+                // A projecting diffuser with two lit returns keeps the four
+                // reveals visible past the metal jambs at grazing angles.
+                // Carry it across plant floors with the same joints as the glass.
+                const int lens=0x96b3c4,cheek=0x859fac;
+                float face=near?.51f:.56f;
+                Vector3 Edge(float t,float level,float side,float projection){
+                    float g=(near?.26f:.36f)/(2*(half-corner));
+                    return Face(k,t+g*side,level,projection);
                 }
+                var l=Edge(u,a,-1,face);var h=Edge(u,a,1,face);
+                var x=Edge(v,b,-1,face);var y=Edge(v,b,1,face);
+                var c=Edge(u,a,-1,.128f);var d=Edge(v,b,-1,.128f);
+                var e=Edge(u,a,1,.255f);var f=Edge(v,b,1,.255f);
+                Quad(c,l,x,d,cheek,5);
+                Quad(l,h,y,x,lens,5);
+                Quad(h,e,f,y,cheek,5);
+                if(Mathf.Abs(b-shoulder)<.001f){
+                    // The crown valleys sit above the roof. Turn the lens
+                    // inward across the sill so the petal lights meet it
+                    // even when seen from the street.
+                    var lift=Up*.39f;
+                    var back=Side(Vector3.forward,k)*.34f;
+                    var toLeft=x+lift-back;var toRight=y+lift-back;
+                    Quad(x,y,toRight,toLeft,0x9ab7ca,5);
+                    Quad(d,x,toLeft,d+lift,cheek,5);
+                    // Recess the rear corner too. The right jamb projects
+                    // farther out than the left and would fold over the lid.
+                    Quad(y,f,f+lift-back*.5f,toRight,cheek,5);
+                }
+                if(!near)return;
+                Quad(p,c,d,r,Rail,41);
+                Quad(e,q,s,f,Nickel,41);
+                Beam(q,s,.109f,Alu,41,5);
+                Beam(p,r,.069f,Nickel,41,4);
             }
             void Pedestal(){
                 float r=half+4.22f;
@@ -357,7 +417,8 @@ namespace ReCivil {
                     int i=j%each;
                     int run=i<left?left:i>=left+3 && i<left+3+right?right:0;
                     int step=i<left?left-i:i-left-3;
-                    int splits=run==0?1:near?(step==0 || i==left-1?8:3):2;
+                    bool valley=step==0 || i==left-1;
+                    int splits=run==0?1:valley?(near?8:5):3;
                     float a=run==0?0:Mathf.Acos(1-(float)step/run);
                     float b=run==0?0:Mathf.Acos(1-(float)(step+(i<left?-1:1))/run);
                     for(int s=0;s<splits;s++){
@@ -389,6 +450,21 @@ namespace ReCivil {
                 for(int k=0;k<4;k++)m.ObstructionHead(World(H(edge[k*n/4],peak+.08f)));
                 // A second rolled edge and its recessed lighting follow each
                 // petal all the way down to the valley between adjacent faces.
+                float lensHeight=near?.34f:.42f;
+                var across=new Vector3[n];
+                for(int j=0;j<n;j++){
+                    // A vertical offset alone pinches the lens to a hairline
+                    // on the steep sides of the valley. Offset across the
+                    // local tangent, keeping the upper edge below the lip.
+                    var next=edge[(j+1)%n];var previous=edge[(j+n-1)%n];
+                    if(Mathf.Min(edge[j].y,Mathf.Min(previous.y,next.y))<shoulder+.41f)continue;
+                    var tangent=next-previous;
+                    // The first ellipse chords above a valley can be only
+                    // centimetres long in plan. Never offset across a joint.
+                    float chord=Mathf.Min(H(edge[j]-previous,0).magnitude,H(next-edge[j],0).magnitude);
+                    float spread=Mathf.Min(.5f*lensHeight,.32f*chord);
+                    across[j]=H(tangent,0).normalized*(spread*tangent.normalized.y);
+                }
                 for(int i=0;i<n;i++){
                     int j=(i+1)%n;
                     // The 153 mm rolled lip used to obscure the lamp on the
@@ -396,17 +472,18 @@ namespace ReCivil {
                     // front of the lip. Preserve clearance at the deck valleys.
                     Vector3 StripPoint(int k,float projection){
                         var p=edge[k];var axis=H(p,0);
-                        return H(p+axis.normalized*projection,Mathf.Max(shoulder+.055f,p.y-.24f));
+                        return H(p+axis.normalized*projection,Mathf.Max(shoulder+.055f,p.y-(near?.436f:.51f)));
                     }
-                    var a=StripPoint(i,.264f);var b=StripPoint(j,.264f);
-                    var rise=Up*.144f;
-                    Quad(a,b,b+rise,a+rise,0xcde5ea,5);
+                    var a=StripPoint(i,.294f)+across[i];var b=StripPoint(j,.294f)+across[j];
+                    var topA=a+Up*lensHeight-2*across[i];var topB=b+Up*lensHeight-2*across[j];
+                    Quad(a,b,topB,topA,0xcde5ea,5);
                     if(!near)continue;
                     // Thin cap, sill and rear wall tie each strip to the rib.
-                    var c=StripPoint(i,.081f);var d=StripPoint(j,.081f);
+                    var c=StripPoint(i,.081f)+across[i];var d=StripPoint(j,.081f)+across[j];
+                    var backA=c+Up*lensHeight-2*across[i];var backB=d+Up*lensHeight-2*across[j];
                     Quad(c,a,b,d,Nickel,41);
-                    Quad(a+rise,c+rise,d+rise,b+rise,Alu,41);
-                    Quad(d,c,c+rise,d+rise,Shadow,41);
+                    Quad(topA,backA,backB,topB,Alu,41);
+                    Quad(d,c,backA,backB,Shadow,41);
                     Beam(inner[i],inner[j],.103f,Rail,41,4);
                     float h0=edge[i].y-shoulder,h1=edge[j].y-shoulder;
                     if(upright[i]>=0 && h0>.4f){

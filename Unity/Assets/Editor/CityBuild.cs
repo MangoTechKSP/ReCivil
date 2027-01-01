@@ -399,7 +399,7 @@ public static class CityBuild
         Require(mat.GetTexture("_Tree") && mat.GetTexture("_Curtain") && mat.GetTexture("_Skyline"),"Missing materials");
         Require(leaf.GetTag("ReCivilShader",false)=="Canopy" && leaf.HasProperty("_LeafTone"),"Missing canopy");
         var meadow=leaf.GetTexture("_Meadow");
-        Require(meadow && meadow.name=="Meadow" && meadow.width==512 && meadow.height==512,"Missing meadow atlas");
+        Require(meadow && meadow.name=="Meadow" && meadow.width==1024 && meadow.height==1024,"Missing meadow atlas");
         return mat;
     }
     static void BeijingChecks() {
@@ -604,7 +604,7 @@ public static class CityBuild
         foreach(int id in new[]{3,Foliage.LightGrass}){
             var meadow=new Batch();
             new Foliage(meadow).Model(id);
-            Require(meadow.Triangles==(id==3?16:8) && meadow.V.Count==2*meadow.Triangles,
+            Require(meadow.Triangles==(id==3?40:20) && meadow.V.Count==2*meadow.Triangles,
                 "Meadow geometry budget");
             foreach(var point in meadow.V)
                 Require(point.sqrMagnitude<1.84f*1.84f,"Meadow clearance");
