@@ -102,6 +102,35 @@ namespace ReCivil {
             }
             foreach(var g in Groups){g.Centre=g.Bounds.center;g.Radius=g.Bounds.extents.magnitude+Mathf.Max(21,g.Radius);}
         }
+        // Each sample represents a small stand of overlapping crowns. The
+        // satellite classes define the edges and tree-cover percentage fills
+        // gaps where higher-resolution classification is not available.
+        internal static Canopy BuildBackdrop(Grid grid,System.Func<Vector2,byte> zone){
+            int side=Mathf.Clamp(Mathf.CeilToInt(grid.Size/36),1,64);
+            float step=grid.Size/side;
+            var plants=new List<Plant>();
+            bool measured=grid.DensityWindow.Codes!=null;
+            bool classified=grid.Cover!=null || grid.Ortho!=null;
+            for(int z=0;z<side;z++)for(int x=0;x<side;x++){
+                uint n=unchecked((uint)(grid.X*1402023+grid.Y*50381+x*1875461+z*75017));
+                n=(n^(n>>16))*0x7feb352du;n=(n^(n>>15))*0x846ca68bu;n^=n>>16;
+                float u=(x+.26f+.48f*(n&63)/63)/side,v=(z+.26f+.48f*((n>>6)&63)/63)/side;
+                var p=new Vector2((u-.5f)*grid.Size,(v-.5f)*grid.Size);
+                byte flags=zone(p);
+                if((flags&(District.Block|District.Water|District.Urban|District.Meadow))!=0)continue;
+                bool forest=(flags&District.Forest)!=0;
+                int percent=measured?grid.DensityWindow.At((int)(v*256)).Percent((int)(u*256)):-1;
+                if(!forest && (classified || percent<34 || ((n>>16)&127)>percent))continue;
+                float h=grid.H(p);
+                if(!(h>1.5f && h<3800))continue;
+                float spread=Mathf.Min(step*.25f,9);
+                if(Mathf.Abs(grid.H(p+new Vector2(spread,0))-grid.H(p-new Vector2(spread,0)))>spread*2.6f ||
+                   Mathf.Abs(grid.H(p+new Vector2(0,spread))-grid.H(p-new Vector2(0,spread)))>spread*2.6f)continue;
+                float size=Mathf.Clamp(step/28,.60f,1.26f)*(.82f+.29f*((n>>23)&127)/127);
+                plants.Add(new Plant{Position=Batch.P(p,h-.45f),Size=size,Yaw=(n&65535)*(360f/65536)});
+            }
+            return plants.Count==0?null:new Canopy(plants,grid.Size,grid);
+        }
         public static bool Visible(Group g,Matrix4x4 world,Vector3 focus,ViewCone view){
             float max=1640+g.Radius;
             return (g.Centre-focus).sqrMagnitude<max*max && view.Contains(world.MultiplyPoint3x4(g.Centre),g.Radius);

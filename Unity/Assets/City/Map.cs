@@ -217,7 +217,7 @@ namespace ReCivil
         public byte[] Lidar,Cover,TreePoints,Ortho,Vision,Lanes;
         public bool Historic;
         // Set by the scheduler before reading any data. A promoted tile uses a fresh Grid.
-        public bool Distant;
+        public bool Distant,ForestBackdrop,Parking;
         public int Complexity=2;
         public byte Climate;
         internal Lazy<TreeCoverMap> TreeCover;

@@ -9,7 +9,7 @@ foreach($folder in $source,"$work\Packages","$work\ProjectSettings"){
 Copy-Item -LiteralPath "$root\Unity\Packages\manifest.json" -Destination "$work\Packages"
 Copy-Item -LiteralPath "$root\Unity\ProjectSettings\ProjectVersion.txt" -Destination "$work\ProjectSettings"
 Get-ChildItem "$root\Unity\Assets\City" -Filter '*.cs' -File | Copy-Item -Destination $source
-Copy-Item -LiteralPath "$root\src\BuildingRange.cs","$root\src\SurfaceExclusions.cs" -Destination $source
+Copy-Item -LiteralPath "$root\src\BuildingRange.cs","$root\src\SurfaceExclusions.cs","$root\src\SiteUpload.cs" -Destination $source
 Copy-Item -LiteralPath "$PSScriptRoot\DistantCheck.cs" -Destination $source
 # The isolated editor test supplies a local coordinate frame in place of the game's planet.
 $area=[IO.File]::ReadAllText("$root\src\Area.cs")

@@ -26,6 +26,8 @@ namespace ReCivil
         }
         public readonly Housing Housing;
         public readonly int Inferred,Lamps,StreamedBuildings;
+        public readonly Canopy Backdrop;
+        public readonly List<Driver> ParkedCars;
         public readonly HashSet<int> Destroyed=new HashSet<int>();
         public readonly Dictionary<int,GameObject> Rubble=new Dictionary<int,GameObject>();
         public void RemoveRubble(int stamp){
@@ -125,7 +127,7 @@ namespace ReCivil
         }
         public Area(District d,Material shared,Material glass,CelestialBody body,SiteUpload upload=null) {
             G=d.G;Buildings=d.Count;Routes=d.Routes;Landmarks=d.Special;Canopy=d.Canopy;Flow=d.Flow;Walkers=d.Walkers;Estimated=d.Estimated;Survey=d.Measured;
-            Flags=d.Mask;Understory=d.Understory;mat=shared;Laser=d.Laser;
+            Flags=d.Mask;Understory=d.Understory;Backdrop=d.Backdrop;ParkedCars=d.ParkedCars;mat=shared;Laser=d.Laser;
             Housing=d.Housing;Inferred=d.Inferred;Mounts=d.Mounts;
             RoadIndex=d.RoadIndex;
             if(RoadIndex!=null){
@@ -433,7 +435,7 @@ namespace ReCivil
     internal sealed class Grove:IDisposable
     {
         readonly Material mat;
-        const int ModelCount=Foliage.LightGrass+1;
+        const int ModelCount=Foliage.Backdrop+1;
         readonly Mesh[] models=new Mesh[ModelCount];
         readonly Matrix4x4[][] draws=new Matrix4x4[ModelCount][];
         readonly int[] counts=new int[ModelCount];
@@ -699,6 +701,37 @@ namespace ReCivil
             }
             insectsDrawn++;
         }
+        void DrawBackdrop(List<Area> areas,ViewCone view,bool lite,float precision,VegetationBridge.Site site,CelestialBody earth,GeologyScene geology){
+            float end=lite?6300:11500;
+            int budget=lite?1700:4100;
+            foreach(var area in areas){
+                if(area.Backdrop==null)continue;
+                var r=area.Root.transform;
+                var cam=r.InverseTransformPoint(view.Focus);
+                float half=area.G.Size*.5f;
+                if(Mathf.Max(Mathf.Abs(cam.x),Mathf.Abs(cam.z))>half+end)continue;
+                var world=r.localToWorldMatrix;
+                float start=area.G.Distant?0:(lite?820:1450)*(.45f+.55f*precision);
+                var exclusions=new SurfaceExclusions(area.G,geology);
+                var ksc=site.Enabled?r.InverseTransformPoint(site.Centre(earth)):Vector3.zero;
+                bool checkKsc=site.Enabled && Mathf.Max(Mathf.Abs(ksc.x),Mathf.Abs(ksc.z))<half+site.Radius+40;
+                foreach(var group in area.Backdrop.Groups){
+                    float range=end+group.Radius;
+                    if((group.Centre-cam).sqrMagnitude>range*range ||
+                       !view.Contains(world.MultiplyPoint3x4(group.Centre),group.Radius))continue;
+                    foreach(var stand in group.Items){
+                        float d=(stand.Centre-cam).sqrMagnitude;
+                        float lower=start*(.83f+.29f*(stand.Range-1150)/479);
+                        if(d<lower*lower || d>end*end || exclusions.Hides(stand.Centre) ||
+                           checkKsc && site.Excludes(ksc,stand.Centre,12) ||
+                           area.Cleared!=null && area.Cleared.Contains(stand.Centre))continue;
+                        Tree(Foliage.Backdrop,world*stand.Local,stand.Tone);
+                        Trees++;
+                        if(--budget==0)return;
+                    }
+                }
+            }
+        }
         public void Draw(List<Area> areas,ViewCone view,bool lite,Vector3 sun,VegetationBridge.Site site,CelestialBody earth,
                          bool placedOnly=false,float precision=1,bool insects=true,GeologyScene geology=null) {
             insectsDrawn=0;
@@ -714,6 +747,7 @@ namespace ReCivil
                 Planetarium.GetUniversalTime()/(MigrationRoute.Day*MigrationRoute.Days)));
             float limit=(lite?920:1640)*(.45f+.55f*precision),tuft=(lite?32:55)*precision;
             int reach=lite?12:19;
+            if(!placedOnly)DrawBackdrop(areas,view,lite,precision,site,earth,geology);
             foreach(var a in areas) {
                 if(a.G.Distant)continue;
                 var root=a.Root.transform;

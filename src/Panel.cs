@@ -233,7 +233,7 @@ namespace ReCivil {
                 if(BuildingRange.TryMetres(rangeEntry,out int value))SetBuildingRange(value,true);
                 else invalidRange=true;
             }
-            if(GUILayout.Button(Texts.T("Default range")))SetBuildingRange(0,true);
+            if(GUILayout.Button(Texts.T("Default range")))SetBuildingRange(BuildingRange.Default,true);
             GUILayout.EndHorizontal();
             GUILayout.BeginHorizontal();
             GUILayout.Label("500 m",GUILayout.Width(56));
