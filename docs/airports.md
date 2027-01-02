@@ -33,7 +33,7 @@ The apron collision surface uses the same side as the departure position from th
 
 Offline tests covered the 131 reversed aprons before and after model creation. A separate flat-terrain test checked the 7,564 listed runway ends. It did not exercise a live terrain survey or the stock launch picker.
 
-1. In **Nature**, enable airport scenery, **Runway collisions** and **Taxiway and apron collisions**. Both collision options are experimental and default to off.
+1. In **Nature**, enable airport scenery, **Runway collisions** and **Taxiway and apron collisions**. Runway collisions are on by default starting in Beta 32, including upgrades. Taxiway and apron collisions retain their separate, off-by-default setting.
 2. Open **Launch sites → Airports** and select an airport. Choose **Apron** and use **Preview in Position** to fill the in-flight transfer form. Review it before confirming. The starting heading points away from the terminal, toward the parallel taxiway.
 3. Enable the airport and select **Add apron start** in flight to request an additional SPH entry. All runway directions remain selected. The extra apron start requires both collision options. Select a runway to resume runway departures.
 4. Use a small test craft in a disposable save. Keep the collision switches on while taxiing. Moving out of range or disabling the scenery can remove the deck. The damage system can respond to an impact with a hall or bridge. Decorative steps, aircraft and loading platforms have no dedicated wheel surfaces.
@@ -76,7 +76,7 @@ The reference output has SHA-256 `a009c601eba35436724a4583a7ee01407fb6b727510d9f
 
 Of the 3,782 paved strips, 905 have at least one reported displaced threshold. There are 641 offsets at the low end and 604 at the high end. The importer converts source feet to metres. A missing displacement defaults to zero. Earlier 14-field and 16-field catalogs use zero offsets and the default paved surface.
 
-Threshold stripes, number panels, rubber deposits, aiming points and visual slope cues move with the landing threshold. The end lights, edge lights and optional wheel collider follow the full pavement. Near models add a transverse bar for offsets of at least 6 m and arrows at 19 m or more. Concrete strips use lighter slabs and narrow saw-cut seams in the near mesh. The 682 concrete strips include source descriptions starting with CON.
+Threshold stripes, number panels, rubber deposits, aiming points and visual slope cues move with the landing threshold. The end lights, edge lights and wheel collider follow the full pavement. Near models add a transverse bar for offsets of at least 6 m and arrows at 19 m or more. Concrete strips use lighter slabs and narrow saw-cut seams in the near mesh. The 682 concrete strips include source descriptions starting with CON.
 
 Both SPH selections and in-flight departures use a point 105 m beyond the selected landing threshold in this catalog. This conservative simulation choice leaves the displaced portion behind the starting point. The search result shows total paved length. No declared takeoff or landing distance is calculated.
 
@@ -109,7 +109,7 @@ See the [Shuttle Landing Facility](shuttle-landing.md) and [Vandenberg](vandenbe
 * The damage pass assigns each triangle to a section before reserving storage. This avoids growing and copying triangle lists as the buildings load. In a local cold allocation check on the same models, the Doha pass fell from 65.7 to 22.4 MB and Miami's main terminal fell from 31.9 to 11.3 MB. These figures exclude the source mesh, Unity buffers and textures.
 * The ground sampler uses independent offsets for widely separated halls, groups connected bridges with their owners and accounts for planetary curvature. Some detached buildings, including the Vancouver South Terminal and Seattle tower, have their own terrain anchor. Elevated road connections use the same deck reference on both sides of a tile boundary. On steep terrain an 8 cm minimum road clearance can leave a step between the approach road and the terminal deck.
 * Terminal glass uses local ceiling strips behind the outer frame. At oblique angles or great distance the shader filters the pattern toward its average area. Power changes affect the interior lighting independently of the sky reflection.
-* The damage system groups structural faces by location and retains separate sections for a hall and a distant satellite. Swept impacts can break a section. Pavement damage follows the local deck section. Markings and approach lights can lose power or disappear with their owner. The opt-in runway and taxiway surfaces remain the intended places to roll an aircraft.
+* The damage system groups structural faces by location and retains separate sections for a hall and a distant satellite. Swept impacts can break a section. Pavement damage follows the local deck section. Markings and approach lights can lose power or disappear with their owner. Runways and enabled taxiways are the intended surfaces for rolling an aircraft.
 
 ## Precision approach path indicators
 

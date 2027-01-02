@@ -17,6 +17,10 @@ namespace ReCivil {
         internal static HashSet<string> Airports()=>Read("allRunways.v2");
         internal static HashSet<string> Pads()=>Read("padStarts.v2");
         internal static HashSet<string> Aprons()=>Read("apronStarts.v2");
+        // Older builds saved the disabled default alongside explicit choices.
+        // Start with solid runways on upgrade and save subsequent choices here.
+        internal const string RunwayContactKey=Prefix+"runwayContact.v2";
+        internal static bool RunwayContact=>PlayerPrefs.GetInt(RunwayContactKey,1)!=0;
         internal static int Revision{get;private set;}
         internal static void Invalidate(){Revision++;}
         internal static void Save(HashSet<string> values,string key){
@@ -39,7 +43,7 @@ namespace ReCivil {
         }
         static readonly Dictionary<string,string> registered=new Dictionary<string,string>();
         static readonly Dictionary<string,LaunchSite> owned=new Dictionary<string,LaunchSite>();
-        static bool DeckEnabled=>PlayerPrefs.GetInt(Pref+"runwayContact",0)!=0 &&
+        static bool DeckEnabled=>LaunchSettings.RunwayContact &&
             PlayerPrefs.GetInt(Pref+"airfields",1)!=0 && PlayerPrefs.GetInt(Pref+"enabled",1)!=0;
         static bool TaxiEnabled=>DeckEnabled && PlayerPrefs.GetInt(Pref+"taxiContact",0)!=0;
         static string Signature(string choice)=>choice+(DeckEnabled?"|deck":"|terrain");

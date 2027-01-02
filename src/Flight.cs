@@ -90,7 +90,7 @@ namespace ReCivil
             PlayerPrefs.SetInt(Preference+"airfields",airVisible?1:0);
             PlayerPrefs.SetInt(Preference+"wilderness",wilderness?1:0);
             PlayerPrefs.SetInt(Preference+"insects",insects?1:0);
-            PlayerPrefs.SetInt(Preference+"runwayContact",airDeck?1:0);
+            PlayerPrefs.SetInt(LaunchSettings.RunwayContactKey,airDeck?1:0);
             PlayerPrefs.SetInt(Preference+"taxiContact",taxiDeck?1:0);
             PlayerPrefs.SetInt(Preference+"vegetation",mode);
         }

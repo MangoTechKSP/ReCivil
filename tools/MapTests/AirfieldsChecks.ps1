@@ -4,6 +4,16 @@ $ErrorActionPreference = 'Stop'
 $source = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../../src/Airfields.cs')
 $fixture = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'AirfieldsChecks.cs')
 $flight = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../../src/Flight.cs')
+$sites = Get-Content -Raw -LiteralPath "$PSScriptRoot/../../src/AirportSites.cs"
+$contact = [regex]::Matches($sites,'(?m)^        internal (?:const string (?:Prefix|RunwayContactKey)|static bool RunwayContact)[^;]*;')
+$departure = [regex]::Matches($sites,'(?m)^        static bool (?:DeckEnabled|TaxiEnabled)=>[^;]+;')
+$saveContact = [regex]::Matches($flight,'PlayerPrefs\.SetInt\(LaunchSettings\.RunwayContactKey,[^;]+;')
+if ($contact.Count -ne 3 -or $departure.Count -ne 2 -or $saveContact.Count -ne 1) {
+    throw 'Expected runway contact read and write paths'
+}
+$fixture = $fixture.Replace('/* CONTACT_DEFAULT */', ($contact.Value -join [Environment]::NewLine))
+$fixture = $fixture.Replace('/* DEPARTURE_PREFS */', ($departure.Value -join [Environment]::NewLine))
+$fixture = $fixture.Replace('/* SAVE_CONTACT */', $saveContact[0].Value)
 $deck = [regex]::Matches($flight,'\bbool\s+localDeck\s*=[^;]+;')
 if ($deck.Count -ne 1) { throw 'Expected one Flight.Update runway contact guard' }
 $fixture = $fixture.Replace('/* FLIGHT_DECK */', $deck[0].Value)
@@ -21,7 +31,6 @@ Add-Type -TypeDefinition $code -CompilerOptions '/define:AIRFIELDS_OFFLINE'
 [ReCivil.MapTests.AirfieldsChecks]::Run()
 
 # Runway registration and flight previews share the production projection.
-$sites = Get-Content -Raw -LiteralPath "$PSScriptRoot/../../src/AirportSites.cs"
 $starts = Get-Content -Raw -LiteralPath "$PSScriptRoot/RunwayStartChecks.cs"
 $starts = $starts.Replace('/* EXTENSIONS */', $extensions)
 foreach ($name in 'Register','Datum','Departure','DepartureDatum') {
