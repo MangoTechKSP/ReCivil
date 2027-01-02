@@ -11,6 +11,13 @@ namespace ReCivil {
     sealed class CelestialBody {
         public Vector3 GetSurfaceNVector(double lat,double lon)=>new Vector3(0,1,(float)lat/100);
         public Vector3 GetWorldSurfacePosition(double lat,double lon,double height)=>Vector3.zero;
+        public double GetLatitude(Vector3 position)=>0;
+    }
+    static class Planetarium { internal static double GetUniversalTime()=>0; }
+    static class MigrationRoute { internal const double Day=86400,Days=365.2422; }
+    internal sealed partial class Area {
+        internal readonly RoadSpans RoadIndex;
+        void RepairRoads(){}
     }
     sealed class GeologyScene {public bool Masks(int i)=>false;}
     sealed class VegetationBridge {
@@ -173,10 +180,50 @@ namespace ReCivil {
         static void Test(int x,int y,bool historic=false,bool cached=false){
             Compare(Read(x,y,false,historic,cached),Read(x,y,true,historic,cached));
         }
+        static void SatelliteForestAndParking(){
+            var grid=Tile(4520,6836,true);
+            grid.ForestBackdrop=true;
+            grid.Cover=new byte[256*256];
+            for(int y=0;y<256;y++)for(int x=0;x<256;x++)
+                grid.Cover[y*256+x]=x<84?(byte)10:x<166?(byte)80:(byte)40;
+            var forest=Build(grid,new List<Feature>());
+            Check(forest.Backdrop!=null && forest.Backdrop.Count>=300 &&
+                forest.Backdrop.Count<=1800,"bounded satellite crown coverage");
+            foreach(var group in forest.Backdrop.Groups)foreach(var stand in group.Items)
+                Check(stand.Centre.x<-grid.Size*.16f,"forest leaked onto a lake or crop field");
+            var shore=Tile(4520,6836,false);
+            shore.ForestBackdrop=shore.Parking=true;
+            Feature Polygon(string layer,string kind,float x,float y,float w,float h){
+                var f=new Feature{Layer=layer,Class=kind,Type=3};
+                f.Paths.Add(new List<Vector2>{new Vector2(x,y),new Vector2(x,y+h),
+                    new Vector2(x+w,y+h),new Vector2(x+w,y)});
+                return f;
+            }
+            var map=new List<Feature>{Polygon("landuse","parking",-120,-60,120,86),
+                Polygon("water","lake",60,-48,100,90),Box(-62,-12)};
+            var district=Build(shore,map);
+            Check(district.ParkedCars!=null && district.ParkedCars.Count>35 &&
+                district.ParkedCars.Count<=144,"stable parking slot population");
+            Check(district.Understory!=null && district.Understory.Count>8,"bankside plants");
+            foreach(var car in district.ParkedCars){
+                Vector2 p=new Vector2(car.Position.x,car.Position.z);
+                Check(p.x>-120 && p.x<0 && p.y>-60 && p.y<26 &&
+                    (Mathf.Abs(p.x+62)>8 || Mathf.Abs(p.y+12)>10),"car outside clear parking");
+            }
+            foreach(var patch in district.Understory)
+                Check((district.Zone(new Vector2(patch.Position.x,patch.Position.z))&District.Water)==0,"wet plant root");
+            var florida=Tile(4520,6836,true);
+            florida.ForestBackdrop=true;
+            florida.ReadLidar(folder);
+            var actual=Build(florida,Map.Read(File.ReadAllBytes(Path.Combine(folder,"Atlas",florida.Id+".rcz")),florida));
+            Check(actual.Backdrop!=null && actual.Backdrop.Count>50,"Kennedy satellite crown coverage");
+            Debug.Log($"DistantCheck Kennedy crowns={actual.Backdrop.Count} parking fixture cars={district.ParkedCars.Count} bank plants={district.Understory.Count}");
+        }
         public static void Run(){
             folder=File.ReadAllText(Path.Combine(Application.dataPath,"..","data.txt"));
             Compare(Build(Tile(9000,8000,false),new List<Feature>()),Build(Tile(9000,8000,true),new List<Feature>()));
             Compare(Synthetic(false),Synthetic(true));
+            SatelliteForestAndParking();
             Compare(Custom(false),Custom(true));
             Compare(Seam(false),Seam(true));
             var seen=new HashSet<string>();

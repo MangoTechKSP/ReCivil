@@ -118,6 +118,7 @@ namespace ReCivil
                 lite=Read("lite",0)==1;
                 lens=new ReCamLink();
                 buildingRange=BuildingRange.Setting(Read("buildingRange",0));
+                if(buildingRange==0)buildingRange=BuildingRange.Default;
                 level=Mathf.Clamp(PlayerPrefs.GetFloat(Preference+"light",1),0,3);
                 osm=AssemblyLoader.loadedAssemblies.Any(a=>a.name=="OSMRoads");
                 LoadPanel();StartFields();
@@ -441,6 +442,7 @@ namespace ReCivil
             destruction.Animate(FlightDriver.Pause?0:Time.deltaTime,light);
             bool moving=render && roads && traffic && SystemInfo.supportsInstancing && TimeWarp.CurrentRate<=4 && view.Near(view.Focus,1450);
             cars.Clear();pedestrians.Clear();
+            int parkedBudget=lite?64:200;
             foreach(var a in areas){
                 if(!waking)a.Rebase(earth);
                 a.Visible(render,roads,blocks,view,lite,DetailFraction);
@@ -452,7 +454,16 @@ namespace ReCivil
                     Mathf.Abs(local.y-a.G.H(new Vector2(local.x,local.z)))>1100)continue;
                 float dt=FlightDriver.Pause?0:Time.deltaTime;
                 a.TrafficActive=true;
-                cars.Submit(a.Flow,dt,tr.localToWorldMatrix,local,view);
+                var world=tr.localToWorldMatrix;
+                cars.Submit(a.Flow,dt,world,local,view);
+                if(a.ParkedCars!=null && parkedBudget>0){
+                    foreach(var car in a.ParkedCars){
+                        float d=(local-car.Position).sqrMagnitude;
+                        if(d>980*980 || !view.Contains(world.MultiplyPoint3x4(car.Position),3.5f))continue;
+                        cars.Pose(car,world,d<195*195);
+                        if(--parkedBudget==0)break;
+                    }
+                }
                 if(walk && a.Walkers!=null && Mathf.Max(Mathf.Abs(local.x),Mathf.Abs(local.z))<a.G.Size*.5f+300 &&
                     Mathf.Abs(local.y-a.G.H(new Vector2(local.x,local.z)))<300){
                     a.WalkingActive=true;
@@ -485,7 +496,7 @@ namespace ReCivil
         }
         Grid NewGrid(int x,int y,bool far=false){
             var grid=new Grid(x,y){Historic=classic,Imagery=imagery,Complexity=complexity,Distant=far,
-                ModelDirectory=far?null:Path.Combine(Folder,"Models")};
+                ForestBackdrop=mode>0 && wilderness,Parking=!far,ModelDirectory=far?null:Path.Combine(Folder,"Models")};
             grid.Sites=SitesFor(grid);
             bridge.Ksc.Protect(grid);
             Gardens.Collect(grid,airVisible && fields!=null);
@@ -639,6 +650,26 @@ namespace ReCivil
             bool promote=replace!=null && replace.G.Distant && !g.Distant;
             bool siteOnly=promote && replace.Buildings==0 && (replace.G.Sites!=null || replace.Landmarks>0);
             bool fill=wilderness && !g.Distant && (replace==null || corridor || promote) && mode>0;
+            if(g.Distant && g.ForestBackdrop){
+                var canopyData=climate;
+                jobs.Add(new Job{G=g,Input=Task.Run(()=>{
+                    List<Feature> map;
+                    try{map=data.Read(g,live);}
+                    catch(IOException){map=null;}
+                    catch(System.Net.WebException ex) when(ex.Status!=System.Net.WebExceptionStatus.RequestCanceled){map=null;}
+                    if(g.Cover==null){
+                        // Reuse satellite-derived cover independently of the
+                        // vector service. Missing cover never seeds a forest.
+                        try{
+                            g.DensityWindow=canopyData.Value?.TreeCover.Value?.ForTile(g.X,g.Y,Grid.N)??default;
+                        }catch(IOException){}
+                        catch(InvalidDataException){}
+                        if(map==null && g.DensityWindow.Codes!=null)map=new List<Feature>();
+                    }
+                    return map;
+                })});
+                return;
+            }
             if(!fill){
                 jobs.Add(new Job{G=g,Replace=replace,Input=Task.Run(()=>data.Read(g,live))});
                 return;
@@ -672,21 +703,34 @@ namespace ReCivil
         }
         void Stream() {
             checkStream=false;
-            foreach(var g in wanted) {
+            // Let a visible low-detail tile start alongside close scenery.
+            // Both sides can borrow the other slot when no work is waiting.
+            bool hasFar=false,hasNear=false;
+            foreach(var job in jobs){hasFar|=job.G.Distant;hasNear|=!job.G.Distant;}
+            QueueTiles(!hasFar,!hasNear);
+            QueueTiles(true,true);
+            AdvanceTiles();
+        }
+        void QueueTiles(bool far,bool near){
+            foreach(var g in wanted){
                 if(jobs.Count>=2)break;
+                if(g.Distant?!far:!near)continue;
                 int key=Key(g);
                 if(resident.TryGetValue(key,out var loaded) && (!loaded.G.Distant || g.Distant))continue;
                 if(InFlight(key))continue;
                 if(failed.TryGetValue(key,out var t) && t>Time.realtimeSinceStartup)continue;
                 if(g.Distant && failed.TryGetValue(~key,out var empty) && empty>Time.realtimeSinceStartup)continue;
                 Request(g,loaded);
+                if(g.Distant)far=false;else near=false;
             }
+        }
+        void AdvanceTiles(){
             var timer=sampleWatch;timer.Restart();
             for(int i=jobs.Count-1;i>=0;i--) {
                 Job j=jobs[i];
                 if(!j.Input.IsCompleted)continue;
                 if(!InWanted(j.G)){j.Release();jobs.RemoveAt(i);continue;}
-                if(j.Input.IsFaulted || j.Input.Result==null){
+                if(j.Input.IsFaulted || j.Input.IsCanceled || j.Input.Result==null){
                     Failed(j,j.Input.Exception);
                     if(j.Replace!=null || j.G.Sites==null && j.G.Beds==null){jobs.RemoveAt(i);continue;}
                     j.Input=Task.FromResult(new List<Feature>());
@@ -701,7 +745,7 @@ namespace ReCivil
                         j.Release();jobs.RemoveAt(i);continue;
                     }
                     var result=j.Build.Result;
-                    if(j.G.Distant && result.Count==0 && result.Special==0 && j.G.Sites==null){
+                    if(j.G.Distant && result.Count==0 && result.Special==0 && result.Backdrop==null && j.G.Sites==null){
                         // Suppress repeated empty ocean builds, without blocking a near request.
                         failed[~Key(j.G)]=Time.realtimeSinceStartup+300;
                         j.Release();jobs.RemoveAt(i);

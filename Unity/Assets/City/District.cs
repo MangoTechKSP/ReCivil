@@ -12,7 +12,10 @@ namespace ReCivil
         public readonly byte[] Mask;
         // Distant parcels only query three predicates. These temporary bit planes
         // are allocated on first use and discarded before the district is uploaded.
-        uint[] urbanBits,blockedBits,vergeBits;
+        uint[] urbanBits,blockedBits,vergeBits,forestBits,meadowBits;
+        bool backdrop;
+        public Canopy Backdrop { get; private set; }
+        public List<Driver> ParkedCars { get; private set; }
         bool imageParcels,streamedParcels;
         public readonly Grid G;
         internal RoadSpans RoadIndex;
@@ -86,8 +89,11 @@ namespace ReCivil
             byte zone=0;
             if(cover==50 || (urbanBits!=null && (urbanBits[word]&bit)!=0))zone|=Urban;
             if((cover==80 && ortho!=1) || (blockedBits!=null && (blockedBits[word]&bit)!=0))zone|=Block;
-            if(ortho==1 || ortho==2 || (ortho!=3 && (cover==10 || cover==95)) ||
-                (vergeBits!=null && (vergeBits[word]&bit)!=0))zone|=Verge;
+            bool forest=ortho==1 || (ortho!=3 && (cover==10 || cover==95 ||
+                forestBits!=null && (forestBits[word]&bit)!=0));
+            if(forest)zone|=Forest;
+            if(ortho==3 || meadowBits!=null && (meadowBits[word]&bit)!=0)zone|=Meadow;
+            if(forest || ortho==2 || (vergeBits!=null && (vergeBits[word]&bit)!=0))zone|=Verge;
             return zone;
         }
         static void MarkSpan(ref uint[] plane,int first,int last){
@@ -106,7 +112,9 @@ namespace ReCivil
                 int first=row*Pixels+l,last=row*Pixels+r;
                 if(bits==Urban)MarkSpan(ref urbanBits,first,last);
                 else if(bits==Block || bits==Water)MarkSpan(ref blockedBits,first,last);
-                else if(bits==Forest || bits==Verge)MarkSpan(ref vergeBits,first,last);
+                else if(bits==Forest)MarkSpan(ref forestBits,first,last);
+                else if(bits==Meadow)MarkSpan(ref meadowBits,first,last);
+                else if(bits==Verge)MarkSpan(ref vergeBits,first,last);
                 return;
             }
             if(openGround){
@@ -115,7 +123,7 @@ namespace ReCivil
             }else for(int x=l;x<=r;x++)Mask[row*Pixels+x]|=bits;
         }
         internal void Circle(Vector2 p,float rad,byte bits) {
-            if(G.Distant && !imageParcels)return;
+            if(G.Distant && !imageParcels && !backdrop)return;
             int l=Math.Max(0,(int)((p.y-rad+half)*scale)),r=Math.Min(Pixels-1,(int)((p.y+rad+half)*scale));
             for(int i=l;i<=r;i++) {
                 float dz=(i+.5f)/scale-half-p.y;
@@ -132,7 +140,7 @@ namespace ReCivil
         }
         // Even-odd scan conversion. The same rings form both the roof and the scatter mask.
         void Fill(List<List<Vector2>> paths,byte bits,float roof=0,int colour=0,bool openGround=false) {
-            bool rasterize=!G.Distant || bits==Urban || imageParcels;
+            bool rasterize=!G.Distant || bits==Urban || imageParcels || backdrop;
             // A rotated rectangular footprint would otherwise be sliced into
             // three strips. Preserve concave outlines and courtyards exactly.
             if(G.Distant && colour!=0 && paths.Count==1 && SimpleRoof(paths[0],roof,colour))colour=0;
@@ -800,13 +808,16 @@ namespace ReCivil
             return PlacedSite.TrimRoads(G,source,frontages,walkways,footbridges);
         }
         public void Build(List<Feature> data) {
-            if(G.Climate!=0)Wilderness.Cover(G);
+            if(G.Climate!=0 && !G.Distant)Wilderness.Cover(G);
+            backdrop=G.ForestBackdrop && (G.DensityWindow.Codes!=null ||
+                G.Cover!=null && (Array.IndexOf(G.Cover,(byte)10)>=0 || Array.IndexOf(G.Cover,(byte)95)>=0) ||
+                data.Exists(f=>f.Class=="wood" || f.Class=="forest"));
             if(G.Distant){
                 foreach(var feature in data)if(feature.Layer=="building"){
                     imageParcels|=feature.FromImage || feature.StreamedRoof;
                     streamedParcels|=feature.StreamedRoof;
                 }
-                Map.ResolveExclusions(G,data,imageParcels);
+                Map.ResolveExclusions(G,data,imageParcels || backdrop);
             }
             if(!G.Distant || imageParcels)data=ClearFrontages(data);
             if(!G.Distant && G.Cover!=null)for(int i=0;i<G.Cover.Length;i++){
@@ -830,11 +841,12 @@ namespace ReCivil
                     }
                 } else if(G.Distant){
                     // Roads only participate in rejecting overlapping image detections.
-                    if(f.Layer=="transportation"){if(imageParcels)Road(f);}
-                    else if(f.Layer=="water"){if(imageParcels)Fill(f.Paths,Water);}
+                    if(f.Layer=="transportation"){if(imageParcels || backdrop)Road(f);}
+                    else if(f.Layer=="water"){if(imageParcels || backdrop)Fill(f.Paths,Water);}
                     else if(f.Class=="residential" || f.Class=="commercial" || f.Class=="industrial" || f.Class=="retail")Fill(f.Paths,Urban);
-                    else if(streamedParcels && (f.Class=="wood" || f.Class=="forest"))Fill(f.Paths,Forest);
-                    else if(imageParcels && (f.Class=="runway" || f.Class=="aerodrome" || f.Class=="pitch" || f.Class=="parking"))Fill(f.Paths,Block);
+                    else if((streamedParcels || backdrop) && (f.Class=="wood" || f.Class=="forest"))Fill(f.Paths,Forest);
+                    else if(backdrop && (f.Class=="grass" || f.Class=="meadow" || f.Class=="farmland" || f.Class=="cropland"))Fill(f.Paths,Meadow);
+                    else if((imageParcels || backdrop) && (f.Class=="runway" || f.Class=="aerodrome" || f.Class=="apron" || f.Class=="pitch" || f.Class=="parking"))Fill(f.Paths,Block);
                 } else if(f.Layer=="transportation")Road(f);
                 else if(f.Layer=="water")Fill(f.Paths,Water);
                 else if(f.Class=="wood" || f.Class=="forest")Fill(f.Paths,Forest);
@@ -854,8 +866,9 @@ namespace ReCivil
             Housing.IndexDetails(Details);
             heightSamples=null;
             // No scatter pass follows a distant build. Retain only the lots and geometry.
-            urbanBits=blockedBits=vergeBits=null;
-            imageParcels=streamedParcels=false;
+            if(backdrop)Backdrop=Canopy.BuildBackdrop(G,Zone);
+            urbanBits=blockedBits=vergeBits=forestBits=meadowBits=null;
+            imageParcels=streamedParcels=backdrop=false;
             for(int index=0;index<localMarks.Count;index++) {
                 var l=localMarks[index];
                 var p=G.Local(l.Lat,l.Lon);
@@ -937,6 +950,8 @@ namespace ReCivil
             if(!G.Distant){
                 Lamps=StreetLights.Build(this,data);
                 Gardens.Plant(this);
+                if(G.ForestBackdrop)ShorePlants(data);
+                if(G.Parking)BuildParking(data);
                 Foliage.Scatter(this);
                 foreach(var landmark in localMarks)
                     if(landmark.Id=="Pentagon")CourtTrees(landmark);
@@ -970,6 +985,94 @@ namespace ReCivil
                     Plants.Add(new Plant{Position=P(p,G.H(centre)+.36f),Kind=0,Size=.59f+.34f*(float)rand.NextDouble(),Yaw=rand.Next(360)});
                 }
             }
+        }
+        void ShorePlants(List<Feature> features){
+            const int Unsafe=Block|Water|Verge|Urban;
+            int count=0;
+            foreach(var f in features){
+                if(f.Layer!="water")continue;
+                foreach(var ring in f.Paths){
+                    Vector2 a=ring[ring.Count-1];
+                    foreach(var b in ring){
+                        var delta=b-a;
+                        float length=delta.magnitude;
+                        if(length>1){
+                            var normal=new Vector2(-delta.y,delta.x)/length;
+                            int samples=Mathf.Clamp(Mathf.CeilToInt(length/6),1,100);
+                            for(int i=0;i<samples;i++){
+                                var p=Vector2.Lerp(a,b,(i+.5f)/samples);
+                                uint key=ScenerySeed(p);
+                                if((key&7)<2)continue;
+                                float offset=1.4f+(key%37)*.075f;
+                                var dry=p+normal*offset;var wet=p-normal*(offset+1.5f);
+                                if((Zone(dry)&Water)!=0){dry=p-normal*offset;wet=p+normal*(offset+1.5f);}
+                                if((Zone(dry)&Unsafe)!=0 || (Zone(wet)&Water)==0)continue;
+                                float h=G.H(dry);
+                                if(!(h>0 && Mathf.Abs(h-G.H(wet))<3.6f))continue;
+                                if(Understory==null)Understory=new List<Gardens.Sprig>();
+                                Understory.Add(new Gardens.Sprig{Position=P(dry,h-.035f),
+                                    Model=(key&15)==0?Pollinators.Bloom:Foliage.Tussock,
+                                    Scale=.60f+((key>>16)&255)*(.55f/255),
+                                    Yaw=(key&65535)*(360f/65536),Seed=key});
+                                if(++count>=220)return;
+                            }
+                        }
+                        a=b;
+                    }
+                }
+            }
+        }
+
+        // Use real parking parcels. The row direction follows a long surveyed
+        // edge. Occupancy is a stable approximation of parked traffic.
+        void BuildParking(List<Feature> features){
+            const int MaxCars=144;
+            var nearby=new List<Lot>();
+            foreach(var f in features){
+                if(f.Class!="parking" || f.Layer=="building" || f.Level!=0 || f.Paths.Count!=1 ||
+                   f.Sub=="multi-storey" || f.Sub=="underground")continue;
+                var ring=f.Paths[0];
+                if(ring.Count<3)continue;
+                Vector2 along=Vector2.zero,last=ring[ring.Count-1];
+                foreach(var point in ring){
+                    var edge=point-last;
+                    if(edge.sqrMagnitude>along.sqrMagnitude)along=edge;
+                    last=point;
+                }
+                if(along.sqrMagnitude<12*12)continue;
+                along=along.normalized;
+                var across=new Vector2(-along.y,along.x);
+                float start=float.PositiveInfinity,end=float.NegativeInfinity,low=start,high=end;
+                foreach(var p in ring){
+                    float x=Vector2.Dot(p,along),y=Vector2.Dot(p,across);
+                    start=Mathf.Min(start,x);end=Mathf.Max(end,x);
+                    low=Mathf.Min(low,y);high=Mathf.Max(high,y);
+                }
+                if(high-low<13 || end-start>800 || high-low>500)continue;
+                for(float y=low+4;y<high-3;y+=17.0f)
+                for(int row=0;row<2;row++)
+                for(float x=start+3.0f;x<end-2.6f;x+=2.78f){
+                    Vector2 p=along*x+across*(y+row*5.4f);
+                    if(Mathf.Max(Mathf.Abs(p.x),Mathf.Abs(p.y))>half-3 || !Fits(ring,p,2.72f))continue;
+                    uint seed=ScenerySeed(p);
+                    if((seed&255)>172 || (Zone(p)&(Water|Verge))!=0)continue;
+                    float h=G.H(p);
+                    if(Mathf.Abs(G.H(p+across*2.3f)-G.H(p-across*2.3f))>.68f)continue;
+                    var local=P(p,h+.045f);
+                    nearby.Clear();Housing.Nearby(local,3,true,nearby);
+                    if(nearby.Count>0)continue;
+                    var heading=across*(row==0?1:-1);
+                    if(ParkedCars==null)ParkedCars=new List<Driver>();
+                    ParkedCars.Add(new Driver{Position=local,Rotation=Quaternion.LookRotation(P(heading,0),Vector3.up),
+                        Kind=(int)((seed>>8)%4),Paint=(int)((seed>>16)%VehicleArt.Paints.Length)});
+                    if(ParkedCars.Count>=MaxCars)return;
+                }
+            }
+        }
+        uint ScenerySeed(Vector2 p){
+            uint h=unchecked((uint)(G.X*1875461+G.Y*50381+(int)(p.x*9)*75017+(int)(p.y*9)*723457));
+            h=(h^(h>>16))*0x7feb352du;
+            return h^(h>>15);
         }
         static readonly List<Feature> EmptyRoads=new List<Feature>();
     }

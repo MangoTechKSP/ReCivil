@@ -10,6 +10,10 @@ The index summarises historical cover over several kilometres. It cannot locate 
 
 Run `pwsh -File tools/SceneryChecks/SceneryChecks.ps1` for the CPU checks. A level test tile with the same woodland strip, road, river, meadow and runway reservation produced 3,246, 10,747 and 35,576 stems at synthetic background cover levels of 0%, 23% and 89%. These counts include the mapped woodland and illustrate model behaviour only.
 
+## Forests from low flight
+
+Distant tiles submit compact groups of crowns using the available orthophoto classification, ESA WorldCover or regional tree-cover density. Vector roads, water, open ground and occupied parcels cut the canopy. The trees represent stands where the input is a cover map. Registered tree locations still control the detailed nearby canopy. The far draw has a separate, fixed instance budget and does not allocate tree colliders or casters. Shore plants follow mapped water edges on the dry side.
+
 ## Wind moving across a meadow
 
 Grass bends in the same direction across neighbouring patches. An integer number of cycles per tile preserves wave phase at the edges. The shader compensates for each tuft's rotation. Both the ten-fan and twenty-fan meshes use one float per instance in the existing vegetation property buffer. Planted garden fans share the same buffer with wild grass.

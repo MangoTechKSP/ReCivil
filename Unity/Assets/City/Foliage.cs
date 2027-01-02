@@ -389,7 +389,7 @@ namespace ReCivil
         // batches. Keep them stable by appending the new near and distant pairs.
         const int FirstCount=5,AddedCount=3,AddedFirst=Pollinators.ButterflyWing+1;
         public const int RegionalFirst=25,RegionalCount=FirstCount+AddedCount;
-        public const int Sapling=AddedFirst+2*AddedCount,LightGrass=Sapling+1;
+        public const int Sapling=AddedFirst+2*AddedCount,LightGrass=Sapling+1,Backdrop=LightGrass+1;
         public static bool NearRegional(int id)=>
             id>=RegionalFirst && id<RegionalFirst+FirstCount || id>=AddedFirst && id<AddedFirst+AddedCount;
         public static int TreeModel(int variety,bool near){
@@ -1319,6 +1319,25 @@ namespace ReCivil
             float edge=Mathf.Clamp01((width+.098f-(float)Math.Abs(winter-.025))/.098f);
             return belt*edge*edge*(3-2*edge);
         }
+        // A small uneven grove with no individual leaf cards. It is only
+        // visible once the real tree crowns have become subpixel.
+        void StandMesh(){
+            for(int crown=0;crown<4;crown++){
+                float angle=crown*2.399963f;
+                var p=Polar(crown==0?0:6.5f,0,angle);
+                float radius=5.5f+(crown%3)*.87f,top=10.5f+(crown%3)*2.1f;
+                Vector3 Ring(int i,float y,float scale){
+                    float a=angle+i*Mathf.PI/3;
+                    return p+Polar(radius*scale*(1+.14f*Mathf.Cos(i*2+angle)),y,a);
+                }
+                for(int i=0;i<6;i++){
+                    int j=(i+1)%6;
+                    Vector3 a=Ring(i,top*.65f,1),b=Ring(j,top*.65f,1);
+                    m.Tri(a,p+V(.7f,top,-.9f),b,(i+crown)%3==0?0x45623a:0x354f2c);
+                    m.Face(Ring(i,top*.16f,.57f),a,b,Ring(j,top*.16f,.57f),0x30462c);
+                }
+            }
+        }
         public void Model(int id) {
             int first=m.V.Count;
             hero=false;oak=id==0 || id==8;splatIndex=0;
@@ -1331,6 +1350,7 @@ namespace ReCivil
                 m.MarkDeciduous(first);
         }
         void BuildPlant(int id) {
+            if(id==Backdrop){StandMesh();return;}
             if(id>=Tussock && id<=Scree){DryGround(id);return;}
             if(id==Sapling){Saplings();return;}
             if(id>=RegionalFirst && id<RegionalFirst+2*FirstCount || id>=AddedFirst && id<Sapling){

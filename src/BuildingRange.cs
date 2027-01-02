@@ -5,7 +5,7 @@ namespace ReCivil {
     // Horizontal distance to the nearest point of a z14 tile. A complete
     // district shares its meshes with roads, shadows and scatter exclusion.
     internal struct BuildingRange {
-        public const int Minimum=500,Maximum=25000,Step=250;
+        public const int Minimum=500,Maximum=25000,Default=12000,Step=250;
         public readonly int Radius,Reach;
         const int Stride=4,Width=Grid.Steps+1,CoarseWidth=Grid.Steps/Stride+1;
         public const int CoarseCount=CoarseWidth*CoarseWidth;
