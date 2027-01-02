@@ -883,7 +883,7 @@ namespace ReCivil {
         bool airMenu=>page==7;
         void StartFields(){
             airVisible=Read("airfields",1)!=0;
-            airDeck=Read("runwayContact",0)!=0;
+            airDeck=LaunchSettings.RunwayContact;
             taxiDeck=Read("taxiContact",0)!=0;
             enabledPads=LaunchSettings.Pads();
             enabledAirports=LaunchSettings.Airports();

@@ -6,9 +6,43 @@ using System.Collections.Generic;
 namespace ReCivil.MapTests {
     public static class AirfieldsChecks {
         public static void Run(){
+            AirfieldPreferences.Check();
             var fields=new Airfields();
             fields.Check();
             Console.WriteLine("PASS Airfields map parking, contact changes, craft switch, warp, resume and shutdown");
+        }
+    }
+
+    static class PlayerPrefs {
+        static readonly Dictionary<string,int> values=new Dictionary<string,int>();
+        internal static int GetInt(string key,int fallback)=>values.TryGetValue(key,out var value)?value:fallback;
+        internal static void SetInt(string key,int value)=>values[key]=value;
+    }
+    static class LaunchSettings {
+        /* CONTACT_DEFAULT */
+    }
+    static class AirfieldPreferences {
+        const string Pref=LaunchSettings.Prefix;
+        /* DEPARTURE_PREFS */
+
+        static void Save(bool airDeck){
+            /* SAVE_CONTACT */
+        }
+        internal static void Check(){
+            Require(LaunchSettings.RunwayContact && DeckEnabled && !TaxiEnabled,"fresh install");
+            PlayerPrefs.SetInt(Pref+"runwayContact",0);
+            Require(LaunchSettings.RunwayContact && DeckEnabled && !TaxiEnabled,"upgrade from the old disabled default");
+            Save(false);
+            Require(!LaunchSettings.RunwayContact && !DeckEnabled && !TaxiEnabled,"persisted runway opt-out");
+            Save(true);
+            PlayerPrefs.SetInt(Pref+"taxiContact",1);
+            Require(LaunchSettings.RunwayContact && DeckEnabled && TaxiEnabled,"restored runway and separately enabled apron");
+            PlayerPrefs.SetInt(Pref+"airfields",0);
+            Require(!DeckEnabled && !TaxiEnabled,"airport scenery disabled");
+            Console.WriteLine("PASS Runway contact defaults, legacy preference, persisted opt-out and departure registration");
+        }
+        static void Require(bool valid,string scenario){
+            if(!valid)throw new InvalidOperationException("Airfield preferences: "+scenario);
         }
     }
 
